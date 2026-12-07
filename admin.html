@@ -157,6 +157,7 @@ tr:hover td{background:rgba(78,205,196,0.03)}
     <input type="password" id="adPass" placeholder="Пароль">
     <button onclick="doLogin()">Войти</button>
     <div class="err" id="adErr"></div>
+    <a href="#" onclick="resetPassword();return false;" style="display:block;margin-top:12px;font-size:12px;color:#4ecdc4;text-decoration:none;text-align:center">Забыли пароль?</a>
   </div>
 </div>
 
@@ -357,7 +358,7 @@ tr:hover td{background:rgba(78,205,196,0.03)}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, deleteDoc, setDoc, query, orderBy, limit, serverTimestamp, Timestamp, deleteField }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -415,6 +416,17 @@ window.doLogin = async function() {
 
 window.doLogout = () => signOut(auth);
 function showErr(msg) { document.getElementById('adErr').textContent = msg; }
+
+window.resetPassword = async function() {
+  const email = document.getElementById('adEmail').value.trim();
+  if (!email) { showErr('Введите email, на который прислать ссылку для сброса пароля'); return; }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    showErr('Если такой аккаунт есть, письмо для сброса пароля отправлено на ' + email + '. Проверьте и папку «Спам».');
+  } catch(e) {
+    showErr(e.code === 'auth/invalid-email' ? 'Неверный email' : 'Не удалось отправить письмо: ' + e.message);
+  }
+};
 
 // ── NAV ──────────────────────────────────────────────
 window.showPage = function(name) {
