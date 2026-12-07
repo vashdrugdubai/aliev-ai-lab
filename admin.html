@@ -274,9 +274,9 @@ tr:hover td{background:rgba(78,205,196,0.03)}
     <div class="form-group"><label>Тариф</label>
       <select id="sPlan">
         <option value="">— не выбран</option>
-        <option value="basic">Базовый</option>
-        <option value="pro">С наставником</option>
-        <option value="vip">Индивидуальный</option>
+        <option value="basic">Базовый — 5 000 сом (~$57)</option>
+        <option value="mentor">С наставником — 18 000 сом (~$205)</option>
+        <option value="group">Мини-группа — 44 000 сом по акции (~$500)</option>
       </select>
     </div>
     <div class="form-group"><label>Статус</label>
@@ -803,8 +803,8 @@ function esc(t) {
 }
 
 function planBadge(plan) {
-  const map = { basic:'badge-muted', pro:'badge-cyan', vip:'badge-yellow' };
-  const names = { basic:'Базовый', pro:'С наставником', vip:'Индивидуальный' };
+  const map = { basic:'badge-muted', mentor:'badge-cyan', group:'badge-yellow' };
+  const names = { basic:'Базовый', mentor:'С наставником', group:'Мини-группа' };
   return `<span class="badge ${map[plan]||'badge-muted'}">${names[plan] || esc(plan) || '—'}</span>`;
 }
 
