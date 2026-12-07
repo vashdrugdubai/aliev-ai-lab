@@ -214,14 +214,13 @@ tr:hover td{background:rgba(78,205,196,0.03)}
     <!-- STUDENTS -->
     <div id="page-students" class="page">
       <div class="page-title">Студенты</div>
-      <div class="page-sub">Управление учётными записями</div>
+      <div class="page-sub">Ученики регистрируются сами в кабинете. Найдите ученика по email и нажмите «Доступ», чтобы открыть модули и тариф.</div>
       <div class="table-header">
-        <input class="search-box" type="text" id="studentSearch" placeholder="Поиск по имени или email..." oninput="filterStudents()">
-        <button class="btn btn-cyan" onclick="openAddStudent()">+ Добавить студента</button>
+        <input class="search-box" type="text" id="studentSearch" placeholder="Поиск по email или имени..." oninput="filterStudents()">
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Имя</th><th>Email</th><th>Тариф</th><th>Прогресс</th><th>Последний вход</th><th>Статус</th><th></th></tr></thead>
+          <thead><tr><th>Имя</th><th>Email</th><th>Тариф</th><th>Модули</th><th>Последний вход</th><th>Статус</th><th></th></tr></thead>
           <tbody id="studentsTable"><tr class="loading-row"><td colspan="7"><span class="loader"></span></td></tr></tbody>
         </table>
       </div>
@@ -270,14 +269,14 @@ tr:hover td{background:rgba(78,205,196,0.03)}
     <button class="modal-close" onclick="closeModal('modalStudent')">✕</button>
     <h3 id="modalStudentTitle">Добавить студента</h3>
     <div class="form-group"><label>Имя</label><input id="sName" placeholder="Имя Фамилия"></div>
-    <div class="form-group"><label>Email</label><input id="sEmail" type="email" placeholder="email@example.com"></div>
-    <div class="form-group"><label>UID из Firebase Authentication</label><input id="sUid" placeholder="Скопируйте User UID ученика из Firebase Console → Authentication"></div>
+    <div class="form-group"><label>Email</label><input id="sEmail" type="email" placeholder="email@example.com" disabled></div>
     <div class="form-group"><label>Открыто модулей</label><input id="sUnlocked" type="number" min="0" max="7" value="1"></div>
     <div class="form-group"><label>Тариф</label>
       <select id="sPlan">
-        <option value="basic">Basic</option>
-        <option value="pro">Pro</option>
-        <option value="vip">VIP</option>
+        <option value="">— не выбран</option>
+        <option value="basic">Базовый</option>
+        <option value="pro">С наставником</option>
+        <option value="vip">Индивидуальный</option>
       </select>
     </div>
     <div class="form-group"><label>Статус</label>
@@ -452,8 +451,8 @@ async function loadDashboard() {
     if (!recent.length) { body.innerHTML = '<tr><td colspan="4" class="empty">Нет студентов</td></tr>'; return; }
     body.innerHTML = recent.slice(0,8).map(u => `
       <tr>
-        <td>${u.name || '—'}</td>
-        <td style="color:var(--muted)">${u.email || '—'}</td>
+        <td>${esc(u.name) || '—'}</td>
+        <td style="color:var(--muted)">${esc(u.email) || '—'}</td>
         <td>${planBadge(u.plan)}</td>
         <td style="color:var(--muted);font-size:12px">${fmtDate(u.createdAt)}</td>
       </tr>`).join('');
@@ -479,20 +478,15 @@ function renderStudents(list) {
     const progress = calcProgress(u);
     const status = u.status === 'blocked' ? 'blocked' : 'active';
     return `<tr>
-      <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${u.id}')">${u.name || '—'}</span></td>
-      <td style="color:var(--muted);font-size:12px">${u.email || '—'}</td>
+      <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span></td>
+      <td style="color:var(--muted);font-size:12px">${esc(u.email) || '—'}</td>
       <td>${planBadge(u.plan)}</td>
-      <td>
-        <div style="display:flex;align-items:center;gap:8px">
-          <div class="progress-bar-wrap" style="width:80px"><div class="progress-bar-fill" style="width:${progress}%"></div></div>
-          <span style="font-size:11px;color:var(--muted)">${progress}%</span>
-        </div>
-      </td>
+      <td>${(u.unlockedModules ?? 0) > 0 ? `<span class="badge badge-green">${u.unlockedModules} / 7</span>` : '<span class="badge badge-muted">закрыто</span>'}</td>
       <td style="color:var(--muted);font-size:12px">${fmtDate(u.lastLogin)}</td>
       <td>${status === 'blocked' ? '<span class="badge badge-red">Блок</span>' : '<span class="badge badge-green">Активен</span>'}</td>
       <td>
-        <button class="btn btn-sm btn-cyan" onclick="openStudentDetail('${u.id}')">Инфо</button>
-        <button class="btn btn-sm" onclick="openEditStudent('${u.id}')" style="color:var(--muted);margin-left:4px">✎</button>
+        <button class="btn btn-sm btn-cyan" onclick="openEditStudent('${esc(u.id)}')">Доступ</button>
+        <button class="btn btn-sm" onclick="openStudentDetail('${esc(u.id)}')" style="color:var(--muted);margin-left:4px">Инфо</button>
       </td>
     </tr>`;
   }).join('');
@@ -507,27 +501,18 @@ window.filterStudents = function() {
 };
 
 window.openAddStudent = function() {
-  window._editStudentId = null;
-  document.getElementById('modalStudentTitle').textContent = 'Добавить студента';
-  ['sName','sEmail','sUid'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('sUid').disabled = false;
-  document.getElementById('sUnlocked').value = 1;
-  document.getElementById('sPlan').value = 'basic';
-  document.getElementById('sStatus').value = 'active';
-  openModal('modalStudent');
+  alert('Ученики регистрируются сами на странице кабинета. Найдите ученика по email и нажмите «Доступ».');
 };
 
 window.openEditStudent = function(id) {
   const u = window._allStudents.find(s => s.id === id);
   if (!u) return;
   window._editStudentId = id;
-  document.getElementById('modalStudentTitle').textContent = 'Редактировать студента';
+  document.getElementById('modalStudentTitle').textContent = 'Доступ ученика';
   document.getElementById('sName').value = u.name || '';
   document.getElementById('sEmail').value = u.email || '';
-  document.getElementById('sUid').value = u.id;
-  document.getElementById('sUid').disabled = true;
   document.getElementById('sUnlocked').value = u.unlockedModules ?? 0;
-  document.getElementById('sPlan').value = u.plan || 'basic';
+  document.getElementById('sPlan').value = u.plan || '';
   document.getElementById('sStatus').value = u.status || 'active';
   closeModal('modalStudentDetail');
   openModal('modalStudent');
@@ -535,24 +520,13 @@ window.openEditStudent = function(id) {
 
 window.saveStudent = async function() {
   const name = document.getElementById('sName').value.trim();
-  const email = document.getElementById('sEmail').value.trim();
   const plan = document.getElementById('sPlan').value;
   const status = document.getElementById('sStatus').value;
-  const uid = document.getElementById('sUid').value.trim();
   const unlockedModules = Math.max(0, Math.min(7, parseInt(document.getElementById('sUnlocked').value, 10) || 0));
-  if (!name || !email) { alert('Заполните имя и email'); return; }
+  if (!window._editStudentId) { closeModal('modalStudent'); return; }
   try {
-    if (window._editStudentId) {
-      await updateDoc(doc(db, 'students', window._editStudentId), { name, plan, status, unlockedModules });
-      logActivity(`Обновлён студент: ${name}`);
-    } else {
-      // Кабинет ищет ученика по students/{UID из Authentication}, поэтому id документа = UID
-      if (!uid) { alert('Вставьте UID ученика из Firebase Console → Authentication'); return; }
-      const exists = await getDoc(doc(db, 'students', uid));
-      if (exists.exists()) { alert('Ученик с таким UID уже есть'); return; }
-      await setDoc(doc(db, 'students', uid), { name, email, plan, status, unlockedModules, devices: [], completedLessons: [], createdAt: serverTimestamp() });
-      logActivity(`Добавлен студент: ${name}`);
-    }
+    await updateDoc(doc(db, 'students', window._editStudentId), { name, plan, status, unlockedModules });
+    logActivity(`Доступ: ${name || window._editStudentId} — модулей ${unlockedModules}, тариф ${plan || '—'}`);
     closeModal('modalStudent');
     loadStudents();
     loadDashboard();
@@ -566,7 +540,7 @@ window.openStudentDetail = function(id) {
   document.getElementById('detailName').textContent = u.name || u.email || '—';
   const progress = calcProgress(u);
   document.getElementById('detailBody').innerHTML = `
-    <div class="detail-row"><div class="dk">Email</div><div class="dv">${u.email||'—'}</div></div>
+    <div class="detail-row"><div class="dk">Email</div><div class="dv">${esc(u.email)||'—'}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
     <div class="detail-row"><div class="dk">Статус</div><div class="dv">${u.status==='blocked'?'<span class="badge badge-red">Заблокирован</span>':'<span class="badge badge-green">Активен</span>'}</div></div>
     <div class="detail-row"><div class="dk">Устройств</div><div class="dv">${(u.devices||[]).length} / 2</div></div>
@@ -798,7 +772,7 @@ async function loadActivity() {
       <div class="activity-item">
         <div class="act-dot"></div>
         <div class="act-time">${fmtDate(a.ts)}</div>
-        <div class="act-msg">${a.msg||'—'}</div>
+        <div class="act-msg">${esc(a.msg)||"—"}</div>
       </div>`).join('');
   } catch(e) { /* ignore */ }
 }
@@ -824,9 +798,14 @@ function calcProgress(u) {
   return Math.round((done / total) * 100);
 }
 
+function esc(t) {
+  return t == null ? '' : String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 function planBadge(plan) {
   const map = { basic:'badge-muted', pro:'badge-cyan', vip:'badge-yellow' };
-  return `<span class="badge ${map[plan]||'badge-muted'}">${(plan||'—').toUpperCase()}</span>`;
+  const names = { basic:'Базовый', pro:'С наставником', vip:'Индивидуальный' };
+  return `<span class="badge ${map[plan]||'badge-muted'}">${names[plan] || esc(plan) || '—'}</span>`;
 }
 
 // Enter key on login

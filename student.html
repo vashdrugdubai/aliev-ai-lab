@@ -9,9 +9,9 @@
 <!-- Firebase SDK -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs }
+  import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, setDoc, serverTimestamp }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   // ╔══════════════════════════════════════════════════════╗
@@ -43,6 +43,55 @@
     return id;
   }
 
+  // ── Регистрация: ученик сам создаёт аккаунт, модулей у него нет (открывает админ) ──
+  window.doRegister = async function() {
+    const name  = document.getElementById('regName').value.trim();
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass  = document.getElementById('loginPass').value;
+    const errEl = document.getElementById('loginError');
+    errEl.textContent = '';
+    if (!name || !email || !pass) { errEl.textContent = 'Введите имя, email и пароль'; return; }
+    if (pass.length < 6) { errEl.textContent = 'Пароль — минимум 6 символов'; return; }
+    document.getElementById('btn-login-text').textContent = 'Создаём аккаунт…';
+    window._loginInProgress = true;
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await createStudentCard(cred.user, name);
+      await handleDeviceCheck(cred.user);
+    } catch(e) {
+      window._loginInProgress = false;
+      document.getElementById('btn-login-text').textContent = 'Зарегистрироваться';
+      const msgs = {
+        'auth/email-already-in-use': 'Этот email уже зарегистрирован — войдите',
+        'auth/invalid-email': 'Неверный email',
+        'auth/weak-password': 'Слишком простой пароль (минимум 6 символов)'
+      };
+      errEl.textContent = msgs[e.code] || ('Ошибка: ' + e.message);
+    }
+  };
+
+  // Карточка ученика: только безопасные поля. Модули, тариф и статус ставит админ.
+  async function createStudentCard(user, name) {
+    await setDoc(doc(db, 'students', user.uid), {
+      name: name || (user.email || '').split('@')[0],
+      email: user.email,
+      devices: [],
+      createdAt: serverTimestamp()
+    });
+  }
+
+  window.toggleAuthMode = function() {
+    const reg = !window._regMode;
+    window._regMode = reg;
+    document.getElementById('regNameGroup').style.display = reg ? '' : 'none';
+    document.getElementById('loginTitle').textContent = reg ? 'Регистрация' : 'Добро пожаловать';
+    document.getElementById('loginSub').textContent = reg ? 'Создайте аккаунт. Доступ к модулям откроет преподаватель после оплаты' : 'Войдите в аккаунт чтобы продолжить';
+    document.getElementById('btn-login-text').textContent = reg ? 'Зарегистрироваться' : 'Войти';
+    document.getElementById('authToggle').textContent = reg ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
+    document.getElementById('loginError').textContent = '';
+  };
+  window.submitAuth = function() { window._regMode ? window.doRegister() : window.doLogin(); };
+
   // ── Логин ──
   window.doLogin = async function() {
     const email = document.getElementById('loginEmail').value.trim();
@@ -68,16 +117,28 @@
   };
 
   // ── Проверка лимита устройств ──
-  async function handleDeviceCheck(user) {
+  async function handleDeviceCheck(user, retried = false) {
     const deviceId = getDeviceId();
     const ref = doc(db, 'students', user.uid);
     const snap = await getDoc(ref);
 
     if (!snap.exists()) {
-      await signOut(auth);
-      document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.';
-      document.getElementById('btn-login-text').textContent = 'Войти';
-      return;
+      if (retried) {
+        await signOut(auth);
+        window._loginInProgress = false;
+        document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.';
+        document.getElementById('btn-login-text').textContent = 'Войти';
+        return;
+      }
+      // Аккаунт есть, а карточки нет (например, регистрация прервалась) — создаём без модулей
+      try { await createStudentCard(user, ''); } catch(e) {
+        await signOut(auth);
+        window._loginInProgress = false;
+        document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.';
+        document.getElementById('btn-login-text').textContent = 'Войти';
+        return;
+      }
+      return handleDeviceCheck(user, true);
     }
 
     const data = snap.data();
@@ -85,7 +146,7 @@
       await signOut(auth);
       window._loginInProgress = false;
       document.getElementById('btn-login-text').textContent = 'Войти';
-      showPage('blockedPage');
+      document.getElementById('loginError').textContent = 'Доступ приостановлен. Напишите нам в WhatsApp.';
       return;
     }
     const devices = data.devices || [];
@@ -134,7 +195,8 @@
         const devices = data.devices || [];
         if (data.status === 'blocked') {
           await signOut(auth);
-          showPage('blockedPage');
+          showPage('loginPage');
+          document.getElementById('loginError').textContent = 'Доступ приостановлен. Напишите нам в WhatsApp.';
         } else if (devices.includes(deviceId)) {
           window._currentUser = { uid: user.uid, email: user.email, data };
           loadDashboard(user.email, data);
@@ -151,6 +213,10 @@
     if (wmEl) wmEl.textContent = email;
     document.getElementById('dash-greeting').textContent = 'Привет, ' + (data.name || 'студент') + ' 👋';
     const unlocked = data.unlockedModules ?? 0;
+    const subEl = document.querySelector('.dash-hero-sub-fu');
+    if (subEl) subEl.innerHTML = unlocked > 0
+      ? 'Продолжай обучение — ты на правильном пути'
+      : 'Аккаунт создан. Модули откроются после оплаты — <a href="https://wa.me/971589300286" target="_blank" style="color:#4ecdc4">напишите нам в WhatsApp</a>';
     renderModules(unlocked);
     updateProgress(unlocked);
     window._freshLogin = false;
@@ -761,19 +827,24 @@
   <div class="login-box">
     <div class="login-logo">ALIEV <span>AI</span> LAB</div>
     <span class="login-logo-sub">Visual Lab — Войдите в систему</span>
-    <div class="login-title">Добро пожаловать</div>
-    <div class="login-sub">Войдите в аккаунт чтобы продолжить</div>
+    <div class="login-title" id="loginTitle">Добро пожаловать</div>
+    <div class="login-sub" id="loginSub">Войдите в аккаунт чтобы продолжить</div>
+    <div class="form-group" id="regNameGroup" style="display:none">
+      <label>Имя</label>
+      <input type="text" id="regName" placeholder="Имя Фамилия" autocomplete="name">
+    </div>
     <div class="form-group">
       <label>Email</label>
-      <input type="email" id="loginEmail" placeholder="you@email.com" onkeydown="if(event.key==='Enter')doLogin()">
+      <input type="email" id="loginEmail" placeholder="you@email.com" onkeydown="if(event.key==='Enter')submitAuth()">
     </div>
     <div class="form-group">
       <label>Пароль</label>
-      <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitAuth()">
     </div>
     <div class="login-error" id="loginError"></div>
-    <button class="btn-login" onclick="doLogin()"><span id="btn-login-text">Войти</span></button>
-    <div class="login-footer">Нет доступа? <a href="https://wa.me/971589300286" target="_blank">Свяжитесь с нами</a></div>
+    <button class="btn-login" onclick="submitAuth()"><span id="btn-login-text">Войти</span></button>
+    <div class="login-footer"><a href="#" id="authToggle" onclick="toggleAuthMode();return false;" style="color:#4ecdc4">Нет аккаунта? Зарегистрироваться</a></div>
+    <div class="login-footer" style="margin-top:0.6rem">Нет доступа? <a href="https://wa.me/971589300286" target="_blank">Свяжитесь с нами</a></div>
   </div>
 </div>
 
