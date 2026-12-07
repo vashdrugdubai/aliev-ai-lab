@@ -92,7 +92,9 @@ body { background: var(--dark); color: #fff; font-family: 'Inter', sans-serif; m
 .modules-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
 .mod-card.full-width { grid-column: 1/-1; }
 .modules-grid.weeks { grid-template-columns: repeat(2,1fr); }
-.modules-grid.weeks .mod-num { min-width: 64px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.modules-grid.weeks .mod-num { min-width: 24px; }
+.mod-group { grid-column: 1/-1; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(78,205,196,0.75); padding: 18px 4px 2px; }
+.mod-group:first-child { padding-top: 0; }
 .mod-card { display: flex; align-items: center; gap: 16px; padding: 22px 24px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; text-decoration: none; cursor: pointer; position: relative; overflow: hidden; backdrop-filter: blur(12px); transition: border-color 0.3s, box-shadow 0.3s, background 0.3s; }
 .mod-card:hover { border-color: rgba(78,205,196,0.7); background: rgba(10,30,45,0.9); box-shadow: 0 0 24px rgba(78,205,196,0.4); }
 .mod-num { font-size: 13px; color: rgba(78,205,196,0.45); font-family: monospace; font-weight: 300; flex-shrink: 0; min-width: 24px; transition: color 0.3s; }
@@ -210,7 +212,7 @@ footer { padding: 3.5rem 3rem; display: grid; grid-template-columns: repeat(auto
         <div class="plan-price">$105</div>
         <div class="plan-desc"><span data-i18n="plan1_desc">Онлайн-уроки в своём темпе</span></div>
         <ul class="plan-features">
-          <li><span data-i18n="f1_1">Программа на 4 недели + бонус</span></li>
+          <li><span data-i18n="f1_1">14 видеоуроков: мультик, фильм и бонус</span></li>
           <li><span data-i18n="f1_2">Видеоуроки по 5–12 минут, доступ 24/7</span></li>
           <li><span data-i18n="f1_3">Домашнее задание к каждому уроку</span></li>
           <li><span data-i18n="f1_4">Доступ с телефона и компьютера</span></li>
@@ -331,7 +333,7 @@ footer { padding: 3.5rem 3rem; display: grid; grid-template-columns: repeat(auto
       <p class="about-text"><span data-i18n="about_p2">За 30 дней вы пройдёте путь от нуля до уровня, когда сможете создавать профессиональные изображения, видео и рекламные материалы с помощью ИИ.</span></p>
       <div class="about-stats">
         <div class="stat-item"><div class="stat-num">30</div><div class="stat-label"><span data-i18n="stat1">дней обучения</span></div></div>
-        <div class="stat-item"><div class="stat-num">4</div><div class="stat-label"><span data-i18n="stat2">недели программы</span></div></div>
+        <div class="stat-item"><div class="stat-num">14</div><div class="stat-label"><span data-i18n="stat2">видеоуроков</span></div></div>
         <div class="stat-item"><div class="stat-num">∞</div><div class="stat-label"><span data-i18n="stat3">доступ к материалам</span></div></div>
       </div>
     </div>
@@ -365,11 +367,23 @@ footer { padding: 3.5rem 3rem; display: grid; grid-template-columns: repeat(auto
       <div class="modules-line"></div>
     </div>
     <div class="modules-grid weeks">
-      <a class="mod-card"><span class="mod-num"><span data-i18n="w1">Неделя 1</span></span><span class="mod-name"><span data-i18n="mod1">Первый мультик на 15–30 секунд</span></span><span class="mod-arrow">→</span></a>
-      <a class="mod-card"><span class="mod-num"><span data-i18n="w2">Неделя 2</span></span><span class="mod-name"><span data-i18n="mod2">Сценарий и персонажи</span></span><span class="mod-arrow">→</span></a>
-      <a class="mod-card"><span class="mod-num"><span data-i18n="w3">Неделя 3</span></span><span class="mod-name"><span data-i18n="mod3">Сцены, голос и музыка</span></span><span class="mod-arrow">→</span></a>
-      <a class="mod-card"><span class="mod-num"><span data-i18n="w4">Неделя 4</span></span><span class="mod-name"><span data-i18n="mod4">Монтаж и фильм на 3–5 минут</span></span><span class="mod-arrow">→</span></a>
-      <a class="mod-card full-width"><span class="mod-num"><span data-i18n="wb">Бонус</span></span><span class="mod-name"><span data-i18n="mod5">Explainer-видео и презентации</span></span><span class="mod-arrow">→</span></a>
+      <div class="mod-group"><span data-i18n="g1">Неделя 1 · Первый мультик 15–30 секунд</span></div>
+      <a class="mod-card"><span class="mod-num">01</span><span class="mod-name"><span data-i18n="l1">Как устроен курс: путь от идеи до мультика</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">02</span><span class="mod-name"><span data-i18n="l2">Что умеют нейросети и регистрация в сервисах</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">03</span><span class="mod-name"><span data-i18n="l3">Идея, сценарий и первый промпт</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">04</span><span class="mod-name"><span data-i18n="l4">Ваш герой: мультяшный, реальный, свой голос</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">05</span><span class="mod-name"><span data-i18n="l5">Оживляем героя: первое видео 15 секунд в Seedance</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">06</span><span class="mod-name"><span data-i18n="l6">Голос и звук героя</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">07</span><span class="mod-name"><span data-i18n="l7">Сборка ролика в CapCut</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">08</span><span class="mod-name"><span data-i18n="l8">Экспорт, частые ошибки и ваш мультик 15–30 секунд</span></span><span class="mod-arrow">→</span></a>
+      <div class="mod-group"><span data-i18n="g2">Недели 2–4 · Фильм или серия 3–5 минут</span></div>
+      <a class="mod-card"><span class="mod-num">09</span><span class="mod-name"><span data-i18n="l9">Сценарий серии: сцены и диалоги</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">10</span><span class="mod-name"><span data-i18n="l10">Реальные герои коллажем: один облик в каждой сцене</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">11</span><span class="mod-name"><span data-i18n="l11">Сцены и motion transfer</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card"><span class="mod-num">12</span><span class="mod-name"><span data-i18n="l12">Озвучка, музыка и другие языки</span></span><span class="mod-arrow">→</span></a>
+      <a class="mod-card full-width"><span class="mod-num">13</span><span class="mod-name"><span data-i18n="l13">Монтаж и итоговый фильм 3–5 минут</span></span><span class="mod-arrow">→</span></a>
+      <div class="mod-group"><span data-i18n="g3">Бонус</span></div>
+      <a class="mod-card full-width"><span class="mod-num">14</span><span class="mod-name"><span data-i18n="l14">Explainer-видео и презентации</span></span><span class="mod-arrow">→</span></a>
     </div>
   </div>
 </section>
@@ -467,8 +481,8 @@ footer { padding: 3.5rem 3rem; display: grid; grid-template-columns: repeat(auto
             <div style="font-size:10px;color:#3a5a68;margin-top:4px;letter-spacing:0.05em;"><span data-i18n="stat_tools">AI-инструментов</span></div>
           </div>
           <div style="text-align:center;padding:16px;background:rgba(10,22,35,0.6);border:1px solid rgba(78,205,196,0.12);border-radius:10px;">
-            <div style="font-family:'Cormorant Garamond',serif;font-size:28px;color:#73ecff;font-weight:300;">4</div>
-            <div style="font-size:10px;color:#3a5a68;margin-top:4px;letter-spacing:0.05em;"><span data-i18n="stat2">недели программы</span></div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:28px;color:#73ecff;font-weight:300;">14</div>
+            <div style="font-size:10px;color:#3a5a68;margin-top:4px;letter-spacing:0.05em;"><span data-i18n="stat2">видеоуроков</span></div>
           </div>
         </div>
 
@@ -562,18 +576,18 @@ const i18n = {
     feat2_title: 'Актуальные инструменты', feat2_desc: 'ChatGPT, Claude, Dreamina (Seedance), ElevenLabs, CapCut — инструменты, на которых делаем ролики в курсе',
     feat3_title: 'Доступ откуда угодно', feat3_desc: 'Учитесь с телефона или компьютера в любое удобное время без ограничений',
     feat4_title: 'Сертификат', feat4_desc: 'По окончании курса вы получаете сертификат о прохождении обучения',
-    mod1: 'Первый мультик на 15–30 секунд', mod2: 'Сценарий и персонажи', mod3: 'Сцены, голос и музыка',
-    mod4: 'Монтаж и фильм на 3–5 минут', mod5: 'Explainer-видео и презентации', w1: 'Неделя 1', w2: 'Неделя 2', w3: 'Неделя 3', w4: 'Неделя 4', wb: 'Бонус',
+    g1: 'Неделя 1 · Первый мультик 15–30 секунд', g2: 'Недели 2–4 · Фильм или серия 3–5 минут', g3: 'Бонус',
+    l1: 'Как устроен курс: путь от идеи до мультика', l2: 'Что умеют нейросети и регистрация в сервисах', l3: 'Идея, сценарий и первый промпт', l4: 'Ваш герой: мультяшный, реальный, свой голос', l5: 'Оживляем героя: первое видео 15 секунд в Seedance', l6: 'Голос и звук героя', l7: 'Сборка ролика в CapCut', l8: 'Экспорт, частые ошибки и ваш мультик 15–30 секунд', l9: 'Сценарий серии: сцены и диалоги', l10: 'Реальные герои коллажем: один облик в каждой сцене', l11: 'Сцены и motion transfer', l12: 'Озвучка, музыка и другие языки', l13: 'Монтаж и итоговый фильм 3–5 минут', l14: 'Explainer-видео и презентации',
     footer_about: 'О платформе', footer_oferta: 'Публичная оферта', footer_privacy: 'Политика конфиденциальности',
     footer_contacts: 'Контакты', footer_social: 'Соцсети', footer_copy: '© 2026 ALIEV AI Lab. Все права защищены.',
     pricing_title: 'Выберите тариф', pricing_sub: 'Единоразовая оплата — без подписки и сохранения данных карты',
     plan_badge: 'Популярный', plan1_name: 'Базовый', plan2_name: 'С наставником', plan3_name: 'Мини-группа', plan1_desc: 'Онлайн-уроки в своём темпе', plan2_desc: 'Уроки + обратная связь от меня', plan3_desc: 'До 3 человек, живые занятия в Zoom', plan3_promo: 'по акции', seats_left: 'Осталось мест: 3',
-    f1_1: 'Программа на 4 недели + бонус', f1_2: 'Видеоуроки по 5–12 минут, доступ 24/7', f1_3: 'Домашнее задание к каждому уроку', f1_4: 'Доступ с телефона и компьютера', f1_5: 'Сертификат о прохождении',
+    f1_1: '14 видеоуроков: мультик, фильм и бонус', f1_2: 'Видеоуроки по 5–12 минут, доступ 24/7', f1_3: 'Домашнее задание к каждому уроку', f1_4: 'Доступ с телефона и компьютера', f1_5: 'Сертификат о прохождении',
     f2_1: 'Всё из тарифа «Базовый»', f2_2: 'Разбор домашних заданий лично со мной', f2_3: 'Мастер-класс', f_group: 'Группа учеников с поддержкой администратора',
     f3_1: 'Всё из тарифа «С наставником»', f3_2: 'Группа до 3 человек', f3_3: 'Живые занятия со мной в Zoom', f3_4: 'Месяц занятий', f3_5: 'Делаем ваши проекты вместе',
     buy_105: 'Купить — $105', buy_205: 'Купить — $205', buy_500: 'Купить — $500',
     pay_title: 'Способы оплаты', pay_wa: 'Перевод через WhatsApp', pay_note: 'Разовая оплата — данные карты не сохраняются. Для оплаты через перевод напишите нам в WhatsApp.',
-    stat1: 'дней обучения', stat2: 'недели программы', stat3: 'доступ к материалам',
+    stat1: 'дней обучения', stat2: 'видеоуроков', stat3: 'доступ к материалам',
     modules_title: 'Что вас ждёт',
     author_label: 'Об авторе', author_title: 'Почему именно я?', author_role: 'AI-эксперт · Дубай',
     cert_badge: '✓ СЕРТИФИКАТ',
@@ -602,18 +616,18 @@ const i18n = {
     feat2_title: 'Заманбап куралдар', feat2_desc: 'ChatGPT, Claude, Dreamina (Seedance), ElevenLabs, CapCut — курста ролик жасай турган куралдар',
     feat3_title: 'Каалаган жерден кирүү', feat3_desc: 'Телефондон же компьютерден каалаган убакта чектөөсүз окуңуз',
     feat4_title: 'Сертификат', feat4_desc: 'Курсту бүткөндөн кийин окуу тастыктамасын аласыз',
-    mod1: '15–30 секунддук биринчи мультфильм', mod2: 'Сценарий жана каармандар', mod3: 'Сахналар, үн жана музыка',
-    mod4: 'Монтаж жана 3–5 мүнөттүк фильм', mod5: 'Explainer-видео жана презентациялар', w1: '1-апта', w2: '2-апта', w3: '3-апта', w4: '4-апта', wb: 'Бонус',
+    g1: '1-апта · 15–30 секунддук биринчи мультфильм', g2: '2–4-апталар · 3–5 мүнөттүк фильм же серия', g3: 'Бонус',
+    l1: 'Курс кантип түзүлгөн: идеядан мультфильмге чейин', l2: 'Нейросеттер эмне кыла алат жана сервистерге катталуу', l3: 'Идея, сценарий жана биринчи промпт', l4: 'Сиздин каарман: мультфильм каарманы, чыныгы адам, өз үнүңүз', l5: 'Каарманды жандандыруу: Seedance\'те биринчи 15 секунддук видео', l6: 'Каармандын үнү жана добуштары', l7: 'CapCut\'та роликти чогултуу', l8: 'Экспорт, көп кездешкен каталар жана 15–30 секунддук мультфильмиңиз', l9: 'Сериянын сценарийи: сахналар жана диалогдор', l10: 'Чыныгы каармандар коллаж аркылуу: ар бир сахнада бирдей көрүнүш', l11: 'Сахналар жана motion transfer', l12: 'Үн коштоо, музыка жана башка тилдер', l13: 'Монтаж жана 3–5 мүнөттүк жыйынтыкчы фильм', l14: 'Explainer-видео жана презентациялар',
     footer_about: 'Платформа жөнүндө', footer_oferta: 'Коомдук оферта', footer_privacy: 'Купуялык саясаты',
     footer_contacts: 'Байланыш', footer_social: 'Социалдык тармактар', footer_copy: '© 2026 ALIEV AI Lab. Бардык укуктар корголгон.',
     pricing_title: 'Тарифти тандаңыз', pricing_sub: 'Бир жолку төлөм — жазылуусуз жана карта маалыматтарын сактабастан',
     plan_badge: 'Популярдуу', plan1_name: 'Базалык', plan2_name: 'Устат менен', plan3_name: 'Мини-топ', plan1_desc: 'Өз ылдамдыгыңызда онлайн-сабактар', plan2_desc: 'Сабактар + менден пикир', plan3_desc: '3 кишиге чейин, Zoom аркылуу жандуу сабактар', plan3_promo: 'акция боюнча', seats_left: 'Калган орун: 3',
-    f1_1: '4 апталык программа + бонус', f1_2: '5–12 мүнөттүк видеосабактар, 24/7 кирүү', f1_3: 'Ар бир сабакка үй тапшырма', f1_4: 'Телефон жана компьютерден кирүү', f1_5: 'Бүтүргөндүгү тууралуу сертификат',
+    f1_1: '14 видеосабак: мультфильм, фильм жана бонус', f1_2: '5–12 мүнөттүк видеосабактар, 24/7 кирүү', f1_3: 'Ар бир сабакка үй тапшырма', f1_4: 'Телефон жана компьютерден кирүү', f1_5: 'Бүтүргөндүгү тууралуу сертификат',
     f2_1: '«Базалык» тарифтин баары', f2_2: 'Үй тапшырмаларды мен менен жеке талдоо', f2_3: 'Мастер-класс', f_group: 'Администратордун колдоосу менен окуучулар тобу',
     f3_1: '«Устат менен» тарифтин баары', f3_2: '3 кишиге чейинки топ', f3_3: 'Zoom аркылуу мен менен жандуу сабактар', f3_4: 'Бир ай бою сабактар', f3_5: 'Долбоорлоруңузду бирге жасайбыз',
     buy_105: 'Сатып алуу — $105', buy_205: 'Сатып алуу — $205', buy_500: 'Сатып алуу — $500',
     pay_title: 'Төлөм ыкмалары', pay_wa: 'WhatsApp аркылуу которуу', pay_note: 'Бир жолку төлөм — карта маалыматтары сакталбайт. Которуу аркылуу төлөө үчүн WhatsAppка жазыңыз.',
-    stat1: 'күн окутуу', stat2: 'апталык программа', stat3: 'материалдарга кирүү',
+    stat1: 'күн окутуу', stat2: 'видеосабак', stat3: 'материалдарга кирүү',
     modules_title: 'Сизди эмне күтүп жатат',
     author_label: 'Автор жөнүндө', author_title: 'Эмне үчүн мен?', author_role: 'AI-эксперт · Дубай',
     cert_badge: '✓ СЕРТИФИКАТ',
@@ -642,18 +656,18 @@ const i18n = {
     feat2_title: 'Current tools', feat2_desc: 'ChatGPT, Claude, Dreamina (Seedance), ElevenLabs, CapCut — the tools we use to make videos in the course',
     feat3_title: 'Access from anywhere', feat3_desc: 'Study from phone or computer at any convenient time without restrictions',
     feat4_title: 'Certificate', feat4_desc: 'Upon completion of the course you receive a certificate',
-    mod1: 'Your first 15–30 second cartoon', mod2: 'Script and characters', mod3: 'Scenes, voice and music',
-    mod4: 'Editing and a 3–5 minute film', mod5: 'Explainer videos and presentations', w1: 'Week 1', w2: 'Week 2', w3: 'Week 3', w4: 'Week 4', wb: 'Bonus',
+    g1: 'Week 1 · Your first 15–30 sec cartoon', g2: 'Weeks 2–4 · A 3–5 minute film or episode', g3: 'Bonus',
+    l1: 'How the course works: from idea to cartoon', l2: 'What AI can do + signing up for the tools', l3: 'Idea, script and your first prompt', l4: 'Your hero: cartoon, real person, your own voice', l5: 'Bring your hero to life: first 15-second video in Seedance', l6: 'Your hero\'s voice and sound', l7: 'Putting the video together in CapCut', l8: 'Export, common mistakes and your 15–30 sec cartoon', l9: 'Episode script: scenes and dialogue', l10: 'Real characters from a collage: one look in every scene', l11: 'Scenes and motion transfer', l12: 'Voice-over, music and other languages', l13: 'Editing and your final 3–5 minute film', l14: 'Explainer videos and presentations',
     footer_about: 'About platform', footer_oferta: 'Public offer', footer_privacy: 'Privacy policy',
     footer_contacts: 'Contacts', footer_social: 'Social media', footer_copy: '© 2026 ALIEV AI Lab. All rights reserved.',
     pricing_title: 'Choose your plan', pricing_sub: 'One-time payment — no subscription or card data storage',
     plan_badge: 'Popular', plan1_name: 'Basic', plan2_name: 'With mentor', plan3_name: 'Mini-group', plan1_desc: 'Online lessons at your own pace', plan2_desc: 'Lessons + feedback from me', plan3_desc: 'Up to 3 people, live Zoom sessions', plan3_promo: 'promo price', seats_left: 'Seats left: 3',
-    f1_1: '4-week program + bonus', f1_2: '5–12 minute video lessons, 24/7 access', f1_3: 'Homework for every lesson', f1_4: 'Access from phone and computer', f1_5: 'Certificate of completion',
+    f1_1: '14 video lessons: cartoon, film and bonus', f1_2: '5–12 minute video lessons, 24/7 access', f1_3: 'Homework for every lesson', f1_4: 'Access from phone and computer', f1_5: 'Certificate of completion',
     f2_1: 'Everything in Basic', f2_2: 'Personal homework reviews with me', f2_3: 'Master class', f_group: 'Student group with admin support',
     f3_1: 'Everything in With mentor', f3_2: 'Group of up to 3 people', f3_3: 'Live Zoom sessions with me', f3_4: 'One month of sessions', f3_5: 'We build your projects together',
     buy_105: 'Buy — $105', buy_205: 'Buy — $205', buy_500: 'Buy — $500',
     pay_title: 'Payment methods', pay_wa: 'Transfer via WhatsApp', pay_note: 'One-time payment — card data is not stored. For transfer payment write to us on WhatsApp.',
-    stat1: 'days of learning', stat2: 'program weeks', stat3: 'access to materials',
+    stat1: 'days of learning', stat2: 'video lessons', stat3: 'access to materials',
     modules_title: 'What awaits you',
     author_label: 'About the author', author_title: 'Why me?', author_role: 'AI expert · Dubai',
     cert_badge: '✓ CERTIFICATE',
