@@ -271,6 +271,8 @@ tr:hover td{background:rgba(78,205,196,0.03)}
     <h3 id="modalStudentTitle">Добавить студента</h3>
     <div class="form-group"><label>Имя</label><input id="sName" placeholder="Имя Фамилия"></div>
     <div class="form-group"><label>Email</label><input id="sEmail" type="email" placeholder="email@example.com"></div>
+    <div class="form-group"><label>UID из Firebase Authentication</label><input id="sUid" placeholder="Скопируйте User UID ученика из Firebase Console → Authentication"></div>
+    <div class="form-group"><label>Открыто модулей</label><input id="sUnlocked" type="number" min="0" max="7" value="1"></div>
     <div class="form-group"><label>Тариф</label>
       <select id="sPlan">
         <option value="basic">Basic</option>
@@ -428,7 +430,7 @@ window.closeModal = function(id) { document.getElementById(id).classList.remove(
 // ── DASHBOARD ────────────────────────────────────────
 async function loadDashboard() {
   try {
-    const usersSnap = await getDocs(collection(db, 'users'));
+    const usersSnap = await getDocs(collection(db, 'students'));
     const modsSnap = await getDocs(collection(db, 'modules'));
     const total = usersSnap.size;
     let active = 0, lessons = 0;
@@ -461,7 +463,7 @@ async function loadDashboard() {
 // ── STUDENTS ─────────────────────────────────────────
 async function loadStudents() {
   try {
-    const snap = await getDocs(collection(db, 'users'));
+    const snap = await getDocs(collection(db, 'students'));
     window._allStudents = [];
     snap.forEach(d => window._allStudents.push({ id: d.id, ...d.data() }));
     renderStudents(window._allStudents);
@@ -507,7 +509,9 @@ window.filterStudents = function() {
 window.openAddStudent = function() {
   window._editStudentId = null;
   document.getElementById('modalStudentTitle').textContent = 'Добавить студента';
-  ['sName','sEmail'].forEach(id => document.getElementById(id).value = '');
+  ['sName','sEmail','sUid'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('sUid').disabled = false;
+  document.getElementById('sUnlocked').value = 1;
   document.getElementById('sPlan').value = 'basic';
   document.getElementById('sStatus').value = 'active';
   openModal('modalStudent');
@@ -520,6 +524,9 @@ window.openEditStudent = function(id) {
   document.getElementById('modalStudentTitle').textContent = 'Редактировать студента';
   document.getElementById('sName').value = u.name || '';
   document.getElementById('sEmail').value = u.email || '';
+  document.getElementById('sUid').value = u.id;
+  document.getElementById('sUid').disabled = true;
+  document.getElementById('sUnlocked').value = u.unlockedModules ?? 0;
   document.getElementById('sPlan').value = u.plan || 'basic';
   document.getElementById('sStatus').value = u.status || 'active';
   closeModal('modalStudentDetail');
@@ -531,13 +538,19 @@ window.saveStudent = async function() {
   const email = document.getElementById('sEmail').value.trim();
   const plan = document.getElementById('sPlan').value;
   const status = document.getElementById('sStatus').value;
+  const uid = document.getElementById('sUid').value.trim();
+  const unlockedModules = Math.max(0, Math.min(7, parseInt(document.getElementById('sUnlocked').value, 10) || 0));
   if (!name || !email) { alert('Заполните имя и email'); return; }
   try {
     if (window._editStudentId) {
-      await updateDoc(doc(db, 'users', window._editStudentId), { name, plan, status });
+      await updateDoc(doc(db, 'students', window._editStudentId), { name, plan, status, unlockedModules });
       logActivity(`Обновлён студент: ${name}`);
     } else {
-      const ref = await addDoc(collection(db, 'users'), { name, email, plan, status, completedLessons: [], createdAt: serverTimestamp() });
+      // Кабинет ищет ученика по students/{UID из Authentication}, поэтому id документа = UID
+      if (!uid) { alert('Вставьте UID ученика из Firebase Console → Authentication'); return; }
+      const exists = await getDoc(doc(db, 'students', uid));
+      if (exists.exists()) { alert('Ученик с таким UID уже есть'); return; }
+      await setDoc(doc(db, 'students', uid), { name, email, plan, status, unlockedModules, devices: [], completedLessons: [], createdAt: serverTimestamp() });
       logActivity(`Добавлен студент: ${name}`);
     }
     closeModal('modalStudent');
@@ -576,7 +589,7 @@ window.blockStudent = async function() {
   if (!id) return;
   const u = window._allStudents.find(s => s.id === id);
   const newStatus = u?.status === 'blocked' ? 'active' : 'blocked';
-  await updateDoc(doc(db, 'users', id), { status: newStatus });
+  await updateDoc(doc(db, 'students', id), { status: newStatus });
   logActivity(`Студент ${u?.name||id}: ${newStatus}`);
   closeModal('modalStudentDetail');
   loadStudents();

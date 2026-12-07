@@ -11,7 +11,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove }
+  import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   // ╔══════════════════════════════════════════════════════╗
@@ -30,6 +30,8 @@
   const app  = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db   = getFirestore(app);
+  // Доступ к Firestore для обычных (не module) скриптов ниже: уроки и прогресс
+  window._fb = { db, doc, getDoc, updateDoc, collection, query, where, getDocs };
 
   // ── Генерируем уникальный ID этого браузера/устройства ──
   function getDeviceId() {
@@ -79,6 +81,13 @@
     }
 
     const data = snap.data();
+    if (data.status === 'blocked') {
+      await signOut(auth);
+      window._loginInProgress = false;
+      document.getElementById('btn-login-text').textContent = 'Войти';
+      showPage('blockedPage');
+      return;
+    }
     const devices = data.devices || [];
     const MAX_DEVICES = 2;
 
@@ -123,7 +132,10 @@
       if (snap.exists()) {
         const data = snap.data();
         const devices = data.devices || [];
-        if (devices.includes(deviceId)) {
+        if (data.status === 'blocked') {
+          await signOut(auth);
+          showPage('blockedPage');
+        } else if (devices.includes(deviceId)) {
           window._currentUser = { uid: user.uid, email: user.email, data };
           loadDashboard(user.email, data);
         } else {
@@ -138,7 +150,7 @@
     const wmEl = document.getElementById('userEmailWm');
     if (wmEl) wmEl.textContent = email;
     document.getElementById('dash-greeting').textContent = 'Привет, ' + (data.name || 'студент') + ' 👋';
-    const unlocked = data.unlockedModules || 1;
+    const unlocked = data.unlockedModules ?? 0;
     renderModules(unlocked);
     updateProgress(unlocked);
     window._freshLogin = false;
@@ -964,25 +976,15 @@
     <div style="width:80px"></div>
   </nav>
   <div class="course-body">
-    <div class="course-sidebar">
-      <div class="sidebar-title">Модуль 2</div>
-      <div class="sidebar-item active" onclick="setLesson(1)"><span class="lesson-num">1</span> Введение в промпты</div>
-      <div class="sidebar-item" onclick="setLesson(2)"><span class="lesson-num">2</span> Структура промпта</div>
-      <div class="sidebar-item" onclick="setLesson(3)"><span class="lesson-num">3</span> Негативные промпты</div>
-      <div class="sidebar-item locked"><span class="lesson-num">4</span> Стили и референсы</div>
-      <div class="sidebar-item locked"><span class="lesson-num">5</span> Практика</div>
+    <div class="course-sidebar" id="courseSidebar">
+      <div class="sidebar-title" id="sidebarTitle">Модуль</div>
     </div>
     <div class="course-main">
-      <div class="lesson-tag" id="lessonTag">Модуль 2 · Урок 1</div>
-      <div class="lesson-title" id="lessonTitle">Введение в промпты</div>
-      <div class="lesson-video">
-        <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
-      </div>
-      <div class="lesson-body" id="lessonBody">
-        <p>Промпт — это текстовый запрос, который ты передаёшь ИИ. От его качества напрямую зависит результат.</p>
-        <p>В этом уроке ты узнаешь базовые принципы написания промптов, которые дают предсказуемый результат каждый раз.</p>
-      </div>
-      <button class="btn-next" onclick="setLesson(2)">Следующий урок →</button>
+      <div class="lesson-tag" id="lessonTag"></div>
+      <div class="lesson-title" id="lessonTitle">Загрузка…</div>
+      <div class="lesson-video" id="lessonVideo"></div>
+      <div class="lesson-body" id="lessonBody"></div>
+      <button class="btn-next" style="display:none"></button>
     </div>
   </div>
 </div>
@@ -1044,55 +1046,110 @@
     resize(); init(); frame();
   }
 
-  async function openCourse(mod) {
-    const unlocked = window._currentUser?.data?.unlockedModules || 1;
-    if (mod > unlocked) return;
-    showPage('coursePage');
-    // Сохраняем прогресс в Firebase
+  // ── Прогресс ──
+  async function saveProgress(fields) {
+    const fb = window._fb, u = window._currentUser;
+    if (!fb || !u) return;
     try {
-      const ref = doc(db, 'students', window._currentUser.uid);
-      await updateDoc(ref, { lastModule: mod });
-      window._currentUser.data.lastModule = mod;
-    } catch(e) {}
+      await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), fields);
+      Object.assign(u.data, fields);
+    } catch(e) { console.warn('Прогресс не сохранён:', e.code || e.message); }
   }
 
-  async function saveLesson(lessonNum) {
-    try {
-      const ref = doc(db, 'students', window._currentUser.uid);
-      await updateDoc(ref, { lastLesson: lessonNum });
-    } catch(e) {}
+  // ── Уроки: берём из Firestore (коллекция lessons) только после входа ──
+  // Поля урока: module, num, title, videoId, libraryId (+ необязательно description)
+  window._lessons = [];
+
+  function escapeHtml(t) {
+    return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  // ── Уроки ──
-  const lessons = {
-    1: { tag: 'Модуль 2 · Урок 1', title: 'Введение в промпты', body: '<p>Промпт — это текстовый запрос, который ты передаёшь ИИ для генерации изображения или видео. От качества промпта напрямую зависит результат.</p><p>В этом уроке ты узнаешь базовые принципы написания промптов, которые дают предсказуемый и качественный результат каждый раз.</p>' },
-    2: { tag: 'Модуль 2 · Урок 2', title: 'Структура промпта', body: '<p>Хороший промпт состоит из нескольких частей: субъект, стиль, освещение, камера, настроение. Чем точнее описание — тем лучше результат.</p><p>Пример: <em style="color:#aaa">portrait of a woman, soft studio lighting, 85mm lens, cinematic, high detail</em></p>' },
-    3: { tag: 'Модуль 2 · Урок 3', title: 'Негативные промпты', body: '<p>Негативный промпт — это то, что ты НЕ хочешь видеть в изображении. Мощный инструмент для устранения артефактов.</p><p>Пример: <em style="color:#aaa">blurry, low quality, extra fingers, watermark, text</em></p>' },
-  };
-
-  const TOTAL_LESSONS = Object.keys(lessons).length;
-
-  function setLesson(num) {
-    if (num > TOTAL_LESSONS) return;
-    const l = lessons[num];
-    if (!l) return;
-    window._currentLesson = num;
-    saveLesson(num);
-    document.getElementById('lessonTag').textContent = l.tag;
-    document.getElementById('lessonTitle').textContent = l.title;
-    document.getElementById('lessonBody').innerHTML = l.body;
-    document.querySelectorAll('.sidebar-item').forEach((el, i) => {
-      el.classList.remove('active');
-      if (i === num - 1 && !el.classList.contains('locked')) el.classList.add('active');
+  // Текст описания экранируется, затем адреса сайтов становятся кликабельными ссылками
+  function linkify(text) {
+    const safe = escapeHtml(text).replace(/\n/g, '<br>');
+    return safe.replace(/(?<![@\w.\/])((?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<]*)?)/gi, (m) => {
+      const trail = (m.match(/[.,;:!?)»]+$/) || [''])[0];
+      const url = trail ? m.slice(0, -trail.length) : m;
+      const href = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+      return `<a href="${href}" target="_blank" rel="noopener" style="color:#4ecdc4">${url}</a>${trail}`;
     });
-    // Прокрутить наверх урока
+  }
+
+  async function openCourse(mod) {
+    const unlocked = window._currentUser?.data?.unlockedModules ?? 0;
+    if (mod > unlocked) return;
+    window._currentModule = mod;
+    showPage('coursePage');
+    document.getElementById('sidebarTitle').textContent = 'Модуль ' + mod;
+    document.getElementById('lessonTitle').textContent = 'Загрузка…';
+    document.getElementById('lessonTag').textContent = '';
+    document.getElementById('lessonBody').innerHTML = '';
+    document.getElementById('lessonVideo').innerHTML = '';
+    document.querySelectorAll('#courseSidebar .sidebar-item').forEach(el => el.remove());
+    saveProgress({ lastModule: mod });
+
+    const fb = window._fb;
+    let list = [];
+    try {
+      const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('module', '==', mod)));
+      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+    } catch(e) {
+      console.warn('Уроки не загрузились:', e.code || e.message);
+    }
+    list.sort((a, b) => (a.num || 0) - (b.num || 0));
+    window._lessons = list;
+
+    if (!list.length) {
+      document.getElementById('lessonTitle').textContent = 'Уроки этого модуля скоро появятся';
+      document.querySelector('.btn-next').style.display = 'none';
+      return;
+    }
+    const side = document.getElementById('courseSidebar');
+    list.forEach((l, i) => {
+      const el = document.createElement('div');
+      el.className = 'sidebar-item';
+      el.innerHTML = `<span class="lesson-num">${escapeHtml(l.num || i + 1)}</span> ${escapeHtml(l.title)}`;
+      el.onclick = () => setLesson(i);
+      side.appendChild(el);
+    });
+    const last = window._currentUser?.data;
+    const startIdx = (last?.lastModule === mod && last?.lastLessonIdx != null && list[last.lastLessonIdx]) ? last.lastLessonIdx : 0;
+    setLesson(startIdx);
+  }
+  window.openCourse = openCourse;
+
+  function setLesson(idx) {
+    const list = window._lessons;
+    const l = list[idx];
+    if (!l) return;
+    window._currentLesson = idx;
+    saveProgress({ lastLesson: l.num || idx + 1, lastLessonIdx: idx });
+    document.getElementById('lessonTag').textContent = `Модуль ${l.module} · Урок ${l.num || idx + 1}`;
+    document.getElementById('lessonTitle').textContent = l.title || '';
+    document.getElementById('lessonBody').innerHTML = l.description ? `<p>${linkify(l.description)}</p>` : '';
+
+    const box = document.getElementById('lessonVideo');
+    box.innerHTML = '';
+    if (l.videoId && l.libraryId) {
+      const f = document.createElement('iframe');
+      f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(l.videoId)}?autoplay=false&preload=true&responsive=true`;
+      f.setAttribute('allow', 'accelerometer; gyroscope; encrypted-media; picture-in-picture; fullscreen');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('loading', 'lazy');
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;';
+      box.appendChild(f);
+    } else {
+      box.innerHTML = '<div style="color:#3a5a68;font-size:13px;position:relative;z-index:2">Видео скоро появится</div>';
+    }
+
+    document.querySelectorAll('#courseSidebar .sidebar-item').forEach((el, i) => el.classList.toggle('active', i === idx));
     document.querySelector('.course-main').scrollTo({ top: 0, behavior: 'smooth' });
-    // Кнопка следующего урока
     const nextBtn = document.querySelector('.btn-next');
-    if (num < TOTAL_LESSONS && lessons[num + 1]) {
+    if (list[idx + 1]) {
       nextBtn.style.display = 'inline-block';
-      nextBtn.textContent = `Следующий урок: ${lessons[num+1].title} →`;
-      nextBtn.onclick = () => setLesson(num + 1);
+      nextBtn.textContent = `Следующий урок: ${list[idx + 1].title} →`;
+      nextBtn.onclick = () => setLesson(idx + 1);
     } else {
       nextBtn.style.display = 'none';
     }
