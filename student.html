@@ -11,7 +11,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, setDoc, serverTimestamp }
+  import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, setDoc, serverTimestamp, onSnapshot }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   // ╔══════════════════════════════════════════════════════╗
@@ -75,7 +75,6 @@
     await setDoc(doc(db, 'students', user.uid), {
       name: name || (user.email || '').split('@')[0],
       email: user.email,
-      devices: [],
       createdAt: serverTimestamp()
     });
   }
@@ -149,32 +148,61 @@
       document.getElementById('loginError').textContent = 'Доступ приостановлен. Напишите нам в WhatsApp.';
       return;
     }
-    const devices = data.devices || [];
-    const MAX_DEVICES = 2;
-
-    if (!devices.includes(deviceId)) {
-      if (devices.length >= MAX_DEVICES) {
-        await signOut(auth);
-        document.getElementById('loginError').textContent =
-          `Достигнут лимит устройств (${MAX_DEVICES}). Обратитесь к администратору для сброса.`;
-        document.getElementById('btn-login-text').textContent = 'Войти';
-        return;
-      }
-      // Добавляем новое устройство
-      await updateDoc(ref, { devices: arrayUnion(deviceId) });
+    // Одно устройство на ученика: первое устройство запоминаем, с другого — блок
+    if (!data.deviceId) {
+      await updateDoc(ref, { deviceId });
+    } else if (data.deviceId !== deviceId) {
+      await signOut(auth);
+      window._loginInProgress = false;
+      document.getElementById('btn-login-text').textContent = 'Войти';
+      showPage('blockedPage');
+      return;
     }
 
-    // Успешный вход — обновляем data из Firebase (свежие данные)
+    // Успешный вход — свежие данные и одна активная сессия
     const freshSnap = await getDoc(ref);
     const freshData = freshSnap.data();
     window._loginInProgress = false;
     window._currentUser = { uid: user.uid, email: user.email, data: freshData };
     window._freshLogin = true;
+    await claimSession(user);
     loadDashboard(user.email, freshData);
+  }
+
+  // ── Одна активная сессия: последняя открытая вкладка/окно выбивает предыдущую ──
+  function getSessionId() {
+    let sid = sessionStorage.getItem('_sid');
+    if (!sid) {
+      sid = 'ses_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      sessionStorage.setItem('_sid', sid);
+    }
+    return sid;
+  }
+
+  async function claimSession(user) {
+    const sid = getSessionId();
+    const ref = doc(db, 'students', user.uid);
+    try { await updateDoc(ref, { sessionId: sid }); } catch(e) { console.warn('Сессия не сохранена:', e.code || e.message); }
+    if (window._sessionUnsub) window._sessionUnsub();
+    window._sessionUnsub = onSnapshot(ref, async (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      let msg = '';
+      if (d.sessionId && d.sessionId !== sid) msg = 'Курс открыт в другом окне или вкладке. Здесь вы вышли.';
+      else if (d.status === 'blocked') msg = 'Доступ приостановлен. Напишите нам в WhatsApp.';
+      else if (d.deviceId && d.deviceId !== getDeviceId()) msg = 'Курс открыт на другом устройстве. Напишите администратору в группу.';
+      if (!msg) { if (window._currentUser) window._currentUser.data = d; return; }
+      if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; }
+      await signOut(auth);
+      window._currentUser = null;
+      showPage('loginPage');
+      document.getElementById('loginError').textContent = msg;
+    }, () => {});
   }
 
   // ── Выход ──
   window.doLogout = async function() {
+    if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; }
     await signOut(auth);
     showPage('loginPage');
     document.getElementById('btn-login-text').textContent = 'Войти';
@@ -192,16 +220,17 @@
       const snap = await getDoc(ref);
       if (snap.exists()) {
         const data = snap.data();
-        const devices = data.devices || [];
         if (data.status === 'blocked') {
           await signOut(auth);
           showPage('loginPage');
           document.getElementById('loginError').textContent = 'Доступ приостановлен. Напишите нам в WhatsApp.';
-        } else if (devices.includes(deviceId)) {
+        } else if (data.deviceId === deviceId) {
           window._currentUser = { uid: user.uid, email: user.email, data };
+          await claimSession(user);
           loadDashboard(user.email, data);
         } else {
           await signOut(auth);
+          showPage(data.deviceId ? 'blockedPage' : 'loginPage');
         }
       }
     }
@@ -502,6 +531,19 @@
     content: ''; position: absolute; inset: 0;
     background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
   }
+  .video-wm {
+    position: absolute; z-index: 3; pointer-events: none; user-select: none;
+    font-size: 13px; color: rgba(255,255,255,0.14); white-space: nowrap;
+    transition: left 6s linear, top 6s linear; text-shadow: 0 0 2px rgba(0,0,0,0.3);
+  }
+  .lesson-video:fullscreen .video-wm { font-size: 18px; }
+  .video-fs {
+    position: absolute; z-index: 4; right: 10px; top: 10px; width: 32px; height: 32px;
+    border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.45);
+    color: #fff; font-size: 16px; cursor: pointer; opacity: 0.7;
+  }
+  .video-fs:hover { opacity: 1; }
+  .lesson-video:fullscreen { border-radius: 0; border: 0; }
   .play-btn {
     width: 52px; height: 52px; border-radius: 50%;
     background: rgba(255,255,255,0.95); display: flex;
@@ -852,8 +894,8 @@
 <div class="page" id="blockedPage">
   <div class="blocked-box">
     <div class="blocked-icon">🔒</div>
-    <div class="blocked-title">Устройство не разрешено</div>
-    <div class="blocked-sub">К вашему аккаунту уже привязано максимальное количество устройств (2).<br>Обратитесь к администратору для сброса.</div>
+    <div class="blocked-title">Курс открыт на другом устройстве</div>
+    <div class="blocked-sub">Один аккаунт работает только на одном устройстве.<br>Напишите администратору в группу — он сбросит устройство.</div>
     <a class="blocked-wa" href="https://wa.me/971589300286" target="_blank">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="#25d366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
       Написать в WhatsApp
@@ -1196,6 +1238,31 @@
   }
   window.openCourse = openCourse;
 
+  // ── Бледный водяной знак с email поверх плеера, медленно меняет позицию ──
+  function addVideoWatermark(box) {
+    const email = window._currentUser?.email || '';
+    const wm = document.createElement('div');
+    wm.className = 'video-wm';
+    wm.textContent = email;
+    box.appendChild(wm);
+    const fs = document.createElement('button');
+    fs.className = 'video-fs';
+    fs.title = 'Во весь экран';
+    fs.textContent = '⛶';
+    fs.onclick = () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else (box.requestFullscreen || box.webkitRequestFullscreen).call(box);
+    };
+    box.appendChild(fs);
+    const move = () => {
+      wm.style.left = (5 + Math.random() * 60) + '%';
+      wm.style.top = (8 + Math.random() * 75) + '%';
+    };
+    move();
+    clearInterval(window._wmTimer);
+    window._wmTimer = setInterval(move, 7000);
+  }
+
   function setLesson(idx) {
     const list = window._lessons;
     const l = list[idx];
@@ -1221,12 +1288,13 @@
     if (l.videoId && l.libraryId) {
       const f = document.createElement('iframe');
       f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(l.videoId)}?autoplay=false&preload=true&responsive=true`;
-      f.setAttribute('allow', 'accelerometer; gyroscope; encrypted-media; picture-in-picture; fullscreen');
-      f.setAttribute('allowfullscreen', '');
+      // Полноэкранный режим делаем у контейнера (кнопка ⛶), чтобы водяной знак оставался поверх видео
+      f.setAttribute('allow', 'accelerometer; gyroscope; encrypted-media');
       f.setAttribute('loading', 'lazy');
       f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;';
       box.appendChild(f);
+      addVideoWatermark(box);
     } else {
       box.innerHTML = '<div style="color:#3a5a68;font-size:13px;position:relative;z-index:2">Видео скоро появится</div>';
     }
