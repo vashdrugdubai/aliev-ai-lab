@@ -244,7 +244,7 @@
     const unlocked = data.unlockedModules ?? 0;
     const subEl = document.querySelector('.dash-hero-sub-fu');
     if (subEl) subEl.innerHTML = unlocked > 0
-      ? 'Продолжай обучение — ты на правильном пути'
+      ? 'Продолжай обучение — ты на правильном пути<br><a href="https://t.me/+8aHqdwLtuE84NmM0" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.35);border-radius:8px;padding:6px 14px;font-size:13px;">🎁 Клуб ALIEV AI в Telegram →</a>'
       : 'Аккаунт создан. Модули откроются после оплаты — <a href="https://wa.me/971589300286" target="_blank" style="color:#4ecdc4">напишите нам в WhatsApp</a>';
     renderModules(unlocked);
     updateProgress(unlocked);
@@ -1099,7 +1099,7 @@
       <div class="lesson-body" id="lessonBody"></div>
       <div id="homeworkBox" style="display:none;margin-top:1.5rem;max-width:600px;padding:1.1rem 1.3rem;background:rgba(10,22,35,0.7);border:1px solid rgba(78,205,196,0.25);border-radius:12px;">
         <div style="font-size:14px;color:#c0dce4;margin-bottom:0.4rem;">📝 Сдать на разбор</div>
-        <div style="font-size:12px;color:#4a6a78;line-height:1.6;margin-bottom:0.8rem;">Ваш тариф включает разбор домашних заданий. Сделайте задание и отправьте его в группу на разбор.</div>
+        <div id="homeworkHint" style="font-size:12px;color:#4a6a78;line-height:1.6;margin-bottom:0.8rem;">Ваш тариф включает разбор домашних заданий. Сделайте задание и отправьте его в группу на разбор.</div>
         <a id="homeworkBtn" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.4);border-radius:8px;padding:8px 16px;">Отправить задание →</a>
       </div>
       <button class="btn-next" style="display:none"></button>
@@ -1177,8 +1177,8 @@
   // ── Уроки: берём из Firestore (коллекция lessons) только после входа ──
   // Поля урока: module, num, title, videoId, libraryId (+ необязательно description)
   window._lessons = [];
-  // Ссылка на группу разбора домашних заданий (WhatsApp/Telegram). Пока пусто — кнопка ведёт в WhatsApp автора.
-  const HOMEWORK_GROUP_URL = '';
+  // Telegram-клуб ALIEV AI: туда же сдают задания на разбор (тарифы «С наставником» и «Мини-группа»)
+  const HOMEWORK_GROUP_URL = 'https://t.me/+8aHqdwLtuE84NmM0';
 
   function escapeHtml(t) {
     return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1277,7 +1277,9 @@
     const hwBox = document.getElementById('homeworkBox');
     if (plan === 'mentor' || plan === 'group') {
       const text = `Домашнее задание: Модуль ${l.module}, Урок ${l.num || idx + 1} — ${l.title || ''}`;
-      document.getElementById('homeworkBtn').href = HOMEWORK_GROUP_URL || ('https://wa.me/971589300286?text=' + encodeURIComponent(text));
+      document.getElementById('homeworkBtn').href = HOMEWORK_GROUP_URL;
+      document.getElementById('homeworkBtn').textContent = 'Отправить в группу в Telegram →';
+      document.getElementById('homeworkHint').textContent = `Сделайте задание и отправьте его в группу на разбор. Подпишите: «${text}».`;
       hwBox.style.display = 'block';
     } else {
       hwBox.style.display = 'none';
