@@ -215,9 +215,10 @@ tr:hover td{background:rgba(78,205,196,0.03)}
     <!-- STUDENTS -->
     <div id="page-students" class="page">
       <div class="page-title">Студенты</div>
-      <div class="page-sub">Ученики регистрируются сами в кабинете. Найдите ученика по email и нажмите «Доступ», чтобы открыть модули и тариф.</div>
+      <div class="page-sub">«Добавить ученика» создаёт аккаунт и пароль. Пароль показывается один раз — скопируйте и отправьте ученику. «Доступ» меняет модули и тариф.</div>
       <div class="table-header">
         <input class="search-box" type="text" id="studentSearch" placeholder="Поиск по email или имени..." oninput="filterStudents()">
+        <button class="btn btn-cyan" onclick="openAddStudent()">+ Добавить ученика</button>
       </div>
       <div class="table-wrap">
         <table>
@@ -300,9 +301,25 @@ tr:hover td{background:rgba(78,205,196,0.03)}
     <h3 id="detailName">—</h3>
     <div id="detailBody"></div>
     <div class="modal-actions" style="margin-top:1rem">
+      <button class="btn btn-sm" onclick="resetStudentPassword(window._currentDetailId)" style="color:var(--muted)">Сбросить пароль</button>
       <button class="btn btn-sm" onclick="resetDevice(window._currentDetailId)" style="color:var(--muted)">Сбросить устройство</button>
       <button class="btn btn-red btn-sm" onclick="blockStudent()">Заблокировать</button>
       <button class="btn btn-cyan btn-sm" onclick="editCurrentStudent()">Редактировать</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NEW STUDENT PASSWORD (показывается один раз) -->
+<div class="modal-overlay" id="modalNewPassword">
+  <div class="modal" style="max-width:440px">
+    <h3>Ученик добавлен</h3>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Логин: <span id="newPassEmail" style="color:var(--text)"></span></div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Пароль (показывается только сейчас):</div>
+    <div id="newPassValue" style="font-family:monospace;font-size:18px;letter-spacing:1px;padding:10px 12px;border:1px solid var(--cyan);border-radius:8px;user-select:all;word-break:break-all"></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px">Скопируйте и отправьте ученику сами. После закрытия окна пароль больше не увидеть — только «Сбросить пароль».</div>
+    <div class="modal-actions" style="margin-top:1rem">
+      <button class="btn btn-cyan" id="newPassCopy" onclick="copyNewPassword()">Скопировать</button>
+      <button class="btn" onclick="closeNewPassword()" style="color:var(--muted)">Готово</button>
     </div>
   </div>
 </div>
@@ -358,19 +375,23 @@ tr:hover td{background:rgba(78,205,196,0.03)}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail }
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, deleteDoc, setDoc, query, orderBy, limit, serverTimestamp, Timestamp, deleteField }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
 
-const app = initializeApp({
+const firebaseConfig = {
   apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs",
   authDomain: "aliev-ai-lab.firebaseapp.com",
   projectId: "aliev-ai-lab"
-});
+};
+const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+// Второй экземпляр Firebase App: в нём создаём аккаунты учеников, чтобы админа не разлогинило
+const studentApp = initializeApp(firebaseConfig, 'student-creator');
+const studentAuth = getAuth(studentApp);
 const db = getFirestore(app);
 
 window._allStudents = [];
@@ -500,6 +521,7 @@ function renderStudents(list) {
       <td>
         <button class="btn btn-sm btn-cyan" onclick="openEditStudent('${esc(u.id)}')">Доступ</button>
         <button class="btn btn-sm" onclick="openStudentDetail('${esc(u.id)}')" style="color:var(--muted);margin-left:4px">Инфо</button>
+        <button class="btn btn-sm" onclick="resetStudentPassword('${esc(u.id)}')" style="color:var(--muted);margin-left:4px" title="Отправить ученику письмо для сброса пароля">Сбросить пароль</button>
         ${u.deviceId ? `<button class="btn btn-sm" onclick="resetDevice('${esc(u.id)}')" style="color:var(--muted);margin-left:4px" title="Сбросить устройство">⟲ Устройство</button>` : ''}
       </td>
     </tr>`;
@@ -515,7 +537,60 @@ window.filterStudents = function() {
 };
 
 window.openAddStudent = function() {
-  alert('Ученики регистрируются сами на странице кабинета. Найдите ученика по email и нажмите «Доступ».');
+  window._editStudentId = null;
+  document.getElementById('modalStudentTitle').textContent = 'Добавить ученика';
+  document.getElementById('sName').value = '';
+  document.getElementById('sEmail').value = '';
+  document.getElementById('sEmail').disabled = false;
+  document.getElementById('sPlan').value = 'basic';
+  document.getElementById('sStatus').value = 'active';
+  document.getElementById('sUnlocked').value = 1;
+  openModal('modalStudent');
+};
+
+// Пароль 12 символов без похожих букв/цифр (0/O, 1/l/I)
+function generatePassword(len = 12) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%*';
+  const rnd = new Uint32Array(len);
+  crypto.getRandomValues(rnd);
+  let p = '';
+  for (let i = 0; i < len; i++) p += chars[rnd[i] % chars.length];
+  // хотя бы одна цифра и одна заглавная
+  if (!/[0-9]/.test(p) || !/[A-Z]/.test(p)) return generatePassword(len);
+  return p;
+}
+
+async function createStudentAccount(name, email, plan, status, unlockedModules) {
+  const password = generatePassword(12);
+  const cred = await createUserWithEmailAndPassword(studentAuth, email, password);
+  const uid = cred.user.uid;
+  await signOut(studentAuth);
+  await setDoc(doc(db, 'students', uid), { name, email, plan, status, unlockedModules, createdAt: serverTimestamp() });
+  logActivity(`Добавлен ученик: ${email}`);
+  return password;
+}
+
+window.copyNewPassword = async function() {
+  const v = document.getElementById('newPassValue').textContent;
+  try { await navigator.clipboard.writeText(v); document.getElementById('newPassCopy').textContent = 'Скопировано ✓'; }
+  catch(e) { const r = document.createRange(); r.selectNodeContents(document.getElementById('newPassValue')); getSelection().removeAllRanges(); getSelection().addRange(r); }
+};
+
+window.closeNewPassword = function() {
+  document.getElementById('newPassValue').textContent = '';
+  closeModal('modalNewPassword');
+};
+
+// Письмо сброса пароля ученику
+window.resetStudentPassword = async function(id) {
+  const u = window._allStudents.find(s => s.id === id);
+  if (!u?.email) return;
+  if (!confirm(`Отправить письмо для сброса пароля на ${u.email}?`)) return;
+  try {
+    await sendPasswordResetEmail(auth, u.email);
+    logActivity(`Письмо сброса пароля: ${u.email}`);
+    alert('Письмо отправлено на ' + u.email + '. Пусть ученик проверит и папку «Спам».');
+  } catch(e) { alert('Ошибка: ' + e.message); }
 };
 
 window.openEditStudent = function(id) {
@@ -523,6 +598,7 @@ window.openEditStudent = function(id) {
   if (!u) return;
   window._editStudentId = id;
   document.getElementById('modalStudentTitle').textContent = 'Доступ ученика';
+  document.getElementById('sEmail').disabled = true;
   document.getElementById('sName').value = u.name || '';
   document.getElementById('sEmail').value = u.email || '';
   document.getElementById('sUnlocked').value = u.unlockedModules ?? 0;
@@ -537,7 +613,27 @@ window.saveStudent = async function() {
   const plan = document.getElementById('sPlan').value;
   const status = document.getElementById('sStatus').value;
   const unlockedModules = Math.max(0, Math.min(7, parseInt(document.getElementById('sUnlocked').value, 10) || 0));
-  if (!window._editStudentId) { closeModal('modalStudent'); return; }
+  if (!window._editStudentId) {
+    const email = document.getElementById('sEmail').value.trim().toLowerCase();
+    if (!name || !email) { alert('Заполните имя и email'); return; }
+    try {
+      const password = await createStudentAccount(name, email, plan, status, unlockedModules);
+      closeModal('modalStudent');
+      document.getElementById('newPassEmail').textContent = email;
+      document.getElementById('newPassValue').textContent = password;
+      document.getElementById('newPassCopy').textContent = 'Скопировать';
+      openModal('modalNewPassword');
+      loadStudents();
+      loadDashboard();
+    } catch(e) {
+      const msgs = {
+        'auth/email-already-in-use': 'Аккаунт с таким email уже есть',
+        'auth/invalid-email': 'Неверный email'
+      };
+      alert(msgs[e.code] || ('Ошибка: ' + e.message));
+    }
+    return;
+  }
   try {
     await updateDoc(doc(db, 'students', window._editStudentId), { name, plan, status, unlockedModules });
     logActivity(`Доступ: ${name || window._editStudentId} — модулей ${unlockedModules}, тариф ${plan || '—'}`);
