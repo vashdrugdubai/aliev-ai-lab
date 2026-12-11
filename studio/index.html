@@ -172,6 +172,7 @@ a{color:inherit}
 .tplhead .pv .art{animation:pan 7s linear infinite;background-size:220% 220%!important}
 .tplhead .pv .pbar{position:absolute;left:8px;right:8px;bottom:8px;height:2px;background:rgba(255,255,255,.2);border-radius:2px;z-index:3;overflow:hidden}
 .tplhead .pv .pbar i{display:block;height:100%;width:0;background:#fff;animation:fill 6s linear infinite}
+.tplhead .pv .soon{display:none}
 .tplhead p{font-size:13px;color:#a9c3cf;line-height:1.6;margin:.5rem 0 .8rem}
 .tplhead .acts{display:flex;gap:.5rem;flex-wrap:wrap}
 .btn-cp{font-size:12px;color:var(--gold);background:rgba(243,201,105,.08);border:1px solid rgba(243,201,105,.4);border-radius:20px;padding:.4rem .85rem;cursor:pointer}
@@ -457,13 +458,13 @@ a{color:inherit}
             <div class="ex" id="examples"></div>
           </div>
 
-          <div id="customBox" class="custom hidden"></div>
           <div>
             <div class="lbl"><span class="n">2</span><span id="photoLbl" data-i="l_photo">Фото героев</span> <span id="photoOpt" style="letter-spacing:0;text-transform:none;color:var(--dim)" data-i="opt">— по желанию, до 3</span></div>
             <div class="photos" id="photos"></div>
             <input type="file" id="file" accept="image/*" class="hidden">
             <div class="hint" data-i="photo_hint">Лицо крупно, хороший свет. Загружайте только себя или людей, которые дали согласие. Фото детей — только своих.</div>
           </div>
+          <div id="customBox" class="custom hidden"></div>
 
           <div id="fmtSec">
             <div class="lbl"><span class="n">3</span><span data-i="l_fmt">Формат</span></div>
