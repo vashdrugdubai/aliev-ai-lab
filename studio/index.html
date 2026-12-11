@@ -121,7 +121,7 @@ a{color:inherit}
 .side{position:sticky;top:84px;display:flex;flex-direction:column;gap:1rem}
 .models{padding:1.3rem}
 .mtabs{display:grid;grid-template-columns:1fr 1fr;background:rgba(6,13,20,.55);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:1rem}
-.mtabs button{background:none;border:none;color:var(--muted);font-size:13px;padding:.6rem .4rem;border-radius:9px;cursor:pointer}
+.mtabs button{background:none;border:none;color:var(--muted);font-size:12px;white-space:nowrap;padding:.6rem .4rem;border-radius:9px;cursor:pointer}
 .mtabs button.on{background:rgba(115,236,255,.12);color:#fff;box-shadow:inset 0 0 0 1px rgba(115,236,255,.35)}
 .mtabs button.prem.on{background:rgba(243,201,105,.12);box-shadow:inset 0 0 0 1px rgba(243,201,105,.45)}
 .model{display:flex;gap:.8rem;align-items:center;border:1px solid var(--line);border-radius:14px;padding:.8rem .9rem;margin-bottom:.6rem;cursor:pointer;transition:.2s;background:rgba(6,13,20,.35)}
@@ -149,13 +149,34 @@ a{color:inherit}
 .sum .btn-main{width:100%;margin-top:1rem;padding:1rem}
 .sum .note{font-size:11.5px;color:var(--dim);margin-top:.8rem;line-height:1.5;text-align:center}
 .mbar{display:none}
+.art{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;overflow:hidden}
+.art::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.18),transparent 45%),radial-gradient(circle at 80% 90%,rgba(115,236,255,.12),transparent 50%)}
+.art svg{width:34%;max-width:96px;height:auto;color:rgba(255,255,255,.85);position:relative;filter:drop-shadow(0 0 18px rgba(255,255,255,.35))}
+.art .soon{position:relative;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:3px 9px;background:rgba(0,0,0,.2)}
+.tplbox{border:1px solid rgba(243,201,105,.35);background:linear-gradient(160deg,rgba(243,201,105,.08),rgba(243,201,105,.02));border-radius:16px;padding:1rem 1.1rem}
+.tplbox .th{display:flex;align-items:center;gap:.7rem;margin-bottom:.9rem}
+.tplbox .th b{font-size:15px;color:#fff;font-weight:500;flex:1}
+.tplbox .th small{display:block;font-size:11px;color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-weight:400;margin-bottom:2px}
+.tplbox .x{background:none;border:1px solid rgba(255,255,255,.15);color:var(--muted);border-radius:8px;padding:.3rem .6rem;font-size:12px;cursor:pointer}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem}
+.fields label{font-size:11.5px;color:var(--muted);display:block}
+.fields label code{font-size:10px;color:var(--gold);opacity:.8;margin-left:4px}
+.fields input,.fields select{width:100%;margin-top:.3rem;background:rgba(6,13,20,.6);border:1px solid var(--line);border-radius:10px;padding:.65rem .8rem;color:#fff;font-size:14px;outline:none}
+.fields input:focus,.fields select:focus{border-color:var(--gold)}
+.fields select option{background:#0a1520}
+.tpl .art{justify-content:flex-start;padding-top:22%}
+.vid .art svg{width:22%}.vid .art .soon{display:none}
+.model.soon{opacity:.5;cursor:not-allowed}
+.model.soon:hover{border-color:var(--line)}
+.soon-b{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#cbbaff;border:1px solid rgba(169,139,255,.45);border-radius:10px;padding:2px 8px}
+.mnote{font-size:11.5px;color:var(--dim);line-height:1.5;margin-top:.3rem}
 
 /* шаблоны */
 .tpl-sec{padding:3.6rem 0 1rem;scroll-margin-top:90px}
 .tpls{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem}
 .tpl{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/5;cursor:pointer;border:1px solid var(--line);background:#0b1824}
-.tpl img{width:100%;height:100%;object-fit:cover;transition:transform .8s ease;filter:saturate(1.05)}
-.tpl:hover img{transform:scale(1.06)}
+.tpl .art{transition:transform .8s ease}
+.tpl:hover .art{transform:scale(1.06)}
 .tpl::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,13,20,0) 35%,rgba(6,13,20,.92) 100%)}
 .tpl .play{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(6,13,20,.55);border:1px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
 .tpl .dur i{font-style:normal}
@@ -191,7 +212,7 @@ a{color:inherit}
 .res{padding:2.4rem 0 3rem;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1.6rem;align-items:start}
 .player{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 40px rgba(78,205,196,.12);background:#000;aspect-ratio:16/9}
 .player.v{aspect-ratio:9/16;max-width:420px;margin:0 auto}
-.player img{width:100%;height:100%;object-fit:cover;animation:kb 14s ease-in-out infinite alternate}
+.player img,.player .art{width:100%;height:100%;object-fit:cover;animation:kb 14s ease-in-out infinite alternate}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.12) translate(-2%,-2%)}}
 .player .pbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;background:rgba(6,13,20,.45);border:1px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);cursor:pointer}
 .player .ctrl{position:absolute;left:0;right:0;bottom:0;padding:1.6rem 1rem .8rem;background:linear-gradient(transparent,rgba(0,0,0,.75));display:flex;align-items:center;gap:.8rem;font-size:12px;color:#ddd}
@@ -311,6 +332,9 @@ a{color:inherit}
 .tpl .dur{top:10px;left:10px}
   .tpl-sec{padding-top:2.4rem}
   .tpl .dur .df{display:none}
+  .tpl .art{padding-top:12%}.tpl .art svg{width:24%}.tpl .art .soon{display:none}
+  .ex{display:none}
+  .bal-grid{grid-template-columns:minmax(0,1fr)}
   .photos{grid-template-columns:repeat(3,1fr)}
   .packs{grid-template-columns:1fr}
   .model .md{font-size:11px}
@@ -386,6 +410,7 @@ a{color:inherit}
 
       <div class="create">
         <div class="panel create-main">
+          <div id="tplBox" class="tplbox hidden"></div>
           <div>
             <div class="lbl"><span class="n">1</span><span data-i="l_idea">Опишите идею</span></div>
             <div class="idea">
@@ -423,7 +448,7 @@ a{color:inherit}
         <aside class="side">
           <div class="panel models">
             <div class="lbl"><span class="n">5</span><span data-i="l_model">Модель</span></div>
-            <div class="mtabs"><button data-g="fast" onclick="setGroup('fast')"><span data-i="g_fast">Быстро и дёшево</span></button><button class="prem" data-g="prem" onclick="setGroup('prem')">★ <span data-i="g_prem">Премиум</span></button></div>
+            <div class="mtabs"><button class="prem" data-g="prem" onclick="setGroup('prem')">★ <span data-i="g_prem">Премиум</span></button><button data-g="fast" onclick="setGroup('fast')"><span data-i="g_fast">Быстро и дёшево</span> · <span data-i="soon">скоро</span></button></div>
             <div id="models"></div>
           </div>
           <div class="panel sum">
@@ -468,7 +493,7 @@ a{color:inherit}
     <div class="wrap res">
       <div>
         <div class="player" id="player">
-          <img id="resImg" src="" alt="">
+          <div id="resArt" style="position:absolute;inset:0"></div>
           <span class="aimark" data-i="ai_mark">Создано ИИ</span>
           <div class="pbtn" onclick="toast(t('toast_play'))"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
           <div class="sub-line" id="resSub"></div>
@@ -566,6 +591,7 @@ ru:{
   enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_ru:'Карты РФ',
   bonus:'+{n} кр. бонус', buy:'Пополнить за {p}', popular:'ВЫГОДНО', som:'сом',
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
+  optional:'по желанию', soon:'скоро', soon_b:'Скоро', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
 },
 ky:{
@@ -594,6 +620,7 @@ ky:{
   enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_ru:'РФ карталары',
   bonus:'+{n} кр. бонус', buy:'{p} толуктоо', popular:'ПАЙДАЛУУ', som:'сом',
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
+  optional:'каалоо боюнча', soon:'жакында', soon_b:'Жакында', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
   min_ago:'азыр эле', today:'Бүгүн', yest:'Кечээ',
 },
 en:{
@@ -622,6 +649,7 @@ en:{
   enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_ru:'Russian cards',
   bonus:'+{n} cr. bonus', buy:'Top up for {p}', popular:'BEST VALUE', som:'KGS',
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
+  optional:'optional', soon:'soon', soon_b:'Soon', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
   min_ago:'just now', today:'Today', yest:'Yesterday',
 }};
 
@@ -636,60 +664,83 @@ const FORMATS = [
   {id:'ad', ic:'<path d="M4 10v4l11 4V6L4 10z"/><path d="M15 9a3 3 0 010 6M7 14l1 5h3l-1-4"/>',
     n:{ru:'Реклама',ky:'Жарнама',en:'Advert'}, d:{ru:'Ролик для бизнеса и соцсетей',ky:'Бизнес жана соцтармак үчүн ролик',en:'For business and social media'}},
 ];
+// Шаблоны автора (STUDIO-SHABLONY.md). Поля в [скобках] заполняет клиент; полный промпт хранится на сервере, клиент его не видит.
+const L3 = (ru, ky, en) => ({ru, ky, en});
 const TEMPLATES = [
-  {id:'bday', img:'../photo10.jpg', fmt:'greeting', len:15, ar:'v',
-    n:{ru:'День рождения',ky:'Туулган күн',en:'Birthday'}, d:{ru:'Сказочное поздравление с именем',ky:'Аты менен жомоктогудай куттуктоо',en:'A fairy-tale greeting with a name'},
-    idea:{ru:'Поздравление с днём рождения для мамы: сказочная комната в облаках, цветы и шары, голос диктора тепло поздравляет её по имени.',ky:'Апама туулган күн куттуктоосу: булуттардагы жомоктогудай бөлмө, гүлдөр жана шарлар, диктор аны аты менен жылуу куттуктайт.',en:'A birthday greeting for mom: a fairy-tale room in the clouds, flowers and balloons, a warm narrator congratulates her by name.'}},
-  {id:'love', img:'../photo2.jpg', fmt:'cinema', len:15, ar:'v',
-    n:{ru:'Love story',ky:'Love story',en:'Love story'}, d:{ru:'Ваша история любви, как в кино',ky:'Сүйүү тарыхыңыз кинодогудай',en:'Your love story, movie-style'},
-    idea:{ru:'Love story для годовщины свадьбы: мы вдвоём гуляем по ночному городу, кадры в стиле кино, тёплый свет и музыка.',ky:'Үйлөнүү тойдун жылдыгына love story: экөөбүз түнкү шаарда басып жүрөбүз, кинодогудай кадрлар, жылуу жарык жана музыка.',en:'A love story for our wedding anniversary: the two of us walking through the city at night, cinematic shots, warm light and music.'}},
-  {id:'kid', img:'../photo8.jpg', fmt:'cartoon', len:10, ar:'h',
-    n:{ru:'Мультик ребёнку',ky:'Балага мультфильм',en:'Cartoon for a kid'}, d:{ru:'Ребёнок — герой своего мультфильма',ky:'Бала — өз мультфильминин каарманы',en:'Your child as the cartoon hero'},
-    idea:{ru:'Мультик для сына: он маленький кудрявый герой в жёлтой толстовке, находит в парке говорящего щенка, и они вместе спасают воздушный шар.',ky:'Уулума мультфильм: ал сары толстовкадагы тармал чачтуу кичинекей каарман, сейил бактан сүйлөгөн күчүк таап, экөө аба шарын куткарышат.',en:'A cartoon for my son: a little curly-haired hero in a yellow hoodie finds a talking puppy in the park, and together they save a balloon.'}},
-  {id:'biz', img:'../photo4.jpg', fmt:'ad', len:15, ar:'v',
-    n:{ru:'Реклама бизнеса',ky:'Бизнес жарнамасы',en:'Business ad'}, d:{ru:'Продающий ролик для Reels',ky:'Reels үчүн сатуучу ролик',en:'A selling video for Reels'},
-    idea:{ru:'Реклама кофейни: утро, пар над чашкой, бариста рисует латте-арт, текст «Скидка 20% на первый кофе» и адрес в конце.',ky:'Кофеканага жарнама: таң, чөйчөктөн буу, бариста латте-арт тартат, «Биринчи кофеге 20% арзандатуу» тексти жана аягында дарек.',en:'A coffee shop ad: morning, steam over a cup, a barista draws latte art, the text “20% off your first coffee” and the address at the end.'}},
-  {id:'epic', img:'../photo11.jpg', fmt:'cinema', len:15, ar:'h',
-    n:{ru:'Эпичный трейлер',ky:'Эпикалык трейлер',en:'Epic trailer'}, d:{ru:'Вы — герой кинотрейлера',ky:'Сиз — кино трейлердин каарманы',en:'You star in a movie trailer'},
-    idea:{ru:'Трейлер, где я самурай: ночь, луна, крыши старого города, ветер, медленная съёмка и голос «Скоро в кино».',ky:'Мен самурай болгон трейлер: түн, ай, эски шаардын чатырлары, шамал, жай тартуу жана «Жакында кинодо» деген үн.',en:'A trailer where I am a samurai: night, moon, old city rooftops, wind, slow motion and a voice saying “Coming soon”.'}},
-  {id:'family', img:'../photo15.jpg', fmt:'greeting', len:10, ar:'v',
-    n:{ru:'Семейное видео',ky:'Үй-бүлөлүк видео',en:'Family video'}, d:{ru:'Тёплый ролик к празднику',ky:'Майрамга жылуу ролик',en:'A warm video for the holiday'},
-    idea:{ru:'Видео на День отца: папа и дочка, она сидит у него на плечах, они смеются, тёплые слова благодарности.',ky:'Ата күнүнө видео: ата менен кызы, кызы атасынын мойнунда отурат, күлүшөт, жылуу ыраазычылык сөздөр.',en:'A Father’s Day video: dad and daughter on his shoulders, laughing, warm words of thanks.'}},
+  {id:'football', fmt:'greeting', len:15, ar:'h', bg:'linear-gradient(160deg,#0d3b2a 0%,#14532d 35%,#b8860b 100%)',
+    ic:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5l3.5 2.5-1.3 4h-4.4l-1.3-4z"/><path d="M12 3.5v4M15.5 10l4.5-1.5M14.2 14l2.8 4M9.8 14L7 18M8.5 10L4 8.5"/>',
+    n:L3('День рождения с футболистами','Футболчулар менен туулган күн','Birthday with football stars'),
+    d:L3('Ребёнок, кубок и две звезды футбола на стадионе','Бала, кубок жана стадиондогу эки футбол жылдызы','Your child, a trophy and two football stars'),
+    idea:L3('Вечерний стадион, конфетти. Две звезды футбола поздравляют ребёнка с днём рождения, вручают золотой кубок и поднимают его на плечи.','Кечки стадион, конфетти. Эки футбол жылдызы баланы туулган күнү менен куттуктап, алтын кубок тапшырып, аны ийнине көтөрүшөт.','An evening stadium with confetti. Two football stars wish your child a happy birthday, hand over a golden cup and lift them onto their shoulders.'),
+    photos:[{l:L3('Ребёнок','Бала','Child')}],
+    fields:[{k:'NAME',l:L3('Имя ребёнка','Баланын аты','Child’s name'),ph:'Айлин'},{k:'AGE',l:L3('Возраст','Жашы','Age'),ph:'7'},{k:'COLOR',l:L3('Цвет формы','Форманын түсү','Jersey colour'),ph:L3('красный','кызыл','red')},{k:'NUMBER',l:L3('Номер на футболке','Футболкадагы номер','Shirt number'),ph:'10'}]},
+  {id:'doctor', fmt:'cartoon', len:15, ar:'h', bg:'linear-gradient(160deg,#3a1d4a 0%,#7a3b6e 45%,#f29bb5 100%)',
+    ic:'<path d="M8 3v6a4 4 0 008 0V3"/><path d="M12 13v3a4 4 0 008 0v-2"/><circle cx="20" cy="12" r="2"/>',
+    n:L3('Дочка босса — маленький доктор','Бостун кызы — кичинекей доктур','The boss’s daughter, little doctor'),
+    d:L3('Pixar-комедия без слов: папа, дочка и охрана','Сөзсүз Pixar-комедия: ата, кыз жана күзөт','A wordless Pixar comedy: dad, daughter and bodyguards'),
+    idea:L3('Папа-босс приезжает домой с охраной. Дочка в халате доктора делает уколы всем охранникам и раздаёт леденцы. Папа аплодирует. Без слов, только звуки.','Бос-ата үйгө күзөтү менен келет. Доктур халатындагы кызы бардык күзөтчүлөргө ийне саят да, момпосуй таратат. Атасы кол чабат. Сөзсүз, үндөр гана.','The boss dad arrives home with his bodyguards. His daughter, in a doctor’s coat, gives every bodyguard a shot and a lollipop. Dad applauds. No words, just sounds.'),
+    photos:[{l:L3('Папа','Ата','Dad')},{l:L3('Дочка','Кызы','Daughter')}],
+    fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),ph:'5'}]},
+  {id:'copydad', fmt:'cartoon', len:15, ar:'h', bg:'linear-gradient(160deg,#1c1a14 0%,#4a3b22 45%,#e0a85a 100%)',
+    ic:'<circle cx="9" cy="6" r="2.5"/><path d="M5 21v-7a4 4 0 018 0v7"/><circle cx="17.5" cy="11" r="1.8"/><path d="M15 21v-4.5a2.5 2.5 0 015 0V21"/>',
+    n:L3('Маленькая копия папы','Атанын кичинекей көчүрмөсү','Daddy’s little copy'),
+    d:L3('Дочка повторяет каждый жест папы','Кызы атасынын ар бир кыймылын кайталайт','She copies every move dad makes'),
+    idea:L3('Строгий папа в костюме — дома, в торговом центре, в парке и на улице. Дочка рядом копирует каждую его позу и взгляд. В конце папа замечает её и широко улыбается.','Костюмчан катаал ата — үйдө, соода борборунда, сейил бакта жана көчөдө. Жанындагы кызы анын ар бир турушун жана көз карашын кайталайт. Аягында атасы аны байкап, жылмаят.','A stern dad in a suit at home, at the mall, in the park and on the street. His daughter copies every pose and look. At the end dad notices her and breaks into a big smile.'),
+    photos:[{l:L3('Папа','Ата','Dad')},{l:L3('Дочка','Кызы','Daughter')}],
+    fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),ph:'4'},{k:'COLOR',l:L3('Цвет платья','Көйнөктүн түсү','Dress colour'),ph:L3('жёлтый','сары','yellow')}]},
+  {id:'homeland', fmt:'cartoon', len:15, ar:'v', bg:'linear-gradient(180deg,#0b2f4a 0%,#1e5a7a 40%,#c2563a 100%)',
+    ic:'<path d="M2 19l6-9 4 5 3-4 7 8z"/><circle cx="17" cy="6" r="2"/>',
+    n:L3('Путешествие по родине','Мекен боюнча саякат','Journey across the homeland'),
+    d:L3('Аниме: вы на фоне пяти красивейших мест','Аниме: сиз беш кооз жердин фонунда','Anime: you against five stunning places'),
+    idea:L3('Аниме-путешествие: герой с красным шарфом на фоне Иссык-Куля, Таш-Рабата, Ала-Арчи, Арсланбоба и Сулайман-Тоо. Закат, звёзды, музыка комуза.','Аниме-саякат: кызыл шарфчан каарман Ысык-Көл, Таш-Рабат, Ала-Арча, Арстанбап жана Сулайман-Тоонун фонунда. Күн батыш, жылдыздар, комуз обону.','An anime journey: a hero in a red scarf at Issyk-Kul, Tash-Rabat, Ala-Archa, Arslanbob and Sulaiman-Too. Sunset, stars and komuz music.'),
+    photos:[{l:L3('Герой','Каарман','Hero')}],
+    fields:[{k:'HERO',l:L3('Имя героя','Каармандын аты','Hero’s name'),ph:'Айжан'},{k:'DESCRIPTION',l:L3('Кто это','Ким','Who'),ph:L3('девушка 25 лет','25 жаштагы кыз','a 25-year-old woman')},{k:'OUTFIT',l:L3('Одежда','Кийими','Outfit'),ph:L3('белое пальто','ак пальто','a white coat')},
+      {k:'COUNTRY',l:L3('Страна','Өлкө','Country'),opts:[L3('Кыргызстан','Кыргызстан','Kyrgyzstan'),L3('Казахстан — скоро','Казакстан — жакында','Kazakhstan — soon'),L3('Узбекистан — скоро','Өзбекстан — жакында','Uzbekistan — soon')]}]},
+  {id:'fantasy', fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(180deg,#081410 0%,#123d2b 45%,#c58b3a 100%)',
+    ic:'<path d="M12 2l2.4 6.2L21 9l-5 4.3L17.5 20 12 16.6 6.5 20 8 13.3 3 9l6.6-.8z"/>',
+    n:L3('Фэнтези с вами в главных ролях','Башкы ролдо сиз — фэнтези','Fantasy starring you'),
+    d:L3('Тёмная сказка: снятое проклятие и спасение','Караңгы жомок: каргыштан кутулуу жана куткаруу','A dark tale: a broken curse and a rescue'),
+    idea:L3('Древний храм, свет факелов. Проклятие снято: героиня снова человек и держит раненого героя, вбегает друг и выносит его. Живое кино, без музыки.','Байыркы храм, шамана жарыгы. Каргыш алынды: каарман кыз кайра адам болуп, жарадар каарманды кармап турат, досу кирип келип аны алып чыгат. Жандуу кино, музыкасыз.','An ancient temple lit by torches. The curse is broken: the heroine is human again and holds the wounded hero; a friend bursts in and carries him out. Live action, no music.'),
+    photos:[{l:L3('Герой','Каарман','Hero')},{l:L3('Героиня','Каарман кыз','Heroine')},{l:L3('Друг','Досу','Friend'),opt:true}],
+    fields:[{k:'HERO NAME',l:L3('Имя героя','Каармандын аты','Hero’s name'),ph:'Эрлан'},{k:'HEROINE',l:L3('Имя героини','Каарман кыздын аты','Heroine’s name'),ph:'Айсулуу'},{k:'FRIEND',l:L3('Имя друга','Досунун аты','Friend’s name'),ph:'Нурбек'}]},
 ];
-const USD = 87.45, FIX = 0.11, MARKUP = 1.5;
+// Цены BytePlus ModelArk, Seedance 720p, $ за секунду (решение автора 11.12)
+const USD = 87.5, FIX = 0.11, MARKUP = 1.5;
 const MODELS = {
-  fast:[
-    {id:'hailuo', n:'Hailuo 2.3 Fast', rate:0.032, sound:false, eta:{ru:'~1 мин',ky:'~1 мүн',en:'~1 min'}, d:{ru:'Самый доступный, плавное движение',ky:'Эң арзан, кыймылы жылмакай',en:'Most affordable, smooth motion'}},
-    {id:'veo', n:'Veo 3.1 Lite', rate:0.05, sound:true, eta:{ru:'~1 мин',ky:'~1 мүн',en:'~1 min'}, d:{ru:'Google, со звуками сцены',ky:'Google, сахна үндөрү менен',en:'Google, with scene sounds'}},
-    {id:'vidu', n:'Vidu Q3 Turbo', rate:0.06, sound:true, eta:{ru:'~2 мин',ky:'~2 мүн',en:'~2 min'}, d:{ru:'15 сек одним куском, без склеек',ky:'15 сек бир бөлүк менен, кесилбейт',en:'15 sec in one take, no cuts'}},
-  ],
   prem:[
-    {id:'kling', n:'Kling 3.0', rate:0.084, sound:false, eta:{ru:'~3 мин',ky:'~3 мүн',en:'~3 min'}, d:{ru:'Реалистичные люди и движения',ky:'Реалдуу адамдар жана кыймылдар',en:'Realistic people and motion'}},
-    {id:'seed2', n:'Seedance 2.0', rate:0.152, sound:true, eta:{ru:'~4 мин',ky:'~4 мүн',en:'~4 min'}, d:{ru:'Кино-качество, лучшее сходство лиц',ky:'Кино сапаты, жүздөр эң окшош',en:'Cinema quality, best face likeness'}},
-    {id:'seed25', n:'Seedance 2.5', rate:0.231, sound:true, eta:{ru:'~5 мин',ky:'~5 мүн',en:'~5 min'}, d:{ru:'Новейшая модель, максимум деталей',ky:'Эң жаңы модель, эң көп деталь',en:'Newest model, maximum detail'}},
+    {id:'mini', n:'Seedance 2.0 Mini', rate:0.08, sound:true, eta:L3('~2 мин','~2 мүн','~2 min'), d:L3('Самый доступный Seedance','Эң арзан Seedance','The most affordable Seedance')},
+    {id:'fast2', n:'Seedance 2.0 Fast', rate:0.12, sound:true, eta:L3('~2 мин','~2 мүн','~2 min'), d:L3('Быстрее и чётче Mini','Mini’ден тезирээк жана тагыраак','Faster and sharper than Mini')},
+    {id:'seed2', n:'Seedance 2.0', rate:0.15, sound:true, eta:L3('~4 мин','~4 мүн','~4 min'), d:L3('Кино-качество, лучшее сходство лиц','Кино сапаты, жүздөр эң окшош','Cinema quality, best face likeness')},
+    {id:'seed25', n:'Seedance 2.5', rate:0.231, sound:true, eta:L3('~5 мин','~5 мүн','~5 min'), d:L3('Новейшая модель, максимум деталей','Эң жаңы модель, эң көп деталь','Newest model, maximum detail')},
+  ],
+  fast:[
+    {id:'hailuo', soon:true, n:'Hailuo 2.3 Fast', rate:0.032, eta:L3('~1 мин','~1 мүн','~1 min'), d:L3('Самый дешёвый, плавное движение','Эң арзан, кыймылы жылмакай','Cheapest, smooth motion')},
+    {id:'veo', soon:true, n:'Veo 3.1 Lite', rate:0.05, sound:true, eta:L3('~1 мин','~1 мүн','~1 min'), d:L3('Google, со звуками сцены','Google, сахна үндөрү менен','Google, with scene sounds')},
+    {id:'vidu', soon:true, n:'Vidu Q3 Turbo', rate:0.06, sound:true, eta:L3('~2 мин','~2 мүн','~2 min'), d:L3('15 сек одним куском','15 сек бир бөлүк менен','15 sec in one take')},
+    {id:'kling', soon:true, n:'Kling 3.0', rate:0.084, eta:L3('~3 мин','~3 мүн','~3 min'), d:L3('Реалистичные люди и движения','Реалдуу адамдар жана кыймылдар','Realistic people and motion')},
   ]};
-const ALLM = [...MODELS.fast, ...MODELS.prem];
-// цена в кредитах = (модель × сек + постоянная часть) × курс × 1,5, округлено вверх до …9
+const ALLM = [...MODELS.prem, ...MODELS.fast];
+// цена в кредитах = (модель $/сек × сек + постоянная часть $0,11: сценарий, голос, музыка, сборка) × курс × наценка, вверх до …9
 function price(m, len){ const v=(m.rate*len+FIX)*USD*MARKUP; return Math.ceil((v-9)/10)*10+9; }
 const PACKS = [{k:500,b:0,p:500},{k:1500,b:75,p:1500,best:true},{k:5000,b:250,p:5000}];
 
 /* тестовые данные */
-const S = { lang:'ru', view:'create', bal:1240, fmt:'cartoon', len:15, ar:'v', group:'fast', model:'veo', photos:[], filter:'all', last:null, timer:null,
+const TT = id => TEMPLATES.find(x => x.id === id).n;
+const S = { lang:'ru', view:'create', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
   lib:[
-    {t:{ru:'Айлин летит к бабушке',ky:'Айлин чоң апасына учат',en:'Aylin flies to grandma'}, img:'../photo9.jpg', fmt:'cartoon', len:15, m:'veo', p:119, st:'work', when:'min_ago'},
-    {t:{ru:'Самурай на крыше',ky:'Чатырдагы самурай',en:'Samurai on the roof'}, img:'../photo11.jpg', fmt:'cinema', len:15, m:'seed2', p:319, st:'ready', when:'today'},
-    {t:{ru:'Реклама ALIEV VISUAL',ky:'ALIEV VISUAL жарнамасы',en:'ALIEV VISUAL ad'}, img:'../photo4.jpg', fmt:'ad', len:10, m:'kling', p:139, st:'ready', when:'today'},
-    {t:{ru:'Мама, с днём рождения!',ky:'Апа, туулган күнүң менен!',en:'Happy birthday, Mom!'}, img:'../photo10.jpg', fmt:'greeting', len:15, m:'hailuo', p:79, st:'ready', when:'yest'},
-    {t:{ru:'Портрет в стиле кибер',ky:'Кибер стилиндеги портрет',en:'Cyber-style portrait'}, img:'../photo6.jpg', fmt:'cinema', len:5, m:'seed25', p:179, st:'err', when:'yest'},
-    {t:{ru:'Девушка и дракон',ky:'Кыз жана ажыдаар',en:'The girl and the dragon'}, img:'../photo14.jpg', fmt:'cinema', len:10, m:'seed2', p:219, st:'ready', when:'yest'},
+    {t:TT('homeland'), tpl:'homeland', fmt:'cartoon', len:15, m:'fast2', p:259, st:'work', when:'min_ago'},
+    {t:TT('football'), tpl:'football', fmt:'greeting', len:15, m:'seed2', p:319, st:'ready', when:'today'},
+    {t:TT('doctor'), tpl:'doctor', fmt:'cartoon', len:15, m:'mini', p:179, st:'ready', when:'today'},
+    {t:TT('copydad'), tpl:'copydad', fmt:'cartoon', len:10, m:'mini', p:129, st:'ready', when:'yest'},
+    {t:TT('fantasy'), tpl:'fantasy', fmt:'cinema', len:15, m:'seed25', p:479, st:'err', when:'yest'},
   ],
   hist:[
     {k:'h_top', v:+1500, when:'today'},
-    {k:'h_gen', t:{ru:'Самурай на крыше',ky:'Чатырдагы самурай',en:'Samurai on the roof'}, v:-319, when:'today'},
-    {k:'h_gen', t:{ru:'Реклама ALIEV VISUAL',ky:'ALIEV VISUAL жарнамасы',en:'ALIEV VISUAL ad'}, v:-139, when:'today'},
-    {k:'h_back', v:+179, when:'yest'},
-    {k:'h_gen', t:{ru:'Портрет в стиле кибер',ky:'Кибер стилиндеги портрет',en:'Cyber-style portrait'}, v:-179, when:'yest'},
-    {k:'h_gen', t:{ru:'Мама, с днём рождения!',ky:'Апа, туулган күнүң менен!',en:'Happy birthday, Mom!'}, v:-79, when:'yest'},
+    {k:'h_gen', t:TT('football'), v:-319, when:'today'},
+    {k:'h_gen', t:TT('doctor'), v:-179, when:'today'},
+    {k:'h_back', v:+479, when:'yest'},
+    {k:'h_gen', t:TT('fantasy'), v:-479, when:'yest'},
+    {k:'h_gen', t:TT('copydad'), v:-129, when:'yest'},
     {k:'h_gift', v:+80, when:'yest'},
   ]};
 
@@ -715,17 +766,33 @@ function setLang(l){
 }
 
 /* ═════════ отрисовка ═════════ */
-function renderAll(){ renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
+function renderAll(){ renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
 function renderBal(){ $('balTop').textContent = num(S.bal); }
 function renderExamples(){
-  $('examples').innerHTML = TEMPLATES.slice(0,4).map(x => `<button onclick="useTpl('${x.id}',true)">${esc(tr(x.n))}</button>`).join('');
+  $('examples').innerHTML = TEMPLATES.map(x => `<button onclick="useTpl('${x.id}',true)">${esc(tr(x.n))}</button>`).join('');
 }
+// заглушка превью, пока нет роликов-примеров автора
+function art(id){ const x = TEMPLATES.find(z => z.id === id) || TEMPLATES[0];
+  return `<div class="art" style="background:${x.bg}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${x.ic}</svg><span class="soon">${esc(t('preview_soon'))}</span></div>`; }
+function renderTplBox(){
+  const b = $('tplBox'), x = TEMPLATES.find(z => z.id === S.tpl);
+  if (!x) { b.classList.add('hidden'); b.innerHTML = ''; return; }
+  b.classList.remove('hidden');
+  b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}</small><b>${esc(tr(x.n))}</b></div><button class="x" onclick="clearTpl()">× ${esc(t('tpl_off'))}</button></div>
+    <div class="fields">${x.fields.map(f => `<label>${esc(tr(f.l))}<code>[${esc(f.k)}]</code>${f.opts
+      ? `<select onchange="S.vals['${f.k}']=this.selectedIndex">${f.opts.map((o,i)=>`<option ${i?'disabled':''} ${(S.vals[f.k]||0)===i?'selected':''}>${esc(tr(o))}</option>`).join('')}</select>`
+      : `<input value="${esc(S.vals[f.k]||'')}" placeholder="${esc(typeof f.ph==='object'?tr(f.ph):f.ph)}" oninput="S.vals['${f.k}']=this.value">`}</label>`).join('')}</div>`;
+}
+function clearTpl(){ S.tpl = null; S.vals = {}; renderTplBox(); renderPhotos(); }
 function renderPhotos(){
   let h = '';
   for (let i = 0; i < 3; i++){
     const p = S.photos[i];
-    h += p ? `<div class="slot"><img src="${p}" alt=""><span class="rm" onclick="rmPhoto(${i},event)">×</span><span class="who">${t('hero_n')} ${i+1}</span></div>`
-           : `<div class="slot" onclick="$('file').click()"><span class="plus">+</span>${i===S.photos.length?esc(t('add_photo')):''}</div>`;
+    const x = TEMPLATES.find(z => z.id === S.tpl), ph = x && x.photos[i];
+    if (x && !ph) continue;
+    const who = ph ? tr(ph.l) + (ph.opt ? ' · ' + t('optional') : '') : t('hero_n') + ' ' + (i+1);
+    h += p ? `<div class="slot"><img src="${p}" alt=""><span class="rm" onclick="rmPhoto(${i},event)">×</span><span class="who">${esc(who)}</span></div>`
+           : `<div class="slot" onclick="$('file').click()"><span class="plus">+</span>${ph ? esc(who) : (i===S.photos.length?esc(t('add_photo')):'')}</div>`;
   }
   $('photos').innerHTML = h;
 }
@@ -736,14 +803,14 @@ function renderSeg(){
   document.querySelectorAll('#lens button').forEach(b => b.classList.toggle('on', +b.dataset.len === S.len));
   document.querySelectorAll('#ars button').forEach(b => b.classList.toggle('on', b.dataset.ar === S.ar));
 }
-function setGroup(g){ S.group = g; if (!MODELS[g].some(m => m.id === S.model)) S.model = MODELS[g][1].id; renderModels(); renderSummary(); }
+function setGroup(g){ S.group = g; renderModels(); renderSummary(); }
 function renderModels(){
   document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.g === S.group));
-  $('models').innerHTML = MODELS[S.group].map(m => `<div class="model ${S.group==='prem'?'prem':''} ${S.model===m.id?'on':''}" onclick="S.model='${m.id}';renderModels();renderSummary()">
+  $('models').innerHTML = (S.group==='fast'?`<div class="mnote" style="margin:0 0 .8rem">${esc(t('fast_note'))}</div>`:'') + MODELS[S.group].map(m => `<div class="model ${m.soon?'soon':'prem'} ${S.model===m.id?'on':''}" onclick="${m.soon?"toast(t('fast_note'))":`S.model='${m.id}';renderModels();renderSummary()`}">
     <span class="dot"></span>
     <div class="mi"><div class="mn">${esc(m.n)}</div><div class="md">${esc(tr(m.d))}</div>
       <div class="tags"><span class="tag">⏱ ${esc(tr(m.eta))}</span>${m.sound?`<span class="tag snd">♪ ${esc(t('sound'))}</span>`:''}</div></div>
-    <div class="mp"><b>${num(price(m,S.len))}</b><span>${esc(t('cr'))} · ${S.len} ${esc(t('sec'))}</span></div></div>`).join('');
+    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(price(m,S.len))}</b><span>${esc(t('cr'))} · ${S.len} ${esc(t('sec'))}</span>`}</div></div>`).join('');
 }
 function renderSummary(){
   const m = model(S.model), p = price(m, S.len);
@@ -759,7 +826,7 @@ function renderSummary(){
 }
 function renderTpls(){
   $('tpls').innerHTML = TEMPLATES.map(x => `<div class="tpl" onclick="useTpl('${x.id}')">
-    <img src="${x.img}" alt="" loading="lazy">
+    ${art(x.id)}
     <span class="dur">${x.len} ${esc(t('sec'))}<i class="df"> · ${esc(fmtName(x.fmt))}</i></span>
     <span class="play"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
     <div class="tx"><b>${esc(tr(x.n))}</b><span>${esc(tr(x.d))}</span><span class="use">${esc(t('use'))} →</span></div></div>`).join('');
@@ -769,12 +836,12 @@ function renderLib(){
   $('filters').innerHTML = ['all','ready','work'].map(f => `<button class="${S.filter===f?'on':''}" onclick="S.filter='${f}';renderLib()">${esc(t('f_'+f))}</button>`).join('');
   const list = S.lib.filter(v => S.filter==='all' || v.st===S.filter);
   $('lib').innerHTML = list.map((v,i) => `<div class="vid" onclick="openVid(${S.lib.indexOf(v)})">
-    <div class="th"><img src="${v.img}" alt="" loading="lazy">${v.st==='work'?'<div class="shim"></div>':''}${stBadge(v.st)}<span class="len">0:${String(v.len).padStart(2,'0')}</span></div>
+    <div class="th">${art(v.tpl)}${v.st==='work'?'<div class="shim"></div>':''}${stBadge(v.st)}<span class="len">0:${String(v.len).padStart(2,'0')}</span></div>
     <div class="bd"><b>${esc(tr(v.t))}</b><span>${esc(fmtName(v.fmt))} · ${esc(model(v.m).n)} · ${esc(t(v.when))}</span><span class="pr">${v.st==='err'?'0':'−'+num(v.p)} ${esc(t('cr'))}</span></div></div>`).join('');
 }
 function renderBalance(){
   $('balBig').textContent = num(S.bal);
-  $('balEnough').textContent = t('enough',{a:Math.floor(S.bal/price(MODELS.fast[0],15)), b:Math.floor(S.bal/price(MODELS.prem[1],15))});
+  $('balEnough').textContent = t('enough',{a:Math.floor(S.bal/price(MODELS.prem[0],15)), b:Math.floor(S.bal/price(MODELS.prem[2],15))});
   $('packs').innerHTML = PACKS.map(p => `<div class="pack ${p.best?'best':''}">${p.best?`<span class="badge">${esc(t('popular'))}</span>`:''}
     <div class="k">${num(p.k)}<small>${esc(t('cr'))}</small></div><div class="bonus">${p.b?esc(t('bonus',{n:num(p.b)})):''}</div>
     <div class="pr">${num(p.p)} ${esc(t('som'))} · ≈ ${num(Math.round(p.p/1.05))} ₽</div>
@@ -799,10 +866,9 @@ function go(v, anchor){
 function useTpl(id, keep){
   const x = TEMPLATES.find(z => z.id === id);
   $('idea').value = tr(x.idea); updCnt();
-  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar;
-  renderFormats(); renderSeg(); renderModels(); renderSummary();
+  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.vals = {};
+  renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTplBox(); renderPhotos();
   if (!keep) { window.scrollTo({top:0,behavior:'smooth'}); }
-  S.tplImg = x.img;
 }
 function improveIdea(){
   const v = $('idea').value.trim(); if (!v) { toast(t('toast_empty')); return; }
@@ -820,9 +886,11 @@ function startGen(){
   const m = model(S.model), p = price(m, S.len);
   if (p > S.bal) { toast(t('toast_low')); go('balance'); return; }
   S.bal -= p; renderBal(); renderSummary(); renderBalance();
-  const img = S.photos[0] || S.tplImg || (FORMATS.find(f=>f.id===S.fmt) && {cartoon:'../photo8.jpg',cinema:'../photo11.jpg',greeting:'../photo10.jpg',ad:'../photo4.jpg'}[S.fmt]);
-  const title = idea.split(/[.:!?,—]/)[0].slice(0, 42);
-  S.last = {idea, img, title, fmt:S.fmt, len:S.len, ar:S.ar, m:m.id, p};
+  const X = TEMPLATES.find(z => z.id === S.tpl);
+  if (X && X.fields.some(f => !f.opts && !S.vals[f.k] && f.k !== 'FRIEND')) { toast(t('fill')); $('tplBox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  const img = S.photos[0] || null, tpl = S.tpl || {cartoon:'copydad',cinema:'fantasy',greeting:'football',ad:'homeland'}[S.fmt];
+  const title = X ? tr(X.n) + (S.vals.NAME || S.vals.HERO ? ' — ' + (S.vals.NAME || S.vals.HERO) : '') : idea.split(/[.:!?,—]/)[0].slice(0, 42);
+  S.last = {idea, img, tpl, title, fmt:S.fmt, len:S.len, ar:S.ar, m:m.id, p};
   $('genSub').textContent = fmtName(S.fmt) + ' · ' + S.len + ' ' + t('sec') + ' · ' + m.n + ' · −' + num(p) + ' ' + t('cr');
   go('gen');
   let k = 0; const total = 50;
@@ -842,12 +910,12 @@ function cancelGen(){
 function finishGen(){
   const L = S.last;
   const titleObj = {ru:L.title, ky:L.title, en:L.title};
-  S.lib.unshift({t:titleObj, img:L.img, fmt:L.fmt, len:L.len, m:L.m, p:L.p, st:'ready', when:'min_ago'});
+  S.lib.unshift({t:titleObj, tpl:L.tpl, fmt:L.fmt, len:L.len, m:L.m, p:L.p, st:'ready', when:'min_ago'});
   S.hist.unshift({k:'h_gen', t:titleObj, v:-L.p, when:'min_ago'});
   renderLib(); renderBalance(); showResult(L);
 }
 function showResult(L){
-  $('resImg').src = L.img;
+  $('resArt').innerHTML = L.img ? `<img src="${L.img}" alt="" style="width:100%;height:100%;object-fit:cover">` : art(L.tpl);
   $('player').classList.toggle('v', L.ar === 'v');
   $('resTitle').textContent = L.title;
   $('rFmt').textContent = fmtName(L.fmt); $('rLen').textContent = L.len + ' ' + t('sec') + ' · ' + (L.ar==='v'?'9:16':'16:9');
@@ -860,7 +928,7 @@ function showResult(L){
 }
 function openVid(i){
   const v = S.lib[i]; if (v.st !== 'ready') { toast(t(v.st==='work'?'s_work':'s_err')); return; }
-  showResult({img:v.img, title:tr(v.t), fmt:v.fmt, len:v.len, ar:'h', m:v.m, p:v.p, idea:tr(v.t)});
+  const X = TEMPLATES.find(z => z.id === v.tpl); showResult({tpl:v.tpl, title:tr(v.t), fmt:v.fmt, len:v.len, ar:X?X.ar:'h', m:v.m, p:v.p, idea:X?tr(X.idea):tr(v.t)});
 }
 function toggleMe(e){ e.stopPropagation(); $('meMenu').classList.toggle('open'); }
 document.addEventListener('click', () => $('meMenu').classList.remove('open'));
