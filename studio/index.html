@@ -414,6 +414,21 @@ a{color:inherit}
 .amt-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:.7rem;overflow:hidden}.amt-bar i{display:block;height:100%;width:0;background:var(--cyan2);transition:width .25s var(--ease)}
 .amt-st{font-size:12px;color:var(--muted);margin-top:.4rem;min-height:1em}
 .player video.mont{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:3}
+.vo{margin-top:1.6rem}.vo .seg{display:flex;flex-wrap:wrap}.vo .seg button{flex:1;min-width:0;padding:.55rem .7rem;font-size:13.5px}
+.vo-body{margin-top:.9rem}.vo-row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .8rem}
+.vo-row .seg button{flex:none;padding:.45rem .9rem}
+.voices{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin-bottom:.9rem}
+.voice{border:1px solid var(--line);border-radius:12px;padding:.6rem .7rem;cursor:pointer;background:rgba(6,13,20,.4);transition:border-color .25s var(--ease),background .25s var(--ease);display:flex;gap:.55rem;align-items:center}
+.voice.on{border-color:rgba(115,236,255,.55);background:rgba(115,236,255,.08)}
+.voice .av{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;background:rgba(255,255,255,.06)}
+.voice b{display:block;font-size:13.5px;font-weight:600}.voice small{display:block;font-size:11.5px;color:var(--muted)}
+.voice .pl{margin-left:auto;font-size:12px;color:var(--cyan2);border:0;background:none;cursor:pointer;padding:.2rem}
+.vo textarea{width:100%;min-height:92px;resize:vertical;background:rgba(6,13,20,.55);border:1px solid var(--line);border-radius:12px;color:var(--text,#e8f1f5);padding:.7rem .8rem;font:inherit;font-size:14px}
+.vo-meta{display:flex;justify-content:space-between;gap:.6rem;font-size:12px;color:var(--muted);margin-top:.35rem;flex-wrap:wrap}
+.hero-v{border:1px solid var(--line);border-radius:12px;padding:.7rem;margin-bottom:.6rem}.hero-v .hv-h{display:flex;gap:.6rem;align-items:center;margin-bottom:.45rem;font-size:14px}
+.hero-v select{background:rgba(6,13,20,.7);color:inherit;border:1px solid var(--line);border-radius:9px;padding:.35rem .5rem;font:inherit;font-size:13px}
+.hero-v textarea{min-height:56px}
+@media (max-width:720px){.voices{grid-template-columns:repeat(2,1fr)}}
 .seg .x25{opacity:.75}.seg .x25.on{opacity:1}
 .lnote{font-size:11px;color:var(--dim);margin-top:.4rem}
 .pay-ways{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.1rem}
@@ -621,11 +636,17 @@ a{color:inherit}
               <div class="seg" id="ars"><button data-ar="v">9:16 <span data-i="ar_v">Reels</span></button><button data-ar="h">16:9 <span data-i="ar_h">YouTube</span></button></div>
             </div>
           </div>
+
+          <div class="vo" id="voSec">
+            <div class="lbl"><span class="n">5</span><span data-i="l_vo">Озвучка</span></div>
+            <div class="seg" id="voMode"><button data-vo="model" data-i="vo_model">Звук от модели</button><button data-vo="narr" data-i="vo_narr">Диктор</button><button data-vo="heroes" data-i="vo_heroes">Голоса героев</button></div>
+            <div class="vo-body" id="voBody"></div>
+          </div>
         </div>
 
         <aside class="side">
           <div class="panel models">
-            <div class="lbl"><span class="n">5</span><span data-i="l_model">Модель</span></div>
+            <div class="lbl"><span class="n">6</span><span data-i="l_model">Модель</span></div>
             
             <div id="models"></div>
           </div>
@@ -633,6 +654,7 @@ a{color:inherit}
             <div class="sum-row"><span data-i="s_fmt">Формат</span><b id="sFmt"></b></div>
             <div class="sum-row"><span data-i="s_len">Длина</span><b id="sLen"></b></div>
             <div class="sum-row"><span data-i="s_model">Модель</span><b id="sModel"></b></div>
+            <div class="sum-row"><span data-i="l_vo">Озвучка</span><b id="sVoice"></b></div>
             <div class="sum-row"><span data-i="s_inc">Включено</span><b data-i="s_inc_v">сценарий, голос, музыка, субтитры</b></div>
             <div class="sum-total"><span data-i="s_total">Итого</span><span class="p" id="sPrice">0<small data-i="cr">кр.</small></span></div>
             <button class="btn btn-main" onclick="startGen()"><span data-i="create_b">Создать ролик</span> <span>→</span></button>
@@ -789,6 +811,8 @@ ru:{
   tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', search_ph:'Поиск шаблонов: папа, ведьма, футбол…', scratch_b:'С нуля / свой промпт', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
   gen_t:'Создаём ваш ролик…', gen_foot:'Можно закрыть страницу — готовый ролик появится в «Мои ролики». Если что-то пойдёт не так, кредиты вернутся автоматически.', cancel:'Отменить',
   st1:'Пишем сценарий', st2:'Проверяем фото и текст', st3:'Генерируем сцены', st4:'Озвучка и музыка', st5:'Монтаж и субтитры',
+  l_vo:'Озвучка', vo_model:'Звук от модели', vo_narr:'Диктор', vo_heroes:'Голоса героев', vo_model_d:'Модель сама делает звук сцены и реплики (как сейчас). Бесплатно.', vo_lang:'Язык', vo_voice:'Голос', vo_text:'Текст диктора', vo_regen:'✦ Написать заново с ИИ', vo_draft:'Черновик написал ИИ по вашим полям — можно поправить', vo_chars:'{n} симв. · ~{s} сек', vo_long:'Длинновато: на {s} сек влезет ~{n} символов', vo_listen:'▶', vo_listen_t:'Прототип: пример голоса появится после подключения ElevenLabs', vo_line:'Реплика', vo_free:'бесплатно', vo_hero:'Герой', vo_ky_note:'Кыргызский — модель Eleven v4 (поддерживает ky)',
+  v_m1:'Азамат', v_m1d:'мужской, спокойный', v_m2:'Бектур', v_m2d:'мужской, энергичный', v_f1:'Айгерим', v_f1d:'женский, тёплый', v_f2:'Нуриза', v_f2d:'женский, дикторский', v_k1:'Балапан', v_k1d:'детский', v_o1:'Чоң апа', v_o1d:'бабушка, мягкий',
   amt_t:'Автомонтаж', amt_s:'Части склеятся прямо в вашем браузере — бесплатно', amt_fade:'Плавный переход', amt_cut:'Быстро, встык', amt_mus:'Фоновая музыка', amt_go:'Склеить части', amt_load:'Загружаю монтажёр…', amt_enc:'Монтирую… {p}%', amt_done:'Готово за {s} с', amt_err:'Не получилось склеить: {e}', amt_hint_fade:'Плавный переход: ~30–60 с на новом телефоне', amt_hint_cut:'Встык: 2–5 с',
   ready:'Ролик готов', ai_mark:'Создано ИИ', spent:'Списано', dl:'Скачать MP4', again:'Сделать ещё', regen:'Переделать одну сцену — {n} кр.', script:'Сценарий',
   toast_play:'Прототип: здесь будет ваш настоящий ролик', toast_dl:'Прототип: скачивание появится после запуска', toast_regen:'Прототип: перегенерация сцены появится после запуска',
@@ -821,6 +845,8 @@ ky:{
   tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
   gen_t:'Роликтиңизди түзүп жатабыз…', gen_foot:'Баракты жапсаңыз болот — даяр ролик «Менин роликтеримде» пайда болот. Ката чыкса, кредиттер автоматтык түрдө кайтарылат.', cancel:'Жокко чыгаруу',
   st1:'Сценарий жазып жатабыз', st2:'Сүрөт менен текстти текшерүү', st3:'Сахналарды түзүү', st4:'Үн жана музыка', st5:'Монтаж жана субтитр',
+  l_vo:'Үн коштоо', vo_model:'Моделдин үнү', vo_narr:'Диктор', vo_heroes:'Каармандардын үнү', vo_model_d:'Модель сахнанын үнүн жана сөздөрүн өзү жасайт (азыркыдай). Акысыз.', vo_lang:'Тил', vo_voice:'Үн', vo_text:'Диктордун тексти', vo_regen:'✦ ИИ менен кайра жазуу', vo_draft:'Долбоорду ИИ сиздин талааларыңыз боюнча жазды — оңдосоңуз болот', vo_chars:'{n} белги · ~{s} сек', vo_long:'Узунураак: {s} секундга ~{n} белги батат', vo_listen:'▶', vo_listen_t:'Прототип: үндүн үлгүсү ElevenLabs туташкандан кийин чыгат', vo_line:'Сөзү', vo_free:'акысыз', vo_hero:'Каарман', vo_ky_note:'Кыргызча — Eleven v4 модели (ky колдойт)',
+  v_m1:'Азамат', v_m1d:'эркек, сабырдуу', v_m2:'Бектур', v_m2d:'эркек, шамдагай', v_f1:'Айгерим', v_f1d:'аял, жылуу', v_f2:'Нуриза', v_f2d:'аял, диктор', v_k1:'Балапан', v_k1d:'балалык', v_o1:'Чоң апа', v_o1d:'чоң эне, жумшак',
   amt_t:'Автомонтаж', amt_s:'Бөлүктөр түз эле сиздин браузерде бириктирилет — акысыз', amt_fade:'Жумшак өтүү', amt_cut:'Тез, түз улоо', amt_mus:'Фондук музыка', amt_go:'Бөлүктөрдү бириктирүү', amt_load:'Монтажёр жүктөлүүдө…', amt_enc:'Монтаждалууда… {p}%', amt_done:'{s} секундда даяр', amt_err:'Бириктирүү болбоду: {e}', amt_hint_fade:'Жумшак өтүү: жаңы телефондо ~30–60 сек', amt_hint_cut:'Түз улоо: 2–5 сек',
   ready:'Ролик даяр', ai_mark:'ИИ жасаган', spent:'Төлөндү', dl:'MP4 жүктөп алуу', again:'Дагы жасоо', regen:'Бир сахнаны кайра жасоо — {n} кр.', script:'Сценарий',
   toast_play:'Прототип: бул жерде сиздин чыныгы роликиңиз болот', toast_dl:'Прототип: жүктөп алуу ишке киргенде пайда болот', toast_regen:'Прототип: сахнаны кайра жасоо кийин пайда болот',
@@ -853,6 +879,8 @@ en:{
   tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
   gen_t:'Creating your video…', gen_foot:'You can close this page — the finished video will appear in “My videos”. If something goes wrong, credits are refunded automatically.', cancel:'Cancel',
   st1:'Writing the script', st2:'Checking photos and text', st3:'Generating scenes', st4:'Voice and music', st5:'Editing and subtitles',
+  l_vo:'Voice-over', vo_model:'Model sound', vo_narr:'Narrator', vo_heroes:'Character voices', vo_model_d:'The model makes the scene sound and lines itself (as now). Free.', vo_lang:'Language', vo_voice:'Voice', vo_text:'Narrator text', vo_regen:'✦ Rewrite with AI', vo_draft:'AI drafted this from your fields — feel free to edit', vo_chars:'{n} chars · ~{s} sec', vo_long:'A bit long: ~{n} characters fit in {s} sec', vo_listen:'▶', vo_listen_t:'Prototype: voice samples will play once ElevenLabs is connected', vo_line:'Line', vo_free:'free', vo_hero:'Character', vo_ky_note:'Kyrgyz uses the Eleven v4 model (supports ky)',
+  v_m1:'Azamat', v_m1d:'male, calm', v_m2:'Bektur', v_m2d:'male, energetic', v_f1:'Aigerim', v_f1d:'female, warm', v_f2:'Nuriza', v_f2d:'female, announcer', v_k1:'Balapan', v_k1d:'child', v_o1:'Chong apa', v_o1d:'grandma, soft',
   amt_t:'Auto-edit', amt_s:'Parts are joined right in your browser, free', amt_fade:'Smooth transition', amt_cut:'Fast, hard cut', amt_mus:'Background music', amt_go:'Join parts', amt_load:'Loading the editor…', amt_enc:'Editing… {p}%', amt_done:'Done in {s} s', amt_err:'Could not join: {e}', amt_hint_fade:'Smooth: ~30–60 s on a recent phone', amt_hint_cut:'Hard cut: 2–5 s',
   ready:'Your video is ready', ai_mark:'Made with AI', spent:'Charged', dl:'Download MP4', again:'Make another', regen:'Redo one scene — {n} cr.', script:'Script',
   toast_play:'Prototype: your real video will play here', toast_dl:'Prototype: download will be available after launch', toast_regen:'Prototype: scene regeneration will be available after launch',
@@ -1091,18 +1119,79 @@ function cfgFor(m){
   return {len: Math.min(S.len, MAXLEN(m)), parts: S.parts || 1};
 }
 const cost = (m) => { const c = cfgFor(m); return price(m, c.len) * c.parts; };
+/* ───── озвучка ElevenLabs (ключ только в секретах сервера; здесь только выбор и цена) ─────
+   Цена: $0,08 за 1000 символов (Eleven v4 / v3 / Multilingual v2, проверено 11.12.2026) + $0,01 на текст от Claude, × курс × наценка 1,5, вверх до …9. */
+const VO = { perChar: 0.00008, fix: 0.01, cps: 14 };       // cps — символов в секунду речи (для подсказки длины)
+const VOICES = [{id:'m1',av:'👨'},{id:'m2',av:'🧔'},{id:'f1',av:'👩'},{id:'f2',av:'👩‍💼'},{id:'k1',av:'🧒'},{id:'o1',av:'👵'}]; // реальные voice_id выбираем на сервере
+const VO_MODEL = { ky:'eleven_v4', ru:'eleven_v4', en:'eleven_v4' };
+const totalSec = () => { const c = cfgFor(model(S.model)); return c.len * c.parts; };
+function voChars(){
+  if (S.vo === 'narr') return S.voText.length;
+  if (S.vo === 'heroes') return Object.values(S.voHeroes).reduce((a, h) => a + (h.line || '').length, 0);
+  return 0;
+}
+function voiceCost(){ const n = voChars(); if (S.vo === 'model' || !n) return 0;
+  const v = (n * VO.perChar + VO.fix) * USD * MARKUP; return Math.max(9, Math.ceil((v - 9) / 10) * 10 + 9); }
+const totalCost = () => cost(model(S.model)) + voiceCost();
+function heroRoles(){ const X = S.tpl && TEMPLATES.find(z => z.id === S.tpl);
+  const r = X && X.photos && X.photos.length ? X.photos.map(p => tr(p.l)) : [];
+  return r.length ? r.slice(0, 3) : [t('vo_hero') + ' 1', t('vo_hero') + ' 2']; }
+function voDraft(){ // прототип: черновик по полям шаблона; на сервере текст пишет Claude
+  const X = S.tpl && TEMPLATES.find(z => z.id === S.tpl), L = S.voLang || S.lang, v = S.vals || {};
+  const nm = v.NAME || v.HERO || '', age = v.AGE || '', town = v.TOWN || '';
+  const title = X ? (X.n[L] || X.n.ru) : '';
+  const D = {
+    ru: () => (nm ? `Знакомьтесь: ${nm}${age ? ', ' + age + ' лет' : ''}. ` : '') + (title ? `«${title}». ` : '') + (town ? `${town}. ` : '') + 'Смотрите до конца — самое главное впереди.',
+    ky: () => (nm ? `Бул ${nm} жөнүндө окуя${age ? ', ал ' + age + ' жашта' : ''}. ` : '') + (title ? `«${title}». ` : '') + (town ? `${town}. ` : '') + 'Аягына чейин көрүңүз — эң негизгиси алдыда.',
+    en: () => (nm ? `Meet ${nm}${age ? ', age ' + age : ''}. ` : '') + (title ? `“${title}”. ` : '') + (town ? `${town}. ` : '') + 'Watch to the end — the best part is coming.'
+  };
+  return (D[L] || D.ru)();
+}
+function renderVoice(){
+  if (!$('voMode')) return;
+  $('voMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.vo === S.vo));
+  const L = S.voLang || S.lang, sec = totalSec(), fit = sec * VO.cps;
+  const langSeg = `<div class="vo-row"><span class="lbl" style="margin:0">${esc(t('vo_lang'))}</span><div class="seg" id="voLang">${['ky','ru','en'].map(l => `<button data-l="${l}" class="${l===L?'on':''}">${l.toUpperCase()}</button>`).join('')}</div>${L==='ky'?`<small style="color:var(--muted);font-size:12px">${esc(t('vo_ky_note'))}</small>`:''}</div>`;
+  const vCard = (id, on, oc) => { const V = VOICES.find(x => x.id === id); return `<div class="voice ${on?'on':''}" onclick="${oc}"><span class="av">${V.av}</span><span><b>${esc(t('v_'+id))}</b><small>${esc(t('v_'+id+'d'))}</small></span><button class="pl" onclick="event.stopPropagation();toast(t('vo_listen_t'))" aria-label="listen">${t('vo_listen')}</button></div>`; };
+  let h = '';
+  if (S.vo === 'model') h = `<div class="lnote" style="margin:0">${esc(t('vo_model_d'))}</div>`;
+  else if (S.vo === 'narr') {
+    if (!S.voEdited || !S.voText) S.voText = voDraft();
+    const n = S.voText.length;
+    h = langSeg + `<div class="lbl" style="margin-bottom:.5rem">${esc(t('vo_voice'))}</div><div class="voices">${VOICES.map(V => vCard(V.id, V.id === S.voVoice, `S.voVoice='${V.id}';renderVoice()`)).join('')}</div>
+      <div class="lbl" style="margin-bottom:.5rem">${esc(t('vo_text'))}</div>
+      <textarea id="voText" maxlength="900" oninput="S.voText=this.value;S.voEdited=true;voMeta()">${esc(S.voText)}</textarea>
+      <div class="vo-meta"><span id="voMeta"></span><button class="ai-btn" style="position:static" onclick="S.voEdited=false;S.voText='';renderVoice();toast(t('vo_draft'))">${esc(t('vo_regen'))}</button></div>
+      <div class="lnote">${esc(t('vo_draft'))}</div>`;
+  } else {
+    const roles = heroRoles();
+    roles.forEach((r, i) => { if (!S.voHeroes[i]) S.voHeroes[i] = {voice: ['m1','f1','k1'][i] || 'm2', line: ''}; });
+    Object.keys(S.voHeroes).forEach(k => { if (+k >= roles.length) delete S.voHeroes[k]; });
+    h = langSeg + roles.map((r, i) => `<div class="hero-v"><div class="hv-h"><b>${esc(r)}</b><select onchange="S.voHeroes[${i}].voice=this.value;renderSummary()">${VOICES.map(V => `<option value="${V.id}" ${S.voHeroes[i].voice===V.id?'selected':''}>${esc(t('v_'+V.id))} — ${esc(t('v_'+V.id+'d'))}</option>`).join('')}</select></div>
+      <textarea maxlength="300" placeholder="${esc(t('vo_line'))}" oninput="S.voHeroes[${i}].line=this.value;voMeta()">${esc(S.voHeroes[i].line)}</textarea></div>`).join('') + `<div class="vo-meta"><span id="voMeta"></span></div>`;
+  }
+  $('voBody').innerHTML = h;
+  $('voBody').querySelectorAll('#voLang button').forEach(b => b.onclick = () => { S.voLang = b.dataset.l; if (!S.voEdited) S.voText = ''; renderVoice(); });
+  voMeta();
+}
+function voMeta(){
+  const n = voChars(), sec = totalSec(), fit = sec * VO.cps, m = $('voMeta');
+  if (m) { m.textContent = n > fit ? t('vo_long', {s: sec, n: fit}) : t('vo_chars', {n, s: Math.max(1, Math.round(n / VO.cps))}); m.style.color = n > fit ? 'var(--red)' : ''; }
+  renderSummary();
+}
+document.addEventListener('click', e => { const b = e.target.closest('#voMode button'); if (!b) return; S.vo = b.dataset.vo; renderVoice(); });
 const lenTxtFor = (m) => { const c = cfgFor(m); return (c.parts > 1 ? c.parts + ' × ' : '') + c.len + ' ' + t('sec'); };
 const lenTxt = () => (S.parts > 1 ? S.parts + ' × ' : '') + S.len + ' ' + t('sec');
 function pickModel(id){
   const m = model(id), before = S.len; S.model = id; const c = cfgFor(m); S.len = c.len; S.parts = c.parts;
   if (before > 15 && S.len === 15 && c.parts === 1) toast(t('len_clamped'));
-  renderSeg(); renderModels(); renderSummary();
+  renderSeg(); renderModels(); voMeta(); renderSummary();
 }
 const PACKS = [{k:500,b:0,p:500},{k:1500,b:75,p:1500,best:true},{k:5000,b:250,p:5000}];
 
 /* тестовые данные */
 const TT = id => TEMPLATES.find(x => x.id === id).n;
-const S = { q:'', cat:'all', parts:1, custom:false, prompt:'', promptEdited:false, refs:[], refTarget:0, lang:'ru', view:'home', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
+const S = { vo:'model', voLang:null, voVoice:'f1', voText:'', voEdited:false, voHeroes:{}, q:'', cat:'all', parts:1, custom:false, prompt:'', promptEdited:false, refs:[], refTarget:0, lang:'ru', view:'home', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
   lib:[
     {t:TT('homeland'), tpl:'homeland', fmt:'cartoon', len:15, m:'fast2', p:259, st:'work', when:'min_ago'},
     {t:TT('football'), tpl:'football', fmt:'greeting', len:15, m:'seed2', p:319, st:'ready', when:'today'},
@@ -1147,7 +1236,7 @@ TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/' + x
 const POPULAR = ['homeland','legend','witch','football','love90','fashion','doctor','retro','ghost','slowdance','evil'];
 const NEW_T = ['retro','mystic','ghost','puppets'];
 /* ═════════ отрисовка ═════════ */
-function renderAll(){ renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
+function renderAll(){ renderVoice(); renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
 function renderBal(){ $('balTop').textContent = num(S.bal); }
 function renderExamples(){
   $('examples').innerHTML = TEMPLATES.slice(0,6).map(x => `<button onclick="useTpl('${x.id}',true)">${esc(tr(x.n))}</button>`).join('');
@@ -1189,7 +1278,7 @@ function buildPrompt(){
   return lines.join('\n');
 }
 function toggleCustom(){ S.custom = !S.custom; if (S.custom && !S.promptEdited) S.prompt = buildPrompt(); renderTplBox(); if (S.custom) setTimeout(()=>$('customBox').scrollIntoView({behavior:'smooth',block:'center'}),50); }
-function syncPrompt(){ if (S.custom && !S.promptEdited) { S.prompt = buildPrompt(); const ta = $('cpText'); if (ta) ta.value = S.prompt; } }
+function syncPrompt(){ if (S.vo === 'narr' && !S.voEdited && $('voText')) { S.voText = voDraft(); $('voText').value = S.voText; voMeta(); } if (S.custom && !S.promptEdited) { S.prompt = buildPrompt(); const ta = $('cpText'); if (ta) ta.value = S.prompt; } }
 function renderCustom(){
   const c = $('customBox'), x = TEMPLATES.find(z => z.id === S.tpl);
   if (!x || !S.custom) { c.classList.add('hidden'); c.innerHTML = ''; return; }
@@ -1201,7 +1290,7 @@ function renderCustom(){
     <div class="refs">${[0,1,2,3].map(i => S.refs[i] ? `<div class="slot"><img src="${S.refs[i]}" alt=""><span class="rm" onclick="S.refs.splice(${i},1);renderCustom();event.stopPropagation()">×</span><span class="who">@Image${n0+i+1}</span></div>`
       : `<div class="slot" onclick="S.refTarget=1;$('file').click()"><span class="plus">+</span><code>@Image${n0+i+1}</code></div>`).join('')}</div>`;
 }
-function clearTpl(){ S.tpl = null; S.parts = 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; renderTplBox(); renderPhotos(); renderModels(); renderSummary(); }
+function clearTpl(){ S.voEdited = false; S.voText = ''; S.voHeroes = {}; S.tpl = null; S.parts = 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; renderTplBox(); renderPhotos(); renderModels(); renderSummary(); }
 function renderPhotos(){
   let h = '';
   for (let i = 0; i < 3; i++){
@@ -1233,7 +1322,8 @@ function renderModels(){
   $('models').innerHTML = MODELS.prem.map(modelCard).join('') + `<div class="mdiv">${esc(t('soon_models'))}</div>` + MODELS.fast.map(modelCard).join('');
 }
 function renderSummary(){
-  const m = model(S.model), p = cost(m);
+  const m = model(S.model), p = totalCost();
+  if ($('sVoice')) { const vc = voiceCost(); $('sVoice').textContent = S.vo === 'model' ? t('vo_model') + ' · ' + t('vo_free') : t('vo_' + S.vo) + ' · ' + (vc ? num(vc) + ' ' + t('cr') : '—'); }
   $('sFmt').textContent = fmtName(S.fmt);
   $('sLen').textContent = lenTxt() + ' · ' + (S.ar==='v'?'9:16':'16:9');
   $('sModel').textContent = m.n;
@@ -1356,8 +1446,8 @@ function go(v, anchor){
 function useTpl(id, keep){
   const x = TEMPLATES.find(z => z.id === id);
   $('idea').value = tr(x.idea); updCnt();
-  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; S.model = x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'); { const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; } x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
-  renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTplBox(); renderPhotos();
+  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; S.model = x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'); { const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; } x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; }); S.voEdited = false; S.voText = ''; S.voHeroes = {};
+  renderFormats(); renderSeg(); renderModels(); renderVoice(); renderSummary(); renderTplBox(); renderPhotos();
   if (!keep) go('create');
 }
 function improveIdea(){
@@ -1375,7 +1465,7 @@ function startGen(){
   if (!idea) { toast(t('toast_empty')); $('idea').focus(); return; }
   const X = TEMPLATES.find(z => z.id === S.tpl);
   if (X && X.fields.some(f => !f.opts && !S.vals[f.k] && f.k !== 'FRIEND')) { toast(t('fill')); $('tplBox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
-  const m = model(S.model), p = cost(m);
+  const m = model(S.model), p = totalCost();
   if (p > S.bal) { toast(t('toast_low')); go('balance'); return; }
   S.bal -= p; renderBal(); renderSummary(); renderBalance();
   const img = S.photos[0] || null, tpl = S.tpl || {cartoon:'copydad',cinema:'fantasy',greeting:'football',ad:'homeland'}[S.fmt];
