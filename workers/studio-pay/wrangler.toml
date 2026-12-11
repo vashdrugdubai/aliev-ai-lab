@@ -1,0 +1,11 @@
+name = "aliev-studio-pay"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+FP_TEST = "1"        # тестовый режим FreedomPay; "0" — боевой (после «ок» автора и боевых ключей)
+FP_CURRENCY = "KGS"
+OPEN = "0"           # "1" — студия открыта для всех; пока платить могут только админы
+
+# Секреты (НЕ здесь, а командой): wrangler secret put FIREBASE_SA / FP_MERCHANT_ID / FP_SECRET
