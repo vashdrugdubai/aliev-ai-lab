@@ -407,6 +407,13 @@ a{color:inherit}
 .hrow .ht span{font-size:11.5px;color:var(--dim)}
 .hrow .hv{font-weight:500;white-space:nowrap}
 .hv.p{color:var(--green)} .hv.m{color:#dfe9ee}
+.amt{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:14px;background:rgba(6,13,20,.45)}
+.amt b{font-size:15px}.amt .amt-s{font-size:13px;color:var(--muted);margin:.2rem 0 .7rem}
+.amt .seg{display:flex;margin-bottom:.6rem}.amt .seg button{flex:1;padding:.5rem .6rem;font-size:13px}
+.amt-c{display:flex;gap:.5rem;align-items:center;font-size:14px;margin:.2rem 0 .7rem;cursor:pointer}
+.amt-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:.7rem;overflow:hidden}.amt-bar i{display:block;height:100%;width:0;background:var(--cyan2);transition:width .25s var(--ease)}
+.amt-st{font-size:12px;color:var(--muted);margin-top:.4rem;min-height:1em}
+.player video.mont{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:3}
 .seg .x25{opacity:.75}.seg .x25.on{opacity:1}
 .lnote{font-size:11px;color:var(--dim);margin-top:.4rem}
 .pay-ways{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.1rem}
@@ -675,7 +682,15 @@ a{color:inherit}
           <div class="sum-row"><span data-i="s_model">Модель</span><b id="rModel"></b></div>
           <div class="sum-row"><span data-i="spent">Списано</span><b id="rPrice"></b></div>
         </div>
-        <button class="btn btn-main" onclick="toast(t('toast_dl'))">↓ <span data-i="dl">Скачать MP4</span></button>
+        <div class="amt hidden" id="amt">
+          <b data-i="amt_t">Автомонтаж</b>
+          <div class="amt-s" data-i="amt_s">Части склеятся прямо в вашем браузере — бесплатно</div>
+          <div class="seg" id="amtMode"><button data-m="fade" class="on" data-i="amt_fade">Плавный переход</button><button data-m="cut" data-i="amt_cut">Быстро, встык</button></div>
+          <label class="amt-c"><input type="checkbox" id="amtMus" checked> <span data-i="amt_mus">Фоновая музыка</span></label>
+          <button class="btn" id="amtGo" onclick="runMontage()">✂ <span data-i="amt_go">Склеить части</span></button>
+          <div class="amt-bar"><i id="amtBar"></i></div><div class="amt-st" id="amtSt"></div>
+        </div>
+        <button class="btn btn-main" onclick="dlResult()">↓ <span data-i="dl">Скачать MP4</span></button>
         <button class="btn" onclick="go('create');window.scrollTo(0,0)">✦ <span data-i="again">Сделать ещё</span></button>
         <button class="btn btn-sm" onclick="toast(t('toast_regen'))" id="regenBtn"></button>
         <div class="script"><b data-i="script">Сценарий</b><br><span id="resScript"></span></div>
@@ -774,6 +789,7 @@ ru:{
   tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', search_ph:'Поиск шаблонов: папа, ведьма, футбол…', scratch_b:'С нуля / свой промпт', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
   gen_t:'Создаём ваш ролик…', gen_foot:'Можно закрыть страницу — готовый ролик появится в «Мои ролики». Если что-то пойдёт не так, кредиты вернутся автоматически.', cancel:'Отменить',
   st1:'Пишем сценарий', st2:'Проверяем фото и текст', st3:'Генерируем сцены', st4:'Озвучка и музыка', st5:'Монтаж и субтитры',
+  amt_t:'Автомонтаж', amt_s:'Части склеятся прямо в вашем браузере — бесплатно', amt_fade:'Плавный переход', amt_cut:'Быстро, встык', amt_mus:'Фоновая музыка', amt_go:'Склеить части', amt_load:'Загружаю монтажёр…', amt_enc:'Монтирую… {p}%', amt_done:'Готово за {s} с', amt_err:'Не получилось склеить: {e}', amt_hint_fade:'Плавный переход: ~30–60 с на новом телефоне', amt_hint_cut:'Встык: 2–5 с',
   ready:'Ролик готов', ai_mark:'Создано ИИ', spent:'Списано', dl:'Скачать MP4', again:'Сделать ещё', regen:'Переделать одну сцену — {n} кр.', script:'Сценарий',
   toast_play:'Прототип: здесь будет ваш настоящий ролик', toast_dl:'Прототип: скачивание появится после запуска', toast_regen:'Прототип: перегенерация сцены появится после запуска',
   toast_pay:'Прототип: оплата пока не подключена', toast_low:'Не хватает кредитов — пополните баланс', toast_cancel:'Генерация отменена, кредиты возвращены', toast_improve:'ИИ дописал детали к идее', toast_empty:'Опишите идею ролика',
@@ -805,6 +821,7 @@ ky:{
   tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
   gen_t:'Роликтиңизди түзүп жатабыз…', gen_foot:'Баракты жапсаңыз болот — даяр ролик «Менин роликтеримде» пайда болот. Ката чыкса, кредиттер автоматтык түрдө кайтарылат.', cancel:'Жокко чыгаруу',
   st1:'Сценарий жазып жатабыз', st2:'Сүрөт менен текстти текшерүү', st3:'Сахналарды түзүү', st4:'Үн жана музыка', st5:'Монтаж жана субтитр',
+  amt_t:'Автомонтаж', amt_s:'Бөлүктөр түз эле сиздин браузерде бириктирилет — акысыз', amt_fade:'Жумшак өтүү', amt_cut:'Тез, түз улоо', amt_mus:'Фондук музыка', amt_go:'Бөлүктөрдү бириктирүү', amt_load:'Монтажёр жүктөлүүдө…', amt_enc:'Монтаждалууда… {p}%', amt_done:'{s} секундда даяр', amt_err:'Бириктирүү болбоду: {e}', amt_hint_fade:'Жумшак өтүү: жаңы телефондо ~30–60 сек', amt_hint_cut:'Түз улоо: 2–5 сек',
   ready:'Ролик даяр', ai_mark:'ИИ жасаган', spent:'Төлөндү', dl:'MP4 жүктөп алуу', again:'Дагы жасоо', regen:'Бир сахнаны кайра жасоо — {n} кр.', script:'Сценарий',
   toast_play:'Прототип: бул жерде сиздин чыныгы роликиңиз болот', toast_dl:'Прототип: жүктөп алуу ишке киргенде пайда болот', toast_regen:'Прототип: сахнаны кайра жасоо кийин пайда болот',
   toast_pay:'Прототип: төлөм азырынча туташкан эмес', toast_low:'Кредит жетпейт — балансты толуктаңыз', toast_cancel:'Генерация токтотулду, кредиттер кайтарылды', toast_improve:'ИИ идеяга деталдарды кошту', toast_empty:'Роликтин идеясын жазыңыз',
@@ -836,6 +853,7 @@ en:{
   tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
   gen_t:'Creating your video…', gen_foot:'You can close this page — the finished video will appear in “My videos”. If something goes wrong, credits are refunded automatically.', cancel:'Cancel',
   st1:'Writing the script', st2:'Checking photos and text', st3:'Generating scenes', st4:'Voice and music', st5:'Editing and subtitles',
+  amt_t:'Auto-edit', amt_s:'Parts are joined right in your browser, free', amt_fade:'Smooth transition', amt_cut:'Fast, hard cut', amt_mus:'Background music', amt_go:'Join parts', amt_load:'Loading the editor…', amt_enc:'Editing… {p}%', amt_done:'Done in {s} s', amt_err:'Could not join: {e}', amt_hint_fade:'Smooth: ~30–60 s on a recent phone', amt_hint_cut:'Hard cut: 2–5 s',
   ready:'Your video is ready', ai_mark:'Made with AI', spent:'Charged', dl:'Download MP4', again:'Make another', regen:'Redo one scene — {n} cr.', script:'Script',
   toast_play:'Prototype: your real video will play here', toast_dl:'Prototype: download will be available after launch', toast_regen:'Prototype: scene regeneration will be available after launch',
   toast_pay:'Prototype: payments are not connected yet', toast_low:'Not enough credits — top up your balance', toast_cancel:'Generation cancelled, credits refunded', toast_improve:'AI added details to your idea', toast_empty:'Describe your video idea',
@@ -1382,7 +1400,7 @@ function cancelGen(){
 function finishGen(){
   const L = S.last;
   const titleObj = {ru:L.title, ky:L.title, en:L.title};
-  S.lib.unshift({t:titleObj, tpl:L.tpl, fmt:L.fmt, len:L.len, m:L.m, p:L.p, st:'ready', when:'min_ago'});
+  S.lib.unshift({t:titleObj, tpl:L.tpl, fmt:L.fmt, len:L.len, parts:L.parts, ar:L.ar, m:L.m, p:L.p, st:'ready', when:'min_ago'});
   S.hist.unshift({k:'h_gen', t:titleObj, v:-L.p, when:'min_ago'});
   renderLib(); renderBalance(); showResult(L);
 }
@@ -1396,11 +1414,45 @@ function showResult(L){
   $('regenBtn').textContent = t('regen', {n: num(Math.ceil(L.p/3))});
   $('resSub').textContent = L.idea.split(/[.!?]/)[0].slice(0, 60);
   $('resScript').textContent = L.idea;
+  S.res = L; S.resBlob = null; $('player').querySelector('video.mont')?.remove();
+  $('amt').classList.toggle('hidden', !((L.parts||1) > 1)); $('amtBar').style.width = '0'; $('amtSt').textContent = t('amt_hint_' + amtMode());
   go('result');
+}
+/* ───── автомонтаж (ffmpeg.wasm в браузере клиента, studio/automontazh.js) ───── */
+const amtMode = () => ($('amtMode').querySelector('.on')||{}).dataset?.m || 'fade';
+document.addEventListener('click', e => { const b = e.target.closest('#amtMode button'); if (!b) return;
+  $('amtMode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('amtSt').textContent = t('amt_hint_' + amtMode()); });
+function partsFor(L){ // прототип: вместо настоящих частей берём превью шаблона (после запуска — ссылки на готовые части с сервера)
+  const X = TEMPLATES.find(z => z.id === L.tpl), v = (X && X.video) || '../previews/love90.mp4';
+  return Array.from({length: L.parts||2}, () => v);
+}
+async function runMontage(){
+  const L = S.res; if (!L) return;
+  const btn = $('amtGo'); btn.disabled = true; $('amtSt').textContent = t('amt_load'); $('amtBar').style.width = '3%';
+  try {
+    const { montage } = await import('./automontazh.js');
+    const r = await montage(partsFor(L), $('amtMus').checked ? '../music.mp3' : null, {
+      mode: amtMode(), w: L.ar === 'v' ? 720 : 1280, h: L.ar === 'v' ? 1280 : 720,
+      onProgress: p => { const pc = Math.round(p * 100); $('amtBar').style.width = Math.max(3, pc) + '%'; $('amtSt').textContent = t('amt_enc', {p: pc}); },
+      onStage: st => { if (st === 'encode') $('amtSt').textContent = t('amt_enc', {p: 0}); }
+    });
+    S.resBlob = r.blob; $('amtBar').style.width = '100%';
+    $('amtSt').textContent = t('amt_done', {s: (r.ms / 1000).toFixed(1)});
+    $('player').querySelector('video.mont')?.remove();
+    const v = document.createElement('video'); v.className = 'mont'; v.controls = true; v.playsInline = true; v.src = URL.createObjectURL(r.blob);
+    $('player').appendChild(v); v.play().catch(()=>{});
+    const sec = Math.round(r.total); $('resLen').textContent = Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0');
+  } catch (e) { $('amtSt').textContent = t('amt_err', {e: e.message || e}); $('amtBar').style.width = '0'; }
+  btn.disabled = false;
+}
+function dlResult(){
+  if (!S.resBlob) { toast(t('toast_dl')); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(S.resBlob); a.download = (S.res && S.res.title || 'video').replace(/[\\/:*?"<>|]/g,'') + '.mp4';
+  document.body.appendChild(a); a.click(); a.remove();
 }
 function openVid(i){
   const v = S.lib[i]; if (v.st !== 'ready') { toast(t(v.st==='work'?'s_work':'s_err')); return; }
-  const X = TEMPLATES.find(z => z.id === v.tpl); showResult({tpl:v.tpl, title:tr(v.t), fmt:v.fmt, len:v.len, ar:X?X.ar:'h', m:v.m, p:v.p, idea:X?tr(X.idea):tr(v.t)});
+  const X = TEMPLATES.find(z => z.id === v.tpl); showResult({tpl:v.tpl, title:tr(v.t), fmt:v.fmt, len:v.len, parts:v.parts||1, ar:v.ar||(X?X.ar:'h'), m:v.m, p:v.p, idea:X?tr(X.idea):tr(v.t)});
 }
 /* ───── оплата ─────
    Пока оплата ручная: MBank QR / реквизиты → «Я оплатил» → заявка, админ подтверждает.

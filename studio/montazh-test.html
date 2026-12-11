@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Автомонтаж — тест</title>
+<style>
+body{font:15px/1.5 -apple-system,system-ui,sans-serif;background:#07111a;color:#dfe9ef;margin:0;padding:20px;max-width:560px}
+h1{font-size:20px;margin:0 0 12px}label{display:block;margin:10px 0 4px;color:#8fb3c4}
+button{background:#5fe3f0;color:#04121a;border:0;border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;margin-top:14px}
+#bar{height:8px;background:#163040;border-radius:4px;margin:14px 0;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#5fe3f0;transition:width .2s}
+video{width:100%;max-width:300px;border-radius:14px;margin-top:12px;background:#000}pre{white-space:pre-wrap;font-size:12px;color:#8fb3c4}
+</style></head><body>
+<h1>Автомонтаж: склейка 2 частей + музыка + переход</h1>
+<p>Всё считается в этом браузере (ffmpeg.wasm), на сервер ничего не уходит.</p>
+<label>Часть 1 <input type="file" id="fa" accept="video/*"></label>
+<label>Часть 2 <input type="file" id="fb" accept="video/*"></label>
+<label>Музыка <input type="file" id="fm" accept="audio/*"></label>
+<label><input type="checkbox" id="cut"> Быстро: встык, без перехода (без перекодирования)</label>
+<button id="go">Склеить</button>
+<div id="bar"><i></i></div><div id="st">Готово к запуску</div>
+<video id="out" controls playsinline></video>
+<pre id="res"></pre>
+<script type="module">
+import { montage, loadEngine } from './automontazh.js';
+const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+const pick = (inp, def) => inp.files[0] || def;
+const ST = { load: 'Загружаю движок…', read: 'Читаю ролики…', encode: 'Монтирую…', done: 'Готово' };
+async function run() {
+  const a = pick($('fa'), q.get('a') || '../previews/love90.mp4');
+  const b = pick($('fb'), q.get('b') || '../previews/homeland.mp4');
+  const m = pick($('fm'), q.get('m') || '../music.mp3');
+  $('go').disabled = true; const t0 = performance.now(); let tEnc = 0, tLoad = 0;
+  try {
+    const r = await montage([a, b], m, { mode: q.get('mode') || ($('cut').checked ? 'cut' : 'fade'),
+      onProgress: p => $('bar').firstChild.style.width = (p * 100).toFixed(0) + '%',
+      onStage: s => { $('st').textContent = ST[s]; if (s === 'read') tLoad = performance.now(); if (s === 'encode') tEnc = performance.now(); }
+    });
+    const T = performance.now();
+    const res = { total_s: +((T - t0) / 1000).toFixed(1), engine_load_s: +((tLoad - t0) / 1000).toFixed(1),
+      encode_s: +((T - tEnc) / 1000).toFixed(1), video_s: +r.total.toFixed(1), parts: r.durations.map(d => +d.toFixed(1)),
+      out_mb: +(r.blob.size / 1048576).toFixed(2), ua: navigator.userAgent };
+    $('res').textContent = JSON.stringify(res, null, 1); window.__res = res;
+    $('out').src = URL.createObjectURL(r.blob); $('st').textContent = 'Готово за ' + res.total_s + ' с';
+  } catch (e) { $('st').textContent = 'Ошибка: ' + e.message; window.__res = { error: String(e) }; }
+  $('go').disabled = false;
+}
+$('go').onclick = run;
+if (q.has('auto')) run();
+</script></body></html>
