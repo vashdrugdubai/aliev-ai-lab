@@ -1220,8 +1220,9 @@
   // ── Уроки: берём из Firestore (коллекция lessons) только после входа ──
   // Поля урока: module, num, title, videoId, libraryId (+ необязательно description)
   window._lessons = [];
-  // Telegram-клуб ALIEV AI: туда же сдают задания на разбор (тарифы «С наставником» и «Мини-группа»)
-  const HOMEWORK_GROUP_URL = 'https://t.me/+8aHqdwLtuE84NmM0';
+  // Группа разбора домашних заданий (тарифы «С наставником» и «Мини-группа») и клуб ALIEV AI (для всех)
+  const HOMEWORK_GROUP_URL = 'https://t.me/+faTieNxdH_U2YThk';
+  const CLUB_URL = 'https://t.me/+8aHqdwLtuE84NmM0';
 
   function escapeHtml(t) {
     return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1441,7 +1442,7 @@
       // Тариф без разбора (Базовый или не указан): только ссылка на клуб, без «Сдать на разбор»
       document.getElementById('homeworkTitle').textContent = '🎁 Клуб ALIEV AI';
       document.getElementById('homeworkHint').textContent = 'Вопросы, поддержка и общение с другими учениками — в нашем клубе.';
-      document.getElementById('homeworkBtn').href = HOMEWORK_GROUP_URL;
+      document.getElementById('homeworkBtn').href = CLUB_URL;
       document.getElementById('homeworkBtn').textContent = 'Клуб ALIEV AI в Telegram →';
       hwBox.style.display = 'block';
     }
