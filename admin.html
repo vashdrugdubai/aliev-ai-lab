@@ -69,6 +69,8 @@ nav{flex:1;padding:1rem 0}
 .btn-red{background:rgba(255,77,106,0.1);border-color:rgba(255,77,106,0.3);color:var(--red)}
 .btn-red:hover{background:rgba(255,77,106,0.2)}
 .btn-sm{padding:.3rem .7rem;font-size:11px}
+.btn:not(.btn-cyan):not(.btn-red){background:rgba(255,255,255,0.04);border-color:var(--border);color:var(--muted)}
+.btn:not(.btn-cyan):not(.btn-red):hover:not(:disabled){color:var(--text);border-color:rgba(78,205,196,0.35)}
 .table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 table{width:100%;border-collapse:collapse}
 th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:.8rem 1rem;text-align:left;border-bottom:1px solid var(--border);background:rgba(78,205,196,0.04)}
@@ -143,6 +145,8 @@ tr:hover td{background:rgba(78,205,196,0.03)}
   .main{margin-left:0;padding:1rem}
   .stats-grid{grid-template-columns:1fr 1fr}
 }
+.page-sub{margin-bottom:1.2rem}
+button:disabled{opacity:.35;cursor:default}
 </style>
 </head>
 <body>
@@ -153,8 +157,8 @@ tr:hover td{background:rgba(78,205,196,0.03)}
     <div class="logo">ALIEV AI LAB</div>
     <h2>Панель администратора</h2>
     <p>Доступ только для администратора</p>
-    <input type="email" id="adEmail" placeholder="Email" autocomplete="off">
-    <input type="password" id="adPass" placeholder="Пароль">
+    <input type="email" id="adEmail" placeholder="Email" autocomplete="username">
+    <input type="password" id="adPass" placeholder="Пароль" autocomplete="current-password">
     <button onclick="doLogin()">Войти</button>
     <div class="err" id="adErr"></div>
     <a href="#" onclick="resetPassword();return false;" style="display:block;margin-top:12px;font-size:12px;color:#4ecdc4;text-decoration:none;text-align:center">Забыли пароль?</a>
@@ -166,24 +170,14 @@ tr:hover td{background:rgba(78,205,196,0.03)}
   <div class="sidebar">
     <div class="sidebar-logo">
       <div class="brand">ALIEV AI LAB</div>
-      <div class="sub">Admin Panel</div>
+      <div class="sub">Панель администратора</div>
     </div>
     <nav>
-      <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard">
-        <span class="icon">📊</span> Дашборд
-      </div>
-      <div class="nav-item" onclick="showPage('students')" data-page="students">
-        <span class="icon">👥</span> Студенты
-      </div>
-      <div class="nav-item" onclick="showPage('modules')" data-page="modules">
-        <span class="icon">📚</span> Модули
-      </div>
-      <div class="nav-item" onclick="showPage('plans')" data-page="plans">
-        <span class="icon">💎</span> Тарифы
-      </div>
-      <div class="nav-item" onclick="showPage('activity')" data-page="activity">
-        <span class="icon">⚡</span> Активность
-      </div>
+      <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard"><span class="icon">📊</span> Статистика</div>
+      <div class="nav-item" onclick="showPage('students')" data-page="students"><span class="icon">👥</span> Ученики</div>
+      <div class="nav-item" onclick="showPage('lessons')" data-page="lessons"><span class="icon">🎬</span> Уроки</div>
+      <div class="nav-item" onclick="showPage('plans')" data-page="plans"><span class="icon">💎</span> Тарифы и цены</div>
+      <div class="nav-item" onclick="showPage('activity')" data-page="activity"><span class="icon">⚡</span> Журнал</div>
     </nav>
     <div class="sidebar-bottom">
       <div class="admin-info" id="adminEmail">—</div>
@@ -195,71 +189,68 @@ tr:hover td{background:rgba(78,205,196,0.03)}
 
     <!-- DASHBOARD -->
     <div id="page-dashboard" class="page active">
-      <div class="page-title">Дашборд</div>
-      <div class="page-sub">Общая статистика платформы</div>
-      <div class="stats-grid" id="statsGrid">
-        <div class="stat-card"><div class="val" id="st-total">—</div><div class="lbl">Студентов всего</div></div>
+      <div class="page-title">Статистика</div>
+      <div class="page-sub">Ученики без удалённых. «Активны» — входили за последние 7 дней.</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="val" id="st-total">—</div><div class="lbl">Учеников</div></div>
         <div class="stat-card"><div class="val" id="st-active">—</div><div class="lbl">Активны (7 дней)</div></div>
-        <div class="stat-card"><div class="val" id="st-modules">—</div><div class="lbl">Модулей</div></div>
-        <div class="stat-card"><div class="val" id="st-lessons">—</div><div class="lbl">Уроков всего</div></div>
+        <div class="stat-card"><div class="val" id="st-waiting">—</div><div class="lbl">Без модулей</div></div>
+        <div class="stat-card"><div class="val" id="st-blocked">—</div><div class="lbl">Заблокированы</div></div>
+        <div class="stat-card"><div class="val" id="st-lessons">—</div><div class="lbl">Уроков показано</div></div>
       </div>
-      <div class="page-title" style="font-size:.85rem;margin-bottom:1rem">Последние регистрации</div>
+      <div class="page-title" style="font-size:.85rem;margin-bottom:1rem">По тарифам</div>
+      <div class="stats-grid" id="planStats"></div>
+      <div class="page-title" style="font-size:.85rem;margin-bottom:1rem">Последние входы</div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Студент</th><th>Email</th><th>Тариф</th><th>Дата</th></tr></thead>
-          <tbody id="recentTable"><tr class="loading-row"><td colspan="4"><span class="loader"></span></td></tr></tbody>
+          <thead><tr><th>Ученик</th><th>Email</th><th>Тариф</th><th>Последний вход</th><th>Просмотрено</th></tr></thead>
+          <tbody id="recentTable"><tr class="loading-row"><td colspan="5"><span class="loader"></span></td></tr></tbody>
         </table>
       </div>
     </div>
 
     <!-- STUDENTS -->
     <div id="page-students" class="page">
-      <div class="page-title">Студенты</div>
-      <div class="page-sub">«Добавить ученика» создаёт аккаунт и пароль. Пароль показывается один раз — скопируйте и отправьте ученику. «Доступ» меняет модули и тариф.</div>
+      <div class="page-title">Ученики</div>
+      <div class="page-sub">«Добавить ученика» создаёт аккаунт и пароль: пароль показывается один раз, скопируйте и отправьте ученику сами.</div>
       <div class="table-header">
-        <input class="search-box" type="text" id="studentSearch" placeholder="Поиск по email или имени..." oninput="filterStudents()">
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <input class="search-box" type="text" id="studentSearch" placeholder="Поиск по email или имени..." oninput="renderStudents()">
+          <select class="search-box" id="planFilter" onchange="renderStudents()" style="min-width:170px"></select>
+        </div>
         <button class="btn btn-cyan" onclick="openAddStudent()">+ Добавить ученика</button>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Имя</th><th>Email</th><th>Тариф</th><th>Модули</th><th>Последний вход</th><th>Статус</th><th></th></tr></thead>
-          <tbody id="studentsTable"><tr class="loading-row"><td colspan="7"><span class="loader"></span></td></tr></tbody>
+          <thead><tr><th>Имя</th><th>Email</th><th>Тариф</th><th>Модули</th><th>Последний вход</th><th>Просмотрено</th><th>Статус</th><th></th></tr></thead>
+          <tbody id="studentsTable"><tr class="loading-row"><td colspan="8"><span class="loader"></span></td></tr></tbody>
         </table>
       </div>
     </div>
 
-    <!-- MODULES -->
-    <div id="page-modules" class="page">
-      <div class="page-title">Модули и уроки</div>
-      <div class="page-sub">Управление контентом курса</div>
+    <!-- LESSONS -->
+    <div id="page-lessons" class="page">
+      <div class="page-title">Уроки</div>
+      <div class="page-sub">Порядок меняется стрелками ↑ ↓. Скрытый урок ученики не видят. «Предпросмотр» открывает урок в кабинете так, как его видит ученик.</div>
       <div class="table-header">
-        <span style="font-size:13px;color:var(--muted)" id="modulesCount"></span>
-        <button class="btn btn-cyan" onclick="openAddModule()">+ Добавить модуль</button>
+        <span style="font-size:13px;color:var(--muted)" id="lessonsCount"></span>
+        <button class="btn btn-cyan" onclick="openAddLesson()">+ Добавить урок</button>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>#</th><th>Модуль</th><th>Теги</th><th>Уроков</th><th>Статус</th><th></th></tr></thead>
-          <tbody id="modulesTable"><tr class="loading-row"><td colspan="6"><span class="loader"></span></td></tr></tbody>
-        </table>
-      </div>
+      <div id="lessonsByModule"><div class="empty"><span class="loader"></span></div></div>
     </div>
 
     <!-- PLANS -->
     <div id="page-plans" class="page">
-      <div class="page-title">Тарифные планы</div>
-      <div class="page-sub">Управление ценами и условиями</div>
-      <div class="plans-grid" id="plansGrid">
-        <div style="text-align:center;padding:3rem;color:var(--muted)"><span class="loader"></span></div>
-      </div>
+      <div class="page-title">Тарифы и цены</div>
+      <div class="page-sub">Сайт показывает тарифы отсюда на трёх языках. Оферту правьте отдельно: там цены записаны текстом.</div>
+      <div class="plans-grid" id="plansGrid"><div class="empty"><span class="loader"></span></div></div>
     </div>
 
     <!-- ACTIVITY -->
     <div id="page-activity" class="page">
-      <div class="page-title">Активность</div>
-      <div class="page-sub">Последние действия в системе</div>
-      <div class="activity-list" id="activityList">
-        <div class="activity-item"><div class="act-msg" style="color:var(--muted)"><span class="loader"></span> Загрузка...</div></div>
-      </div>
+      <div class="page-title">Журнал</div>
+      <div class="page-sub">Последние действия в админке</div>
+      <div class="activity-list" id="activityList"><div class="activity-item"><div class="act-msg" style="color:var(--muted)"><span class="loader"></span> Загрузка...</div></div></div>
     </div>
 
   </div>
@@ -269,42 +260,33 @@ tr:hover td{background:rgba(78,205,196,0.03)}
 <div class="modal-overlay" id="modalStudent">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modalStudent')">✕</button>
-    <h3 id="modalStudentTitle">Добавить студента</h3>
+    <h3 id="modalStudentTitle">Добавить ученика</h3>
     <div class="form-group"><label>Имя</label><input id="sName" placeholder="Имя Фамилия"></div>
-    <div class="form-group"><label>Email</label><input id="sEmail" type="email" placeholder="email@example.com" disabled></div>
-    <div class="form-group"><label>Открыто модулей</label><input id="sUnlocked" type="number" min="0" max="7" value="1"></div>
-    <div class="form-group"><label>Тариф</label>
-      <select id="sPlan">
-        <option value="">— не выбран</option>
-        <option value="basic">Базовый — 4 999 сом (~$57)</option>
-        <option value="mentor">С наставником — 17 499 сом (~$205)</option>
-        <option value="group">Мини-группа — 43 999 сом по акции, было 87 499 (~$500)</option>
-      </select>
-    </div>
+    <div class="form-group"><label>Email (логин)</label><input id="sEmail" type="email" placeholder="email@example.com"></div>
+    <div class="form-group"><label>Тариф</label><select id="sPlan"></select></div>
+    <div class="form-group"><label>Открыто модулей (0 — доступ закрыт)</label><input id="sUnlocked" type="number" min="0" max="7" value="1"></div>
     <div class="form-group"><label>Статус</label>
-      <select id="sStatus">
-        <option value="active">Активен</option>
-        <option value="blocked">Заблокирован</option>
-      </select>
+      <select id="sStatus"><option value="active">Активен</option><option value="blocked">Заблокирован</option></select>
     </div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('modalStudent')" style="color:var(--muted)">Отмена</button>
-      <button class="btn btn-cyan" onclick="saveStudent()">Сохранить</button>
+      <button class="btn btn-cyan" id="sSave" onclick="saveStudent()">Сохранить</button>
     </div>
   </div>
 </div>
 
 <!-- MODAL: STUDENT DETAIL -->
 <div class="modal-overlay" id="modalStudentDetail">
-  <div class="modal" style="max-width:520px">
+  <div class="modal" style="max-width:560px">
     <button class="modal-close" onclick="closeModal('modalStudentDetail')">✕</button>
     <h3 id="detailName">—</h3>
     <div id="detailBody"></div>
-    <div class="modal-actions" style="margin-top:1rem">
-      <button class="btn btn-sm" onclick="resetStudentPassword(window._currentDetailId)" style="color:var(--muted)">Сбросить пароль</button>
-      <button class="btn btn-sm" onclick="resetDevice(window._currentDetailId)" style="color:var(--muted)">Сбросить устройство</button>
-      <button class="btn btn-red btn-sm" onclick="blockStudent()">Заблокировать</button>
-      <button class="btn btn-cyan btn-sm" onclick="editCurrentStudent()">Редактировать</button>
+    <div class="modal-actions" style="margin-top:1rem;flex-wrap:wrap">
+      <button class="btn btn-sm" onclick="resetStudentPassword(S.detailId)" style="color:var(--muted)">Письмо сброса пароля</button>
+      <button class="btn btn-sm" onclick="resetDevice(S.detailId)" style="color:var(--muted)">Сбросить устройство</button>
+      <button class="btn btn-sm" id="detailBlock" onclick="toggleBlock(S.detailId)" style="color:var(--yellow)">Заблокировать</button>
+      <button class="btn btn-red btn-sm" id="detailDelete" onclick="toggleDelete(S.detailId)">Удалить</button>
+      <button class="btn btn-cyan btn-sm" onclick="openEditStudent(S.detailId)">Редактировать</button>
     </div>
   </div>
 </div>
@@ -316,7 +298,7 @@ tr:hover td{background:rgba(78,205,196,0.03)}
     <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Логин: <span id="newPassEmail" style="color:var(--text)"></span></div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Пароль (показывается только сейчас):</div>
     <div id="newPassValue" style="font-family:monospace;font-size:18px;letter-spacing:1px;padding:10px 12px;border:1px solid var(--cyan);border-radius:8px;user-select:all;word-break:break-all"></div>
-    <div style="font-size:11px;color:var(--muted);margin-top:8px">Скопируйте и отправьте ученику сами. После закрытия окна пароль больше не увидеть — только «Сбросить пароль».</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px">Скопируйте и отправьте ученику сами. После закрытия окна пароль больше не увидеть, только «Письмо сброса пароля».</div>
     <div class="modal-actions" style="margin-top:1rem">
       <button class="btn btn-cyan" id="newPassCopy" onclick="copyNewPassword()">Скопировать</button>
       <button class="btn" onclick="closeNewPassword()" style="color:var(--muted)">Готово</button>
@@ -324,51 +306,48 @@ tr:hover td{background:rgba(78,205,196,0.03)}
   </div>
 </div>
 
-<!-- MODAL: MODULE -->
-<div class="modal-overlay" id="modalModule">
-  <div class="modal" style="max-width:560px">
-    <button class="modal-close" onclick="closeModal('modalModule')">✕</button>
-    <h3 id="modalModuleTitle">Добавить модуль</h3>
-    <div class="form-group"><label>Название модуля</label><input id="mName" placeholder="Например: Основы Python"></div>
-    <div class="form-group"><label>Теги (через запятую)</label><input id="mTags" placeholder="Python, AI, ML"></div>
-    <div class="form-group"><label>Статус</label>
-      <select id="mStatus">
-        <option value="active">Активен</option>
-        <option value="draft">Черновик</option>
-      </select>
+<!-- MODAL: LESSON -->
+<div class="modal-overlay" id="modalLesson">
+  <div class="modal" style="max-width:640px">
+    <button class="modal-close" onclick="closeModal('modalLesson')">✕</button>
+    <h3 id="modalLessonTitle">Добавить урок</h3>
+    <div style="display:grid;grid-template-columns:110px 1fr;gap:.8rem">
+      <div class="form-group"><label>Модуль</label><select id="lModule"></select></div>
+      <div class="form-group"><label>Название</label><input id="lTitle" placeholder="Например: Озвучка героя в ElevenLabs"></div>
     </div>
-    <div class="form-group">
-      <label>Уроки</label>
-      <div class="lesson-list" id="lessonList"></div>
-      <button class="add-lesson-btn" onclick="addLesson()">+ Добавить урок</button>
+    <div class="form-group"><label>Описание под видео (ссылки станут кликабельными)</label><textarea id="lDesc" rows="3"></textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem">
+      <div class="form-group"><label>Bunny Video ID</label><input id="lVideo" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>
+      <div class="form-group"><label>Bunny Library ID</label><input id="lLibrary" placeholder="число из Bunny"></div>
+    </div>
+    <div class="form-group"><label>Шпаргалка / промпты (у ученика есть кнопка «Скопировать»)</label><textarea id="lCheat" rows="5" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea></div>
+    <div class="form-group"><label>Файлы: по одному на строку «Название | ссылка» (Google Drive, Dropbox и т.п.)</label><textarea id="lFiles" rows="3" placeholder="Шаблон сценария | https://drive.google.com/..."></textarea></div>
+    <div class="form-group" style="display:flex;align-items:center;gap:.5rem">
+      <input type="checkbox" id="lHidden" style="width:auto"><label for="lHidden" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">Скрыть урок от учеников</label>
     </div>
     <div class="modal-actions">
-      <button class="btn" onclick="closeModal('modalModule')" style="color:var(--muted)">Отмена</button>
-      <button class="btn btn-cyan" onclick="saveModule()">Сохранить</button>
+      <button class="btn" onclick="closeModal('modalLesson')" style="color:var(--muted)">Отмена</button>
+      <button class="btn btn-cyan" id="lSave" onclick="saveLesson()">Сохранить</button>
     </div>
   </div>
 </div>
 
 <!-- MODAL: PLAN -->
 <div class="modal-overlay" id="modalPlan">
-  <div class="modal">
+  <div class="modal" style="max-width:980px">
     <button class="modal-close" onclick="closeModal('modalPlan')">✕</button>
-    <h3 id="modalPlanTitle">Добавить тариф</h3>
-    <div class="form-group"><label>Название</label><input id="pName" placeholder="Pro"></div>
-    <div class="form-group"><label>Цена ($)</label><input id="pPrice" type="number" placeholder="199"></div>
-    <div class="form-group"><label>Период</label><input id="pPeriod" placeholder="6 месяцев"></div>
-    <div class="form-group"><label>Описание / преимущества (каждое с новой строки)</label>
-      <textarea id="pFeatures" placeholder="Доступ ко всем модулям&#10;Поддержка 24/7&#10;Сертификат"></textarea>
+    <h3 id="modalPlanTitle">Тариф</h3>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem">
+      <div class="form-group"><label>Цена, сом</label><input id="pPrice" type="number" min="0"></div>
+      <div class="form-group"><label>Старая цена</label><input id="pOld" type="number" min="0" placeholder="зачёркнута; пусто — нет"></div>
+      <div class="form-group"><label>≈ $</label><input id="pUsd" type="number" min="0"></div>
+      <div class="form-group"><label>Осталось мест</label><input id="pSeats" type="number" min="0" placeholder="пусто — не показывать"></div>
+      <div class="form-group"><label>«Популярный»</label><select id="pFeatured"><option value="0">Нет</option><option value="1">Да</option></select></div>
     </div>
-    <div class="form-group"><label>Выделен (популярный)</label>
-      <select id="pHighlight">
-        <option value="false">Нет</option>
-        <option value="true">Да</option>
-      </select>
-    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem" id="planLangs"></div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('modalPlan')" style="color:var(--muted)">Отмена</button>
-      <button class="btn btn-cyan" onclick="savePlan()">Сохранить</button>
+      <button class="btn btn-cyan" id="pSave" onclick="savePlan()">Сохранить</button>
     </div>
   </div>
 </div>
@@ -377,10 +356,15 @@ tr:hover td{background:rgba(78,205,196,0.03)}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, deleteDoc, setDoc, query, orderBy, limit, serverTimestamp, Timestamp, deleteField }
+import { getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, setDoc, writeBatch, query, orderBy, limit, serverTimestamp, deleteField }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
+const MODULES = 7;
+const LANGS = { ru: 'Русский', ky: 'Кыргызча', en: 'English' };
+const PLAN_IDS = ['basic', 'mentor', 'group'];
+// Тарифы, как они сейчас на сайте: заполняют базу, если в ней ещё пусто
+const PLAN_SEED = {"basic": {"order": 1, "price": 4999, "oldPrice": 0, "usd": 57, "seatsLeft": 0, "featured": false, "name": {"ru": "Базовый", "ky": "Базалык", "en": "Basic"}, "desc": {"ru": "Онлайн-уроки в своём темпе", "ky": "Өз ылдамдыгыңызда онлайн-сабактар", "en": "Online lessons at your own pace"}, "promo": {"ru": "", "ky": "", "en": ""}, "features": {"ru": ["14 видеоуроков: мультик, фильм и бонус", "Доступ к урокам навсегда", "Шпаргалка к каждому уроку", "Доступ с телефона и компьютера", "Сертификат о прохождении", "Группа для вопросов и поддержки", "🎁 Месяц в Клубе ALIEV AI"], "ky": ["14 видеосабак: мультфильм, фильм жана бонус", "Сабактарга түбөлүк кирүү", "Ар бир сабакка шпаргалка", "Телефон жана компьютерден кирүү", "Бүтүргөндүгү тууралуу сертификат", "Суроолор жана колдоо үчүн топ", "🎁 ALIEV AI Клубунда бир ай"], "en": ["14 video lessons: cartoon, film and bonus", "Lifetime access to the lessons", "Cheat sheet for every lesson", "Access from phone and computer", "Certificate of completion", "Group for questions and support", "🎁 One month in the ALIEV AI Club"]}}, "mentor": {"order": 2, "price": 17499, "oldPrice": 0, "usd": 205, "seatsLeft": 0, "featured": true, "name": {"ru": "С наставником", "ky": "Устат менен", "en": "With mentor"}, "desc": {"ru": "Уроки + разбор домашек в группе", "ky": "Сабактар + үй тапшырмаларды топто талдоо", "en": "Lessons + homework reviews in the group"}, "promo": {"ru": "", "ky": "", "en": ""}, "features": {"ru": ["Всё из тарифа «Базовый»", "Разбор домашних заданий в группе", "Мастер-класс", "Группа для вопросов и поддержки", "🎁 Месяц в Клубе ALIEV AI"], "ky": ["«Базалык» тарифтин баары", "Үй тапшырмаларды топто талдоо", "Мастер-класс", "Суроолор жана колдоо үчүн топ", "🎁 ALIEV AI Клубунда бир ай"], "en": ["Everything in Basic", "Homework reviews in the group", "Master class", "Group for questions and support", "🎁 One month in the ALIEV AI Club"]}}, "group": {"order": 3, "price": 43999, "oldPrice": 87499, "usd": 500, "seatsLeft": 3, "featured": false, "name": {"ru": "Мини-группа", "ky": "Мини-топ", "en": "Mini-group"}, "desc": {"ru": "До 3 человек, живые занятия в Zoom", "ky": "3 кишиге чейин, Zoom аркылуу жандуу сабактар", "en": "Up to 3 people, live Zoom sessions"}, "promo": {"ru": "по акции", "ky": "акция боюнча", "en": "promo price"}, "features": {"ru": ["Всё из тарифа «С наставником»", "Группа до 3 человек", "Живые занятия со мной в Zoom", "Месяц занятий", "Делаем ваши проекты вместе", "Группа для вопросов и поддержки", "🎁 Месяц в Клубе ALIEV AI"], "ky": ["«Устат менен» тарифтин баары", "3 кишиге чейинки топ", "Zoom аркылуу мен менен жандуу сабактар", "Бир ай бою сабактар", "Долбоорлоруңузду бирге жасайбыз", "Суроолор жана колдоо үчүн топ", "🎁 ALIEV AI Клубунда бир ай"], "en": ["Everything in With mentor", "Group of up to 3 people", "Live Zoom sessions with me", "One month of sessions", "We build your projects together", "Group for questions and support", "🎁 One month in the ALIEV AI Club"]}}};
 
 const firebaseConfig = {
   apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs",
@@ -389,552 +373,546 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 // Второй экземпляр Firebase App: в нём создаём аккаунты учеников, чтобы админа не разлогинило
 const studentApp = initializeApp(firebaseConfig, 'student-creator');
 const studentAuth = getAuth(studentApp);
-const db = getFirestore(app);
 
-window._allStudents = [];
-window._allModules = [];
-window._editStudentId = null;
-window._editModuleId = null;
-window._editPlanId = null;
-window._currentDetailId = null;
-window._lessons = [];
+const S = window.S = { students: [], lessons: [], plans: {}, editStudentId: null, detailId: null, editLessonId: null, editPlanId: null };
+
+// ── helpers ──────────────────────────────────────────
+const $ = id => document.getElementById(id);
+function esc(t) { return t == null ? '' : String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(n) { return (Number(n) || 0).toLocaleString('ru-RU').replace(/ /g, ' '); }
+function toMs(ts) { return ts?.toMillis ? ts.toMillis() : (ts?.seconds ? ts.seconds * 1000 : 0); }
+function fmtDate(ts) {
+  const ms = toMs(ts); if (!ms) return '—';
+  return new Date(ms).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+function planName(id) { return S.plans[id]?.name?.ru || PLAN_SEED[id]?.name?.ru || '—'; }
+function planBadge(id) {
+  const cls = { basic:'badge-muted', mentor:'badge-cyan', group:'badge-yellow' }[id] || 'badge-muted';
+  return `<span class="badge ${cls}">${esc(id ? planName(id) : '—')}</span>`;
+}
+function statusBadge(u) {
+  if (u.status === 'deleted') return '<span class="badge badge-red">Удалён</span>';
+  if (u.status === 'blocked') return '<span class="badge badge-red">Блок</span>';
+  if (!(u.unlockedModules > 0)) return '<span class="badge badge-muted">Без модулей</span>';
+  return '<span class="badge badge-green">Активен</span>';
+}
+function visibleLessonsFor(u) { return S.lessons.filter(l => !l.hidden && l.module <= (u.unlockedModules || 0)); }
+function viewedText(u) {
+  const avail = visibleLessonsFor(u);
+  const seen = (u.viewedLessons || []).filter(id => avail.some(l => l.id === id)).length;
+  return avail.length ? `${seen} / ${avail.length}` : '—';
+}
+window.openModal = id => $(id).classList.add('open');
+window.closeModal = id => $(id).classList.remove('open');
+async function logActivity(msg) { try { await addDoc(collection(db, 'activity'), { msg, ts: serverTimestamp() }); } catch(e) {} }
+function busy(btnId, on, text) { const b = $(btnId); if (!b) return; b.disabled = on; if (text) b.textContent = text; }
 
 // ── AUTH ──────────────────────────────────────────────
 onAuthStateChanged(auth, user => {
   if (user && ADMIN_EMAILS.includes(user.email)) {
-    document.getElementById('loginPage').style.display = 'none';
-    document.getElementById('adminApp').style.display = 'block';
-    document.getElementById('adminEmail').textContent = user.email;
-    loadDashboard();
-    loadStudents();
-    loadModules();
-    loadPlans();
-    loadActivity();
+    $('loginPage').style.display = 'none';
+    $('adminApp').style.display = 'block';
+    $('adminEmail').textContent = user.email;
+    loadAll();
   } else if (user) {
     signOut(auth);
-    showErr('Нет доступа — только администратор');
+    showErr('Нет доступа: только для администратора');
   } else {
-    document.getElementById('loginPage').style.display = 'flex';
-    document.getElementById('adminApp').style.display = 'none';
+    $('loginPage').style.display = 'flex';
+    $('adminApp').style.display = 'none';
   }
 });
 
 window.doLogin = async function() {
-  const email = document.getElementById('adEmail').value.trim();
-  const pass = document.getElementById('adPass').value;
+  const email = $('adEmail').value.trim(), pass = $('adPass').value;
   showErr('');
   if (!email || !pass) { showErr('Введите email и пароль'); return; }
-  try {
-    await signInWithEmailAndPassword(auth, email, pass);
-  } catch(e) {
-    const msgs = { 'auth/user-not-found':'Пользователь не найден','auth/wrong-password':'Неверный пароль','auth/invalid-credential':'Неверные данные' };
+  try { await signInWithEmailAndPassword(auth, email, pass); }
+  catch(e) {
+    const msgs = { 'auth/user-not-found':'Пользователь не найден', 'auth/wrong-password':'Неверный пароль', 'auth/invalid-credential':'Неверный email или пароль' };
     showErr(msgs[e.code] || e.message);
   }
 };
-
 window.doLogout = () => signOut(auth);
-function showErr(msg) { document.getElementById('adErr').textContent = msg; }
-
+function showErr(msg) { $('adErr').textContent = msg; }
 window.resetPassword = async function() {
-  const email = document.getElementById('adEmail').value.trim();
+  const email = $('adEmail').value.trim();
   if (!email) { showErr('Введите email, на который прислать ссылку для сброса пароля'); return; }
-  try {
-    await sendPasswordResetEmail(auth, email);
-    showErr('Если такой аккаунт есть, письмо для сброса пароля отправлено на ' + email + '. Проверьте и папку «Спам».');
-  } catch(e) {
-    showErr(e.code === 'auth/invalid-email' ? 'Неверный email' : 'Не удалось отправить письмо: ' + e.message);
-  }
+  try { await sendPasswordResetEmail(auth, email); showErr('Если такой аккаунт есть, письмо отправлено на ' + email + '. Проверьте и «Спам».'); }
+  catch(e) { showErr(e.code === 'auth/invalid-email' ? 'Неверный email' : 'Не удалось отправить письмо: ' + e.message); }
 };
+$('adPass').addEventListener('keydown', e => { if (e.key === 'Enter') window.doLogin(); });
 
-// ── NAV ──────────────────────────────────────────────
 window.showPage = function(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-' + name).classList.add('active');
+  $('page-' + name).classList.add('active');
   document.querySelector(`[data-page="${name}"]`).classList.add('active');
+  if (name === 'activity') loadActivity();
 };
 
-window.openModal = function(id) { document.getElementById(id).classList.add('open'); };
-window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
-
-// ── DASHBOARD ────────────────────────────────────────
-async function loadDashboard() {
-  try {
-    const usersSnap = await getDocs(collection(db, 'students'));
-    const modsSnap = await getDocs(collection(db, 'modules'));
-    const total = usersSnap.size;
-    let active = 0, lessons = 0;
-    const now = Date.now();
-    const sevenDays = 7 * 24 * 3600 * 1000;
-    const recent = [];
-    usersSnap.forEach(d => {
-      const u = d.data();
-      if (u.lastLogin && (now - u.lastLogin.toMillis?.() < sevenDays)) active++;
-      if (u.createdAt) recent.push({ id: d.id, ...u });
-    });
-    modsSnap.forEach(d => { const m = d.data(); lessons += (m.lessons || []).length; });
-    document.getElementById('st-total').textContent = total;
-    document.getElementById('st-active').textContent = active;
-    document.getElementById('st-modules').textContent = modsSnap.size;
-    document.getElementById('st-lessons').textContent = lessons;
-    recent.sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
-    const body = document.getElementById('recentTable');
-    if (!recent.length) { body.innerHTML = '<tr><td colspan="4" class="empty">Нет студентов</td></tr>'; return; }
-    body.innerHTML = recent.slice(0,8).map(u => `
-      <tr>
-        <td>${esc(u.name) || '—'}</td>
-        <td style="color:var(--muted)">${esc(u.email) || '—'}</td>
-        <td>${planBadge(u.plan)}</td>
-        <td style="color:var(--muted);font-size:12px">${fmtDate(u.createdAt)}</td>
-      </tr>`).join('');
-  } catch(e) { console.error(e); }
+async function loadAll() {
+  await loadPlans();
+  await Promise.all([loadLessons(), loadStudents()]);
+  renderDashboard();
 }
+
+// ── PLANS ────────────────────────────────────────────
+async function loadPlans() {
+  try {
+    const snap = await getDocs(collection(db, 'plans'));
+    S.plans = {};
+    snap.forEach(d => { if (PLAN_IDS.includes(d.id)) S.plans[d.id] = d.data(); });
+    // Первый запуск: переносим тарифы с сайта в базу
+    const missing = PLAN_IDS.filter(id => !S.plans[id]);
+    for (const id of missing) {
+      await setDoc(doc(db, 'plans', id), { ...PLAN_SEED[id], updatedAt: serverTimestamp() });
+      S.plans[id] = PLAN_SEED[id];
+    }
+    if (missing.length) logActivity('Тарифы перенесены с сайта в базу');
+  } catch(e) { console.error(e); S.plans = JSON.parse(JSON.stringify(PLAN_SEED)); }
+  renderPlans();
+  // выпадающие списки тарифов
+  $('sPlan').innerHTML = PLAN_IDS.map(id => `<option value="${id}">${esc(planName(id))} — ${money(S.plans[id]?.price)} сом</option>`).join('');
+  $('planFilter').innerHTML = '<option value="">Все тарифы</option>' +
+    PLAN_IDS.map(id => `<option value="${id}">${esc(planName(id))}</option>`).join('') +
+    '<option value="_none">Без модулей</option><option value="_blocked">Заблокированы</option><option value="_deleted">Удалённые</option>';
+}
+
+function renderPlans() {
+  $('plansGrid').innerHTML = PLAN_IDS.map(id => {
+    const p = S.plans[id] || {};
+    return `<div class="plan-card" style="${p.featured ? 'border-color:var(--cyan)' : ''}">
+      <div class="plan-name">${esc(p.name?.ru)} ${p.featured ? '<span class="badge badge-cyan">Популярный</span>' : ''}</div>
+      <div class="plan-price">${p.oldPrice ? `<s style="font-size:1rem;color:var(--muted)">${money(p.oldPrice)}</s> ` : ''}${money(p.price)} <span>сом · ≈ $${esc(p.usd)}</span></div>
+      ${p.seatsLeft ? `<div style="font-size:12px;color:var(--yellow);margin-bottom:.6rem">${esc(p.promo?.ru)} · Осталось мест: ${esc(p.seatsLeft)}</div>` : ''}
+      <div class="plan-features">${esc(p.desc?.ru)}<br>${(p.features?.ru || []).map(f => '• ' + esc(f)).join('<br>')}</div>
+      <div class="plan-actions"><button class="btn btn-sm btn-cyan" onclick="openEditPlan('${id}')">Редактировать</button></div>
+    </div>`;
+  }).join('');
+}
+
+window.openEditPlan = function(id) {
+  const p = S.plans[id] || PLAN_SEED[id];
+  S.editPlanId = id;
+  $('modalPlanTitle').textContent = 'Тариф: ' + (p.name?.ru || id);
+  $('pPrice').value = p.price || 0;
+  $('pOld').value = p.oldPrice || '';
+  $('pUsd').value = p.usd || '';
+  $('pSeats').value = p.seatsLeft || '';
+  $('pFeatured').value = p.featured ? '1' : '0';
+  $('planLangs').innerHTML = Object.entries(LANGS).map(([l, title]) => `
+    <div style="border:1px solid var(--border);border-radius:10px;padding:.8rem">
+      <div style="font-size:12px;color:var(--cyan);margin-bottom:.6rem">${title}</div>
+      <div class="form-group"><label>Название</label><input id="pName_${l}" value="${esc(p.name?.[l])}"></div>
+      <div class="form-group"><label>Короткое описание</label><input id="pDesc_${l}" value="${esc(p.desc?.[l])}"></div>
+      <div class="form-group"><label>Подпись акции</label><input id="pPromo_${l}" value="${esc(p.promo?.[l])}" placeholder="по акции"></div>
+      <div class="form-group"><label>Что входит (по строке)</label><textarea id="pFeat_${l}" rows="8">${esc((p.features?.[l] || []).join('\n'))}</textarea></div>
+    </div>`).join('');
+  openModal('modalPlan');
+};
+
+window.savePlan = async function() {
+  const id = S.editPlanId; if (!id) return;
+  const num = v => Math.max(0, parseInt(v, 10) || 0);
+  const data = { price: num($('pPrice').value), oldPrice: num($('pOld').value), usd: num($('pUsd').value), seatsLeft: num($('pSeats').value),
+    featured: $('pFeatured').value === '1', order: PLAN_IDS.indexOf(id) + 1, name: {}, desc: {}, promo: {}, features: {}, updatedAt: serverTimestamp() };
+  for (const l of Object.keys(LANGS)) {
+    data.name[l] = $('pName_' + l).value.trim();
+    data.desc[l] = $('pDesc_' + l).value.trim();
+    data.promo[l] = $('pPromo_' + l).value.trim();
+    data.features[l] = $('pFeat_' + l).value.split('\n').map(s => s.trim()).filter(Boolean);
+  }
+  if (!data.price || !data.name.ru) { alert('Нужны цена и название на русском'); return; }
+  busy('pSave', true, 'Сохраняю…');
+  try {
+    await setDoc(doc(db, 'plans', id), data);
+    logActivity(`Тариф «${data.name.ru}»: ${money(data.price)} сом`);
+    closeModal('modalPlan');
+    await loadPlans(); renderStudents(); renderDashboard();
+  } catch(e) { alert('Ошибка: ' + e.message); }
+  busy('pSave', false, 'Сохранить');
+};
 
 // ── STUDENTS ─────────────────────────────────────────
 async function loadStudents() {
   try {
     const snap = await getDocs(collection(db, 'students'));
-    window._allStudents = [];
-    snap.forEach(d => window._allStudents.push({ id: d.id, ...d.data() }));
-    renderStudents(window._allStudents);
-  } catch(e) {
-    document.getElementById('studentsTable').innerHTML = '<tr><td colspan="7" class="empty">Ошибка загрузки</td></tr>';
-  }
+    S.students = [];
+    snap.forEach(d => S.students.push({ id: d.id, ...d.data() }));
+    S.students.sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
+  } catch(e) { console.error(e); $('studentsTable').innerHTML = '<tr><td colspan="8" class="empty">Ошибка загрузки: ' + esc(e.message) + '</td></tr>'; return; }
+  renderStudents();
 }
 
-function renderStudents(list) {
-  const body = document.getElementById('studentsTable');
-  if (!list.length) { body.innerHTML = '<tr><td colspan="7" class="empty">Студентов нет</td></tr>'; return; }
-  body.innerHTML = list.map(u => {
-    const progress = calcProgress(u);
-    const status = u.status === 'blocked' ? 'blocked' : 'active';
-    return `<tr>
-      <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span></td>
-      <td style="color:var(--muted);font-size:12px">${esc(u.email) || '—'}</td>
-      <td>${planBadge(u.plan)}</td>
-      <td>${(u.unlockedModules ?? 0) > 0 ? `<span class="badge badge-green">${u.unlockedModules} / 7</span>` : '<span class="badge badge-muted">закрыто</span>'}</td>
-      <td style="color:var(--muted);font-size:12px">${fmtDate(u.lastLogin)}</td>
-      <td>${status === 'blocked' ? '<span class="badge badge-red">Блок</span>' : '<span class="badge badge-green">Активен</span>'}</td>
-      <td>
-        <button class="btn btn-sm btn-cyan" onclick="openEditStudent('${esc(u.id)}')">Доступ</button>
-        <button class="btn btn-sm" onclick="openStudentDetail('${esc(u.id)}')" style="color:var(--muted);margin-left:4px">Инфо</button>
-        <button class="btn btn-sm" onclick="resetStudentPassword('${esc(u.id)}')" style="color:var(--muted);margin-left:4px" title="Отправить ученику письмо для сброса пароля">Сбросить пароль</button>
-        ${u.deviceId ? `<button class="btn btn-sm" onclick="resetDevice('${esc(u.id)}')" style="color:var(--muted);margin-left:4px" title="Сбросить устройство">⟲ Устройство</button>` : ''}
-      </td>
-    </tr>`;
-  }).join('');
-}
-
-window.filterStudents = function() {
-  const q = document.getElementById('studentSearch').value.toLowerCase();
-  const filtered = window._allStudents.filter(u =>
-    (u.name||'').toLowerCase().includes(q) || (u.email||'').toLowerCase().includes(q)
-  );
-  renderStudents(filtered);
+window.renderStudents = function() {
+  const q = ($('studentSearch').value || '').toLowerCase().trim();
+  const f = $('planFilter').value;
+  const list = S.students.filter(u => {
+    if (f === '_deleted') { if (u.status !== 'deleted') return false; }
+    else if (u.status === 'deleted') return false;
+    if (f === '_none' && (u.unlockedModules > 0)) return false;
+    if (f === '_blocked' && u.status !== 'blocked') return false;
+    if (PLAN_IDS.includes(f) && u.plan !== f) return false;
+    return !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+  });
+  const body = $('studentsTable');
+  if (!list.length) { body.innerHTML = '<tr><td colspan="8" class="empty">Никого не найдено</td></tr>'; return; }
+  body.innerHTML = list.map(u => `<tr>
+    <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span></td>
+    <td style="color:var(--muted);font-size:12px">${esc(u.email) || '—'}</td>
+    <td>${planBadge(u.plan)}</td>
+    <td>${u.unlockedModules > 0 ? `${u.unlockedModules} / ${MODULES}` : '<span style="color:var(--muted)">0</span>'}</td>
+    <td style="color:var(--muted);font-size:12px">${fmtDate(u.lastLoginAt)}</td>
+    <td style="font-size:12px">${viewedText(u)}</td>
+    <td>${statusBadge(u)}</td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-sm btn-cyan" onclick="openEditStudent('${esc(u.id)}')">Изменить</button>
+      <button class="btn btn-sm" onclick="openStudentDetail('${esc(u.id)}')" style="color:var(--muted)">Ещё</button>
+    </td>
+  </tr>`).join('');
 };
 
 window.openAddStudent = function() {
-  window._editStudentId = null;
-  document.getElementById('modalStudentTitle').textContent = 'Добавить ученика';
-  document.getElementById('sName').value = '';
-  document.getElementById('sEmail').value = '';
-  document.getElementById('sEmail').disabled = false;
-  document.getElementById('sPlan').value = 'basic';
-  document.getElementById('sStatus').value = 'active';
-  document.getElementById('sUnlocked').value = 1;
+  S.editStudentId = null;
+  $('modalStudentTitle').textContent = 'Добавить ученика';
+  $('sName').value = ''; $('sEmail').value = ''; $('sEmail').disabled = false;
+  $('sPlan').value = 'basic'; $('sStatus').value = 'active'; $('sUnlocked').value = 1;
+  openModal('modalStudent');
+};
+
+window.openEditStudent = function(id) {
+  const u = S.students.find(s => s.id === id); if (!u) return;
+  S.editStudentId = id;
+  $('modalStudentTitle').textContent = 'Изменить ученика';
+  $('sName').value = u.name || ''; $('sEmail').value = u.email || ''; $('sEmail').disabled = true;
+  $('sPlan').value = PLAN_IDS.includes(u.plan) ? u.plan : 'basic';
+  $('sStatus').value = u.status === 'blocked' ? 'blocked' : 'active';
+  $('sUnlocked').value = u.unlockedModules ?? 0;
+  closeModal('modalStudentDetail');
   openModal('modalStudent');
 };
 
 // Пароль 12 символов без похожих букв/цифр (0/O, 1/l/I)
 function generatePassword(len = 12) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%*';
-  const rnd = new Uint32Array(len);
-  crypto.getRandomValues(rnd);
-  let p = '';
-  for (let i = 0; i < len; i++) p += chars[rnd[i] % chars.length];
-  // хотя бы одна цифра и одна заглавная
-  if (!/[0-9]/.test(p) || !/[A-Z]/.test(p)) return generatePassword(len);
+  const rnd = new Uint32Array(len); crypto.getRandomValues(rnd);
+  let p = ''; for (let i = 0; i < len; i++) p += chars[rnd[i] % chars.length];
+  if (!/[0-9]/.test(p) || !/[A-Z]/.test(p) || !/[a-z]/.test(p)) return generatePassword(len);
   return p;
 }
 
-async function createStudentAccount(name, email, plan, status, unlockedModules) {
-  const password = generatePassword(12);
-  const cred = await createUserWithEmailAndPassword(studentAuth, email, password);
-  const uid = cred.user.uid;
-  await signOut(studentAuth);
-  await setDoc(doc(db, 'students', uid), { name, email, plan, status, unlockedModules, createdAt: serverTimestamp() });
-  logActivity(`Добавлен ученик: ${email}`);
-  return password;
-}
+window.saveStudent = async function() {
+  const name = $('sName').value.trim();
+  const plan = $('sPlan').value;
+  const status = $('sStatus').value;
+  const unlockedModules = Math.max(0, Math.min(MODULES, parseInt($('sUnlocked').value, 10) || 0));
+  if (!name) { alert('Введите имя'); return; }
+  busy('sSave', true, 'Сохраняю…');
+  try {
+    if (S.editStudentId) {
+      await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, status, unlockedModules });
+      logActivity(`Изменён ученик ${$('sEmail').value}: ${planName(plan)}, модулей ${unlockedModules}`);
+      closeModal('modalStudent');
+    } else {
+      const email = $('sEmail').value.trim().toLowerCase();
+      if (!email) { alert('Введите email'); busy('sSave', false, 'Сохранить'); return; }
+      // Удалённый ученик с тем же email: возвращаем его карточку (аккаунт в Firebase остаётся)
+      const old = S.students.find(s => (s.email || '').toLowerCase() === email);
+      if (old) {
+        if (old.status !== 'deleted') { alert('Ученик с таким email уже есть'); busy('sSave', false, 'Сохранить'); return; }
+        await updateDoc(doc(db, 'students', old.id), { name, plan, status, unlockedModules, deletedAt: deleteField() });
+        logActivity(`Восстановлен ученик ${email}`);
+        closeModal('modalStudent');
+        alert('Этот ученик был удалён, карточка восстановлена. Пароль прежний. Если ученик его не помнит, нажмите «Письмо сброса пароля».');
+      } else {
+        const password = generatePassword(12);
+        const cred = await createUserWithEmailAndPassword(studentAuth, email, password);
+        const uid = cred.user.uid;
+        await signOut(studentAuth);
+        await setDoc(doc(db, 'students', uid), { name, email, plan, status, unlockedModules, createdAt: serverTimestamp() });
+        logActivity(`Добавлен ученик ${email}`);
+        closeModal('modalStudent');
+        $('newPassEmail').textContent = email;
+        $('newPassValue').textContent = password;
+        $('newPassCopy').textContent = 'Скопировать';
+        openModal('modalNewPassword');
+      }
+    }
+    await loadStudents(); renderDashboard();
+  } catch(e) {
+    const msgs = { 'auth/email-already-in-use': 'Аккаунт с таким email уже есть в Firebase, но карточки ученика нет. Удалите аккаунт в Firebase Console → Authentication и добавьте ученика снова.', 'auth/invalid-email': 'Неверный email' };
+    alert(msgs[e.code] || ('Ошибка: ' + e.message));
+  }
+  busy('sSave', false, 'Сохранить');
+};
 
 window.copyNewPassword = async function() {
-  const v = document.getElementById('newPassValue').textContent;
-  try { await navigator.clipboard.writeText(v); document.getElementById('newPassCopy').textContent = 'Скопировано ✓'; }
-  catch(e) { const r = document.createRange(); r.selectNodeContents(document.getElementById('newPassValue')); getSelection().removeAllRanges(); getSelection().addRange(r); }
+  const v = $('newPassValue').textContent;
+  try { await navigator.clipboard.writeText(v); $('newPassCopy').textContent = 'Скопировано ✓'; }
+  catch(e) { const r = document.createRange(); r.selectNodeContents($('newPassValue')); getSelection().removeAllRanges(); getSelection().addRange(r); }
 };
-
-window.closeNewPassword = function() {
-  document.getElementById('newPassValue').textContent = '';
-  closeModal('modalNewPassword');
-};
-
-// Письмо сброса пароля ученику
-window.resetStudentPassword = async function(id) {
-  const u = window._allStudents.find(s => s.id === id);
-  if (!u?.email) return;
-  if (!confirm(`Отправить письмо для сброса пароля на ${u.email}?`)) return;
-  try {
-    await sendPasswordResetEmail(auth, u.email);
-    logActivity(`Письмо сброса пароля: ${u.email}`);
-    alert('Письмо отправлено на ' + u.email + '. Пусть ученик проверит и папку «Спам».');
-  } catch(e) { alert('Ошибка: ' + e.message); }
-};
-
-window.openEditStudent = function(id) {
-  const u = window._allStudents.find(s => s.id === id);
-  if (!u) return;
-  window._editStudentId = id;
-  document.getElementById('modalStudentTitle').textContent = 'Доступ ученика';
-  document.getElementById('sEmail').disabled = true;
-  document.getElementById('sName').value = u.name || '';
-  document.getElementById('sEmail').value = u.email || '';
-  document.getElementById('sUnlocked').value = u.unlockedModules ?? 0;
-  document.getElementById('sPlan').value = u.plan || '';
-  document.getElementById('sStatus').value = u.status || 'active';
-  closeModal('modalStudentDetail');
-  openModal('modalStudent');
-};
-
-window.saveStudent = async function() {
-  const name = document.getElementById('sName').value.trim();
-  const plan = document.getElementById('sPlan').value;
-  const status = document.getElementById('sStatus').value;
-  const unlockedModules = Math.max(0, Math.min(7, parseInt(document.getElementById('sUnlocked').value, 10) || 0));
-  if (!window._editStudentId) {
-    const email = document.getElementById('sEmail').value.trim().toLowerCase();
-    if (!name || !email) { alert('Заполните имя и email'); return; }
-    try {
-      const password = await createStudentAccount(name, email, plan, status, unlockedModules);
-      closeModal('modalStudent');
-      document.getElementById('newPassEmail').textContent = email;
-      document.getElementById('newPassValue').textContent = password;
-      document.getElementById('newPassCopy').textContent = 'Скопировать';
-      openModal('modalNewPassword');
-      loadStudents();
-      loadDashboard();
-    } catch(e) {
-      const msgs = {
-        'auth/email-already-in-use': 'Аккаунт с таким email уже есть',
-        'auth/invalid-email': 'Неверный email'
-      };
-      alert(msgs[e.code] || ('Ошибка: ' + e.message));
-    }
-    return;
-  }
-  try {
-    await updateDoc(doc(db, 'students', window._editStudentId), { name, plan, status, unlockedModules });
-    logActivity(`Доступ: ${name || window._editStudentId} — модулей ${unlockedModules}, тариф ${plan || '—'}`);
-    closeModal('modalStudent');
-    loadStudents();
-    loadDashboard();
-  } catch(e) { alert('Ошибка: ' + e.message); }
-};
+window.closeNewPassword = function() { $('newPassValue').textContent = ''; closeModal('modalNewPassword'); };
 
 window.openStudentDetail = function(id) {
-  const u = window._allStudents.find(s => s.id === id);
-  if (!u) return;
-  window._currentDetailId = id;
-  document.getElementById('detailName').textContent = u.name || u.email || '—';
-  const progress = calcProgress(u);
-  document.getElementById('detailBody').innerHTML = `
-    <div class="detail-row"><div class="dk">Email</div><div class="dv">${esc(u.email)||'—'}</div></div>
+  const u = S.students.find(s => s.id === id); if (!u) return;
+  S.detailId = id;
+  $('detailName').textContent = u.name || u.email || '—';
+  const avail = visibleLessonsFor(u);
+  const seen = new Set(u.viewedLessons || []);
+  const lessonsHtml = avail.length
+    ? avail.map(l => `<div style="font-size:12px;padding:2px 0;color:${seen.has(l.id) ? 'var(--green)' : 'var(--muted)'}">${seen.has(l.id) ? '✓' : '○'} М${l.module} · ${esc(l.title)}</div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted)">Нет открытых уроков</div>';
+  $('detailBody').innerHTML = `
+    <div class="detail-row"><div class="dk">Email</div><div class="dv">${esc(u.email) || '—'}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
-    <div class="detail-row"><div class="dk">Статус</div><div class="dv">${u.status==='blocked'?'<span class="badge badge-red">Заблокирован</span>':'<span class="badge badge-green">Активен</span>'}</div></div>
+    <div class="detail-row"><div class="dk">Модули</div><div class="dv">${u.unlockedModules || 0} / ${MODULES}</div></div>
+    <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}</div></div>
     <div class="detail-row"><div class="dk">Устройство</div><div class="dv">${u.deviceId ? 'привязано' : 'не привязано'}</div></div>
-    <div class="detail-row"><div class="dk">Прогресс</div><div class="dv" style="flex:1">
-      <div style="display:flex;align-items:center;gap:8px">
-        <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${progress}%"></div></div>
-        <span>${progress}%</span>
-      </div>
-    </div></div>
-    <div class="detail-row"><div class="dk">Модуль</div><div class="dv">${u.lastModule||'—'}</div></div>
-    <div class="detail-row"><div class="dk">Урок</div><div class="dv">${u.lastLesson||'—'}</div></div>
-    <div class="detail-row"><div class="dk">Регистрация</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
-    <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${fmtDate(u.lastLogin)}</div></div>
-  `;
+    <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
+    <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${fmtDate(u.lastLoginAt)}</div></div>
+    <div class="detail-row" style="align-items:flex-start"><div class="dk">Просмотрено ${viewedText(u)}</div><div class="dv" style="flex:1">${lessonsHtml}</div></div>`;
+  $('detailBlock').textContent = u.status === 'blocked' ? 'Разблокировать' : 'Заблокировать';
+  $('detailBlock').style.display = u.status === 'deleted' ? 'none' : '';
+  $('detailDelete').textContent = u.status === 'deleted' ? 'Восстановить' : 'Удалить';
   openModal('modalStudentDetail');
 };
 
-window.blockStudent = async function() {
-  const id = window._currentDetailId;
-  if (!id) return;
-  const u = window._allStudents.find(s => s.id === id);
-  const newStatus = u?.status === 'blocked' ? 'active' : 'blocked';
-  await updateDoc(doc(db, 'students', id), { status: newStatus });
-  logActivity(`Студент ${u?.name||id}: ${newStatus}`);
-  closeModal('modalStudentDetail');
-  loadStudents();
+window.resetStudentPassword = async function(id) {
+  const u = S.students.find(s => s.id === id); if (!u?.email) return;
+  if (!confirm(`Отправить письмо для сброса пароля на ${u.email}?`)) return;
+  try { await sendPasswordResetEmail(auth, u.email); logActivity(`Письмо сброса пароля: ${u.email}`); alert('Письмо отправлено на ' + u.email + '. Пусть ученик проверит и «Спам».'); }
+  catch(e) { alert('Ошибка: ' + e.message); }
 };
 
-// Сброс устройства: ученик сможет войти с нового устройства (первое устройство привяжется заново)
 window.resetDevice = async function(id) {
-  if (!id) return;
-  const u = window._allStudents.find(s => s.id === id);
-  if (!confirm(`Сбросить устройство у ${u?.email || id}? Ученик сможет войти с нового устройства.`)) return;
+  const u = S.students.find(s => s.id === id); if (!u) return;
+  if (!confirm(`Сбросить устройство у ${u.email}? Ученик сможет войти с нового устройства.`)) return;
   try {
     await updateDoc(doc(db, 'students', id), { deviceId: deleteField(), sessionId: deleteField(), devices: deleteField() });
-    logActivity(`Сброшено устройство: ${u?.email || id}`);
-    closeModal('modalStudentDetail');
-    loadStudents();
+    logActivity(`Сброшено устройство: ${u.email}`);
+    closeModal('modalStudentDetail'); await loadStudents();
   } catch(e) { alert('Ошибка: ' + e.message); }
 };
 
-window.editCurrentStudent = function() { openEditStudent(window._currentDetailId); };
-
-// ── MODULES ──────────────────────────────────────────
-async function loadModules() {
+window.toggleBlock = async function(id) {
+  const u = S.students.find(s => s.id === id); if (!u) return;
+  const status = u.status === 'blocked' ? 'active' : 'blocked';
   try {
-    const snap = await getDocs(collection(db, 'modules'));
-    window._allModules = [];
-    snap.forEach(d => window._allModules.push({ id: d.id, ...d.data() }));
-    window._allModules.sort((a,b) => (a.order||0)-(b.order||0));
-    renderModules();
-  } catch(e) {
-    document.getElementById('modulesTable').innerHTML = '<tr><td colspan="6" class="empty">Ошибка загрузки</td></tr>';
-  }
-}
-
-function renderModules() {
-  const list = window._allModules;
-  document.getElementById('modulesCount').textContent = `${list.length} модулей`;
-  const body = document.getElementById('modulesTable');
-  if (!list.length) { body.innerHTML = '<tr><td colspan="6" class="empty">Модулей нет</td></tr>'; return; }
-  body.innerHTML = list.map((m, i) => `<tr>
-    <td style="color:var(--muted)">${i+1}</td>
-    <td><strong style="color:#fff">${m.name||'—'}</strong></td>
-    <td><span style="font-size:11px;color:var(--muted)">${(m.tags||[]).join(', ')}</span></td>
-    <td>${(m.lessons||[]).length}</td>
-    <td>${m.status==='draft'?'<span class="badge badge-yellow">Черновик</span>':'<span class="badge badge-green">Активен</span>'}</td>
-    <td>
-      <button class="btn btn-sm btn-cyan" onclick="openEditModule('${m.id}')">✎ Изменить</button>
-      <button class="btn btn-sm btn-red" onclick="deleteModule('${m.id}')" style="margin-left:4px">✕</button>
-    </td>
-  </tr>`).join('');
-}
-
-window.openAddModule = function() {
-  window._editModuleId = null;
-  window._lessons = [];
-  document.getElementById('modalModuleTitle').textContent = 'Добавить модуль';
-  document.getElementById('mName').value = '';
-  document.getElementById('mTags').value = '';
-  document.getElementById('mStatus').value = 'active';
-  renderLessonList();
-  openModal('modalModule');
+    await updateDoc(doc(db, 'students', id), { status });
+    logActivity(`${status === 'blocked' ? 'Заблокирован' : 'Разблокирован'}: ${u.email}`);
+    closeModal('modalStudentDetail'); await loadStudents(); renderDashboard();
+  } catch(e) { alert('Ошибка: ' + e.message); }
 };
 
-window.openEditModule = function(id) {
-  const m = window._allModules.find(x => x.id === id);
-  if (!m) return;
-  window._editModuleId = id;
-  window._lessons = JSON.parse(JSON.stringify(m.lessons || []));
-  document.getElementById('modalModuleTitle').textContent = 'Редактировать модуль';
-  document.getElementById('mName').value = m.name || '';
-  document.getElementById('mTags').value = (m.tags||[]).join(', ');
-  document.getElementById('mStatus').value = m.status || 'active';
-  renderLessonList();
-  openModal('modalModule');
-};
-
-window.addLesson = function() {
-  const title = prompt('Название урока:');
-  if (!title) return;
-  const duration = prompt('Длительность (например: 12 мин):') || '';
-  window._lessons.push({ title, duration, num: window._lessons.length + 1 });
-  renderLessonList();
-};
-
-function renderLessonList() {
-  const el = document.getElementById('lessonList');
-  if (!window._lessons.length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:.5rem 0">Уроков нет</div>'; return; }
-  el.innerHTML = window._lessons.map((l, i) => `
-    <div class="lesson-item">
-      <div class="num">${i+1}</div>
-      <div class="lesson-title">${l.title}</div>
-      <div class="lesson-dur">${l.duration}</div>
-      <button class="btn btn-sm btn-red" onclick="removeLesson(${i})">✕</button>
-    </div>`).join('');
-}
-
-window.removeLesson = function(i) {
-  window._lessons.splice(i, 1);
-  renderLessonList();
-};
-
-window.saveModule = async function() {
-  const name = document.getElementById('mName').value.trim();
-  const tags = document.getElementById('mTags').value.split(',').map(t => t.trim()).filter(Boolean);
-  const status = document.getElementById('mStatus').value;
-  if (!name) { alert('Введите название модуля'); return; }
-  const data = { name, tags, status, lessons: window._lessons, updatedAt: serverTimestamp() };
+// Удаление: карточка помечается «удалён», ученик теряет доступ. Вернуть можно кнопкой «Восстановить».
+window.toggleDelete = async function(id) {
+  const u = S.students.find(s => s.id === id); if (!u) return;
+  const restoring = u.status === 'deleted';
+  if (!restoring && !confirm(`Удалить ученика ${u.email}? Он сразу потеряет доступ к курсу. Вернуть можно в фильтре «Удалённые».`)) return;
   try {
-    if (window._editModuleId) {
-      await updateDoc(doc(db, 'modules', window._editModuleId), data);
-      logActivity(`Модуль обновлён: ${name}`);
-    } else {
-      data.order = window._allModules.length + 1;
-      data.createdAt = serverTimestamp();
-      await addDoc(collection(db, 'modules'), data);
-      logActivity(`Модуль создан: ${name}`);
+    await updateDoc(doc(db, 'students', id), restoring
+      ? { status: 'active', deletedAt: deleteField() }
+      : { status: 'deleted', deletedAt: serverTimestamp(), sessionId: deleteField() });
+    logActivity(`${restoring ? 'Восстановлен' : 'Удалён'} ученик: ${u.email}`);
+    closeModal('modalStudentDetail'); await loadStudents(); renderDashboard();
+  } catch(e) { alert('Ошибка: ' + e.message); }
+};
+
+// ── LESSONS ──────────────────────────────────────────
+async function loadLessons() {
+  try {
+    const snap = await getDocs(collection(db, 'lessons'));
+    S.lessons = [];
+    snap.forEach(d => S.lessons.push({ id: d.id, ...d.data() }));
+    // Уроки без поля hidden получают hidden:false — этого требуют правила для учеников
+    const fix = S.lessons.filter(l => typeof l.hidden !== 'boolean');
+    if (fix.length) {
+      const b = writeBatch(db);
+      fix.forEach(l => { b.update(doc(db, 'lessons', l.id), { hidden: false }); l.hidden = false; });
+      await b.commit();
+      logActivity(`Уроки подготовлены для новой админки: ${fix.length}`);
     }
-    closeModal('modalModule');
-    loadModules();
-    loadDashboard();
-  } catch(e) { alert('Ошибка: ' + e.message); }
-};
-
-window.deleteModule = async function(id) {
-  const m = window._allModules.find(x => x.id === id);
-  if (!confirm(`Удалить модуль "${m?.name}"?`)) return;
-  await deleteDoc(doc(db, 'modules', id));
-  logActivity(`Модуль удалён: ${m?.name}`);
-  loadModules();
-  loadDashboard();
-};
-
-// ── PLANS ────────────────────────────────────────────
-async function loadPlans() {
-  try {
-    const snap = await getDocs(collection(db, 'plans'));
-    const plans = [];
-    snap.forEach(d => plans.push({ id: d.id, ...d.data() }));
-    renderPlans(plans);
-  } catch(e) {
-    document.getElementById('plansGrid').innerHTML = '<div class="empty">Ошибка загрузки</div>';
-  }
+    S.lessons.sort((a, b) => (a.module - b.module) || ((a.num || 0) - (b.num || 0)));
+  } catch(e) { console.error(e); $('lessonsByModule').innerHTML = '<div class="empty">Ошибка загрузки: ' + esc(e.message) + '</div>'; return; }
+  renderLessons();
 }
 
-function renderPlans(plans) {
-  const grid = document.getElementById('plansGrid');
-  grid.innerHTML = plans.map(p => `
-    <div class="plan-card" style="${p.highlight==='true'?'border-color:rgba(78,205,196,0.4)':''}">
-      ${p.highlight==='true'?'<span class="badge badge-cyan" style="margin-bottom:.8rem;display:inline-block">Популярный</span>':''}
-      <div class="plan-name">${p.name||'—'}</div>
-      <div class="plan-price">$${p.price||0} <span>/ ${p.period||''}</span></div>
-      <div class="plan-features">${(p.features||[]).map(f=>`• ${f}`).join('<br>')}</div>
-      <div class="plan-actions">
-        <button class="btn btn-sm btn-cyan" onclick="openEditPlan('${p.id}')">✎ Изменить</button>
-        <button class="btn btn-sm btn-red" onclick="deletePlan('${p.id}')">✕</button>
-      </div>
-    </div>`).join('') +
-    `<div class="plan-card plan-add-card" onclick="openAddPlan()">+ Новый тариф</div>`;
+function lessonsOf(m) { return S.lessons.filter(l => l.module === m).sort((a, b) => (a.num || 0) - (b.num || 0)); }
+
+function renderLessons() {
+  const shown = S.lessons.filter(l => !l.hidden).length;
+  $('lessonsCount').textContent = `Уроков: ${S.lessons.length}, показано ученикам: ${shown}`;
+  const mods = [...new Set(S.lessons.map(l => l.module))].sort((a, b) => a - b);
+  if (!mods.length) { $('lessonsByModule').innerHTML = '<div class="empty">Уроков пока нет</div>'; return; }
+  $('lessonsByModule').innerHTML = mods.map(m => {
+    const list = lessonsOf(m);
+    return `<div class="page-title" style="font-size:.9rem;margin:1.4rem 0 .6rem">Модуль ${m}</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th style="width:70px">Порядок</th><th>#</th><th>Урок</th><th>Видео</th><th>Шпаргалка / файлы</th><th>Статус</th><th></th></tr></thead>
+      <tbody>${list.map((l, i) => `<tr style="${l.hidden ? 'opacity:.55' : ''}">
+        <td style="white-space:nowrap">
+          <button class="btn btn-sm" ${i === 0 ? 'disabled' : ''} onclick="moveLesson('${esc(l.id)}',-1)">↑</button>
+          <button class="btn btn-sm" ${i === list.length - 1 ? 'disabled' : ''} onclick="moveLesson('${esc(l.id)}',1)">↓</button>
+        </td>
+        <td style="color:var(--muted)">${i + 1}</td>
+        <td>${esc(l.title) || '—'}</td>
+        <td style="font-size:11px;color:${l.videoId ? 'var(--muted)' : 'var(--red)'}">${l.videoId ? esc(String(l.videoId).slice(0, 8)) + '…' : 'нет видео'}</td>
+        <td style="font-size:11px;color:var(--muted)">${l.cheatsheet ? '📋' : '—'} ${(l.files || []).length ? '📎 ' + l.files.length : ''}</td>
+        <td>${l.hidden ? '<span class="badge badge-muted">Скрыт</span>' : '<span class="badge badge-green">Показан</span>'}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-sm btn-cyan" onclick="openEditLesson('${esc(l.id)}')">Изменить</button>
+          <button class="btn btn-sm" onclick="toggleHidden('${esc(l.id)}')" style="color:var(--muted)">${l.hidden ? 'Показать' : 'Скрыть'}</button>
+          <button class="btn btn-sm" onclick="previewLesson('${esc(l.id)}')" style="color:var(--muted)">Предпросмотр</button>
+        </td>
+      </tr>`).join('')}</tbody></table></div>`;
+  }).join('');
+  $('st-lessons').textContent = shown;
 }
 
-window.openAddPlan = function() {
-  window._editPlanId = null;
-  document.getElementById('modalPlanTitle').textContent = 'Добавить тариф';
-  ['pName','pPrice','pPeriod','pFeatures'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('pHighlight').value = 'false';
-  openModal('modalPlan');
+$('lModule').innerHTML = Array.from({ length: MODULES }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+
+function defaultLibraryId() { return (S.lessons.find(l => l.libraryId) || {}).libraryId || ''; }
+function filesToText(files) { return (files || []).map(f => `${f.name || ''} | ${f.url || ''}`).join('\n'); }
+function textToFiles(t) {
+  return t.split('\n').map(s => s.trim()).filter(Boolean).map(line => {
+    const i = line.lastIndexOf('|');
+    const name = i >= 0 ? line.slice(0, i).trim() : '';
+    const url = (i >= 0 ? line.slice(i + 1) : line).trim();
+    return { name: name || url, url };
+  }).filter(f => /^https?:\/\//i.test(f.url));
+}
+
+window.openAddLesson = function() {
+  S.editLessonId = null;
+  $('modalLessonTitle').textContent = 'Добавить урок';
+  const lastMod = S.lessons.length ? Math.max(...S.lessons.map(l => l.module)) : 1;
+  $('lModule').value = lastMod;
+  ['lTitle', 'lDesc', 'lVideo', 'lCheat', 'lFiles'].forEach(id => $(id).value = '');
+  $('lLibrary').value = defaultLibraryId();
+  $('lHidden').checked = true;
+  openModal('modalLesson');
 };
 
-window.openEditPlan = async function(id) {
-  window._editPlanId = id;
-  const d = await getDoc(doc(db, 'plans', id));
-  const p = d.data();
-  document.getElementById('modalPlanTitle').textContent = 'Редактировать тариф';
-  document.getElementById('pName').value = p.name || '';
-  document.getElementById('pPrice').value = p.price || '';
-  document.getElementById('pPeriod').value = p.period || '';
-  document.getElementById('pFeatures').value = (p.features||[]).join('\n');
-  document.getElementById('pHighlight').value = p.highlight || 'false';
-  openModal('modalPlan');
+window.openEditLesson = function(id) {
+  const l = S.lessons.find(x => x.id === id); if (!l) return;
+  S.editLessonId = id;
+  $('modalLessonTitle').textContent = 'Изменить урок';
+  $('lModule').value = l.module;
+  $('lTitle').value = l.title || '';
+  $('lDesc').value = l.description || '';
+  $('lVideo').value = l.videoId || '';
+  $('lLibrary').value = l.libraryId || defaultLibraryId();
+  $('lCheat').value = l.cheatsheet || '';
+  $('lFiles').value = filesToText(l.files);
+  $('lHidden').checked = !!l.hidden;
+  openModal('modalLesson');
 };
 
-window.savePlan = async function() {
-  const name = document.getElementById('pName').value.trim();
-  const price = document.getElementById('pPrice').value;
-  const period = document.getElementById('pPeriod').value.trim();
-  const features = document.getElementById('pFeatures').value.split('\n').map(f=>f.trim()).filter(Boolean);
-  const highlight = document.getElementById('pHighlight').value;
-  if (!name) { alert('Введите название'); return; }
-  const data = { name, price, period, features, highlight, updatedAt: serverTimestamp() };
+function renumber(m, batch) {
+  lessonsOf(m).forEach((l, i) => { if (l.num !== i + 1) { batch.update(doc(db, 'lessons', l.id), { num: i + 1 }); l.num = i + 1; } });
+}
+
+window.saveLesson = async function() {
+  const data = {
+    module: parseInt($('lModule').value, 10) || 1,
+    title: $('lTitle').value.trim(),
+    description: $('lDesc').value.trim(),
+    videoId: $('lVideo').value.trim(),
+    libraryId: $('lLibrary').value.trim(),
+    cheatsheet: $('lCheat').value.replace(/\s+$/, ''),
+    files: textToFiles($('lFiles').value),
+    hidden: $('lHidden').checked,
+    updatedAt: serverTimestamp()
+  };
+  if (!data.title) { alert('Введите название урока'); return; }
+  if (data.videoId && !/^[0-9a-f-]{20,}$/i.test(data.videoId)) { if (!confirm('Video ID не похож на ID из Bunny. Сохранить всё равно?')) return; }
+  busy('lSave', true, 'Сохраняю…');
   try {
-    if (window._editPlanId) {
-      await updateDoc(doc(db, 'plans', window._editPlanId), data);
+    if (S.editLessonId) {
+      const old = S.lessons.find(x => x.id === S.editLessonId);
+      if (old.module !== data.module) data.num = lessonsOf(data.module).length + 1;
+      await updateDoc(doc(db, 'lessons', S.editLessonId), data);
+      Object.assign(old, data);
+      logActivity(`Изменён урок: ${data.title}`);
     } else {
+      data.num = lessonsOf(data.module).length + 1;
       data.createdAt = serverTimestamp();
-      await addDoc(collection(db, 'plans'), data);
+      await addDoc(collection(db, 'lessons'), data);
+      logActivity(`Добавлен урок: ${data.title}${data.hidden ? ' (скрыт)' : ''}`);
     }
-    logActivity(`Тариф сохранён: ${name}`);
-    closeModal('modalPlan');
-    loadPlans();
+    closeModal('modalLesson');
+    await loadLessons();
+    // после переноса в другой модуль выравниваем номера во всех модулях
+    const b = writeBatch(db); [...new Set(S.lessons.map(l => l.module))].forEach(m => renumber(m, b)); await b.commit();
+    renderLessons(); renderStudents();
+  } catch(e) { alert('Ошибка: ' + e.message); }
+  busy('lSave', false, 'Сохранить');
+};
+
+window.toggleHidden = async function(id) {
+  const l = S.lessons.find(x => x.id === id); if (!l) return;
+  try {
+    await updateDoc(doc(db, 'lessons', id), { hidden: !l.hidden });
+    l.hidden = !l.hidden;
+    logActivity(`Урок «${l.title}» ${l.hidden ? 'скрыт' : 'показан'}`);
+    renderLessons(); renderStudents();
   } catch(e) { alert('Ошибка: ' + e.message); }
 };
 
-window.deletePlan = async function(id) {
-  if (!confirm('Удалить тариф?')) return;
-  await deleteDoc(doc(db, 'plans', id));
-  loadPlans();
+window.moveLesson = async function(id, dir) {
+  const l = S.lessons.find(x => x.id === id); if (!l) return;
+  const list = lessonsOf(l.module);
+  const i = list.findIndex(x => x.id === id), j = i + dir;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  try {
+    const b = writeBatch(db);
+    list.forEach((x, k) => { if (x.num !== k + 1) { b.update(doc(db, 'lessons', x.id), { num: k + 1 }); x.num = k + 1; } });
+    await b.commit();
+    renderLessons();
+  } catch(e) { alert('Ошибка: ' + e.message); }
 };
+
+window.previewLesson = function(id) {
+  const plan = prompt('Предпросмотр как ученик с тарифом: basic (Базовый), mentor (С наставником) или group (Мини-группа)', 'mentor');
+  if (plan === null) return;
+  const p = PLAN_IDS.includes(plan.trim()) ? plan.trim() : 'basic';
+  window.open(`student.html?preview=${encodeURIComponent(id)}&plan=${p}`, '_blank');
+};
+
+// ── DASHBOARD ────────────────────────────────────────
+function renderDashboard() {
+  const list = S.students.filter(u => u.status !== 'deleted');
+  const week = Date.now() - 7 * 24 * 3600 * 1000;
+  $('st-total').textContent = list.length;
+  $('st-active').textContent = list.filter(u => toMs(u.lastLoginAt) > week).length;
+  $('st-waiting').textContent = list.filter(u => !(u.unlockedModules > 0)).length;
+  $('st-blocked').textContent = list.filter(u => u.status === 'blocked').length;
+  $('st-lessons').textContent = S.lessons.filter(l => !l.hidden).length;
+  $('planStats').innerHTML = PLAN_IDS.map(id => `<div class="stat-card"><div class="val">${list.filter(u => u.plan === id).length}</div><div class="lbl">${esc(planName(id))}</div></div>`).join('') +
+    `<div class="stat-card"><div class="val">${list.filter(u => !PLAN_IDS.includes(u.plan)).length}</div><div class="lbl">Без тарифа</div></div>`;
+  const recent = [...list].filter(u => toMs(u.lastLoginAt)).sort((a, b) => toMs(b.lastLoginAt) - toMs(a.lastLoginAt)).slice(0, 10);
+  $('recentTable').innerHTML = recent.length ? recent.map(u => `<tr>
+    <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span></td>
+    <td style="color:var(--muted);font-size:12px">${esc(u.email)}</td><td>${planBadge(u.plan)}</td>
+    <td style="color:var(--muted);font-size:12px">${fmtDate(u.lastLoginAt)}</td><td style="font-size:12px">${viewedText(u)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">Входов пока не было (время входа записывается с этой версии кабинета)</td></tr>';
+}
 
 // ── ACTIVITY ─────────────────────────────────────────
-const _actLog = [];
 async function loadActivity() {
   try {
-    const snap = await getDocs(collection(db, 'activity'));
-    const items = [];
-    snap.forEach(d => items.push({ id: d.id, ...d.data() }));
-    items.sort((a,b)=>(b.ts?.seconds||0)-(a.ts?.seconds||0));
-    const el = document.getElementById('activityList');
-    if (!items.length) { el.innerHTML = '<div class="activity-item"><div class="act-msg" style="color:var(--muted)">Нет записей</div></div>'; return; }
-    el.innerHTML = items.slice(0,50).map(a => `
-      <div class="activity-item">
-        <div class="act-dot"></div>
-        <div class="act-time">${fmtDate(a.ts)}</div>
-        <div class="act-msg">${esc(a.msg)||"—"}</div>
-      </div>`).join('');
-  } catch(e) { /* ignore */ }
+    const snap = await getDocs(query(collection(db, 'activity'), orderBy('ts', 'desc'), limit(100)));
+    const items = []; snap.forEach(d => items.push(d.data()));
+    $('activityList').innerHTML = items.length ? items.map(a => `<div class="activity-item"><div class="act-dot"></div><div class="act-time">${fmtDate(a.ts)}</div><div class="act-msg">${esc(a.msg) || '—'}</div></div>`).join('')
+      : '<div class="activity-item"><div class="act-msg" style="color:var(--muted)">Пока пусто</div></div>';
+  } catch(e) { $('activityList').innerHTML = '<div class="empty">Ошибка: ' + esc(e.message) + '</div>'; }
 }
-
-async function logActivity(msg) {
-  try {
-    await addDoc(collection(db, 'activity'), { msg, ts: serverTimestamp() });
-    loadActivity();
-  } catch(e) { /* ignore */ }
-}
-
-// ── UTILS ─────────────────────────────────────────────
-function fmtDate(ts) {
-  if (!ts) return '—';
-  const d = ts.toDate ? ts.toDate() : new Date(ts);
-  return d.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit', year:'numeric' });
-}
-
-function calcProgress(u) {
-  const total = (window._allModules||[]).reduce((s,m)=>s+(m.lessons||[]).length, 0);
-  const done = (u.completedLessons||[]).length;
-  if (!total) return 0;
-  return Math.round((done / total) * 100);
-}
-
-function esc(t) {
-  return t == null ? '' : String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-function planBadge(plan) {
-  const map = { basic:'badge-muted', mentor:'badge-cyan', group:'badge-yellow' };
-  const names = { basic:'Базовый', mentor:'С наставником', group:'Мини-группа' };
-  return `<span class="badge ${map[plan]||'badge-muted'}">${names[plan] || esc(plan) || '—'}</span>`;
-}
-
-// Enter key on login
-document.getElementById('adPass').addEventListener('keydown', e => {
-  if (e.key === 'Enter') window.doLogin();
-});
 </script>
 </body>
 </html>

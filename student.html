@@ -31,7 +31,35 @@
   const auth = getAuth(app);
   const db   = getFirestore(app);
   // Доступ к Firestore для обычных (не module) скриптов ниже: уроки и прогресс
-  window._fb = { db, doc, getDoc, updateDoc, collection, query, where, getDocs };
+  window._fb = { db, doc, getDoc, updateDoc, collection, query, where, getDocs, arrayUnion };
+
+  // ── Предпросмотр урока админом: student.html?preview=<id урока>&plan=<basic|mentor|group> ──
+  const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
+  const PREVIEW = new URLSearchParams(location.search).get('preview');
+  window._preview = null;
+  async function startPreview(user) {
+    const fb = window._fb;
+    const plan = new URLSearchParams(location.search).get('plan') || 'basic';
+    let lesson = null;
+    try {
+      const s = await getDoc(doc(db, 'lessons', PREVIEW));
+      if (s.exists()) lesson = { id: s.id, ...s.data() };
+    } catch(e) { console.warn(e); }
+    if (!lesson) { alert('Урок не найден'); return; }
+    let list = [];
+    try {
+      const snap = await getDocs(query(collection(db, 'lessons'), where('module', '==', lesson.module)));
+      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+    } catch(e) { list = [lesson]; }
+    list.sort((a, b) => (a.num || 0) - (b.num || 0));
+    window._preview = { plan };
+    window._currentUser = { uid: user.uid, email: user.email, data: { plan, unlockedModules: 7, name: 'Предпросмотр' }, preview: true };
+    const bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#f6c90e;color:#000;font-size:12px;text-align:center;padding:6px;font-family:sans-serif';
+    bar.textContent = `Предпросмотр как ученик (тариф: ${({basic:'Базовый',mentor:'С наставником',group:'Мини-группа'})[plan] || plan}). Скрытые уроки помечены «скрыт». Прогресс не сохраняется.`;
+    document.body.appendChild(bar);
+    renderLessonList(lesson.module, list, Math.max(0, list.findIndex(x => x.id === lesson.id)));
+  }
 
   // ── Генерируем уникальный ID этого браузера/устройства ──
   function getDeviceId() {
@@ -71,6 +99,7 @@
 
   // ── Проверка лимита устройств ──
   async function handleDeviceCheck(user) {
+    if (PREVIEW && ADMIN_EMAILS.includes(user.email)) { window._loginInProgress = false; return startPreview(user); }
     const deviceId = getDeviceId();
     const ref = doc(db, 'students', user.uid);
     const snap = await getDoc(ref);
@@ -85,6 +114,13 @@
     }
 
     const data = snap.data();
+    if (data.status === 'deleted') {
+      await signOut(auth);
+      window._loginInProgress = false;
+      document.getElementById('btn-login-text').textContent = 'Войти';
+      document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.';
+      return;
+    }
     if (data.status === 'blocked') {
       await signOut(auth);
       window._loginInProgress = false;
@@ -126,7 +162,7 @@
   async function claimSession(user) {
     const sid = getSessionId();
     const ref = doc(db, 'students', user.uid);
-    try { await updateDoc(ref, { sessionId: sid }); } catch(e) { console.warn('Сессия не сохранена:', e.code || e.message); }
+    try { await updateDoc(ref, { sessionId: sid, lastLoginAt: serverTimestamp() }); } catch(e) { console.warn('Сессия не сохранена:', e.code || e.message); }
     if (window._sessionUnsub) window._sessionUnsub();
     window._sessionUnsub = onSnapshot(ref, async (snap) => {
       if (!snap.exists()) return;
@@ -134,6 +170,7 @@
       let msg = '';
       if (d.sessionId && d.sessionId !== sid) msg = 'Курс открыт в другом окне или вкладке. Здесь вы вышли.';
       else if (d.status === 'blocked') msg = 'Доступ приостановлен. Напишите нам в WhatsApp.';
+      else if (d.status === 'deleted') msg = 'Аккаунт не найден. Обратитесь к администратору.';
       else if (d.deviceId && d.deviceId !== getDeviceId()) msg = 'Курс открыт на другом устройстве. Напишите администратору в группу.';
       if (!msg) { if (window._currentUser) window._currentUser.data = d; return; }
       if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; }
@@ -158,13 +195,14 @@
   onAuthStateChanged(auth, async (user) => {
     // Пропускаем если идёт процесс входа — handleDeviceCheck сам всё сделает
     if (window._loginInProgress) return;
+    if (user && PREVIEW && ADMIN_EMAILS.includes(user.email)) { startPreview(user); return; }
     if (user) {
       const deviceId = getDeviceId();
       const ref = doc(db, 'students', user.uid);
       const snap = await getDoc(ref);
       if (snap.exists()) {
         const data = snap.data();
-        if (data.status === 'blocked') {
+        if (data.status === 'blocked' || data.status === 'deleted') {
           await signOut(auth);
           showPage('loginPage');
           document.getElementById('loginError').textContent = 'Доступ приостановлен. Напишите нам в WhatsApp.';
@@ -475,6 +513,11 @@
     content: ''; position: absolute; inset: 0;
     background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
   }
+  .cheat-box { margin-top: 1.2rem; max-width: 640px; padding: 1rem 1.2rem; background: rgba(10,22,35,0.7); border: 1px solid rgba(78,205,196,0.18); border-radius: 12px; }
+  .cheat-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #c0dce4; margin-bottom: 0.6rem; }
+  .cheat-copy { font-size: 11px; color: #4ecdc4; background: none; border: 1px solid rgba(78,205,196,0.4); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .cheat-text { font-size: 13px; color: #8aa8b5; line-height: 1.7; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; }
+  .file-link { display: block; font-size: 13px; color: #4ecdc4; text-decoration: none; padding: 4px 0; }
   .video-wm {
     position: absolute; z-index: 3; pointer-events: none; user-select: none;
     font-size: 13px; color: rgba(255,255,255,0.14); white-space: nowrap;
@@ -1036,6 +1079,7 @@
       <div class="lesson-title" id="lessonTitle">Загрузка…</div>
       <div class="lesson-video" id="lessonVideo"></div>
       <div class="lesson-body" id="lessonBody"></div>
+      <div id="lessonExtras"></div>
       <div id="homeworkBox" style="display:none;margin-top:1.5rem;max-width:600px;padding:1.1rem 1.3rem;background:rgba(10,22,35,0.7);border:1px solid rgba(78,205,196,0.25);border-radius:12px;">
         <div style="font-size:14px;color:#c0dce4;margin-bottom:0.4rem;">📝 Сдать на разбор</div>
         <div id="homeworkHint" style="font-size:12px;color:#4a6a78;line-height:1.6;margin-bottom:0.8rem;">Ваш тариф включает разбор домашних заданий. Сделайте задание и отправьте его в группу на разбор.</div>
@@ -1106,7 +1150,7 @@
   // ── Прогресс ──
   async function saveProgress(fields) {
     const fb = window._fb, u = window._currentUser;
-    if (!fb || !u) return;
+    if (!fb || !u || u.preview) return;
     try {
       await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), fields);
       Object.assign(u.data, fields);
@@ -1150,14 +1194,31 @@
     const fb = window._fb;
     let list = [];
     try {
-      const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('module', '==', mod)));
+      // Только показанные уроки (hidden == false). Правила Firestore требуют этот фильтр.
+      const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('module', '==', mod), fb.where('hidden', '==', false)));
       snap.forEach(d => list.push({ id: d.id, ...d.data() }));
     } catch(e) {
       console.warn('Уроки не загрузились:', e.code || e.message);
     }
+    if (!list.length) {
+      // Запасной вариант для уроков без поля hidden (до первого входа админа в новую админку)
+      try {
+        const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('module', '==', mod)));
+        snap.forEach(d => { const x = d.data(); if (x.hidden !== true) list.push({ id: d.id, ...x }); });
+      } catch(e) {}
+    }
     list.sort((a, b) => (a.num || 0) - (b.num || 0));
-    window._lessons = list;
+    const last = window._currentUser?.data;
+    const startIdx = (last?.lastModule === mod && last?.lastLessonIdx != null && list[last.lastLessonIdx]) ? last.lastLessonIdx : 0;
+    renderLessonList(mod, list, startIdx);
+  }
 
+  function renderLessonList(mod, list, startIdx) {
+    window._currentModule = mod;
+    window._lessons = list;
+    showPage('coursePage');
+    document.getElementById('sidebarTitle').textContent = 'Модуль ' + mod;
+    document.querySelectorAll('#courseSidebar .sidebar-item').forEach(el => el.remove());
     if (!list.length) {
       document.getElementById('lessonTitle').textContent = 'Уроки этого модуля скоро появятся';
       document.querySelector('.btn-next').style.display = 'none';
@@ -1167,13 +1228,11 @@
     list.forEach((l, i) => {
       const el = document.createElement('div');
       el.className = 'sidebar-item';
-      el.innerHTML = `<span class="lesson-num">${escapeHtml(l.num || i + 1)}</span> ${escapeHtml(l.title)}`;
+      el.innerHTML = `<span class="lesson-num">${escapeHtml(i + 1)}</span> ${escapeHtml(l.title)}${l.hidden ? ' <span style="color:#f6c90e;font-size:10px">скрыт</span>' : ''}`;
       el.onclick = () => setLesson(i);
       side.appendChild(el);
     });
-    const last = window._currentUser?.data;
-    const startIdx = (last?.lastModule === mod && last?.lastLessonIdx != null && list[last.lastLessonIdx]) ? last.lastLessonIdx : 0;
-    setLesson(startIdx);
+    setLesson(startIdx || 0);
   }
   window.openCourse = openCourse;
 
@@ -1202,20 +1261,57 @@
     window._wmTimer = setInterval(move, 7000);
   }
 
+  // Просмотренные уроки — для админки
+  async function markViewed(id) {
+    const u = window._currentUser, fb = window._fb;
+    if (!u || u.preview || !id) return;
+    const seen = u.data.viewedLessons || [];
+    if (seen.includes(id)) return;
+    try {
+      await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), { viewedLessons: fb.arrayUnion(id) });
+      u.data.viewedLessons = [...seen, id];
+    } catch(e) { console.warn('Просмотр не сохранён:', e.code || e.message); }
+  }
+
+  // Шпаргалка/промпты и файлы урока
+  function renderExtras(l) {
+    const box = document.getElementById('lessonExtras');
+    box.innerHTML = '';
+    if (l.cheatsheet) {
+      const wrap = document.createElement('div');
+      wrap.className = 'cheat-box';
+      wrap.innerHTML = `<div class="cheat-head"><span>📋 Шпаргалка и промпты</span><button class="cheat-copy">Скопировать</button></div><div class="cheat-text">${linkify(l.cheatsheet)}</div>`;
+      wrap.querySelector('.cheat-copy').onclick = async (e) => {
+        try { await navigator.clipboard.writeText(l.cheatsheet); e.target.textContent = 'Скопировано ✓'; } catch(_) {}
+      };
+      box.appendChild(wrap);
+    }
+    const files = (l.files || []).filter(f => f && f.url && /^https?:\/\//i.test(f.url));
+    if (files.length) {
+      const wrap = document.createElement('div');
+      wrap.className = 'cheat-box';
+      wrap.innerHTML = '<div class="cheat-head"><span>📎 Материалы урока</span></div>' +
+        files.map(f => `<a class="file-link" href="${escapeHtml(f.url)}" target="_blank" rel="noopener">⬇ ${escapeHtml(f.name || f.url)}</a>`).join('');
+      box.appendChild(wrap);
+    }
+  }
+
   function setLesson(idx) {
     const list = window._lessons;
     const l = list[idx];
     if (!l) return;
     window._currentLesson = idx;
-    saveProgress({ lastLesson: l.num || idx + 1, lastLessonIdx: idx });
-    document.getElementById('lessonTag').textContent = `Модуль ${l.module} · Урок ${l.num || idx + 1}`;
+    saveProgress({ lastLesson: idx + 1, lastLessonIdx: idx });
+    markViewed(l.id);
+    document.getElementById('lessonTag').textContent = `Модуль ${l.module} · Урок ${idx + 1}`;
     document.getElementById('lessonTitle').textContent = l.title || '';
     document.getElementById('lessonBody').innerHTML = l.description ? `<p>${linkify(l.description)}</p>` : '';
+    renderExtras(l);
     // «Сдать на разбор» — только для тарифов «С наставником» и «Мини-группа»
     const plan = window._currentUser?.data?.plan;
     const hwBox = document.getElementById('homeworkBox');
     if (plan === 'mentor' || plan === 'group') {
-      const text = `Домашнее задание: Модуль ${l.module}, Урок ${l.num || idx + 1} — ${l.title || ''}`;
+      const text = `Домашнее задание: Модуль ${l.module}, Урок ${idx + 1} — ${l.title || ''}`;
       document.getElementById('homeworkBtn').href = HOMEWORK_GROUP_URL;
       document.getElementById('homeworkBtn').textContent = 'Отправить в группу в Telegram →';
       document.getElementById('homeworkHint').textContent = `Сделайте задание и отправьте его в группу на разбор. Подпишите: «${text}».`;

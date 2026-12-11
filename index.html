@@ -714,5 +714,63 @@ function setLang(lang) {
   if (saved !== 'ru') setLang(saved);
 })();
 </script>
+<script>
+// Тарифы и цены из админки (Firestore plans). Если база недоступна, остаётся то, что выше в HTML.
+(function () {
+  var URL_PLANS = 'https://firestore.googleapis.com/v1/projects/aliev-ai-lab/databases/(default)/documents/plans?key=AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs';
+  var IDS = ['basic', 'mentor', 'group'];
+  var L = {
+    ru: { buy: 'Купить', cur: 'сом', seats: 'Осталось мест', badge: 'Популярный', loc: 'ru-RU' },
+    ky: { buy: 'Сатып алуу', cur: 'сом', seats: 'Калган орун', badge: 'Популярдуу', loc: 'ru-RU' },
+    en: { buy: 'Buy', cur: 'KGS', seats: 'Seats left', badge: 'Popular', loc: 'en-US' }
+  };
+  var plans = null;
+  function val(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(val);
+    if ('mapValue' in v) { var o = {}, f = v.mapValue.fields || {}; for (var k in f) o[k] = val(f[k]); return o; }
+    return null;
+  }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(n, lang) { return Number(n).toLocaleString(L[lang].loc).replace(/ /g, ' '); }
+  function tr(obj, lang) { return (obj && (obj[lang] || obj.ru)) || ''; }
+  function card(id, p, lang) {
+    var t = L[lang], name = tr(p.name, lang), feats = (p.features && (p.features[lang] && p.features[lang].length ? p.features[lang] : p.features.ru)) || [];
+    var wa = 'https://wa.me/971589300286?text=' + encodeURIComponent('Хочу купить тариф ' + tr(p.name, 'ru') + ' - ' + p.price + ' сом');
+    return '<div class="plan-card' + (p.featured ? ' featured' : '') + '" data-plan="' + id + '">' +
+      (p.featured ? '<div class="plan-badge"><span>' + t.badge + '</span></div>' : '') +
+      '<div class="plan-name"><span>' + esc(name) + '</span></div>' +
+      '<div class="plan-price">' + (p.oldPrice ? '<span class="plan-old">' + num(p.oldPrice, lang) + '</span>' : '') + num(p.price, lang) + ' <span>' + t.cur + '</span></div>' +
+      (p.usd ? '<div class="plan-usd">≈ $' + esc(p.usd) + '</div>' : '') +
+      ((tr(p.promo, lang) || p.seatsLeft) ? '<div class="plan-promo">' + esc(tr(p.promo, lang)) + (tr(p.promo, lang) && p.seatsLeft ? ' · ' : '') + (p.seatsLeft ? '<span class="seats">' + t.seats + ': ' + esc(p.seatsLeft) + '</span>' : '') + '</div>' : '') +
+      '<div class="plan-desc"><span>' + esc(tr(p.desc, lang)) + '</span></div>' +
+      '<ul class="plan-features">' + feats.map(function (f) { return '<li><span>' + esc(f) + '</span></li>'; }).join('') + '</ul>' +
+      '<a class="btn-buy" href="' + wa + '"><span>' + t.buy + ' — ' + num(p.price, lang) + ' ' + t.cur + '</span></a></div>';
+  }
+  function render(lang) {
+    if (!plans) return;
+    lang = L[lang] ? lang : 'ru';
+    var grid = document.querySelector('#pricingOverlay .pricing-grid') || document.querySelector('.pricing-grid');
+    if (!grid) return;
+    grid.innerHTML = IDS.map(function (id) { return card(id, plans[id], lang); }).join('');
+  }
+  if (typeof setLang === 'function') {
+    var orig = setLang;
+    window.setLang = function (lang) { orig(lang); render(lang); };
+  }
+  fetch(URL_PLANS).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || !j.documents) return;
+    var got = {};
+    j.documents.forEach(function (d) { var id = d.name.split('/').pop(); got[id] = val({ mapValue: { fields: d.fields } }); });
+    if (!IDS.every(function (id) { return got[id] && got[id].price > 0 && got[id].name && got[id].name.ru; })) return;
+    plans = got;
+    render(localStorage.getItem('lang') || 'ru');
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>
