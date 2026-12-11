@@ -1280,16 +1280,42 @@ function renderBalance(){
 }
 
 /* ═════════ действия ═════════ */
+/* ───── адреса разделов и «Назад/Вперёд» ───── */
+const SLUG = {football:'futbolisty', penalty:'penalti', doctor:'doch-doktor', copydad:'kopiya-papy', makeup:'papa-makiyazh', fish:'ryba-v-vanne', love90:'love-story-90', friends90:'druzya-sneg', homeland:'puteshestvie-kg', warrior:'voin-lev', witchhunt:'vedma-ohotnik', fantasy:'fentezi', witch:'trailer-vedma', evil:'drevnee-zlo', puppets:'kukly', seatbelt:'remen', retro:'2000e', mystic:'nimby', fashion:'fashion-sobaki', ghost:'prizrak', legend:'legenda', slowdance:'tanec', boxing:'boks'};
+const BYSLUG = Object.fromEntries(Object.entries(SLUG).map(([k, v]) => [v, k]));
+const VHASH = {home:'#/templates', library:'#/library', balance:'#/balance', gen:'#/generating', result:'#/result'};
+function hashFor(v){ return v === 'create' ? (S.tpl ? '#/template/' + (SLUG[S.tpl] || S.tpl) : '#/create') : VHASH[v] || '#/templates'; }
+let routing = false, routed = false;
+function route(){
+  const h = location.hash.replace(/^#\/?/, ''), [sec, arg] = h.split('/');
+  routing = true;
+  try {
+    if (sec === 'template' && (BYSLUG[arg] || TEMPLATES.some(x => x.id === arg))) { const id = BYSLUG[arg] || arg; if (S.tpl !== id) useTpl(id); else go('create'); }
+    else if (sec === 'create') { if (S.tpl) clearTpl(); go('create'); }
+    else if (sec === 'library' || sec === 'balance') go(sec);
+    else if (sec === 'generating' && S.timer) go('gen');
+    else if ((sec === 'result' || sec === 'generating') && S.last) showResult(S.last);
+    else go('home');
+  } finally { routing = false; }
+}
+window.addEventListener('popstate', route);
+window.addEventListener('hashchange', () => { if (location.hash !== hashFor(S.view)) route(); });
 function go(v, anchor){
-  if (S.timer && v !== 'gen') { /* генерация идёт в фоне */ }
+  if (S.view === 'home' && v !== 'home') S.homeY = scrollY;   // вернёмся к тому же месту ленты
+  const back = routing && v === 'home';
   S.view = v;
+  const hh = hashFor(v);
+  if (location.hash !== hh) { if (routing || !routed) history.replaceState(null, '', hh); else history.pushState(null, '', hh); }
+  routed = true;
   ['home','create','gen','result','library','balance'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); });
   const cur = $('v-'+v); void cur.offsetWidth; cur.classList.add('enter');
   const nav = v;
   document.querySelectorAll('.tab,.bnav button').forEach(b => b.classList.toggle('on', b.dataset.v === nav));
   document.body.classList.toggle('has-mbar', v === 'create');
   $('meMenu').classList.remove('open');
-  if (anchor) setTimeout(() => $(anchor).scrollIntoView({behavior:'smooth'}), 30); else window.scrollTo(0,0);
+  if (anchor) setTimeout(() => $(anchor).scrollIntoView({behavior:'smooth'}), 30);
+  else if (back && S.homeY) requestAnimationFrame(() => window.scrollTo(0, S.homeY));
+  else window.scrollTo(0,0);
 }
 function useTpl(id, keep){
   const x = TEMPLATES.find(z => z.id === id);
@@ -1426,7 +1452,7 @@ $('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin();
 
 /* ═════════ вход (тот же Firebase, что у курса) ═════════ */
 function showGate(id){ ['gateLoading','gateLogin','gateSoon','gateErr'].forEach(g => $(g).classList.toggle('hidden', g !== id)); $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); document.body.classList.remove('has-bnav'); }
-function showApp(email){ $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.add('has-bnav'); $('meEmail').textContent = email; $('me').firstChild.textContent = (email[0]||'A').toUpperCase(); go(S.view === 'gen' ? 'create' : S.view); }
+function showApp(email){ $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.add('has-bnav'); $('meEmail').textContent = email; $('me').firstChild.textContent = (email[0]||'A').toUpperCase(); if (/^#\/./.test(location.hash)) route(); else go(S.view === 'gen' ? 'create' : S.view); }
 window.doLogin = window.doLogout = () => {};
 
 const saved = (()=>{ try{ return localStorage.getItem('lang'); }catch(e){ return null; } })();
