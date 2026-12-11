@@ -203,7 +203,7 @@ button:disabled{opacity:.35;cursor:default}
       <div class="page-title" style="font-size:.85rem;margin-bottom:1rem">Последние входы</div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Ученик</th><th>Email</th><th>Тариф</th><th>Последний вход</th><th>Просмотрено</th></tr></thead>
+          <thead><tr><th>Ученик</th><th>Логин</th><th>Тариф</th><th>Последний вход</th><th>Просмотрено</th></tr></thead>
           <tbody id="recentTable"><tr class="loading-row"><td colspan="5"><span class="loader"></span></td></tr></tbody>
         </table>
       </div>
@@ -212,17 +212,17 @@ button:disabled{opacity:.35;cursor:default}
     <!-- STUDENTS -->
     <div id="page-students" class="page">
       <div class="page-title">Ученики</div>
-      <div class="page-sub">«Добавить ученика» создаёт аккаунт и пароль: пароль показывается один раз, скопируйте и отправьте ученику сами.</div>
+      <div class="page-sub">«Добавить ученика» создаёт логин вида имя@alievacademy.com и постоянный пароль. Логин и пароль всегда видны в карточке ученика («Ещё»).</div>
       <div class="table-header">
         <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-          <input class="search-box" type="text" id="studentSearch" placeholder="Поиск по email или имени..." oninput="renderStudents()">
+          <input class="search-box" type="text" id="studentSearch" placeholder="Поиск по логину или имени..." oninput="renderStudents()">
           <select class="search-box" id="planFilter" onchange="renderStudents()" style="min-width:170px"></select>
         </div>
         <button class="btn btn-cyan" onclick="openAddStudent()">+ Добавить ученика</button>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Имя</th><th>Email</th><th>Тариф</th><th>Модули</th><th>Последний вход</th><th>Просмотрено</th><th>Статус</th><th></th></tr></thead>
+          <thead><tr><th>Имя</th><th>Логин</th><th>Тариф</th><th>Модули</th><th>Последний вход</th><th>Просмотрено</th><th>Статус</th><th></th></tr></thead>
           <tbody id="studentsTable"><tr class="loading-row"><td colspan="8"><span class="loader"></span></td></tr></tbody>
         </table>
       </div>
@@ -261,15 +261,17 @@ button:disabled{opacity:.35;cursor:default}
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modalStudent')">✕</button>
     <h3 id="modalStudentTitle">Добавить ученика</h3>
-    <div class="form-group"><label>Имя</label><input id="sName" placeholder="Имя Фамилия"></div>
-    <div class="form-group"><label>Email (логин)</label><input id="sEmail" type="email" placeholder="email@example.com"></div>
+    <div class="form-group"><label>Имя</label><input id="sName" placeholder="Имя Фамилия" oninput="suggestLogin()"></div>
+    <div class="form-group"><label>Логин</label>
+      <div style="display:flex;align-items:center;gap:6px"><input id="sLogin" placeholder="aigerim" autocapitalize="off" spellcheck="false" oninput="this.dataset.touched=1"><span id="sDomain" style="font-size:13px;color:var(--muted);white-space:nowrap">@alievacademy.com</span></div>
+    </div>
+    <div class="form-group" id="sPassGroup"><label>Пароль (от 8 символов, постоянный)</label>
+      <div style="display:flex;gap:6px"><input id="sPass" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace"><button class="btn btn-sm" type="button" onclick="$('sPass').value=generatePassword(10)">Сгенерировать</button></div>
+    </div>
     <div class="form-group"><label>Тариф</label><select id="sPlan"></select></div>
     <div class="form-group"><label>Открыто модулей (0 — доступ закрыт)</label><input id="sUnlocked" type="number" min="0" max="7" value="1"></div>
-    <div class="form-group"><label>Статус</label>
-      <select id="sStatus"><option value="active">Активен</option><option value="blocked">Заблокирован</option></select>
-    </div>
     <div class="modal-actions">
-      <button class="btn" onclick="closeModal('modalStudent')" style="color:var(--muted)">Отмена</button>
+      <button class="btn" onclick="closeModal('modalStudent')">Отмена</button>
       <button class="btn btn-cyan" id="sSave" onclick="saveStudent()">Сохранить</button>
     </div>
   </div>
@@ -277,31 +279,49 @@ button:disabled{opacity:.35;cursor:default}
 
 <!-- MODAL: STUDENT DETAIL -->
 <div class="modal-overlay" id="modalStudentDetail">
-  <div class="modal" style="max-width:560px">
+  <div class="modal" style="max-width:580px">
     <button class="modal-close" onclick="closeModal('modalStudentDetail')">✕</button>
     <h3 id="detailName">—</h3>
     <div id="detailBody"></div>
     <div class="modal-actions" style="margin-top:1rem;flex-wrap:wrap">
-      <button class="btn btn-sm" onclick="resetStudentPassword(S.detailId)" style="color:var(--muted)">Письмо сброса пароля</button>
-      <button class="btn btn-sm" onclick="resetDevice(S.detailId)" style="color:var(--muted)">Сбросить устройство</button>
-      <button class="btn btn-sm" id="detailBlock" onclick="toggleBlock(S.detailId)" style="color:var(--yellow)">Заблокировать</button>
+      <button class="btn btn-sm" onclick="openChangePassword(S.detailId)">Сменить пароль</button>
+      <button class="btn btn-sm" onclick="resetDevice(S.detailId)">Сбросить устройство</button>
+      <button class="btn btn-sm" id="detailBlock" onclick="blockOrUnblock(S.detailId)" style="color:var(--yellow)">Заблокировать</button>
       <button class="btn btn-red btn-sm" id="detailDelete" onclick="toggleDelete(S.detailId)">Удалить</button>
       <button class="btn btn-cyan btn-sm" onclick="openEditStudent(S.detailId)">Редактировать</button>
     </div>
   </div>
 </div>
 
-<!-- MODAL: NEW STUDENT PASSWORD (показывается один раз) -->
-<div class="modal-overlay" id="modalNewPassword">
+<!-- MODAL: CHANGE PASSWORD -->
+<div class="modal-overlay" id="modalPassword">
   <div class="modal" style="max-width:440px">
-    <h3>Ученик добавлен</h3>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Логин: <span id="newPassEmail" style="color:var(--text)"></span></div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Пароль (показывается только сейчас):</div>
-    <div id="newPassValue" style="font-family:monospace;font-size:18px;letter-spacing:1px;padding:10px 12px;border:1px solid var(--cyan);border-radius:8px;user-select:all;word-break:break-all"></div>
-    <div style="font-size:11px;color:var(--muted);margin-top:8px">Скопируйте и отправьте ученику сами. После закрытия окна пароль больше не увидеть, только «Письмо сброса пароля».</div>
+    <button class="modal-close" onclick="closeModal('modalPassword')">✕</button>
+    <h3>Сменить пароль</h3>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Ученик: <span id="pwWho" style="color:var(--text)"></span></div>
+    <div class="form-group"><label>Новый пароль (от 8 символов)</label>
+      <div style="display:flex;gap:6px"><input id="pwNew" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace"><button class="btn btn-sm" type="button" onclick="$('pwNew').value=generatePassword(10)">Сгенерировать</button></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted)">Пароль меняется сразу. Старый перестаёт работать, ученик на устройстве будет выкинут при следующем входе.</div>
+    <div id="pwErr" style="font-size:12px;color:var(--red);margin-top:8px"></div>
     <div class="modal-actions" style="margin-top:1rem">
-      <button class="btn btn-cyan" id="newPassCopy" onclick="copyNewPassword()">Скопировать</button>
-      <button class="btn" onclick="closeNewPassword()" style="color:var(--muted)">Готово</button>
+      <button class="btn" onclick="closeModal('modalPassword')">Отмена</button>
+      <button class="btn btn-cyan" id="pwSave" onclick="changePassword()">Сменить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: BLOCK -->
+<div class="modal-overlay" id="modalBlock">
+  <div class="modal" style="max-width:460px">
+    <button class="modal-close" onclick="closeModal('modalBlock')">✕</button>
+    <h3>Заблокировать ученика</h3>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:12px"><span id="blkWho" style="color:var(--text)"></span> увидит причину при входе и «Свяжитесь с администратором».</div>
+    <div class="form-group"><label>Причина</label><div id="blkReasons"></div></div>
+    <div class="form-group"><label>Свой текст (необязательно)</label><input id="blkText" maxlength="200" placeholder="Например: аккаунтом пользуются двое"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modalBlock')">Отмена</button>
+      <button class="btn btn-red" id="blkSave" onclick="saveBlock()">Заблокировать</button>
     </div>
   </div>
 </div>
@@ -378,7 +398,7 @@ const db = getFirestore(app);
 const studentApp = initializeApp(firebaseConfig, 'student-creator');
 const studentAuth = getAuth(studentApp);
 
-const S = window.S = { students: [], lessons: [], plans: {}, editStudentId: null, detailId: null, editLessonId: null, editPlanId: null };
+const S = window.S = { students: [], creds: {}, lessons: [], plans: {}, editStudentId: null, detailId: null, editLessonId: null, editPlanId: null };
 
 // ── helpers ──────────────────────────────────────────
 const $ = id => document.getElementById(id);
@@ -396,7 +416,7 @@ function planBadge(id) {
 }
 function statusBadge(u) {
   if (u.status === 'deleted') return '<span class="badge badge-red">Удалён</span>';
-  if (u.status === 'blocked') return '<span class="badge badge-red">Блок</span>';
+  if (u.status === 'blocked') return `<span class="badge badge-red" title="${esc(u.blockReason || '')}">Блок</span>`;
   if (!(u.unlockedModules > 0)) return '<span class="badge badge-muted">Без модулей</span>';
   return '<span class="badge badge-green">Активен</span>';
 }
@@ -544,6 +564,8 @@ async function loadStudents() {
     const snap = await getDocs(collection(db, 'students'));
     S.students = [];
     snap.forEach(d => S.students.push({ id: d.id, ...d.data() }));
+    S.creds = {};
+    try { (await getDocs(collection(db, 'credentials'))).forEach(d => S.creds[d.id] = d.data()); } catch(e) { console.warn('credentials', e.message); }
     S.students.sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
   } catch(e) { console.error(e); $('studentsTable').innerHTML = '<tr><td colspan="8" class="empty">Ошибка загрузки: ' + esc(e.message) + '</td></tr>'; return; }
   renderStudents();
@@ -577,11 +599,28 @@ window.renderStudents = function() {
   </tr>`).join('');
 };
 
+const LOGIN_DOMAIN = 'alievacademy.com';
+const BLOCK_REASONS = ['Передача доступа третьим лицам', 'Вход с нескольких устройств', 'Распространение материалов курса', 'Нарушение правил клуба', 'Неоплата'];
+// Адрес Cloudflare Worker для смены пароля. Заполняется после деплоя Worker.
+const WORKER_URL = '__WORKER_URL__';
+
+const TR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',ң:'n',о:'o',ө:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ү:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya' };
+function translit(s) { return s.toLowerCase().split('').map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').replace(/\.{2,}/g, '.'); }
+window.suggestLogin = function() {
+  if (S.editStudentId || $('sLogin').dataset.touched) return;
+  let base = translit($('sName').value.trim().split(/\s+/).slice(0, 2).join(' ')) || '';
+  let login = base, i = 2;
+  while (login && S.students.some(s => (s.email || '') === `${login}@${LOGIN_DOMAIN}`)) login = base + (i++);
+  $('sLogin').value = login;
+};
+
 window.openAddStudent = function() {
   S.editStudentId = null;
   $('modalStudentTitle').textContent = 'Добавить ученика';
-  $('sName').value = ''; $('sEmail').value = ''; $('sEmail').disabled = false;
-  $('sPlan').value = 'basic'; $('sStatus').value = 'active'; $('sUnlocked').value = 1;
+  $('sName').value = ''; $('sLogin').value = ''; $('sLogin').disabled = false; delete $('sLogin').dataset.touched;
+  $('sDomain').style.display = ''; $('sPassGroup').style.display = '';
+  $('sPass').value = generatePassword(10);
+  $('sPlan').value = 'basic'; $('sUnlocked').value = 1;
   openModal('modalStudent');
 };
 
@@ -589,74 +628,78 @@ window.openEditStudent = function(id) {
   const u = S.students.find(s => s.id === id); if (!u) return;
   S.editStudentId = id;
   $('modalStudentTitle').textContent = 'Изменить ученика';
-  $('sName').value = u.name || ''; $('sEmail').value = u.email || ''; $('sEmail').disabled = true;
+  $('sName').value = u.name || '';
+  $('sLogin').value = u.email || ''; $('sLogin').disabled = true; $('sDomain').style.display = 'none';
+  $('sPassGroup').style.display = 'none';
   $('sPlan').value = PLAN_IDS.includes(u.plan) ? u.plan : 'basic';
-  $('sStatus').value = u.status === 'blocked' ? 'blocked' : 'active';
   $('sUnlocked').value = u.unlockedModules ?? 0;
   closeModal('modalStudentDetail');
   openModal('modalStudent');
 };
 
-// Пароль 12 символов без похожих букв/цифр (0/O, 1/l/I)
-function generatePassword(len = 12) {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%*';
+// Пароль без похожих букв/цифр (0/O, 1/l/I) и без спецсимволов — легко продиктовать
+function generatePassword(len = 10) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
   const rnd = new Uint32Array(len); crypto.getRandomValues(rnd);
   let p = ''; for (let i = 0; i < len; i++) p += chars[rnd[i] % chars.length];
   if (!/[0-9]/.test(p) || !/[A-Z]/.test(p) || !/[a-z]/.test(p)) return generatePassword(len);
   return p;
 }
+window.generatePassword = generatePassword;
+window.$ = $;
+
+async function savePassword(uid, password) {
+  await setDoc(doc(db, 'credentials', uid), { password, updatedAt: serverTimestamp() });
+  S.creds[uid] = { password };
+}
 
 window.saveStudent = async function() {
   const name = $('sName').value.trim();
   const plan = $('sPlan').value;
-  const status = $('sStatus').value;
   const unlockedModules = Math.max(0, Math.min(MODULES, parseInt($('sUnlocked').value, 10) || 0));
   if (!name) { alert('Введите имя'); return; }
   busy('sSave', true, 'Сохраняю…');
   try {
     if (S.editStudentId) {
-      await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, status, unlockedModules });
-      logActivity(`Изменён ученик ${$('sEmail').value}: ${planName(plan)}, модулей ${unlockedModules}`);
+      await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, unlockedModules });
+      logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модулей ${unlockedModules}`);
       closeModal('modalStudent');
+      await loadStudents(); renderDashboard();
     } else {
-      const email = $('sEmail').value.trim().toLowerCase();
-      if (!email) { alert('Введите email'); busy('sSave', false, 'Сохранить'); return; }
-      // Удалённый ученик с тем же email: возвращаем его карточку (аккаунт в Firebase остаётся)
+      const login = $('sLogin').value.trim().toLowerCase().replace(/@.*$/, '');
+      const password = $('sPass').value.trim();
+      if (!/^[a-z0-9][a-z0-9._-]{1,40}$/.test(login)) { alert('Логин: латинские буквы, цифры, точка, минус. Например: aigerim.t'); busy('sSave', false, 'Сохранить'); return; }
+      if (password.length < 8) { alert('Пароль — минимум 8 символов'); busy('sSave', false, 'Сохранить'); return; }
+      const email = `${login}@${LOGIN_DOMAIN}`;
       const old = S.students.find(s => (s.email || '').toLowerCase() === email);
       if (old) {
-        if (old.status !== 'deleted') { alert('Ученик с таким email уже есть'); busy('sSave', false, 'Сохранить'); return; }
-        await updateDoc(doc(db, 'students', old.id), { name, plan, status, unlockedModules, deletedAt: deleteField() });
+        if (old.status !== 'deleted') { alert('Такой логин уже занят'); busy('sSave', false, 'Сохранить'); return; }
+        await updateDoc(doc(db, 'students', old.id), { name, plan, status: 'active', unlockedModules, deletedAt: deleteField() });
         logActivity(`Восстановлен ученик ${email}`);
         closeModal('modalStudent');
-        alert('Этот ученик был удалён, карточка восстановлена. Пароль прежний. Если ученик его не помнит, нажмите «Письмо сброса пароля».');
+        alert('Этот ученик был удалён, карточка восстановлена с прежним паролем. Новый можно задать кнопкой «Сменить пароль».');
+        await loadStudents(); renderDashboard(); openStudentDetail(old.id);
       } else {
-        const password = generatePassword(12);
         const cred = await createUserWithEmailAndPassword(studentAuth, email, password);
         const uid = cred.user.uid;
         await signOut(studentAuth);
-        await setDoc(doc(db, 'students', uid), { name, email, plan, status, unlockedModules, createdAt: serverTimestamp() });
+        await setDoc(doc(db, 'students', uid), { name, email, plan, status: 'active', unlockedModules, createdAt: serverTimestamp() });
+        await savePassword(uid, password);
         logActivity(`Добавлен ученик ${email}`);
         closeModal('modalStudent');
-        $('newPassEmail').textContent = email;
-        $('newPassValue').textContent = password;
-        $('newPassCopy').textContent = 'Скопировать';
-        openModal('modalNewPassword');
+        await loadStudents(); renderDashboard(); openStudentDetail(uid);
       }
     }
-    await loadStudents(); renderDashboard();
   } catch(e) {
-    const msgs = { 'auth/email-already-in-use': 'Аккаунт с таким email уже есть в Firebase, но карточки ученика нет. Удалите аккаунт в Firebase Console → Authentication и добавьте ученика снова.', 'auth/invalid-email': 'Неверный email' };
+    const msgs = { 'auth/email-already-in-use': 'Такой логин уже есть в Firebase, но карточки ученика нет. Выберите другой логин или удалите аккаунт в Firebase Console → Authentication.', 'auth/invalid-email': 'Неверный логин', 'auth/weak-password': 'Слишком простой пароль' };
     alert(msgs[e.code] || ('Ошибка: ' + e.message));
   }
   busy('sSave', false, 'Сохранить');
 };
 
-window.copyNewPassword = async function() {
-  const v = $('newPassValue').textContent;
-  try { await navigator.clipboard.writeText(v); $('newPassCopy').textContent = 'Скопировано ✓'; }
-  catch(e) { const r = document.createRange(); r.selectNodeContents($('newPassValue')); getSelection().removeAllRanges(); getSelection().addRange(r); }
+window.copyText = async function(text, btn) {
+  try { await navigator.clipboard.writeText(text); if (btn) { btn.textContent = 'Скопировано ✓'; setTimeout(() => btn.textContent = 'Скопировать', 1500); } } catch(e) { prompt('Скопируйте:', text); }
 };
-window.closeNewPassword = function() { $('newPassValue').textContent = ''; closeModal('modalNewPassword'); };
 
 window.openStudentDetail = function(id) {
   const u = S.students.find(s => s.id === id); if (!u) return;
@@ -667,14 +710,23 @@ window.openStudentDetail = function(id) {
   const lessonsHtml = avail.length
     ? avail.map(l => `<div style="font-size:12px;padding:2px 0;color:${seen.has(l.id) ? 'var(--green)' : 'var(--muted)'}">${seen.has(l.id) ? '✓' : '○'} М${l.module} · ${esc(l.title)}</div>`).join('')
     : '<div style="font-size:12px;color:var(--muted)">Нет открытых уроков</div>';
+  const pw = S.creds[id]?.password;
+  const pwHtml = pw
+    ? `<span style="font-family:ui-monospace,Menlo,monospace;user-select:all">${esc(pw)}</span> <button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(pw))}, this)">Скопировать</button>`
+    : '<span style="color:var(--muted)">не задан в админке — нажмите «Сменить пароль»</span>';
+  const dev = u.deviceId
+    ? `${esc(u.deviceInfo || 'устройство')}${u.deviceBoundAt ? ` <span style="color:var(--muted)">· привязано ${fmtDate(u.deviceBoundAt)}</span>` : ''}`
+    : '<span style="color:var(--muted)">не привязано (привяжется при первом входе)</span>';
   $('detailBody').innerHTML = `
-    <div class="detail-row"><div class="dk">Email</div><div class="dv">${esc(u.email) || '—'}</div></div>
+    <div class="detail-row"><div class="dk">Логин</div><div class="dv"><span style="user-select:all">${esc(u.email) || '—'}</span> ${u.email ? `<button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(u.email))}, this)">Скопировать</button>` : ''}</div></div>
+    <div class="detail-row"><div class="dk">Пароль</div><div class="dv">${pwHtml}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
     <div class="detail-row"><div class="dk">Модули</div><div class="dv">${u.unlockedModules || 0} / ${MODULES}</div></div>
-    <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}</div></div>
-    <div class="detail-row"><div class="dk">Устройство</div><div class="dv">${u.deviceId ? 'привязано' : 'не привязано'}</div></div>
-    <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
+    <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}${u.status === 'blocked' && u.blockReason ? `<div style="font-size:12px;color:var(--red);margin-top:4px">Причина: ${esc(u.blockReason)}${u.blockedAt ? ` · ${fmtDate(u.blockedAt)}` : ''}</div>` : ''}</div></div>
+    <div class="detail-row"><div class="dk">Устройство</div><div class="dv">${dev}</div></div>
     <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${fmtDate(u.lastLoginAt)}</div></div>
+    <div class="detail-row"><div class="dk">Согласие</div><div class="dv">${u.consentAt ? 'принято ' + fmtDate(u.consentAt) : '<span style="color:var(--muted)">ещё нет (спросим перед первым уроком)</span>'}</div></div>
+    <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Просмотрено ${viewedText(u)}</div><div class="dv" style="flex:1">${lessonsHtml}</div></div>`;
   $('detailBlock').textContent = u.status === 'blocked' ? 'Разблокировать' : 'Заблокировать';
   $('detailBlock').style.display = u.status === 'deleted' ? 'none' : '';
@@ -682,31 +734,88 @@ window.openStudentDetail = function(id) {
   openModal('modalStudentDetail');
 };
 
-window.resetStudentPassword = async function(id) {
-  const u = S.students.find(s => s.id === id); if (!u?.email) return;
-  if (!confirm(`Отправить письмо для сброса пароля на ${u.email}?`)) return;
-  try { await sendPasswordResetEmail(auth, u.email); logActivity(`Письмо сброса пароля: ${u.email}`); alert('Письмо отправлено на ' + u.email + '. Пусть ученик проверит и «Спам».'); }
-  catch(e) { alert('Ошибка: ' + e.message); }
+window.openChangePassword = function(id) {
+  const u = S.students.find(s => s.id === id); if (!u) return;
+  S.pwId = id;
+  $('pwWho').textContent = u.email;
+  $('pwNew').value = generatePassword(10);
+  $('pwErr').textContent = WORKER_URL.startsWith('https://') ? '' : 'Сервер смены пароля ещё не подключён (Cloudflare Worker).';
+  openModal('modalPassword');
+};
+
+window.changePassword = async function() {
+  const id = S.pwId, u = S.students.find(s => s.id === id); if (!u) return;
+  const password = $('pwNew').value.trim();
+  if (password.length < 8 || password.length > 64) { $('pwErr').textContent = 'Пароль — от 8 до 64 символов'; return; }
+  if (!WORKER_URL.startsWith('https://')) { $('pwErr').textContent = 'Сервер смены пароля ещё не подключён (Cloudflare Worker).'; return; }
+  busy('pwSave', true, 'Меняю…'); $('pwErr').textContent = '';
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const r = await fetch(WORKER_URL.replace(/\/$/, '') + '/set-password', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ uid: id, password }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) {
+      const msgs = { not_admin: 'Сервер не признал вас админом. Перезайдите в админку.', user_not_found: 'Аккаунт ученика не найден в Firebase.', target_is_admin: 'Пароль админа здесь менять нельзя.', bad_password: 'Пароль — от 8 до 64 символов.' };
+      throw new Error(msgs[j.error] || ('ошибка сервера ' + r.status + (j.detail ? ': ' + j.detail : '')));
+    }
+    try { await savePassword(id, password); }
+    catch(e) { alert('Пароль сменён, но не сохранился в карточке: ' + e.message + '. Запишите его: ' + password); }
+    // Выкидываем ученика со старой сессии
+    try { await updateDoc(doc(db, 'students', id), { sessionId: deleteField() }); } catch(e) {}
+    logActivity(`Сменён пароль: ${u.email}`);
+    closeModal('modalPassword');
+    openStudentDetail(id);
+  } catch(e) { $('pwErr').textContent = 'Не получилось: ' + e.message; }
+  busy('pwSave', false, 'Сменить');
 };
 
 window.resetDevice = async function(id) {
   const u = S.students.find(s => s.id === id); if (!u) return;
   if (!confirm(`Сбросить устройство у ${u.email}? Ученик сможет войти с нового устройства.`)) return;
   try {
-    await updateDoc(doc(db, 'students', id), { deviceId: deleteField(), sessionId: deleteField(), devices: deleteField() });
+    await updateDoc(doc(db, 'students', id), { deviceId: deleteField(), deviceInfo: deleteField(), deviceBoundAt: deleteField(), sessionId: deleteField(), devices: deleteField() });
     logActivity(`Сброшено устройство: ${u.email}`);
-    closeModal('modalStudentDetail'); await loadStudents();
+    closeModal('modalStudentDetail'); await loadStudents(); openStudentDetail(id);
   } catch(e) { alert('Ошибка: ' + e.message); }
 };
 
-window.toggleBlock = async function(id) {
+$('blkReasons').innerHTML = BLOCK_REASONS.map((r, i) => `<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);margin:6px 0;cursor:pointer"><input type="radio" name="blkReason" value="${esc(r)}" ${i === 0 ? 'checked' : ''} style="width:auto"> ${esc(r)}</label>`).join('') +
+  `<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);margin:6px 0;cursor:pointer"><input type="radio" name="blkReason" value="" style="width:auto"> Другое (только свой текст)</label>`;
+
+window.blockOrUnblock = async function(id) {
   const u = S.students.find(s => s.id === id); if (!u) return;
-  const status = u.status === 'blocked' ? 'active' : 'blocked';
+  if (u.status === 'blocked') {
+    if (!confirm(`Разблокировать ${u.email}?`)) return;
+    try {
+      await updateDoc(doc(db, 'students', id), { status: 'active', blockReason: deleteField(), blockedAt: deleteField() });
+      logActivity(`Разблокирован: ${u.email}`);
+      closeModal('modalStudentDetail'); await loadStudents(); renderDashboard(); openStudentDetail(id);
+    } catch(e) { alert('Ошибка: ' + e.message); }
+    return;
+  }
+  S.blkId = id;
+  $('blkWho').textContent = u.name || u.email;
+  $('blkText').value = '';
+  document.querySelector('input[name="blkReason"]').checked = true;
+  closeModal('modalStudentDetail');
+  openModal('modalBlock');
+};
+
+window.saveBlock = async function() {
+  const id = S.blkId, u = S.students.find(s => s.id === id); if (!u) return;
+  const base = document.querySelector('input[name="blkReason"]:checked')?.value || '';
+  const extra = $('blkText').value.trim();
+  const reason = [base, extra].filter(Boolean).join('. ');
+  if (!reason) { alert('Выберите причину или напишите свою'); return; }
+  busy('blkSave', true, 'Блокирую…');
   try {
-    await updateDoc(doc(db, 'students', id), { status });
-    logActivity(`${status === 'blocked' ? 'Заблокирован' : 'Разблокирован'}: ${u.email}`);
-    closeModal('modalStudentDetail'); await loadStudents(); renderDashboard();
+    await updateDoc(doc(db, 'students', id), { status: 'blocked', blockReason: reason, blockedAt: serverTimestamp(), sessionId: deleteField() });
+    logActivity(`Заблокирован: ${u.email} — ${reason}`);
+    closeModal('modalBlock'); await loadStudents(); renderDashboard(); openStudentDetail(id);
   } catch(e) { alert('Ошибка: ' + e.message); }
+  busy('blkSave', false, 'Заблокировать');
 };
 
 // Удаление: карточка помечается «удалён», ученик теряет доступ. Вернуть можно кнопкой «Восстановить».
