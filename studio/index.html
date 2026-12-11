@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ky">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -924,8 +924,8 @@ const TEMPLATES = [
       {k:'LANGUAGE',l:L3('Язык','Тили','Language'),opts:[L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English')]}]},
   {id:'legend', cats:['fantasy'], fmt:'cinema', len:9, ar:'v', badge:L3('Трейлер','Трейлер','Trailer'), bg:'linear-gradient(180deg,#05070c 0%,#123040 50%,#8a1a1a 100%)',
     ic:'<circle cx="16" cy="7" r="3.5"/><path d="M2 18c3-4 6 0 9-3s5-6 11-2"/><path d="M8 21l2-6"/>',
-    n:L3('Трейлер «Легенда твоего народа»','«Элиңдин уламышы» трейлери','Trailer “Legend of your people”'),
-    d:L3('Миф: кровавая луна, чудовище и вы — герой','Уламыш: кандуу ай, желмогуз жана сиз — баатыр','A myth: a blood moon, a monster and you as the hero'),
+    n:L3('Трейлер «Легенда твоего народа»','«Ажыдаар жана баатыр» трейлери','Trailer “Legend of your people”'),
+    d:L3('Миф: кровавая луна, чудовище и вы — герой','Уламыш: кандуу ай, ажыдаар жана сиз — баатыр','A myth: a blood moon, a monster and you as the hero'),
     idea:L3('Ночь, огромная кровавая луна. Вы — батыр с оружием в руках, за луной разворачивается гигантский дракон. Голос трейлера: «Когда луна кровоточит… просыпается зверь». Чёрный экран и название. Живое кино, ~9 сек.','Түн, чоң кандуу ай. Сиз — колунда куралы бар баатыр, айдын артында алп ажыдаар жайылат. Трейлер үнү: «Ай канга боёлгондо… жырткыч ойгонот». Кара экран жана аталыш. Жандуу кино, ~9 сек.','Night, a huge blood-red moon. You are a warrior with a weapon in hand as a giant dragon uncoils behind the moon. Trailer voice: “When the moon bleeds… the beast awakens.” Black screen and the title. Live action, ~9 sec.'),
     photos:[{l:L3('Герой','Баатыр','Hero')}],
     fields:[{k:'CULTURE',l:L3('Легенда','Уламыш','Legend'),opts:[L3('Кыргызстан — Ажыдаар','Кыргызстан — Ажыдаар','Kyrgyzstan — Ajydaar'),L3('Казахстан — Айдахар','Казакстан — Айдахар','Kazakhstan — Aidakhar'),L3('Филиппины — Бакунава','Филиппин — Бакунава','Philippines — Bakunawa')]},
@@ -1032,7 +1032,7 @@ function setLang(l){
 /* превью-ролики автора: ../previews/<id>.mp4 (+ .jpg постер). Нет ролика — заглушка */
 const VIDS = ['football','doctor','makeup','fish','love90','friends90','homeland','witchhunt','fantasy','witch','evil','puppets','seatbelt','retro','mystic','fashion','ghost','legend','slowdance','boxing'];
 TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/' + x.id + '.mp4'; x.poster = '../previews/' + x.id + '.jpg'; } });
-const POPULAR = ['witch','football','love90','fashion','doctor','legend','retro','ghost','slowdance','evil'];
+const POPULAR = ['homeland','legend','witch','football','love90','fashion','doctor','retro','ghost','slowdance','evil'];
 const NEW_T = ['retro','mystic','ghost','puppets'];
 /* ═════════ отрисовка ═════════ */
 function renderAll(){ renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
@@ -1290,7 +1290,7 @@ function showApp(email){ $('gate').classList.add('hidden'); $('app').classList.r
 window.doLogin = window.doLogout = () => {};
 
 const saved = (()=>{ try{ return localStorage.getItem('lang'); }catch(e){ return null; } })();
-setLang(['ru','ky','en'].includes(saved) ? saved : 'ru');
+setLang(['ru','ky','en'].includes(saved) ? saved : 'ky');
 renderAll();
 
 // Локальный просмотр без входа: только на localhost и только с ?preview (на настоящем сайте не работает)
