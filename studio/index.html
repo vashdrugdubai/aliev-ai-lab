@@ -166,6 +166,34 @@ a{color:inherit}
 .fields select option{background:#0a1520}
 .tpl .art{justify-content:flex-start;padding-top:22%}
 .vid .art svg{width:22%}.vid .art .soon{display:none}
+.tplhead{display:grid;grid-template-columns:150px 1fr;gap:1.1rem;align-items:start;margin-bottom:1.1rem}
+.tplhead .pv{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:9/16;border:1px solid rgba(255,255,255,.12)}
+.tplhead .pv.h{aspect-ratio:16/10}
+.tplhead .pv .art{animation:pan 7s linear infinite;background-size:220% 220%!important}
+.tplhead .pv .pbar{position:absolute;left:8px;right:8px;bottom:8px;height:2px;background:rgba(255,255,255,.2);border-radius:2px;z-index:3;overflow:hidden}
+.tplhead .pv .pbar i{display:block;height:100%;width:0;background:#fff;animation:fill 6s linear infinite}
+.tplhead p{font-size:13px;color:#a9c3cf;line-height:1.6;margin:.5rem 0 .8rem}
+.tplhead .acts{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn-cp{font-size:12px;color:var(--gold);background:rgba(243,201,105,.08);border:1px solid rgba(243,201,105,.4);border-radius:20px;padding:.4rem .85rem;cursor:pointer}
+.btn-cp.on{background:rgba(243,201,105,.2);color:#fff}
+.custom{border:1px dashed rgba(243,201,105,.45);border-radius:16px;padding:1rem 1.1rem;background:rgba(243,201,105,.03)}
+.custom textarea{width:100%;min-height:220px;resize:vertical;background:rgba(6,13,20,.7);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem;color:#e6eef2;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
+.custom textarea:focus{border-color:var(--gold)}
+.custom .refs{display:grid;grid-template-columns:repeat(4,minmax(0,92px));gap:.6rem;margin-top:.8rem}
+.custom .refs .slot{border-color:rgba(243,201,105,.4)}
+.custom .refs .slot .plus{border-color:rgba(243,201,105,.5);color:var(--gold);width:26px;height:26px;font-size:16px}
+.custom .refs .slot code{font-size:10px;color:var(--gold)}
+.mcap{display:inline-block;font-size:11px;color:var(--gold);margin-top:3px}
+.mdiv{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:1rem 0 .6rem}
+@keyframes pan{0%{background-position:0% 0%}50%{background-position:100% 100%}100%{background-position:0% 0%}}
+@keyframes fill{from{width:0}to{width:100%}}
+.tpl .art{background-size:220% 220%!important}
+.tpl:hover .art{animation:pan 6s linear infinite}
+.tpl .pbar{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:3;opacity:0;transition:.2s}
+.tpl .pbar i{display:block;height:100%;width:0;background:var(--cyan2);box-shadow:0 0 8px var(--cyan2)}
+.tpl:hover .pbar{opacity:1}.tpl:hover .pbar i{animation:fill 6s linear infinite}
+.tpl .play .pz{display:none}.tpl:hover .play .pl{display:none}.tpl:hover .play .pz{display:block}
+.tpl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:.3s}.tpl:hover video{opacity:1}
 .model.soon{opacity:.5;cursor:not-allowed}
 .model.soon:hover{border-color:var(--line)}
 .soon-b{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#cbbaff;border:1px solid rgba(169,139,255,.45);border-radius:10px;padding:2px 8px}
@@ -335,6 +363,9 @@ a{color:inherit}
   .tpl-sec{padding-top:2.4rem}
   .tpl .dur .df{display:none}
   .tpl .ser{top:38px;left:10px}
+  .tplhead{grid-template-columns:96px 1fr;gap:.8rem}
+  .tplhead p{font-size:12.5px}
+  .custom .refs{grid-template-columns:repeat(4,1fr)}
   .cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-right:-1rem}
   .cats button{white-space:nowrap}
   .tpl .art{padding-top:12%}.tpl .art svg{width:24%}.tpl .art .soon{display:none}
@@ -416,7 +447,7 @@ a{color:inherit}
       <div class="create">
         <div class="panel create-main">
           <div id="tplBox" class="tplbox hidden"></div>
-          <div>
+          <div id="ideaSec">
             <div class="lbl"><span class="n">1</span><span data-i="l_idea">Опишите идею</span></div>
             <div class="idea">
               <textarea id="idea" maxlength="600" data-ip="idea_ph" placeholder="Например: моя дочка Айлин летит на ракете на день рождения к бабушке, все звёзды поздравляют её…"></textarea>
@@ -426,14 +457,15 @@ a{color:inherit}
             <div class="ex" id="examples"></div>
           </div>
 
+          <div id="customBox" class="custom hidden"></div>
           <div>
-            <div class="lbl"><span class="n">2</span><span data-i="l_photo">Фото героев</span> <span style="letter-spacing:0;text-transform:none;color:var(--dim)" data-i="opt">— по желанию, до 3</span></div>
+            <div class="lbl"><span class="n">2</span><span id="photoLbl" data-i="l_photo">Фото героев</span> <span id="photoOpt" style="letter-spacing:0;text-transform:none;color:var(--dim)" data-i="opt">— по желанию, до 3</span></div>
             <div class="photos" id="photos"></div>
             <input type="file" id="file" accept="image/*" class="hidden">
             <div class="hint" data-i="photo_hint">Лицо крупно, хороший свет. Загружайте только себя или людей, которые дали согласие. Фото детей — только своих.</div>
           </div>
 
-          <div>
+          <div id="fmtSec">
             <div class="lbl"><span class="n">3</span><span data-i="l_fmt">Формат</span></div>
             <div class="formats" id="formats"></div>
           </div>
@@ -453,7 +485,7 @@ a{color:inherit}
         <aside class="side">
           <div class="panel models">
             <div class="lbl"><span class="n">5</span><span data-i="l_model">Модель</span></div>
-            <div class="mtabs"><button class="prem" data-g="prem" onclick="setGroup('prem')">★ <span data-i="g_prem">Премиум</span></button><button data-g="fast" onclick="setGroup('fast')"><span data-i="g_fast">Быстро и дёшево</span> · <span data-i="soon">скоро</span></button></div>
+            
             <div id="models"></div>
           </div>
           <div class="panel sum">
@@ -598,6 +630,7 @@ ru:{
   bonus:'+{n} кр. бонус', buy:'Пополнить за {p}', popular:'ВЫГОДНО', som:'сом',
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
   c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
+  cap_mini:'быстро и дёшево', cap_fast2:'быстро', cap_seed2:'мультфильмы', cap_seed25:'реализм, кино', soon_models:'Скоро', all_tpl:'Все шаблоны', custom_b:'Свой промпт', custom_t:'Свой промпт для продвинутых', custom_s:'Промпт собран автоматически из шаблона и ваших полей. Можно править текст и добавить свои референсы — студия отправит его в модель как есть.', refs:'Свои референсы', photos_roles:'Фото по ролям', required:'обязательно', proto_prompt:'Прототип: полный промпт автора будет загружаться с сервера.', ref_add:'Референс',
   optional:'по желанию', soon:'скоро', soon_b:'Скоро', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
 },
@@ -628,6 +661,7 @@ ky:{
   bonus:'+{n} кр. бонус', buy:'{p} толуктоо', popular:'ПАЙДАЛУУ', som:'сом',
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
   c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
+  cap_mini:'тез жана арзан', cap_fast2:'тез', cap_seed2:'мультфильмдер', cap_seed25:'реализм, кино', soon_models:'Жакында', all_tpl:'Бардык шаблондор', custom_b:'Өз промптуңуз', custom_t:'Тажрыйбалуулар үчүн өз промпт', custom_s:'Промпт шаблондон жана сиздин талаалардан автоматтык түрдө түзүлдү. Текстти оңдоп, өз референстериңизди кошсоңуз болот — студия аны моделге ошол бойдон жөнөтөт.', refs:'Өз референстериңиз', photos_roles:'Ролдор боюнча сүрөттөр', required:'милдеттүү', proto_prompt:'Прототип: автордун толук промпту серверден жүктөлөт.', ref_add:'Референс',
   optional:'каалоо боюнча', soon:'жакында', soon_b:'Жакында', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
   min_ago:'азыр эле', today:'Бүгүн', yest:'Кечээ',
 },
@@ -658,6 +692,7 @@ en:{
   bonus:'+{n} cr. bonus', buy:'Top up for {p}', popular:'BEST VALUE', som:'KGS',
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
   c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', no_fields:'This template has no fields — just add photos if you like.',
+  cap_mini:'fast & cheap', cap_fast2:'fast', cap_seed2:'cartoons', cap_seed25:'realism, cinema', soon_models:'Coming soon', all_tpl:'All templates', custom_b:'Custom prompt', custom_t:'Custom prompt for advanced users', custom_s:'The prompt is built automatically from the template and your fields. You can edit the text and add your own references — the studio sends it to the model as is.', refs:'Your references', photos_roles:'Photos by role', required:'required', proto_prompt:'Prototype: the author’s full prompt will be loaded from the server.', ref_add:'Reference',
   optional:'optional', soon:'soon', soon_b:'Soon', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
   min_ago:'just now', today:'Today', yest:'Yesterday',
 }};
@@ -840,7 +875,7 @@ const TEMPLATES = [
     idea:L3('Водитель не пристёгивается, друзья смеются, он отвлекается от дороги. Резкое торможение, удар (без крови), тишина. Крупно — непристёгнутый ремень, вдали сирена, на экране слоган. 2 части по 15 сек.','Айдоочу курчанбайт, достору күлүшөт, ал жолдон алаксыйт. Катуу тормоз, сокку (кансыз), тынчтык. Ири планда — курчалбаган кур, алыстан сирена, экранда ураан. 15 секунддан 2 бөлүк.','The driver skips the seatbelt, friends laugh, he looks away from the road. Hard braking, an impact (no blood), silence. A close-up of the unfastened belt, a distant siren, a slogan on screen. 2 parts of 15 sec.'),
     photos:[{l:L3('Водитель','Айдоочу','Driver')}],
     fields:[{k:'LANGUAGE',l:L3('Язык','Тили','Language'),opts:[L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English'),L3('Арабский','Араб','Arabic')]},{k:'SLOGAN',l:L3('Слоган в конце','Аягындагы ураан','Slogan at the end'),def:L3('Один щелчок спасает жизнь','Бир чыкылдак өмүр сактайт','One click saves a life')}]},
-  {id:'retro', cats:['trends'], fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(160deg,#2a2a1a 0%,#6a7a3a 45%,#f2d27a 100%)',
+  {id:'retro', cats:['trends'], model:'mini', fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(160deg,#2a2a1a 0%,#6a7a3a 45%,#f2d27a 100%)',
     ic:'<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
     n:L3('Я в 2000-х','Мен 2000-жылдарда','Me in the 2000s'),
     d:L3('Ретро домашнее видео, тренд для соцсетей','Ретро үй видеосу, соцтармактар үчүн тренд','A retro home video, a social media trend'),
@@ -883,7 +918,7 @@ const PACKS = [{k:500,b:0,p:500},{k:1500,b:75,p:1500,best:true},{k:5000,b:250,p:
 
 /* тестовые данные */
 const TT = id => TEMPLATES.find(x => x.id === id).n;
-const S = { cat:'all', parts:1, lang:'ru', view:'create', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
+const S = { cat:'all', parts:1, custom:false, prompt:'', promptEdited:false, refs:[], refTarget:0, lang:'ru', view:'create', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
   lib:[
     {t:TT('homeland'), tpl:'homeland', fmt:'cartoon', len:15, m:'fast2', p:259, st:'work', when:'min_ago'},
     {t:TT('football'), tpl:'football', fmt:'greeting', len:15, m:'seed2', p:319, st:'ready', when:'today'},
@@ -931,25 +966,59 @@ function renderExamples(){
 // заглушка превью, пока нет роликов-примеров автора
 function art(id){ const x = TEMPLATES.find(z => z.id === id) || TEMPLATES[0];
   return `<div class="art" style="background:${x.bg}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${x.ic}</svg><span class="soon">${esc(t('preview_soon'))}</span></div>`; }
+function fieldHtml(f){
+  return `<label>${esc(tr(f.l))}${f.opts
+      ? `<select onchange="S.vals['${f.k}']=this.selectedIndex;syncPrompt()">${f.opts.map((o,i)=>`<option ${/скоро|жакында|soon/i.test(tr(o))?'disabled':''} ${(S.vals[f.k]||0)===i?'selected':''}>${esc(tr(o))}</option>`).join('')}</select>`
+      : `<input value="${esc(S.vals[f.k]||'')}" placeholder="${esc(typeof f.ph==='object'?tr(f.ph):(f.ph||''))}" oninput="S.vals['${f.k}']=this.value;syncPrompt()">`}</label>`;
+}
 function renderTplBox(){
   const b = $('tplBox'), x = TEMPLATES.find(z => z.id === S.tpl);
-  if (!x) { b.classList.add('hidden'); b.innerHTML = ''; return; }
+  $('ideaSec').classList.toggle('hidden', !!x); $('fmtSec').classList.toggle('hidden', !!x);
+  $('photoLbl').textContent = x ? t('photos_roles') : t('l_photo'); $('photoOpt').classList.toggle('hidden', !!x);
+  if (!x) { b.classList.add('hidden'); b.innerHTML = ''; S.custom = false; renderCustom(); return; }
   b.classList.remove('hidden');
-  b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}</small><b>${esc(tr(x.n))}</b></div><button class="x" onclick="clearTpl()">× ${esc(t('tpl_off'))}</button></div>
-    ${x.fields.length ? '' : `<div class="mnote">${esc(t('no_fields'))}</div>`}<div class="fields">${x.fields.map(f => `<label>${esc(tr(f.l))}<code>[${esc(f.k)}]</code>${f.opts
-      ? `<select onchange="S.vals['${f.k}']=this.selectedIndex">${f.opts.map((o,i)=>`<option ${i?'disabled':''} ${(S.vals[f.k]||0)===i?'selected':''}>${esc(tr(o))}</option>`).join('')}</select>`
-      : `<input value="${esc(S.vals[f.k]||'')}" placeholder="${esc(typeof f.ph==='object'?tr(f.ph):f.ph)}" oninput="S.vals['${f.k}']=this.value">`}</label>`).join('')}</div>`;
+  b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}${x.badge?' · '+esc(tr(x.badge)):''}</small></div><button class="x" onclick="clearTpl()">← ${esc(t('all_tpl'))}</button></div>
+    <div class="tplhead"><div class="pv ${x.ar==='h'?'h':''}">${art(x.id)}<span class="pbar"><i></i></span></div>
+      <div><b style="font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:400;color:#fff;line-height:1.15;display:block">${esc(tr(x.n))}</b>
+        <p>${esc(tr(x.idea))}</p>
+        <div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div></div></div>
+    ${x.fields.length ? `<div class="fields">${x.fields.map(fieldHtml).join('')}</div>` : `<div class="mnote">${esc(t('no_fields'))}</div>`}`;
+  renderCustom();
 }
-function clearTpl(){ S.tpl = null; S.parts = 1; S.vals = {}; renderTplBox(); renderPhotos(); renderModels(); renderSummary(); }
+// собранный промпт (в прототипе — упрощённый; настоящий промпт автора придёт с сервера)
+function buildPrompt(){
+  const x = TEMPLATES.find(z => z.id === S.tpl); if (!x) return '';
+  const val = f => f.opts ? f.opts[S.vals[f.k]||0].en : (S.vals[f.k] || '');
+  const lines = [`// ${t('proto_prompt')}`, `TEMPLATE: ${x.n.en}`];
+  x.photos.forEach((ph,i) => lines.push(`@Image${i+1} — ${ph.l.en}${ph.opt?' (optional)':''}: STRICT IDENTITY reference, keep the exact face in every shot. No morphing.`));
+  lines.push(`STORY: ${x.idea.en}`);
+  x.fields.forEach(f => lines.push(`${f.k}: ${val(f)}`));
+  lines.push(`FORMAT: ${S.ar==='v'?'9:16 vertical':'16:9'}, ${S.len} sec${S.parts>1?' × '+S.parts+' parts':''}, 4K, film grain. Stable characters, no morphing, no flickering. No on-screen text.`);
+  return lines.join('\n');
+}
+function toggleCustom(){ S.custom = !S.custom; if (S.custom && !S.promptEdited) S.prompt = buildPrompt(); renderTplBox(); if (S.custom) setTimeout(()=>$('customBox').scrollIntoView({behavior:'smooth',block:'center'}),50); }
+function syncPrompt(){ if (S.custom && !S.promptEdited) { S.prompt = buildPrompt(); const ta = $('cpText'); if (ta) ta.value = S.prompt; } }
+function renderCustom(){
+  const c = $('customBox'), x = TEMPLATES.find(z => z.id === S.tpl);
+  if (!x || !S.custom) { c.classList.add('hidden'); c.innerHTML = ''; return; }
+  c.classList.remove('hidden');
+  const n0 = x.photos.length;
+  c.innerHTML = `<div class="lbl" style="color:var(--gold)">✎ ${esc(t('custom_t'))}</div><div class="mnote" style="margin:-.3rem 0 .7rem">${esc(t('custom_s'))}</div>
+    <textarea id="cpText" oninput="S.prompt=this.value;S.promptEdited=true">${esc(S.prompt||'')}</textarea>
+    <div class="lbl" style="margin:.9rem 0 0">${esc(t('refs'))} <span style="letter-spacing:0;text-transform:none;color:var(--dim)">— ${esc(t('optional'))}, до 4</span></div>
+    <div class="refs">${[0,1,2,3].map(i => S.refs[i] ? `<div class="slot"><img src="${S.refs[i]}" alt=""><span class="rm" onclick="S.refs.splice(${i},1);renderCustom();event.stopPropagation()">×</span><span class="who">@Image${n0+i+1}</span></div>`
+      : `<div class="slot" onclick="S.refTarget=1;$('file').click()"><span class="plus">+</span><code>@Image${n0+i+1}</code></div>`).join('')}</div>`;
+}
+function clearTpl(){ S.tpl = null; S.parts = 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; renderTplBox(); renderPhotos(); renderModels(); renderSummary(); }
 function renderPhotos(){
   let h = '';
   for (let i = 0; i < 3; i++){
     const p = S.photos[i];
     const x = TEMPLATES.find(z => z.id === S.tpl), ph = x && x.photos[i];
     if (x && !ph) continue;
-    const who = ph ? tr(ph.l) + (ph.opt ? ' · ' + t('optional') : '') : t('hero_n') + ' ' + (i+1);
+    const who = ph ? tr(ph.l) : t('hero_n') + ' ' + (i+1), sub = ph ? (ph.opt ? t('optional') : t('required')) : '';
     h += p ? `<div class="slot"><img src="${p}" alt=""><span class="rm" onclick="rmPhoto(${i},event)">×</span><span class="who">${esc(who)}</span></div>`
-           : `<div class="slot" onclick="$('file').click()"><span class="plus">+</span>${ph ? esc(who) : (i===S.photos.length?esc(t('add_photo')):'')}</div>`;
+           : `<div class="slot" onclick="S.refTarget=0;$('file').click()"><span class="plus">+</span>${ph ? `<span style="color:#dfeaf0">${esc(who)}</span><span style="font-size:10px;color:${ph.opt?'var(--dim)':'var(--gold)'}">${esc(sub)}</span>` : (i===S.photos.length?esc(t('add_photo')):'')}</div>`;
   }
   $('photos').innerHTML = h;
 }
@@ -961,13 +1030,15 @@ function renderSeg(){
   document.querySelectorAll('#ars button').forEach(b => b.classList.toggle('on', b.dataset.ar === S.ar));
 }
 function setGroup(g){ S.group = g; renderModels(); renderSummary(); }
-function renderModels(){
-  document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.g === S.group));
-  $('models').innerHTML = (S.group==='fast'?`<div class="mnote" style="margin:0 0 .8rem">${esc(t('fast_note'))}</div>`:'') + MODELS[S.group].map(m => `<div class="model ${m.soon?'soon':'prem'} ${S.model===m.id?'on':''}" onclick="${m.soon?"toast(t('fast_note'))":`S.model='${m.id}';renderModels();renderSummary()`}">
+function modelCard(m){
+  return `<div class="model ${m.soon?'soon':'prem'} ${S.model===m.id?'on':''}" onclick="${m.soon?"toast(t('fast_note'))":`S.model='${m.id}';renderModels();renderSummary()`}">
     <span class="dot"></span>
-    <div class="mi"><div class="mn">${esc(m.n)}</div><div class="md">${esc(tr(m.d))}</div>
-      <div class="tags"><span class="tag">⏱ ${esc(tr(m.eta))}</span>${m.sound?`<span class="tag snd">♪ ${esc(t('sound'))}</span>`:''}</div></div>
-    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('cr'))} · ${esc(lenTxt())}</span>`}</div></div>`).join('');
+    <div class="mi"><div class="mn">${esc(m.n)}</div>${m.soon?`<div class="md">${esc(tr(m.d))}</div>`:`<span class="mcap">${esc(t('cap_'+m.id))}</span>`}
+      ${m.soon?'':`<div class="tags"><span class="tag">⏱ ${esc(tr(m.eta))}</span>${m.sound?`<span class="tag snd">♪ ${esc(t('sound'))}</span>`:''}</div>`}</div>
+    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('cr'))} · ${esc(lenTxt())}</span>`}</div></div>`;
+}
+function renderModels(){
+  $('models').innerHTML = MODELS.prem.map(modelCard).join('') + `<div class="mdiv">${esc(t('soon_models'))}</div>` + MODELS.fast.map(modelCard).join('');
 }
 function renderSummary(){
   const m = model(S.model), p = cost(m);
@@ -984,9 +1055,9 @@ function renderSummary(){
 function renderTpls(){
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
   $('tpls').innerHTML = TEMPLATES.filter(x => S.cat==='all' || x.cats.includes(S.cat)).map(x => `<div class="tpl" onclick="useTpl('${x.id}')">
-    ${art(x.id)}
+    ${art(x.id)}${x.video?`<video src="${x.video}" muted loop playsinline preload="none"></video>`:''}<span class="pbar"><i></i></span>
     ${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}<span class="dur">${x.parts?x.parts+' × ':''}${x.len} ${esc(t('sec'))}<i class="df"> · ${esc(fmtName(x.fmt))}</i></span>
-    <span class="play"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
+    <span class="play"><svg class="pl" width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg><svg class="pz" width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></span>
     <div class="tx"><b>${esc(tr(x.n))}</b><span>${esc(tr(x.d))}</span><span class="use">${esc(t('use'))} →</span></div></div>`).join('');
 }
 function stBadge(st){ return st==='ready'?`<span class="st ready">● ${esc(t('s_ready'))}</span>`:st==='work'?`<span class="st work">◌ ${esc(t('s_work'))}</span>`:`<span class="st err">● ${esc(t('s_err'))}</span>`; }
@@ -1024,7 +1095,7 @@ function go(v, anchor){
 function useTpl(id, keep){
   const x = TEMPLATES.find(z => z.id === id);
   $('idea').value = tr(x.idea); updCnt();
-  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
+  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; S.model = x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'); x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
   renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTplBox(); renderPhotos();
   if (!keep) { window.scrollTo({top:0,behavior:'smooth'}); }
 }
@@ -1041,11 +1112,11 @@ const STEPS = ['st1','st2','st3','st4','st5'];
 function startGen(){
   const idea = $('idea').value.trim();
   if (!idea) { toast(t('toast_empty')); $('idea').focus(); return; }
+  const X = TEMPLATES.find(z => z.id === S.tpl);
+  if (X && X.fields.some(f => !f.opts && !S.vals[f.k] && f.k !== 'FRIEND')) { toast(t('fill')); $('tplBox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
   const m = model(S.model), p = cost(m);
   if (p > S.bal) { toast(t('toast_low')); go('balance'); return; }
   S.bal -= p; renderBal(); renderSummary(); renderBalance();
-  const X = TEMPLATES.find(z => z.id === S.tpl);
-  if (X && X.fields.some(f => !f.opts && !S.vals[f.k] && f.k !== 'FRIEND')) { toast(t('fill')); $('tplBox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
   const img = S.photos[0] || null, tpl = S.tpl || {cartoon:'copydad',cinema:'fantasy',greeting:'football',ad:'homeland'}[S.fmt];
   const title = X ? tr(X.n) + (S.vals.NAME || S.vals.HERO ? ' — ' + (S.vals.NAME || S.vals.HERO) : '') : idea.split(/[.:!?,—]/)[0].slice(0, 42);
   S.last = {idea, img, tpl, title, fmt:S.fmt, len:S.len, parts:S.parts||1, ar:S.ar, m:m.id, p};
@@ -1096,8 +1167,8 @@ $('idea').addEventListener('input', updCnt);
 document.querySelectorAll('#lens button').forEach(b => b.onclick = () => { S.len = +b.dataset.len; S.parts = 1; renderSeg(); renderModels(); renderSummary(); });
 document.querySelectorAll('#ars button').forEach(b => b.onclick = () => { S.ar = b.dataset.ar; renderSeg(); renderSummary(); });
 $('file').addEventListener('change', e => {
-  const f = e.target.files[0]; if (!f || S.photos.length >= 3) return;
-  const r = new FileReader(); r.onload = () => { S.photos.push(r.result); renderPhotos(); }; r.readAsDataURL(f); e.target.value = '';
+  const f = e.target.files[0]; if (!f || (!S.refTarget && S.photos.length >= 3)) return;
+  const r = new FileReader(); r.onload = () => { if (S.refTarget) { if (S.refs.length < 4) S.refs.push(r.result); renderCustom(); } else { S.photos.push(r.result); renderPhotos(); } }; r.readAsDataURL(f); e.target.value = '';
 });
 $('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
 
@@ -1119,9 +1190,9 @@ setLang(['ru','ky','en'].includes(saved) ? saved : 'ru');
 renderAll();
 
 // Локальный просмотр без входа: только на localhost и только с ?preview (на настоящем сайте не работает)
-const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname);
+const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
 const qs = new URLSearchParams(location.search);
-if (LOCAL && qs.has('preview')) {
+if (LOCAL && (qs.has('preview') || location.protocol === 'file:')) {
   if (qs.get('lang')) setLang(qs.get('lang'));
   if (qs.get('gate')) showGate({login:'gateLogin', soon:'gateSoon'}[qs.get('gate')] || 'gateLogin');
   else showApp('vashdrugdubai@gmail.com');
@@ -1131,8 +1202,8 @@ if (LOCAL && qs.has('preview')) {
 <script type="module">
 // Вход: тот же проект Firebase aliev-ai-lab и те же админы, что в admin.html.
 // Пока студия не запущена, её видят только админы; остальные видят «Скоро откроется».
-const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname);
-if (!(LOCAL && new URLSearchParams(location.search).has('preview'))) {
+const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
+if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.protocol === 'file:'))) {
   const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
   const { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
   const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
