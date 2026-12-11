@@ -703,6 +703,50 @@ const TEMPLATES = [
     idea:L3('Древний храм, свет факелов. Проклятие снято: героиня снова человек и держит раненого героя, вбегает друг и выносит его. Живое кино, без музыки.','Байыркы храм, шамана жарыгы. Каргыш алынды: каарман кыз кайра адам болуп, жарадар каарманды кармап турат, досу кирип келип аны алып чыгат. Жандуу кино, музыкасыз.','An ancient temple lit by torches. The curse is broken: the heroine is human again and holds the wounded hero; a friend bursts in and carries him out. Live action, no music.'),
     photos:[{l:L3('Герой','Каарман','Hero')},{l:L3('Героиня','Каарман кыз','Heroine')},{l:L3('Друг','Досу','Friend'),opt:true}],
     fields:[{k:'HERO NAME',l:L3('Имя героя','Каармандын аты','Hero’s name'),ph:'Эрлан'},{k:'HEROINE',l:L3('Имя героини','Каарман кыздын аты','Heroine’s name'),ph:'Айсулуу'},{k:'FRIEND',l:L3('Имя друга','Досунун аты','Friend’s name'),ph:'Нурбек'}]},
+  {id:'evil', fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(180deg,#05080b 0%,#1d2a33 45%,#7a2f12 100%)',
+    ic:'<path d="M12 2v14M9 13h6M12 16l-2 6M12 16l2 6"/><path d="M5 8c2 1 3 3 3 6M19 8c-2 1-3 3-3 6"/>',
+    n:L3('Хоррор-трейлер «Древнее зло»','«Байыркы жамандык» хоррор-трейлери','Horror trailer “Ancient Evil”'),
+    d:L3('Тянь-Шань, оживают древние воины, герой с мечом','Теңир-Тоо, байыркы жоокерлер тирилет, кылычтуу баатыр','Tian Shan, ancient warriors rise, a hero with a sword'),
+    idea:L3('Горы Тянь-Шаня на рассвете, петроглифы. Расхитители вскрывают древний курган, и из камней поднимаются мёртвые воины. Одинокий кыргызский воин встречает их с мечом предков. В конце — глаза мертвеца и название.','Таң аткандагы Теңир-Тоо, петроглифтер. Талоончулар байыркы көрүстөндү ачышат, таштардын арасынан өлгөн жоокерлер тирилет. Жалгыз кыргыз жоокери аларды ата-бабасынын кылычы менен тосот. Аягында — өлүктүн көздөрү жана аталыш.','Tian Shan mountains at dawn, petroglyphs. Looters break into an ancient burial mound and dead warriors rise from the stones. A lone Kyrgyz warrior meets them with his ancestral sword. At the end: a dead man’s eyes and the title.'),
+    photos:[{l:L3('Герой-воин','Баатыр жоокер','Hero warrior'),opt:true}],
+    fields:[{k:'TITLE',l:L3('Название на экране','Экрандагы аталыш','Title on screen'),def:'ДРЕВНЕЕ ЗЛО'}]},
+  {id:'witch', fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(180deg,#07060c 0%,#221a33 50%,#6b1f2a 100%)',
+    ic:'<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/><path d="M6 20l3-3M9 20l2-2"/>',
+    n:L3('Трейлер «Ведьма»','«Мамыркан» трейлери','Trailer “The Witch”'),
+    d:L3('Тёмное фэнтези: древняя ведьма просыпается','Караңгы фэнтези: байыркы мамыркан ойгонот','Dark fantasy: an ancient witch awakens'),
+    idea:L3('Ночные кыргызские горы, петроглиф горящей женщины, заброшенная могила. Из земли поднимается древняя ведьма, вокруг в тумане загораются глаза её дочерей. Закадровый голос трейлера с паузами, в конце — её имя.','Түнкү кыргыз тоолору, күйүп жаткан аялдын петроглифи, ташталган көр. Жерден байыркы мамыркан көтөрүлөт, тумандын ичинде кыздарынын көздөрү жанат. Тыныгуулар менен трейлер үнү, аягында — анын аты.','Night-time Kyrgyz mountains, a petroglyph of a burning woman, an abandoned grave. An ancient witch rises from the earth, and her daughters’ eyes ignite in the fog. A trailer narrator with heavy pauses; her name at the end.'),
+    photos:[{l:L3('Героиня','Каарман кыз','Heroine'),opt:true}],
+    fields:[{k:'NAME',l:L3('Имя ведьмы','Мамыркандын аты','Witch’s name'),def:'Акмарал'},
+      {k:'LANGUAGE',l:L3('Язык диктора','Диктордун тили','Narrator language'),opts:[L3('Корейский','Корей','Korean'),L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English')]},
+      {k:'TITLE',l:L3('Название на экране','Экрандагы аталыш','Title on screen'),def:'АКМАРАЛ'}]},
+  {id:'dishes', fmt:'cartoon', len:15, ar:'h', bg:'linear-gradient(160deg,#1b2430 0%,#3a4652 50%,#a7835a 100%)',
+    ic:'<ellipse cx="12" cy="14" rx="8" ry="3"/><path d="M4 14c0 4 3.6 6 8 6s8-2 8-6M9 6c0 1.5 1 1.5 1 3M13 5c0 1.5 1 1.5 1 3"/>',
+    n:L3('Мальчик у раковины','Раковинанын жанындагы бала','The boy at the sink'),
+    d:L3('Одна трогательная сцена без слов','Сөзсүз бир таасирдүү сахна','One touching scene, no words'),
+    idea:L3('Маленький мальчик моет посуду и видит, как молодой отец кормит своего малыша. Он улыбается за чужую семью, улыбка ломается в слёзы, он прячет лицо в рукав — и спокойно продолжает мыть. Одна сцена, камера почти неподвижна.','Кичинекей бала идиш жууп жатып, жаш атанын баласын тамактандырып жатканын көрөт. Ал бөтөн үй-бүлө үчүн жылмаят, жылмаюусу ыйга айланат, бетин жеңине катат — анан тынч жууганын улантат. Бир сахна, камера дээрлик кыймылсыз.','A little boy washes dishes and sees a young father feeding his toddler. He smiles for a family that is not his, the smile breaks into tears, he hides his face in his sleeve, then calmly keeps washing. One scene, an almost static camera.'),
+    photos:[{l:L3('Мальчик','Бала','Boy'),opt:true}],
+    fields:[{k:'AGE',l:L3('Возраст мальчика','Баланын жашы','Boy’s age'),def:'8'}]},
+  {id:'makeup', fmt:'cartoon', len:15, ar:'v', bg:'linear-gradient(180deg,#0c1a33 0%,#24345a 45%,#e3a35b 100%)',
+    ic:'<path d="M14 3l7 7-9 9H5v-7z"/><path d="M5 19l-2 2"/>',
+    n:L3('Папа и дочкин макияж','Ата жана кызынын макияжы','Dad and the makeup kit'),
+    d:L3('Pixar: грозный папа сдаётся дочке','Pixar: катаал ата кызына баш ийет','Pixar: a stern dad surrenders to his daughter'),
+    idea:L3('Ночь, чёрный внедорожник, охрана. Строгий папа заходит домой — и дочка тащит его на диван делать ему макияж. Он сдаётся и закрывает глаза. Pixar, звук на каждое движение, музыка от таинственной к тёплой.','Түн, кара жол тандабас, күзөт. Катаал ата үйгө кирет — кызы аны диванга сүйрөп, ага макияж жасайт. Ал баш ийип, көзүн жумат. Pixar, ар бир кыймылга үн, музыка табышмактуудан жылууга өтөт.','Night, a black SUV, bodyguards. A stern dad walks in and his daughter drags him to the sofa to do his makeup. He surrenders and closes his eyes. Pixar, a sound for every move, music from mysterious to warm.'),
+    photos:[{l:L3('Папа','Ата','Dad')}],
+    fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),def:'4–5'},{k:'COLOR',l:L3('Цвет платья','Көйнөктүн түсү','Dress colour'),def:L3('розовый','кызгылт','pink')}]},
+  {id:'fashion', fmt:'ad', len:15, ar:'v', bg:'linear-gradient(180deg,#0a0d10 0%,#25313a 55%,#5e6b75 100%)',
+    ic:'<path d="M9 3h6l-1 4 3 14H7l3-14z"/><path d="M10 7h4"/>',
+    n:L3('Fashion-видео в паркинге','Паркингдеги fashion-видео','Fashion film in a car park'),
+    d:L3('Героиня в чёрном и две собаки, премиум-стиль','Карадагы каарман жана эки ит, премиум стиль','A woman in black and two dogs, premium style'),
+    idea:L3('Подземный паркинг, холодный свет, мокрый бетон с отражениями. Героиня в длинном чёрном пальто и очках стоит между двумя собаками, камера плавно обходит её. Стиль дорогого fashion-фильма.','Жер астындагы паркинг, суук жарык, чагылышкан нымдуу бетон. Узун кара пальточон, көз айнекчен каарман эки иттин ортосунда турат, камера аны жай айланат. Кымбат fashion-тасманын стили.','An underground car park, cold light, wet reflective concrete. A woman in a long black coat and sunglasses stands between two dogs as the camera slowly circles her. Premium fashion-film style.'),
+    photos:[{l:L3('Героиня','Каарман кыз','Heroine'),opt:true}],
+    fields:[{k:'DOG 1',l:L3('Собака 1','1-ит','Dog 1'),def:L3('доберман','доберман','doberman')},{k:'DOG 2',l:L3('Собака 2','2-ит','Dog 2'),def:L3('далматинец','далматин','dalmatian')}]},
+  {id:'fish', fmt:'cartoon', len:15, ar:'v', bg:'linear-gradient(180deg,#0b1e33 0%,#1f5f7a 50%,#f0b868 100%)',
+    ic:'<path d="M3 12c3-4 8-5 12-3l4-3v12l-4-3c-4 2-9 1-12-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',
+    n:L3('Рыба в ванне','Ваннадагы балык','A fish in the bathtub'),
+    d:L3('Pixar: дочка разыгрывает спящего папу','Pixar: кызы уктап жаткан атасын тамашалайт','Pixar: a daughter pranks her sleeping dad'),
+    idea:L3('Ночь, папа храпит на диване. Дочка на цыпочках несёт ведро и выпускает большую рыбу в ванну. Утром сонный папа умывается и встречается с рыбой взглядом. Пауза — и он хохочет. Pixar, звук на каждое движение.','Түн, ата диванда коңурук тартып жатат. Кызы бутунун учу менен чака көтөрүп келип, ваннага чоң балык коё берет. Эртең менен уйкусураган ата бетин жууп, балык менен көз караш кайчылашат. Тыныгуу — анан ал каткырат. Pixar, ар бир кыймылга үн.','Night, dad snores on the sofa. His daughter tiptoes in with a bucket and releases a big fish into the bathtub. In the morning sleepy dad washes his face and locks eyes with the fish. A pause, then he roars with laughter. Pixar, a sound for every move.'),
+    photos:[{l:L3('Папа','Ата','Dad')},{l:L3('Дочка','Кызы','Daughter'),opt:true}],
+    fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),def:'5'}]},
 ];
 // Цены BytePlus ModelArk, Seedance 720p, $ за секунду (решение автора 11.12)
 const USD = 87.5, FIX = 0.11, MARKUP = 1.5;
@@ -769,7 +813,7 @@ function setLang(l){
 function renderAll(){ renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
 function renderBal(){ $('balTop').textContent = num(S.bal); }
 function renderExamples(){
-  $('examples').innerHTML = TEMPLATES.map(x => `<button onclick="useTpl('${x.id}',true)">${esc(tr(x.n))}</button>`).join('');
+  $('examples').innerHTML = TEMPLATES.slice(0,6).map(x => `<button onclick="useTpl('${x.id}',true)">${esc(tr(x.n))}</button>`).join('');
 }
 // заглушка превью, пока нет роликов-примеров автора
 function art(id){ const x = TEMPLATES.find(z => z.id === id) || TEMPLATES[0];
@@ -866,7 +910,7 @@ function go(v, anchor){
 function useTpl(id, keep){
   const x = TEMPLATES.find(z => z.id === id);
   $('idea').value = tr(x.idea); updCnt();
-  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.vals = {};
+  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.vals = {}; x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
   renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTplBox(); renderPhotos();
   if (!keep) { window.scrollTo({top:0,behavior:'smooth'}); }
 }
