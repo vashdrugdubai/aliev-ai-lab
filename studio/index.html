@@ -217,6 +217,63 @@ a{color:inherit}
 .tpl .tx span{font-size:12px;color:#a9c3cf;display:block;margin:.2rem 0 .7rem}
 .tpl .tx span.use{font-size:12px;color:var(--cyan2);border:1px solid rgba(115,236,255,.4);border-radius:20px;padding:.35rem .8rem;display:inline-block;background:rgba(6,13,20,.4)}
 
+/* лента шаблонов (по образцу Higgsfield) */
+.home-hero{padding:2.6rem 0 1.4rem}
+.searchrow{display:flex;gap:.7rem;align-items:center;max-width:760px;margin:1.4rem auto 0}
+.search{flex:1;position:relative}
+.search input{width:100%;background:rgba(6,13,20,.65);border:1px solid var(--line);border-radius:30px;padding:.85rem 1rem .85rem 2.7rem;color:#fff;font-size:14px;outline:none}
+.search input:focus{border-color:var(--line2)}
+.search svg{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search .clr{position:absolute;right:.8rem;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;display:none}
+.search.has .clr{display:block}
+.btn-scratch{white-space:nowrap;font-size:13px;color:var(--gold);background:rgba(243,201,105,.08);border:1px solid rgba(243,201,105,.45);border-radius:30px;padding:.8rem 1.1rem;cursor:pointer}
+.btn-scratch:hover{background:rgba(243,201,105,.16);color:#fff}
+.rowh{display:flex;align-items:baseline;justify-content:space-between;margin:2rem 0 .9rem}
+.rowh .sec-t{margin:0;font-size:1.6rem}
+.rowh small{font-size:12px;color:var(--muted)}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 4*1rem)/5);gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem;scrollbar-width:thin;scrollbar-color:rgba(115,236,255,.25) transparent}
+.strip .vt{scroll-snap-align:start}
+.vgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem}
+.vt{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:9/16;cursor:pointer;border:1px solid var(--line);background:#0b1824;transition:transform .25s,border-color .25s}
+.vt:hover{transform:translateY(-3px);border-color:var(--line2)}
+.vt .art{justify-content:center;background-size:220% 220%!important;animation:pan 9s linear infinite}
+.vt .art svg{width:30%}
+.vt video,.vt img.po{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vt::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,13,20,.35) 0%,rgba(6,13,20,0) 22%,rgba(6,13,20,0) 55%,rgba(6,13,20,.92) 100%);pointer-events:none}
+.vt .bdg{position:absolute;top:10px;left:10px;right:10px;z-index:2;display:flex;gap:.35rem;flex-wrap:wrap}
+.vt .bdg span{font-size:10.5px;background:rgba(6,13,20,.62);backdrop-filter:blur(6px);border-radius:20px;padding:3px 8px;color:#e6f4f7}
+.vt .bdg span.ser{background:linear-gradient(135deg,#f3c969,#c9962c);color:#1a1200;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:9.5px}
+.vt .bdg span.nv{background:rgba(169,139,255,.35);color:#efe9ff}
+.vt .tx{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:.9rem .9rem .85rem}
+.vt .tx b{font-size:14.5px;font-weight:500;color:#fff;display:block;line-height:1.3;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.vt .tx .pr{display:flex;align-items:center;justify-content:space-between;margin-top:.45rem;font-size:12px;color:#cfe3ea}
+.vt .tx .pr em{font-style:normal;color:var(--gold);font-weight:600}
+.vt .tx .go{font-size:11px;color:var(--cyan2);opacity:0;transition:.2s}
+.vt:hover .tx .go{opacity:1}
+.nofound{grid-column:1/-1;text-align:center;color:var(--muted);padding:3rem 0;font-size:14px}
+.create-h{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:2rem 0 1.2rem}
+.create-h .sec-t{margin:0}
+.back-l{font-size:13px;color:var(--cyan2);background:none;border:0;cursor:pointer}
+.tplhead .pv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.vid .th img.po{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media (max-width:1180px){.vgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.strip{grid-auto-columns:calc((100% - 3*1rem)/4)}}
+@media (max-width:900px){.vgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.strip{grid-auto-columns:calc((100% - 2*1rem)/3)}}
+@media (max-width:720px){
+  .vgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+  .strip{grid-auto-columns:42%;gap:.6rem}
+  .vt{border-radius:12px}.vt .tx{padding:.7rem .65rem}.vt .tx b{font-size:13px}.vt .tx .pr{font-size:11px}
+  .vt .bdg span{font-size:9.5px;padding:2px 6px}
+  .searchrow{flex-direction:column;align-items:stretch;gap:.6rem}
+  .btn-scratch{padding:.7rem 1rem}
+  .rowh{margin:1.5rem 0 .7rem}.rowh .sec-t{font-size:1.35rem}
+  .home-hero{padding:1.6rem 0 .6rem}
+  .create-h{padding:1.2rem 0 .8rem}
+  .vt .tx .go{display:none}
+  .home-hero > p{display:none}
+  .home-hero .h-title{font-size:2.3rem}
+  .searchrow{margin-top:1rem}
+}
+
 /* генерация */
 .gen{min-height:calc(100vh - 120px);display:flex;align-items:center;justify-content:center;padding:2rem 0}
 .gen-card{width:100%;max-width:640px;padding:2.4rem 2rem;text-align:center}
@@ -415,13 +472,13 @@ a{color:inherit}
 <div id="app" class="hidden">
   <header class="top">
     <div class="top-in">
-      <a class="logo" href="#" onclick="go('create');return false">
+      <a class="logo" href="#" onclick="go('home');return false">
         <svg viewBox="0 0 32 32" fill="none"><polygon points="16,2 30,28 2,28" stroke="rgba(200,220,230,.7)" stroke-width="1.2"/><line x1="8" y1="21" x2="24" y2="21" stroke="rgba(200,220,230,.5)"/></svg>
         <span class="logo-t">Aliev&nbsp;&nbsp;AI&nbsp;&nbsp;Lab</span><span class="logo-s">Studio</span>
       </a>
       <nav class="tabs">
+        <button class="tab" data-v="home" onclick="go('home')"><span data-i="t_tpl">Шаблоны</span></button>
         <button class="tab" data-v="create" onclick="go('create')"><span data-i="t_create">Создать</span></button>
-        <button class="tab" data-v="templates" onclick="go('create','tpl')"><span data-i="t_tpl">Шаблоны</span></button>
         <button class="tab" data-v="library" onclick="go('library')"><span data-i="t_lib">Мои ролики</span></button>
         <button class="tab" data-v="balance" onclick="go('balance')"><span data-i="t_bal">Баланс</span></button>
       </nav>
@@ -436,15 +493,35 @@ a{color:inherit}
     <div class="proto" data-i="proto">Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые</div>
   </header>
 
+  <!-- ШАБЛОНЫ (главная) -->
+  <main id="v-home" class="view">
+    <div class="wrap">
+      <section class="hero home-hero">
+        <div class="h-label" data-i="hero_l">Студия ИИ-видео</div>
+        <h1 class="h-title" data-ih="hero_t">Ваша идея — <span class="ai">готовый ролик</span></h1>
+        <p data-i="hero_s">Выберите шаблон, добавьте фото и имена — остальное студия сделает сама.</p>
+        <div class="searchrow">
+          <div class="search" id="searchWrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="text" autocomplete="off" data-ip="search_ph" placeholder="Поиск шаблонов: папа, ведьма, футбол…" oninput="S.q=this.value;renderTpls()"><button class="clr" onclick="$('q').value='';S.q='';renderTpls()">×</button></div>
+          <button class="btn-scratch" onclick="clearTpl();go('create')">✦ <span data-i="scratch_b">С нуля / свой промпт</span></button>
+        </div>
+      </section>
+      <div id="popSec">
+        <div class="rowh"><div class="sec-t" data-i="pop_t">Популярное</div><small data-i="pop_s">листайте →</small></div>
+        <div class="strip" id="pop"></div>
+      </div>
+      <section class="tpl-sec" id="tpl" style="padding-top:1.2rem">
+        <div class="rowh" style="margin-top:.8rem"><div class="sec-t" id="allT" data-i="tpl_t">Все шаблоны</div><small id="tplCount"></small></div>
+        <div class="filters cats" id="cats" style="margin-bottom:1.1rem"></div>
+        <div class="vgrid" id="tpls"></div>
+      </section>
+      <div style="height:3rem"></div>
+    </div>
+  </main>
+
   <!-- СОЗДАТЬ -->
   <main id="v-create" class="view">
     <div class="wrap">
-      <section class="hero">
-        <div class="h-label" data-i="hero_l">Студия ИИ-видео</div>
-        <h1 class="h-title" data-ih="hero_t">Ваша идея — <span class="ai">готовый ролик</span></h1>
-        <p data-i="hero_s">Опишите идею и добавьте фото героев. Сценарий, сцены, голос, музыку и субтитры студия сделает сама.</p>
-      </section>
-
+      <div class="create-h"><div><div class="sec-t" id="createT" data-i="create_t">С нуля или свой промпт</div><div class="sec-s" style="margin:0" id="createS" data-i="create_s">Опишите идею своими словами — или выберите шаблон в ленте.</div></div><button class="back-l" onclick="go('home')">← <span data-i="to_tpls">Все шаблоны</span></button></div>
       <div class="create">
         <div class="panel create-main">
           <div id="tplBox" class="tplbox hidden"></div>
@@ -501,12 +578,6 @@ a{color:inherit}
         </aside>
       </div>
 
-      <section class="tpl-sec" id="tpl">
-        <div class="sec-t" data-i="tpl_t">Шаблоны</div>
-        <div class="sec-s" data-i="tpl_s">Выберите готовую идею — студия заполнит форму, вам останется добавить фото.</div>
-        <div class="filters cats" id="cats" style="margin-bottom:1.1rem"></div>
-        <div class="tpls" id="tpls"></div>
-      </section>
       <div style="height:3rem"></div>
     </div>
     <div class="mbar"><div><div class="p" id="mPrice">0 <small data-i="cr">кр.</small></div><div class="s" id="mSub"></div></div><button class="btn btn-main" onclick="startGen()"><span data-i="create_b">Создать ролик</span></button></div>
@@ -592,8 +663,8 @@ a{color:inherit}
   </main>
 
   <nav class="bnav" id="bnav">
+    <button data-v="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span data-i="t_tpl">Шаблоны</span></button>
     <button data-v="create" onclick="go('create')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg><span data-i="t_create">Создать</span></button>
-    <button data-v="templates" onclick="go('create','tpl')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span data-i="t_tpl">Шаблоны</span></button>
     <button data-v="library" onclick="go('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg><span data-i="t_lib">Мои ролики</span></button>
     <button data-v="balance" onclick="go('balance')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2"/></svg><span data-i="t_bal">Баланс</span></button>
   </nav>
@@ -611,7 +682,7 @@ ru:{
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', cr:'кр.', sec:'сек',
   proto:'Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые',
   hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
-  hero_s:'Опишите идею и добавьте фото героев. Сценарий, сцены, голос, музыку и субтитры студия сделает сама.',
+  hero_s:'Выберите шаблон, добавьте фото и имена — сценарий, сцены, голос и музыку студия сделает сама.',
   l_idea:'Опишите идею', idea_ph:'Например: моя дочка Айлин летит на ракете на день рождения к бабушке, все звёзды поздравляют её…',
   improve:'Улучшить с ИИ', l_photo:'Фото героев', opt:'— по желанию, до 3', add_photo:'Добавить фото', hero_n:'Герой',
   photo_hint:'Лицо крупно, хороший свет. Загружайте только себя или людей, которые дали согласие. Фото детей — только своих.',
@@ -619,7 +690,7 @@ ru:{
   s_fmt:'Формат', s_len:'Длина', s_model:'Модель', s_inc:'Включено', s_inc_v:'сценарий, голос, музыка, субтитры', s_total:'Итого',
   create_b:'Создать ролик', note_ok:'После списания останется {n} кр.', note_low:'Не хватает {n} кр. — пополните баланс',
   sound:'свой звук', fast:'быстро', hd:'Full HD',
-  tpl_t:'Шаблоны', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
+  tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', search_ph:'Поиск шаблонов: папа, ведьма, футбол…', scratch_b:'С нуля / свой промпт', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
   gen_t:'Создаём ваш ролик…', gen_foot:'Можно закрыть страницу — готовый ролик появится в «Мои ролики». Если что-то пойдёт не так, кредиты вернутся автоматически.', cancel:'Отменить',
   st1:'Пишем сценарий', st2:'Проверяем фото и текст', st3:'Генерируем сцены', st4:'Озвучка и музыка', st5:'Монтаж и субтитры',
   ready:'Ролик готов', ai_mark:'Создано ИИ', spent:'Списано', dl:'Скачать MP4', again:'Сделать ещё', regen:'Переделать одну сцену — {n} кр.', script:'Сценарий',
@@ -642,7 +713,7 @@ ky:{
   t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', cr:'кр.', sec:'сек',
   proto:'Прототип · администраторго гана көрүнөт · генерация жана төлөм туташкан эмес, маалыматтар сыноо үчүн',
   hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
-  hero_s:'Идеяңызды жазып, каармандардын сүрөтүн кошуңуз. Сценарий, сахналар, үн, музыка жана субтитрлерди студия өзү жасайт.',
+  hero_s:'Шаблон тандап, сүрөт жана аттарды кошуңуз — сценарий, сахналар, үн жана музыканы студия өзү жасайт.',
   l_idea:'Идеяңызды жазыңыз', idea_ph:'Мисалы: кызым Айлин туулган күнүндө чоң апасына ракета менен учуп барат, бардык жылдыздар аны куттуктайт…',
   improve:'ИИ менен жакшыртуу', l_photo:'Каармандардын сүрөтү', opt:'— каалаганча, 3кө чейин', add_photo:'Сүрөт кошуу', hero_n:'Каарман',
   photo_hint:'Жүз ири, жарык жакшы болсун. Өзүңүздүн же макулдугун берген адамдардын гана сүрөтүн жүктөңүз. Балдардын сүрөтү — өз балдарыңыздыкы гана.',
@@ -650,7 +721,7 @@ ky:{
   s_fmt:'Формат', s_len:'Узундугу', s_model:'Модель', s_inc:'Кошулган', s_inc_v:'сценарий, үн, музыка, субтитр', s_total:'Жалпы',
   create_b:'Ролик түзүү', note_ok:'Төлөгөндөн кийин {n} кр. калат', note_low:'{n} кр. жетпейт — балансты толуктаңыз',
   sound:'өз үнү', fast:'тез', hd:'Full HD',
-  tpl_t:'Шаблондор', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
+  tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
   gen_t:'Роликтиңизди түзүп жатабыз…', gen_foot:'Баракты жапсаңыз болот — даяр ролик «Менин роликтеримде» пайда болот. Ката чыкса, кредиттер автоматтык түрдө кайтарылат.', cancel:'Жокко чыгаруу',
   st1:'Сценарий жазып жатабыз', st2:'Сүрөт менен текстти текшерүү', st3:'Сахналарды түзүү', st4:'Үн жана музыка', st5:'Монтаж жана субтитр',
   ready:'Ролик даяр', ai_mark:'ИИ жасаган', spent:'Төлөндү', dl:'MP4 жүктөп алуу', again:'Дагы жасоо', regen:'Бир сахнаны кайра жасоо — {n} кр.', script:'Сценарий',
@@ -673,7 +744,7 @@ en:{
   t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', cr:'cr.', sec:'sec',
   proto:'Prototype · visible to admin only · generation and payments are not connected, test data',
   hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
-  hero_s:'Describe your idea and add photos of the characters. The studio writes the script and makes the scenes, voice, music and subtitles.',
+  hero_s:'Pick a template, add photos and names — the studio makes the script, scenes, voice and music.',
   l_idea:'Describe your idea', idea_ph:'For example: my daughter Aylin flies a rocket to her grandma’s on her birthday, and all the stars congratulate her…',
   improve:'Improve with AI', l_photo:'Character photos', opt:'— optional, up to 3', add_photo:'Add photo', hero_n:'Character',
   photo_hint:'Face close up, good light. Upload only yourself or people who gave consent. Photos of children — only your own.',
@@ -681,7 +752,7 @@ en:{
   s_fmt:'Format', s_len:'Length', s_model:'Model', s_inc:'Included', s_inc_v:'script, voice, music, subtitles', s_total:'Total',
   create_b:'Create video', note_ok:'{n} cr. will remain after payment', note_low:'You need {n} more cr. — top up your balance',
   sound:'own sound', fast:'fast', hd:'Full HD',
-  tpl_t:'Templates', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
+  tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
   gen_t:'Creating your video…', gen_foot:'You can close this page — the finished video will appear in “My videos”. If something goes wrong, credits are refunded automatically.', cancel:'Cancel',
   st1:'Writing the script', st2:'Checking photos and text', st3:'Generating scenes', st4:'Voice and music', st5:'Editing and subtitles',
   ready:'Your video is ready', ai_mark:'Made with AI', spent:'Charged', dl:'Download MP4', again:'Make another', regen:'Redo one scene — {n} cr.', script:'Script',
@@ -919,7 +990,7 @@ const PACKS = [{k:500,b:0,p:500},{k:1500,b:75,p:1500,best:true},{k:5000,b:250,p:
 
 /* тестовые данные */
 const TT = id => TEMPLATES.find(x => x.id === id).n;
-const S = { cat:'all', parts:1, custom:false, prompt:'', promptEdited:false, refs:[], refTarget:0, lang:'ru', view:'create', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
+const S = { q:'', cat:'all', parts:1, custom:false, prompt:'', promptEdited:false, refs:[], refTarget:0, lang:'ru', view:'home', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
   lib:[
     {t:TT('homeland'), tpl:'homeland', fmt:'cartoon', len:15, m:'fast2', p:259, st:'work', when:'min_ago'},
     {t:TT('football'), tpl:'football', fmt:'greeting', len:15, m:'seed2', p:319, st:'ready', when:'today'},
@@ -958,6 +1029,11 @@ function setLang(l){
   renderAll();
 }
 
+/* превью-ролики автора: ../previews/<id>.mp4 (+ .jpg постер). Нет ролика — заглушка */
+const VIDS = ['football','doctor','makeup','fish','love90','friends90','homeland','witchhunt','fantasy','witch','evil','puppets','seatbelt','retro','mystic','fashion','ghost','legend','slowdance','boxing'];
+TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/' + x.id + '.mp4'; x.poster = '../previews/' + x.id + '.jpg'; } });
+const POPULAR = ['witch','football','love90','fashion','doctor','legend','retro','ghost','slowdance','evil'];
+const NEW_T = ['retro','mystic','ghost','puppets'];
 /* ═════════ отрисовка ═════════ */
 function renderAll(){ renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
 function renderBal(){ $('balTop').textContent = num(S.bal); }
@@ -965,7 +1041,8 @@ function renderExamples(){
   $('examples').innerHTML = TEMPLATES.slice(0,6).map(x => `<button onclick="useTpl('${x.id}',true)">${esc(tr(x.n))}</button>`).join('');
 }
 // заглушка превью, пока нет роликов-примеров автора
-function art(id){ const x = TEMPLATES.find(z => z.id === id) || TEMPLATES[0];
+function art(id, poster){ const x = TEMPLATES.find(z => z.id === id) || TEMPLATES[0];
+  if (poster && x.poster) return `<img class="po" src="${x.poster}" alt="" loading="lazy">`;
   return `<div class="art" style="background:${x.bg}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${x.ic}</svg><span class="soon">${esc(t('preview_soon'))}</span></div>`; }
 function fieldHtml(f){
   return `<label>${esc(tr(f.l))}${f.opts
@@ -975,11 +1052,13 @@ function fieldHtml(f){
 function renderTplBox(){
   const b = $('tplBox'), x = TEMPLATES.find(z => z.id === S.tpl);
   $('ideaSec').classList.toggle('hidden', !!x); $('fmtSec').classList.toggle('hidden', !!x);
+  document.querySelector('.back-l').classList.toggle('hidden', !!x);
+  $('createT').textContent = t(x ? 'create_t2' : 'create_t'); $('createS').textContent = t(x ? 'create_s2' : 'create_s');
   $('photoLbl').textContent = x ? t('photos_roles') : t('l_photo'); $('photoOpt').classList.toggle('hidden', !!x);
   if (!x) { b.classList.add('hidden'); b.innerHTML = ''; S.custom = false; renderCustom(); return; }
   b.classList.remove('hidden');
-  b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}${x.badge?' · '+esc(tr(x.badge)):''}</small></div><button class="x" onclick="clearTpl()">← ${esc(t('all_tpl'))}</button></div>
-    <div class="tplhead"><div class="pv ${x.ar==='h'?'h':''}">${art(x.id)}<span class="pbar"><i></i></span></div>
+  b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}${x.badge?' · '+esc(tr(x.badge)):''}</small></div><button class="x" onclick="clearTpl();go('home')">← ${esc(t('all_tpl'))}</button></div>
+    <div class="tplhead"><div class="pv">${art(x.id)}${x.video?`<video src="${x.video}" poster="${x.poster}" muted loop autoplay playsinline></video>`:'<span class="pbar"><i></i></span>'}</div>
       <div><b style="font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:400;color:#fff;line-height:1.15;display:block">${esc(tr(x.n))}</b>
         <p>${esc(tr(x.idea))}</p>
         <div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div></div></div>
@@ -1053,20 +1132,44 @@ function renderSummary(){
   $('sNote').textContent = left >= 0 ? t('note_ok',{n:num(left)}) : t('note_low',{n:num(-left)});
   $('sNote').style.color = left >= 0 ? '' : 'var(--red)';
 }
+function fromPrice(x){ const m = model(x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25')); return price(m, x.len) * (x.parts || 1); }
+function vCard(x){
+  return `<div class="vt" onclick="useTpl('${x.id}')">
+    ${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" muted loop playsinline preload="none"></video>`:''}
+    <div class="bdg">${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${x.parts?x.parts+' × ':''}${x.len} ${esc(t('sec'))}</span></div>
+    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div></div></div>`;
+}
+function tplMatch(x, q){
+  if (!q) return true;
+  const hay = [x.n, x.d, x.idea].flatMap(o => [o.ru, o.ky, o.en]).concat(x.cats.flatMap(c => ['ru','ky','en'].map(l => (I[l]||{})['c_'+c]||''))).concat(x.badge ? [x.badge.ru, x.badge.en] : []).join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+let vObs = null;
+function wireVideos(root){
+  const vids = root.querySelectorAll('video[data-src]');
+  if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src; v.play().catch(()=>{}); }); return; }
+  if (!vObs) vObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
+    if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }), {rootMargin:'120px'});
+  vids.forEach(v => vObs.observe(v));
+}
 function renderTpls(){
+  if (!$('tpls')) return;
+  const q = (S.q || '').trim();
+  $('searchWrap').classList.toggle('has', !!q);
+  $('popSec').classList.toggle('hidden', !!q || S.cat !== 'all');
+  $('pop').innerHTML = POPULAR.map(id => vCard(TEMPLATES.find(z => z.id === id))).join('');
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
-  $('tpls').innerHTML = TEMPLATES.filter(x => S.cat==='all' || x.cats.includes(S.cat)).map(x => `<div class="tpl" onclick="useTpl('${x.id}')">
-    ${art(x.id)}${x.video?`<video src="${x.video}" muted loop playsinline preload="none"></video>`:''}<span class="pbar"><i></i></span>
-    ${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}<span class="dur">${x.parts?x.parts+' × ':''}${x.len} ${esc(t('sec'))}<i class="df"> · ${esc(fmtName(x.fmt))}</i></span>
-    <span class="play"><svg class="pl" width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg><svg class="pz" width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></span>
-    <div class="tx"><b>${esc(tr(x.n))}</b><span>${esc(tr(x.d))}</span><span class="use">${esc(t('use'))} →</span></div></div>`).join('');
+  const list = TEMPLATES.filter(x => (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q));
+  $('tplCount').textContent = t('n_tpl',{n:list.length});
+  $('tpls').innerHTML = list.length ? list.map(vCard).join('') : `<div class="nofound">${esc(t('nofound'))}</div>`;
+  wireVideos($('v-home'));
 }
 function stBadge(st){ return st==='ready'?`<span class="st ready">● ${esc(t('s_ready'))}</span>`:st==='work'?`<span class="st work">◌ ${esc(t('s_work'))}</span>`:`<span class="st err">● ${esc(t('s_err'))}</span>`; }
 function renderLib(){
   $('filters').innerHTML = ['all','ready','work'].map(f => `<button class="${S.filter===f?'on':''}" onclick="S.filter='${f}';renderLib()">${esc(t('f_'+f))}</button>`).join('');
   const list = S.lib.filter(v => S.filter==='all' || v.st===S.filter);
   $('lib').innerHTML = list.map((v,i) => `<div class="vid" onclick="openVid(${S.lib.indexOf(v)})">
-    <div class="th">${art(v.tpl)}${v.st==='work'?'<div class="shim"></div>':''}${stBadge(v.st)}<span class="len">0:${String(v.len).padStart(2,'0')}</span></div>
+    <div class="th">${art(v.tpl,true)}${v.st==='work'?'<div class="shim"></div>':''}${stBadge(v.st)}<span class="len">0:${String(v.len).padStart(2,'0')}</span></div>
     <div class="bd"><b>${esc(tr(v.t))}</b><span>${esc(fmtName(v.fmt))} · ${esc(model(v.m).n)} · ${esc(t(v.when))}</span><span class="pr">${v.st==='err'?'0':'−'+num(v.p)} ${esc(t('cr'))}</span></div></div>`).join('');
 }
 function renderBalance(){
@@ -1086,8 +1189,8 @@ function renderBalance(){
 function go(v, anchor){
   if (S.timer && v !== 'gen') { /* генерация идёт в фоне */ }
   S.view = v;
-  ['create','gen','result','library','balance'].forEach(x => $('v-'+x).classList.toggle('hidden', x !== v));
-  const nav = anchor==='tpl' ? 'templates' : v;
+  ['home','create','gen','result','library','balance'].forEach(x => $('v-'+x).classList.toggle('hidden', x !== v));
+  const nav = v;
   document.querySelectorAll('.tab,.bnav button').forEach(b => b.classList.toggle('on', b.dataset.v === nav));
   document.body.classList.toggle('has-mbar', v === 'create');
   $('meMenu').classList.remove('open');
@@ -1098,7 +1201,7 @@ function useTpl(id, keep){
   $('idea').value = tr(x.idea); updCnt();
   S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; S.model = x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'); x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
   renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTplBox(); renderPhotos();
-  if (!keep) { window.scrollTo({top:0,behavior:'smooth'}); }
+  if (!keep) go('create');
 }
 function improveIdea(){
   const v = $('idea').value.trim(); if (!v) { toast(t('toast_empty')); return; }
