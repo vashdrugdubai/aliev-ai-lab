@@ -1323,7 +1323,7 @@ function setLang(l){
 /* превью-ролики автора: ../previews/<id>.mp4 (+ .jpg постер). Нет ролика — заглушка */
 const VIDS = ['football','penalty','copydad','warrior','doctor','makeup','fish','love90','friends90','homeland','witchhunt','fantasy','witch','evil','puppets','seatbelt','retro','mystic','fashion','ghost','legend','slowdance','boxing'];
 TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/' + x.id + '.mp4'; x.poster = '../previews/' + x.id + '.jpg'; } });
-const POPULAR = ['homeland','legend','witch','football','love90','fashion','doctor','retro','ghost','slowdance','evil'];
+const POPULAR = ['fashion','legend','witch','football','love90','homeland','doctor','retro','ghost','slowdance','evil'];
 const NEW_T = ['retro','mystic','ghost','puppets'];
 /* ═════════ отрисовка ═════════ */
 function renderAll(){ renderCV(); renderVoice(); renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
@@ -1453,15 +1453,55 @@ function reveal(root){ // мягкое появление карточек: по
 function wireVideos(root){
   reveal(root);
   root.querySelectorAll('.vt').forEach(c => { const v = c.querySelector('video'); if (!v || c._w) return; c._w = 1;
+    if (v.getAttribute('poster')) v.classList.add('on'); // обложка видна сразу, ролик стартует поверх неё
     v.addEventListener('playing', () => v.classList.add('on'));
     c.addEventListener('mouseenter', () => { if (!v.src) v.src = v.dataset.src; v.currentTime = 0; v.play().catch(()=>{}); });
   });
-  const vids = root.querySelectorAll('video[data-src]');
+  const vids = [...root.querySelectorAll('video[data-src]')].filter(v => !v.closest('#pop'));
   if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src; v.play().catch(()=>{}); }); return; }
+  // телефон: играет только то, что реально видно (≥60 % карточки), остальное на паузе и не грузится
   if (!vObs) vObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
-    if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }), {rootMargin:'120px'});
+    if (e.isIntersecting && e.intersectionRatio >= (TOUCH ? .6 : 0)) { if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }),
+    TOUCH ? {threshold:[0, .6, 1]} : {rootMargin:'120px'});
   vids.forEach(v => vObs.observe(v));
+  if (root.querySelector('#pop')) Carousel.init($('pop'));
 }
+const TOUCH = matchMedia('(hover: none)').matches;
+/* Карусель «Популярное»: играет одна карточка до конца, затем плавно листаем на следующую, по кругу.
+   Человек листает / наводит / касается — авто-листание на паузе (продолжим через 5 с тишины). Вне экрана — всё на паузе. */
+const Carousel = {
+  strip:null, i:0, held:false, visible:false, timer:null, prog:0,
+  init(strip){
+    this.strip = strip; this.i = 0;
+    const cards = this.cards();
+    cards.forEach((c, k) => { const v = c.querySelector('video'); if (!v) return; v.loop = false; v.preload = k < 2 ? 'metadata' : 'none';
+      v.onended = () => { if (k !== this.i) return; if (this.held) { v.currentTime = 0; v.play().catch(()=>{}); } else this.next(); };
+      c.addEventListener('mouseenter', () => this.hold()); c.addEventListener('mouseleave', () => this.release()); });
+    if (strip._wired) { this.play(); return; } strip._wired = 1;
+    strip.addEventListener('touchstart', () => this.hold(), {passive:true});
+    strip.addEventListener('touchend', () => this.release(), {passive:true});
+    strip.addEventListener('wheel', () => { this.hold(); this.release(); }, {passive:true});
+    strip.addEventListener('scroll', () => { if (Date.now() < this.prog) return; this.hold(); clearTimeout(this.st);
+      this.st = setTimeout(() => { this.i = this.leftmost(); this.release(); }, 180); }, {passive:true});
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { this.visible = es[0].isIntersecting; this.visible ? this.play() : this.pauseAll(); }, {threshold:.35}).observe(strip);
+    else { this.visible = true; this.play(); }
+  },
+  cards(){ return [...this.strip.querySelectorAll('.vt')]; },
+  leftmost(){ const x = this.strip.scrollLeft, cs = this.cards(); let best = 0, d = 1e9;
+    cs.forEach((c, k) => { const dd = Math.abs(c.offsetLeft - this.strip.offsetLeft - x); if (dd < d) { d = dd; best = k; } }); return best; },
+  pauseAll(except){ this.cards().forEach((c, k) => { const v = c.querySelector('video'); if (v && k !== except && !v.paused) v.pause(); }); },
+  play(){ if (!this.visible || !this.strip) return; const cs = this.cards(), c = cs[this.i]; if (!c) return;
+    let v = c.querySelector('video'); this.pauseAll(this.i);
+    if (!v) { clearTimeout(this.timer); this.timer = setTimeout(() => { if (!this.held) this.next(); }, 6000); return; } // карточка без ролика: 6 с и дальше
+    if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{});
+    const nx = cs[this.i + 1] && cs[this.i + 1].querySelector('video'); if (nx && !nx.src) { nx.preload = 'auto'; nx.src = nx.dataset.src; } },
+  next(){ const n = this.cards().length; if (!n) return; this.i = (this.i + 1) % n; this.scrollTo(this.i); this.play(); },
+  scrollTo(k){ const c = this.cards()[k]; if (!c) return; this.prog = Date.now() + 900;
+    const max = this.strip.scrollWidth - this.strip.clientWidth;
+    this.strip.scrollTo({left: Math.min(max, c.offsetLeft - this.strip.offsetLeft), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); },
+  hold(){ this.held = true; clearTimeout(this.rt); },
+  release(){ clearTimeout(this.rt); this.rt = setTimeout(() => { this.held = false; this.play(); }, 5000); }
+};
 function renderTpls(){
   if (!$('tpls')) return;
   const q = (S.q || '').trim();
