@@ -274,6 +274,29 @@ a{color:inherit}
   .searchrow{margin-top:1rem}
 }
 
+/* оплата */
+.pm{position:fixed;inset:0;z-index:80;background:rgba(3,8,13,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:1rem}
+.pm.hidden{display:none}
+.pm-card{width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:1.5rem 1.4rem;position:relative}
+.pm-card h3{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.7rem;color:#fff;margin:0 0 .2rem}
+.pm-card .sub{font-size:13px;color:var(--muted);margin-bottom:1.1rem}
+.pm-x{position:absolute;top:.9rem;right:1rem;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer}
+.mb{display:grid;grid-template-columns:150px 1fr;gap:1.1rem;align-items:start;border:1px solid var(--line);border-radius:14px;padding:1rem;background:rgba(6,13,20,.5)}
+.mb .qr{aspect-ratio:1;border-radius:10px;background:#fff;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.mb .qr svg{width:100%;height:auto}
+.mb .qr small{font-size:9.5px;color:#666;text-align:center;line-height:1.2}
+.mb .rq{font-size:12.5px;color:var(--muted);line-height:1.5}
+.mb .rq div{display:flex;justify-content:space-between;gap:.6rem;border-bottom:1px dashed rgba(255,255,255,.08);padding:.32rem 0}
+.mb .rq b{color:#fff;font-weight:500;text-align:right}
+.mb .rq b.code{color:var(--gold);letter-spacing:.06em}
+.mb .tag{display:inline-block;font-size:11px;color:#fff;background:#00a651;border-radius:6px;padding:2px 8px;margin-bottom:.5rem;font-weight:600}
+.pm .how{font-size:12px;color:var(--dim);line-height:1.55;margin:.9rem 0 1rem}
+.pm .btn{width:100%}
+.fp-test{margin-top:1rem;border:1px dashed rgba(169,139,255,.5);border-radius:12px;padding:.8rem .9rem;font-size:12px;color:#cbbaff;background:rgba(169,139,255,.05)}
+.fp-test button{margin-top:.6rem;width:100%;background:rgba(169,139,255,.12);border:1px solid rgba(169,139,255,.5);color:#efe9ff;border-radius:10px;padding:.6rem;font-size:13px;cursor:pointer}
+.hv.pend{color:var(--gold)}
+@media (max-width:720px){.mb{grid-template-columns:1fr}.mb .qr{max-width:190px;margin:0 auto}}
+
 /* генерация */
 .gen{min-height:calc(100vh - 120px);display:flex;align-items:center;justify-content:center;padding:2rem 0}
 .gen-card{width:100%;max-width:640px;padding:2.4rem 2rem;text-align:center}
@@ -649,7 +672,8 @@ a{color:inherit}
             <div class="big"><span id="balBig">0</span><small data-i="cr">кр.</small></div>
             <div class="eq" data-ih="bal_eq">1 кредит ≈ 1 сом ≈ 1 ₽. Без подписки — платите только за ролики.</div>
             <div class="eq" style="margin-top:.8rem" id="balEnough"></div>
-            <div class="pay-ways"><span>Visa / Mastercard</span><span>Элкарт</span><span>MBank QR</span><span data-i="pay_ru">Карты РФ</span></div>
+            <div class="pay-ways"><span>MBank QR</span><span data-i="pay_req">Перевод по реквизитам</span></div>
+            <div class="eq" style="margin-top:.6rem;font-size:11.5px" data-i="pay_cards_soon">Оплата картой Visa / Mastercard / Элкарт появится позже.</div>
           </div>
         </div>
         <div>
@@ -668,6 +692,30 @@ a{color:inherit}
     <button data-v="library" onclick="go('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg><span data-i="t_lib">Мои ролики</span></button>
     <button data-v="balance" onclick="go('balance')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2"/></svg><span data-i="t_bal">Баланс</span></button>
   </nav>
+</div>
+
+<div class="pm hidden" id="payModal" onclick="if(event.target===this)closePay()">
+  <div class="panel pm-card">
+    <button class="pm-x" onclick="closePay()">×</button>
+    <h3 id="pmTitle"></h3>
+    <div class="sub" id="pmSub"></div>
+    <div class="mb">
+      <div class="qr"><svg viewBox="0 0 29 29" shape-rendering="crispEdges" id="pmQr"></svg><small data-i="pm_qr_ph">QR MBank (пример)</small></div>
+      <div>
+        <span class="tag">MBank</span>
+        <div class="rq">
+          <div><span data-i="pm_to">Получатель</span><b id="pmTo">—</b></div>
+          <div><span data-i="pm_acc">Номер / счёт</span><b id="pmAcc">—</b></div>
+          <div><span data-i="pm_sum">Сумма</span><b id="pmSum"></b></div>
+          <div><span data-i="pm_note">Комментарий</span><b class="code" id="pmCode"></b></div>
+        </div>
+      </div>
+    </div>
+    <div class="how" data-i="pm_how">Отсканируйте QR в приложении MBank или переведите по реквизитам, в комментарии укажите код. Потом нажмите «Я оплатил» — кредиты начислим после проверки (обычно в течение часа).</div>
+    <button class="btn btn-gold" onclick="payDone()"><span data-i="pm_done">Я оплатил</span></button>
+    <div class="fp-test" id="fpTest"><span data-i="fp_test_t">Только для админа · тестовый режим FreedomPay</span>
+      <button onclick="payCardTest()" data-i="fp_test_b">Тест: оплатить картой (Visa / Mastercard / Элкарт)</button></div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -698,7 +746,7 @@ ru:{
   toast_pay:'Прототип: оплата пока не подключена', toast_low:'Не хватает кредитов — пополните баланс', toast_cancel:'Генерация отменена, кредиты возвращены', toast_improve:'ИИ дописал детали к идее', toast_empty:'Опишите идею ролика',
   lib_t:'Ваша видеотека', f_all:'Все', f_ready:'Готовые', f_work:'В работе', s_ready:'Готово', s_work:'Создаётся…', s_err:'Ошибка · кредиты возвращены',
   bal_t:'Кредиты', bal_now:'На балансе', bal_eq:'<b>1 кредит ≈ 1 сом ≈ 1 ₽.</b> Без подписки — платите только за ролики.',
-  enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_ru:'Карты РФ',
+  enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_req:'Перевод по реквизитам', pay_cards_soon:'Оплата картой Visa / Mastercard / Элкарт появится позже.', pm_title:'Пополнить на {k} кр.', pm_sub:'К оплате {p} сом', pm_qr_ph:'QR MBank — пример, настоящий QR даст автор', pm_to:'Получатель', pm_acc:'Номер / счёт', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'Отсканируйте QR в приложении MBank или переведите по реквизитам, в комментарии укажите код. Потом нажмите «Я оплатил» — кредиты начислим после проверки (обычно в течение часа).', pm_done:'Я оплатил', pm_sent:'Заявка отправлена. Кредиты начислим после проверки оплаты.', fp_test_t:'Только для админа · тестовый режим FreedomPay', fp_test_b:'Тест: оплатить картой (Visa / Mastercard / Элкарт)', fp_off:'Тест картой заработает после запуска сервера оплаты с тестовыми ключами FreedomPay', h_pend:'Пополнение · ожидает проверки', pm_fill:'(укажет автор)',
   bonus:'+{n} кр. бонус', buy:'Пополнить за {p}', popular:'ВЫГОДНО', som:'сом',
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
   c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
@@ -729,7 +777,7 @@ ky:{
   toast_pay:'Прототип: төлөм азырынча туташкан эмес', toast_low:'Кредит жетпейт — балансты толуктаңыз', toast_cancel:'Генерация токтотулду, кредиттер кайтарылды', toast_improve:'ИИ идеяга деталдарды кошту', toast_empty:'Роликтин идеясын жазыңыз',
   lib_t:'Сиздин видеотекаңыз', f_all:'Баары', f_ready:'Даяр', f_work:'Жасалууда', s_ready:'Даяр', s_work:'Түзүлүүдө…', s_err:'Ката · кредиттер кайтарылды',
   bal_t:'Кредиттер', bal_now:'Балансыңызда', bal_eq:'<b>1 кредит ≈ 1 сом ≈ 1 ₽.</b> Жазылуусуз — роликтер үчүн гана төлөйсүз.',
-  enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_ru:'РФ карталары',
+  enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_req:'Реквизиттер боюнча которуу', pay_cards_soon:'Visa / Mastercard / Элкарт менен төлөө кийинчерээк кошулат.', pm_title:'{k} кр. толуктоо', pm_sub:'Төлөөгө {p} сом', pm_qr_ph:'MBank QR — үлгү, чыныгы QR автордон', pm_to:'Алуучу', pm_acc:'Номер / эсеп', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'MBank тиркемесинде QRды сканерлеңиз же реквизиттер боюнча которуңуз, комментарийге кодду жазыңыз. Андан кийин «Мен төлөдүм» баскычын басыңыз — текшерүүдөн кийин кредиттер кошулат (адатта бир сааттын ичинде).', pm_done:'Мен төлөдүм', pm_sent:'Өтүнмө жөнөтүлдү. Төлөм текшерилгенден кийин кредиттер кошулат.', fp_test_t:'Админ үчүн гана · FreedomPay сыноо режими', fp_test_b:'Сыноо: карта менен төлөө (Visa / Mastercard / Элкарт)', fp_off:'Карта менен сыноо FreedomPay сыноо ачкычтары менен төлөм сервери иштегенде жандырылат', h_pend:'Толуктоо · текшерүү күтүлүүдө', pm_fill:'(автор жазат)',
   bonus:'+{n} кр. бонус', buy:'{p} толуктоо', popular:'ПАЙДАЛУУ', som:'сом',
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
   c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
@@ -760,7 +808,7 @@ en:{
   toast_pay:'Prototype: payments are not connected yet', toast_low:'Not enough credits — top up your balance', toast_cancel:'Generation cancelled, credits refunded', toast_improve:'AI added details to your idea', toast_empty:'Describe your video idea',
   lib_t:'Your video library', f_all:'All', f_ready:'Ready', f_work:'In progress', s_ready:'Ready', s_work:'Creating…', s_err:'Error · credits refunded',
   bal_t:'Credits', bal_now:'Balance', bal_eq:'<b>1 credit ≈ 1 KGS ≈ 1 RUB.</b> No subscription — pay only for videos.',
-  enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_ru:'Russian cards',
+  enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_req:'Bank transfer', pay_cards_soon:'Visa / Mastercard / Elcart card payments are coming later.', pm_title:'Top up {k} cr.', pm_sub:'To pay: {p} som', pm_qr_ph:'MBank QR — sample, the real QR comes from the author', pm_to:'Recipient', pm_acc:'Number / account', pm_sum:'Amount', pm_note:'Comment', pm_how:'Scan the QR in the MBank app or transfer by bank details, and put the code in the comment. Then press “I have paid” — credits are added after we check the payment (usually within an hour).', pm_done:'I have paid', pm_sent:'Request sent. Credits will be added once the payment is checked.', fp_test_t:'Admin only · FreedomPay test mode', fp_test_b:'Test: pay by card (Visa / Mastercard / Elcart)', fp_off:'Card test will work once the payment server runs with FreedomPay test keys', h_pend:'Top-up · awaiting check', pm_fill:'(set by the author)',
   bonus:'+{n} cr. bonus', buy:'Top up for {p}', popular:'BEST VALUE', som:'KGS',
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
   c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', no_fields:'This template has no fields — just add photos if you like.',
@@ -1178,10 +1226,10 @@ function renderBalance(){
   $('packs').innerHTML = PACKS.map(p => `<div class="pack ${p.best?'best':''}">${p.best?`<span class="badge">${esc(t('popular'))}</span>`:''}
     <div class="k">${num(p.k)}<small>${esc(t('cr'))}</small></div><div class="bonus">${p.b?esc(t('bonus',{n:num(p.b)})):''}</div>
     <div class="pr">${num(p.p)} ${esc(t('som'))} · ≈ ${num(Math.round(p.p/1.05))} ₽</div>
-    <button class="btn ${p.best?'btn-gold':''} btn-sm" onclick="toast(t('toast_pay'))">${esc(t('buy',{p:num(p.p)+' '+t('som')}))}</button></div>`).join('');
+    <button class="btn ${p.best?'btn-gold':''} btn-sm" onclick="openPay(${PACKS.indexOf(p)})">${esc(t('buy',{p:num(p.p)+' '+t('som')}))}</button></div>`).join('');
   $('hist').innerHTML = S.hist.map(h => {
     const cls = h.k==='h_gen'?'minus':h.k==='h_back'?'back':'plus', ic = h.k==='h_gen'?'▶':h.k==='h_back'?'↺':'+';
-    return `<div class="hrow"><span class="hi ${cls}">${ic}</span><div class="ht"><b>${esc(t(h.k,{t:h.t?tr(h.t):''}))}</b><span>${esc(t(h.when))}</span></div><span class="hv ${h.v>0?'p':'m'}">${h.v>0?'+':'−'}${num(Math.abs(h.v))} ${esc(t('cr'))}</span></div>`;
+    return `<div class="hrow"><span class="hi ${cls}">${ic}</span><div class="ht"><b>${esc(t(h.k,{t:h.t?tr(h.t):''}))}</b><span>${esc(t(h.when))}</span></div><span class="hv ${h.pend?'pend':h.v>0?'p':'m'}">${h.pend?'⏳ ':h.v>0?'+':'−'}${num(Math.abs(h.v))} ${esc(t('cr'))}</span></div>`;
   }).join('');
 }
 
@@ -1263,6 +1311,47 @@ function openVid(i){
   const v = S.lib[i]; if (v.st !== 'ready') { toast(t(v.st==='work'?'s_work':'s_err')); return; }
   const X = TEMPLATES.find(z => z.id === v.tpl); showResult({tpl:v.tpl, title:tr(v.t), fmt:v.fmt, len:v.len, ar:X?X.ar:'h', m:v.m, p:v.p, idea:X?tr(X.idea):tr(v.t)});
 }
+/* ───── оплата ─────
+   Пока оплата ручная: MBank QR / реквизиты → «Я оплатил» → заявка, админ подтверждает.
+   Карта (FreedomPay) — только тест для админа, через сервер оплаты (workers/studio-pay). Ключей в этом файле нет. */
+const PAY_API = '__STUDIO_PAY_URL__';            // адрес Worker aliev-studio-pay, подставить после деплоя
+const MBANK = { to: '', acc: '' };               // реквизиты MBank — даст автор
+const PACK_IDS = ['p500','p1500','p5000'];
+let payPack = null;
+function qrSvg(seed){ // декоративный QR-образец (не настоящий платёжный QR)
+  let x = seed * 9301 + 49297, out = ''; const rnd = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+  const fin = (a,b) => `<rect x="${a}" y="${b}" width="7" height="7"/><rect x="${a+1}" y="${b+1}" width="5" height="5" fill="#fff"/><rect x="${a+2}" y="${b+2}" width="3" height="3"/>`;
+  for (let i=0;i<29;i++) for (let j=0;j<29;j++) { const f=(i<8&&j<8)||(i<8&&j>20)||(i>20&&j<8); if (!f && rnd()>.52) out += `<rect x="${i}" y="${j}" width="1" height="1"/>`; }
+  return out + fin(0,0) + fin(22,0) + fin(0,22);
+}
+function payCode(){ return 'ST-' + (window.myUid ? window.myUid().slice(0,6) : 'ADM1N2').toUpperCase(); }
+function openPay(i){
+  const p = PACKS[i]; payPack = i;
+  $('pmTitle').textContent = t('pm_title', {k: num(p.k + p.b)});
+  $('pmSub').textContent = t('pm_sub', {p: num(p.p)});
+  $('pmTo').textContent = MBANK.to || t('pm_fill'); $('pmAcc').textContent = MBANK.acc || t('pm_fill');
+  $('pmSum').textContent = num(p.p) + ' ' + t('som'); $('pmCode').textContent = payCode();
+  $('pmQr').innerHTML = qrSvg(p.p);
+  $('fpTest').classList.remove('hidden'); // экран студии сейчас видят только админы
+  $('payModal').classList.remove('hidden');
+}
+function closePay(){ $('payModal').classList.add('hidden'); }
+async function payApi(path, body){
+  const tok = window.getIdToken ? await window.getIdToken() : null;
+  const r = await fetch(PAY_API + path, { method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + tok}, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j;
+}
+async function payDone(){
+  const p = PACKS[payPack];
+  if (!PAY_API.startsWith('__')) { try { await payApi('/pay/manual', {pack: PACK_IDS[payPack]}); } catch (e) { toast('Ошибка: ' + e.message); return; } }
+  S.hist.unshift({k:'h_pend', v:+(p.k + p.b), when:'today', pend:true}); renderBalance();
+  closePay(); toast(t('pm_sent'));
+}
+async function payCardTest(){
+  if (PAY_API.startsWith('__')) { toast(t('fp_off')); return; }
+  try { const j = await payApi('/pay/init', {pack: PACK_IDS[payPack], lang: S.lang === 'ky' ? 'kg' : S.lang}); location.href = j.redirect; }
+  catch (e) { toast('FreedomPay: ' + e.message); }
+}
 function toggleMe(e){ e.stopPropagation(); $('meMenu').classList.toggle('open'); }
 document.addEventListener('click', () => $('meMenu').classList.remove('open'));
 
@@ -1326,6 +1415,8 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
     try { await signInWithEmailAndPassword(auth, email, pw); } catch (e) { $('lgErr').textContent = t('err_cred'); }
   };
   window.doLogout = () => signOut(auth);
+  window.getIdToken = () => auth.currentUser ? auth.currentUser.getIdToken() : null;
+  window.myUid = () => auth.currentUser ? auth.currentUser.uid : '';
 }
 </script>
 </body>
