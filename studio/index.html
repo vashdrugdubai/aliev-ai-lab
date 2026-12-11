@@ -234,8 +234,28 @@ a{color:inherit}
 .strip{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 4*1rem)/5);gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem;scrollbar-width:thin;scrollbar-color:rgba(115,236,255,.25) transparent}
 .strip .vt{scroll-snap-align:start}
 .vgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem}
-.vt{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:9/16;cursor:pointer;border:1px solid var(--line);background:#0b1824;transition:transform .25s,border-color .25s}
-.vt:hover{transform:translateY(-3px);border-color:var(--line2)}
+.vt{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:9/16;cursor:pointer;border:1px solid var(--line);background:#0b1824;
+  transform:translateZ(0);transition:transform .6s var(--ease),border-color .4s ease,box-shadow .6s var(--ease),opacity .8s var(--ease);-webkit-tap-highlight-color:transparent}
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+.vt .media{position:absolute;inset:0;transition:transform 1.1s var(--ease)}
+.vt video{opacity:0;transition:opacity .6s ease}
+.vt video.on{opacity:1}
+@media (hover:hover){
+  .vt:hover{transform:translateY(-4px) scale(1.035);border-color:var(--line2);box-shadow:0 18px 40px -12px rgba(0,0,0,.7),0 0 0 1px rgba(115,236,255,.12)}
+  .vt:hover .media{transform:scale(1.06)}
+}
+.vt:active{transform:scale(.98);transition-duration:.2s}
+/* мягкое появление при прокрутке */
+.rv{opacity:0;transform:translateY(28px) scale(.97)}
+.rv.in{opacity:1;transform:none}
+.vt.rv{transition:transform .9s var(--ease),opacity .9s var(--ease),border-color .4s ease,box-shadow .6s var(--ease)}
+.vt.rv.in:hover{transition:transform .6s var(--ease),border-color .4s ease,box-shadow .6s var(--ease)}
+/* переходы между разделами */
+.view{animation:none}
+.view.enter{animation:viewIn .55s var(--ease) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.tab,.bnav button{transition:color .35s ease,background-color .35s ease,border-color .35s ease}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.view.enter{animation:none}.vt,.vt .media{transition:none}}
 .vt .art{justify-content:center;background-size:220% 220%!important;animation:pan 9s linear infinite}
 .vt .art svg{width:30%}
 .vt video,.vt img.po{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -387,6 +407,71 @@ a{color:inherit}
 .hrow .ht span{font-size:11.5px;color:var(--dim)}
 .hrow .hv{font-weight:500;white-space:nowrap}
 .hv.p{color:var(--green)} .hv.m{color:#dfe9ee}
+.amt{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:14px;background:rgba(6,13,20,.45)}
+.amt b{font-size:15px}.amt .amt-s{font-size:13px;color:var(--muted);margin:.2rem 0 .7rem}
+.amt .seg{display:flex;margin-bottom:.6rem}.amt .seg button{flex:1;padding:.5rem .6rem;font-size:13px}
+.amt-c{display:flex;gap:.5rem;align-items:center;font-size:14px;margin:.2rem 0 .7rem;cursor:pointer}
+.amt-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:.7rem;overflow:hidden}.amt-bar i{display:block;height:100%;width:0;background:var(--cyan2);transition:width .25s var(--ease)}
+.amt-st{font-size:12px;color:var(--muted);margin-top:.4rem;min-height:1em}
+.player video.mont{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:3}
+.vo{margin-top:1.6rem}.vo .seg{display:flex;flex-wrap:wrap}.vo .seg button{flex:1;min-width:0;padding:.55rem .7rem;font-size:13.5px}
+.vo-body{margin-top:.9rem}.vo-row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .8rem}
+.vo-row .seg button{flex:none;padding:.45rem .9rem}
+.voices{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin-bottom:.9rem}
+.voice{border:1px solid var(--line);border-radius:12px;padding:.6rem .7rem;cursor:pointer;background:rgba(6,13,20,.4);transition:border-color .25s var(--ease),background .25s var(--ease);display:flex;gap:.55rem;align-items:center}
+.voice.on{border-color:rgba(115,236,255,.55);background:rgba(115,236,255,.08)}
+.voice .av{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;background:rgba(255,255,255,.06)}
+.voice b{display:block;font-size:13.5px;font-weight:600}.voice small{display:block;font-size:11.5px;color:var(--muted)}
+.voice .pl{margin-left:auto;font-size:12px;color:var(--cyan2);border:0;background:none;cursor:pointer;padding:.2rem}
+.vo textarea{width:100%;min-height:92px;resize:vertical;background:rgba(6,13,20,.55);border:1px solid var(--line);border-radius:12px;color:var(--text,#e8f1f5);padding:.7rem .8rem;font:inherit;font-size:14px}
+.vo-meta{display:flex;justify-content:space-between;gap:.6rem;font-size:12px;color:var(--muted);margin-top:.35rem;flex-wrap:wrap}
+.hero-v{border:1px solid var(--line);border-radius:12px;padding:.7rem;margin-bottom:.6rem}.hero-v .hv-h{display:flex;gap:.6rem;align-items:center;margin-bottom:.45rem;font-size:14px}
+.hero-v select{background:rgba(6,13,20,.7);color:inherit;border:1px solid var(--line);border-radius:9px;padding:.35rem .5rem;font:inherit;font-size:13px}
+.hero-v textarea{min-height:56px}
+@media (max-width:720px){.voices{grid-template-columns:repeat(2,1fr)}}
+.cv-top{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;margin:1.2rem 0 1.6rem}
+.cv-card{border:1px solid var(--line);border-radius:16px;padding:1rem 1.1rem;background:rgba(6,13,20,.45);cursor:pointer;transition:border-color .3s var(--ease),transform .3s var(--ease)}
+.cv-card:hover{border-color:rgba(115,236,255,.45);transform:translateY(-2px)}.cv-card.on{border-color:rgba(115,236,255,.6);background:rgba(115,236,255,.07)}
+.cv-card .ic{font-size:22px}.cv-card b{display:block;margin:.35rem 0 .2rem;font-size:15.5px}.cv-card small{color:var(--muted);font-size:12.5px;line-height:1.45;display:block}.cv-card em{font-style:normal;color:var(--gold,#e6c36a);font-size:12.5px}
+.cv-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:1.4rem;align-items:start}
+.cv-form{padding:1.4rem 1.5rem;min-width:0}.cv-wrap>*{min-width:0}.cv-form input,.cv-form textarea,.cv-form select{box-sizing:border-box}
+.cv-form .f2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.cv-form label{display:block;font-size:12.5px;color:var(--muted);margin:.55rem 0 .25rem}
+.cv-form input,.cv-form textarea,.cv-form select{width:100%;background:rgba(6,13,20,.6);border:1px solid var(--line);border-radius:10px;color:inherit;padding:.55rem .7rem;font:inherit;font-size:14px}
+.cv-form textarea{min-height:64px;resize:vertical}
+.cv-blk{border:1px solid var(--line);border-radius:12px;padding:.4rem .7rem .7rem;margin:.5rem 0;position:relative}
+.cv-blk .x{position:absolute;right:.4rem;top:.3rem;background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px}
+.cv-add{background:none;border:1px dashed var(--line2);color:var(--cyan2);border-radius:10px;padding:.45rem .8rem;cursor:pointer;font-size:13px;margin-top:.3rem}
+.cv-h{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:1.3rem 0 .3rem}
+.cv-warn{font-size:12px;color:var(--muted);border-left:2px solid var(--gold,#e6c36a);padding:.3rem .6rem;margin:.7rem 0}
+.cv-prev{position:sticky;top:96px}.cv-tpls{display:flex;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap}
+.cv-acts{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem}.cv-acts .btn{flex:1;min-width:150px}
+.sheet-box{width:100%;overflow:hidden;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+:is(#cvSheet,#cvSheetP){width:794px;min-height:1123px;background:#fff;color:#1d2530;transform-origin:0 0;font:13px/1.5 "Inter",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+:is(#cvSheet,#cvSheetP) .cvh{padding:40px 48px 20px}:is(#cvSheet,#cvSheetP) h1{font-size:30px;margin:0;line-height:1.15;color:#101820;font-weight:700}:is(#cvSheet,#cvSheetP) .ttl{font-size:15px;color:#2b7a86;margin-top:4px;font-weight:600}
+:is(#cvSheet,#cvSheetP) .ct{font-size:12px;color:#556;margin-top:8px}:is(#cvSheet,#cvSheetP) .ct span+span:before{content:" · "}
+:is(#cvSheet,#cvSheetP) .bd{padding:0 48px 40px}:is(#cvSheet,#cvSheetP) h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#2b7a86;margin:20px 0 8px;padding-bottom:4px;border-bottom:1px solid #dfe6ea}
+:is(#cvSheet,#cvSheetP) .it{margin-bottom:10px}:is(#cvSheet,#cvSheetP) .it b{font-size:13.5px}:is(#cvSheet,#cvSheetP) .it .mt{color:#667;font-size:12px}:is(#cvSheet,#cvSheetP) ul{margin:4px 0 0 18px;padding:0}:is(#cvSheet,#cvSheetP) li{margin:2px 0}
+:is(#cvSheet,#cvSheetP) .chips span{display:inline-block;border:1px solid #cfdde2;border-radius:20px;padding:2px 10px;margin:0 6px 6px 0;font-size:12px}
+:is(#cvSheet,#cvSheetP) .ph{width:110px;height:110px;border-radius:50%;object-fit:cover;flex:none}
+:is(#cvSheet,#cvSheetP).classic .cvh{display:flex;gap:24px;align-items:center;border-bottom:3px solid #101820}
+:is(#cvSheet,#cvSheetP).classic h1{font-family:Georgia,"Times New Roman",serif}:is(#cvSheet,#cvSheetP).classic h2{color:#101820}
+:is(#cvSheet,#cvSheetP).modern{display:grid;grid-template-columns:250px 1fr}:is(#cvSheet,#cvSheetP).modern .sd{background:#0f2a33;color:#e6f2f4;padding:36px 24px;min-height:1123px}
+:is(#cvSheet,#cvSheetP).modern .sd h2{color:#7fe0ea;border-color:rgba(255,255,255,.15)}:is(#cvSheet,#cvSheetP).modern .sd .chips span{border-color:rgba(255,255,255,.25)}
+:is(#cvSheet,#cvSheetP).modern .ph{display:block;margin:0 auto 18px;width:140px;height:140px;border:3px solid #7fe0ea}:is(#cvSheet,#cvSheetP).modern .sd .ct{color:#bcd;font-size:12px}:is(#cvSheet,#cvSheetP).modern .sd .ct div{margin-bottom:4px}
+:is(#cvSheet,#cvSheetP).modern .mn .cvh{padding:40px 36px 10px}:is(#cvSheet,#cvSheetP).modern .mn .bd{padding:0 36px 40px}
+:is(#cvSheet,#cvSheetP).minimal .cvh{text-align:center;padding-top:56px}:is(#cvSheet,#cvSheetP).minimal .ph{width:96px;height:96px;margin-bottom:12px}:is(#cvSheet,#cvSheetP).minimal h1{font-weight:300;letter-spacing:.06em;font-size:32px}
+:is(#cvSheet,#cvSheetP).minimal .ttl{color:#888;letter-spacing:.2em;text-transform:uppercase;font-size:12px}:is(#cvSheet,#cvSheetP).minimal h2{color:#111;border:0;text-align:center;letter-spacing:.3em}:is(#cvSheet,#cvSheetP).minimal .ct{text-align:center}
+.cvp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-top:.8rem;max-width:760px}.cvp-grid.n2{grid-template-columns:repeat(2,1fr);max-width:320px}
+.cvp{aspect-ratio:4/5;border-radius:12px;overflow:hidden;position:relative;cursor:pointer;border:2px solid transparent}.cvp.on{border-color:var(--cyan2)}
+.cvp img{width:100%;height:100%;object-fit:cover;filter:saturate(.9) contrast(1.05)}.cvp i{position:absolute;inset:auto 0 0;font-size:10px;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;font-style:normal}
+.cv-sec{display:none}.cv-sec.on{display:block}
+@media (max-width:900px){.cv-form{padding:1rem .9rem}.cv-form .f2{grid-template-columns:1fr;gap:0}.cv-wrap{grid-template-columns:1fr}.cv-prev{position:static}.cv-top{gap:.5rem;margin:.8rem 0 1.1rem}.cv-card{padding:.7rem .6rem;text-align:center}.cv-card small{display:none}.cv-card b{font-size:13px;line-height:1.25}.cv-card em{font-size:11.5px}.cvp-grid{grid-template-columns:repeat(2,1fr)}}
+#cvPrint{display:none}
+@media print{body.cvprint>*:not(#cvPrint){display:none!important}body.cvprint #cvPrint{display:block}body.cvprint #cvPrint #cvSheetP{transform:none;box-shadow:none;width:210mm;min-height:297mm;overflow:hidden}
+body.cvprint #cvPrint .sd{min-height:297mm}@page{size:A4;margin:0}body.cvprint{background:#fff!important;padding:0!important;margin:0!important}}
+.seg .x25{opacity:.75}.seg .x25.on{opacity:1}
+.lnote{font-size:11px;color:var(--dim);margin-top:.4rem}
 .pay-ways{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.1rem}
 .pay-ways span{font-size:11px;color:var(--muted);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:.3rem .6rem}
 
@@ -511,6 +596,7 @@ a{color:inherit}
       </a>
       <nav class="tabs">
         <button class="tab" data-v="home" onclick="go('home')"><span data-i="t_tpl">Шаблоны</span></button>
+        <button class="tab" data-v="cv" onclick="go('cv')"><span data-i="t_cv">Резюме</span></button>
         <button class="tab" data-v="create" onclick="go('create')"><span data-i="t_create">Создать</span></button>
         <button class="tab" data-v="library" onclick="go('library')"><span data-i="t_lib">Мои ролики</span></button>
         <button class="tab" data-v="balance" onclick="go('balance')"><span data-i="t_bal">Баланс</span></button>
@@ -584,18 +670,25 @@ a{color:inherit}
           <div class="row2">
             <div>
               <div class="lbl"><span class="n">4</span><span data-i="l_len">Длина</span></div>
-              <div class="seg" id="lens"><button data-len="5">5 <span data-i="sec">сек</span></button><button data-len="10">10 <span data-i="sec">сек</span></button><button data-len="15">15 <span data-i="sec">сек</span></button></div>
+              <div class="seg" id="lens"><button data-len="5">5 <span data-i="sec">сек</span></button><button data-len="10">10 <span data-i="sec">сек</span></button><button data-len="15">15 <span data-i="sec">сек</span></button><button data-len="20" class="x25">20 <span data-i="sec">сек</span></button><button data-len="25" class="x25">25 <span data-i="sec">сек</span></button><button data-len="30" class="x25">30 <span data-i="sec">сек</span></button></div>
+              <div class="lnote" data-i="len_note">20–30 сек — только Seedance 2.5</div>
             </div>
             <div class="ar">
               <div class="lbl"><span data-i="l_ar">Кадр</span></div>
               <div class="seg" id="ars"><button data-ar="v">9:16 <span data-i="ar_v">Reels</span></button><button data-ar="h">16:9 <span data-i="ar_h">YouTube</span></button></div>
             </div>
           </div>
+
+          <div class="vo" id="voSec">
+            <div class="lbl"><span class="n">5</span><span data-i="l_vo">Озвучка</span></div>
+            <div class="seg" id="voMode"><button data-vo="model" data-i="vo_model">Звук от модели</button><button data-vo="narr" data-i="vo_narr">Диктор</button><button data-vo="heroes" data-i="vo_heroes">Голоса героев</button></div>
+            <div class="vo-body" id="voBody"></div>
+          </div>
         </div>
 
         <aside class="side">
           <div class="panel models">
-            <div class="lbl"><span class="n">5</span><span data-i="l_model">Модель</span></div>
+            <div class="lbl"><span class="n">6</span><span data-i="l_model">Модель</span></div>
             
             <div id="models"></div>
           </div>
@@ -603,6 +696,7 @@ a{color:inherit}
             <div class="sum-row"><span data-i="s_fmt">Формат</span><b id="sFmt"></b></div>
             <div class="sum-row"><span data-i="s_len">Длина</span><b id="sLen"></b></div>
             <div class="sum-row"><span data-i="s_model">Модель</span><b id="sModel"></b></div>
+            <div class="sum-row"><span data-i="l_vo">Озвучка</span><b id="sVoice"></b></div>
             <div class="sum-row"><span data-i="s_inc">Включено</span><b data-i="s_inc_v">сценарий, голос, музыка, субтитры</b></div>
             <div class="sum-total"><span data-i="s_total">Итого</span><span class="p" id="sPrice">0<small data-i="cr">кр.</small></span></div>
             <button class="btn btn-main" onclick="startGen()"><span data-i="create_b">Создать ролик</span> <span>→</span></button>
@@ -652,11 +746,41 @@ a{color:inherit}
           <div class="sum-row"><span data-i="s_model">Модель</span><b id="rModel"></b></div>
           <div class="sum-row"><span data-i="spent">Списано</span><b id="rPrice"></b></div>
         </div>
-        <button class="btn btn-main" onclick="toast(t('toast_dl'))">↓ <span data-i="dl">Скачать MP4</span></button>
+        <div class="amt hidden" id="amt">
+          <b data-i="amt_t">Автомонтаж</b>
+          <div class="amt-s" data-i="amt_s">Части склеятся прямо в вашем браузере — бесплатно</div>
+          <div class="seg" id="amtMode"><button data-m="fade" class="on" data-i="amt_fade">Плавный переход</button><button data-m="cut" data-i="amt_cut">Быстро, встык</button></div>
+          <label class="amt-c"><input type="checkbox" id="amtMus" checked> <span data-i="amt_mus">Фоновая музыка</span></label>
+          <button class="btn" id="amtGo" onclick="runMontage()">✂ <span data-i="amt_go">Склеить части</span></button>
+          <div class="amt-bar"><i id="amtBar"></i></div><div class="amt-st" id="amtSt"></div>
+        </div>
+        <button class="btn btn-main" onclick="dlResult()">↓ <span data-i="dl">Скачать MP4</span></button>
         <button class="btn" onclick="go('create');window.scrollTo(0,0)">✦ <span data-i="again">Сделать ещё</span></button>
         <button class="btn btn-sm" onclick="toast(t('toast_regen'))" id="regenBtn"></button>
         <div class="script"><b data-i="script">Сценарий</b><br><span id="resScript"></span></div>
       </div>
+    </div>
+  </main>
+
+  <!-- РЕЗЮМЕ / CV -->
+  <main id="v-cv" class="view hidden">
+    <div class="wrap">
+      <div class="page-h"><div><div class="h-label" data-i="t_cv">Резюме</div><h1 class="h-title" data-i="cv_t" style="margin-top:.6rem">Резюме, фото и видео-визитка</h1></div></div>
+      <div class="cv-top" id="cvTop"></div>
+
+      <section class="cv-sec on" id="cvSecBuild">
+        <div class="cv-wrap">
+          <div class="panel cv-form" id="cvForm"></div>
+          <div class="cv-prev">
+            <div class="cv-tpls seg" id="cvTpls"></div>
+            <div class="sheet-box" id="sheetBox"><div id="cvSheet" class="classic"></div></div>
+            <div class="cv-acts"><button class="btn" onclick="cvImprove()">✦ <span id="cvImpB"></span></button><button class="btn btn-main" onclick="cvPdf()">↓ <span data-i="cv_pdf">Скачать PDF</span></button></div>
+            <div class="lnote" data-i="cv_pdf_n">PDF собирается в вашем браузере — бесплатно. На iPhone: «Поделиться» → «Сохранить в Файлы».</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cv-sec" id="cvSecPhoto"><div class="panel cv-form" id="cvPhoto"></div></section>
     </div>
   </main>
 
@@ -698,6 +822,7 @@ a{color:inherit}
 
   <nav class="bnav" id="bnav">
     <button data-v="home" onclick="go('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span data-i="t_tpl">Шаблоны</span></button>
+    <button data-v="cv" onclick="go('cv')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="9" r="2.3"/><path d="M8.5 15.5c.8-1.6 2-2.3 3.5-2.3s2.7.7 3.5 2.3M8.5 18h7"/></svg><span data-i="t_cv">Резюме</span></button>
     <button data-v="create" onclick="go('create')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg><span data-i="t_create">Создать</span></button>
     <button data-v="library" onclick="go('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg><span data-i="t_lib">Мои ролики</span></button>
     <button data-v="balance" onclick="go('balance')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2"/></svg><span data-i="t_bal">Баланс</span></button>
@@ -751,12 +876,21 @@ ru:{
   tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', search_ph:'Поиск шаблонов: папа, ведьма, футбол…', scratch_b:'С нуля / свой промпт', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
   gen_t:'Создаём ваш ролик…', gen_foot:'Можно закрыть страницу — готовый ролик появится в «Мои ролики». Если что-то пойдёт не так, кредиты вернутся автоматически.', cancel:'Отменить',
   st1:'Пишем сценарий', st2:'Проверяем фото и текст', st3:'Генерируем сцены', st4:'Озвучка и музыка', st5:'Монтаж и субтитры',
+  t_cv:'Резюме', cv_t:'Резюме, фото и видео-визитка', cv_c1:'Конструктор резюме', cv_c1d:'Форма → ИИ улучшает текст → 3 шаблона → PDF. Языки KY / RU / EN.', cv_c2:'Фото для резюме', cv_c2d:'Из селфи — деловое фото: костюм, чистый фон. 2–4 варианта.', cv_c3:'Видео-визитка', cv_c3d:'15 сек: вы представляетесь работодателю.',
+  cv_lang:'Язык резюме', cv_name:'Имя и фамилия', cv_title:'Должность', cv_email:'Email', cv_phone:'Телефон', cv_city:'Город', cv_link:'Ссылка (LinkedIn, сайт)', cv_about:'Коротко о себе', cv_exp:'Опыт работы', cv_role:'Должность', cv_comp:'Компания', cv_years:'Годы', cv_desc:'Что делали, чего добились', cv_edu:'Образование', cv_place:'Учебное заведение', cv_deg:'Специальность', cv_langs:'Языки', cv_lname:'Язык', cv_lvl:'Уровень', cv_skills:'Навыки (через запятую)', cv_photo:'Фото (по желанию)', cv_add:'+ Добавить', cv_clear:'Очистить пример', cv_photo_add:'Загрузить фото', cv_photo_mk:'Сделать деловое фото →',
+  cv_warn:'Не указывайте паспорт, ИНН/ПИН, номера документов и дату рождения — работодателю они не нужны.', cv_imp:'Улучшить текст с ИИ — {n} кр.', cv_imp_t:'Прототип: текст улучшит и переведёт ИИ на сервере. Сейчас — только аккуратное оформление.', cv_pdf:'Скачать PDF', cv_pdf_n:'PDF собирается в вашем браузере — бесплатно. На iPhone: «Поделиться» → «Сохранить в Файлы».',
+  cv_t1:'Классика', cv_t2:'Современный', cv_t3:'Минимал', cv_pt:'Деловое фото из селфи', cv_ps:'Загрузите селфи: лицо крупно, хороший свет, без очков от солнца. Фото нужно только для портрета и не публикуется.', cv_cloth:'Одежда', cv_bg:'Фон', cv_cnt:'Вариантов',
+  cv_cl1:'Костюм и галстук', cv_cl2:'Пиджак без галстука', cv_cl3:'Рубашка', cv_cl4:'Блуза', cv_bg1:'Светло-серый', cv_bg2:'Белый', cv_bg3:'Синий', cv_bg4:'Офис (размыт)',
+  cv_pgo:'Сделать фото — {n} кр.', cv_pnosel:'Сначала загрузите селфи', cv_pdone:'Прототип: здесь будут настоящие деловые фото (Seedream 4.5). Сейчас — образец из вашего селфи.', cv_puse:'Поставить в резюме', cv_pused:'Фото поставлено в резюме', cv_vgo:'Открыть шаблон видео-визитки', from_cr:'от {n} кр.', cv_free:'бесплатно',
+  l_vo:'Озвучка', vo_model:'Звук от модели', vo_narr:'Диктор', vo_heroes:'Голоса героев', vo_model_d:'Модель сама делает звук сцены и реплики (как сейчас). Бесплатно.', vo_lang:'Язык', vo_voice:'Голос', vo_text:'Текст диктора', vo_regen:'✦ Написать заново с ИИ', vo_draft:'Черновик написал ИИ по вашим полям — можно поправить', vo_chars:'{n} симв. · ~{s} сек', vo_long:'Длинновато: на {s} сек влезет ~{n} символов', vo_listen:'▶', vo_listen_t:'Прототип: пример голоса появится после подключения ElevenLabs', vo_line:'Реплика', vo_free:'бесплатно', vo_hero:'Герой', vo_ky_note:'Кыргызский — модель Eleven v4 (поддерживает ky)',
+  v_m1:'Азамат', v_m1d:'мужской, спокойный', v_m2:'Бектур', v_m2d:'мужской, энергичный', v_f1:'Айгерим', v_f1d:'женский, тёплый', v_f2:'Нуриза', v_f2d:'женский, дикторский', v_k1:'Балапан', v_k1d:'детский', v_o1:'Чоң апа', v_o1d:'бабушка, мягкий',
+  amt_t:'Автомонтаж', amt_s:'Части склеятся прямо в вашем браузере — бесплатно', amt_fade:'Плавный переход', amt_cut:'Быстро, встык', amt_mus:'Фоновая музыка', amt_go:'Склеить части', amt_load:'Загружаю монтажёр…', amt_enc:'Монтирую… {p}%', amt_done:'Готово за {s} с', amt_err:'Не получилось склеить: {e}', amt_hint_fade:'Плавный переход: ~30–60 с на новом телефоне', amt_hint_cut:'Встык: 2–5 с',
   ready:'Ролик готов', ai_mark:'Создано ИИ', spent:'Списано', dl:'Скачать MP4', again:'Сделать ещё', regen:'Переделать одну сцену — {n} кр.', script:'Сценарий',
   toast_play:'Прототип: здесь будет ваш настоящий ролик', toast_dl:'Прототип: скачивание появится после запуска', toast_regen:'Прототип: перегенерация сцены появится после запуска',
   toast_pay:'Прототип: оплата пока не подключена', toast_low:'Не хватает кредитов — пополните баланс', toast_cancel:'Генерация отменена, кредиты возвращены', toast_improve:'ИИ дописал детали к идее', toast_empty:'Опишите идею ролика',
   lib_t:'Ваша видеотека', f_all:'Все', f_ready:'Готовые', f_work:'В работе', s_ready:'Готово', s_work:'Создаётся…', s_err:'Ошибка · кредиты возвращены',
   bal_t:'Кредиты', bal_now:'На балансе', bal_eq:'<b>1 кредит ≈ 1 сом ≈ 1 ₽.</b> Без подписки — платите только за ролики.',
-  enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_req:'Перевод по реквизитам', pay_cards_soon:'Оплата картой Visa / Mastercard / Элкарт появится позже.', pm_title:'Пополнить на {k} кр.', pm_sub:'К оплате {p} сом', pm_qr_ph:'QR MBank — пример, настоящий QR даст автор', pm_to:'Получатель', pm_acc:'Номер / счёт', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'Отсканируйте QR в приложении MBank или переведите по реквизитам, в комментарии укажите код. Потом нажмите «Я оплатил» — кредиты начислим после проверки (обычно в течение часа).', pm_done:'Я оплатил', pm_sent:'Заявка отправлена. Кредиты начислим после проверки оплаты.', fp_test_t:'Только для админа · тестовый режим FreedomPay', fp_test_b:'Тест: оплатить картой (Visa / Mastercard / Элкарт)', fp_off:'Тест картой заработает после запуска сервера оплаты с тестовыми ключами FreedomPay', h_pend:'Пополнение · ожидает проверки', pm_fill:'(укажет автор)',
+  enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_req:'Перевод по реквизитам', len_note:'20–30 сек — только Seedance 2.5', len_25:'20–30 сек умеет только Seedance 2.5 — модель переключена', len_clamped:'Эта модель делает до 15 сек — длина 15 сек', pay_cards_soon:'Оплата картой Visa / Mastercard / Элкарт появится позже.', pm_title:'Пополнить на {k} кр.', pm_sub:'К оплате {p} сом', pm_qr_ph:'QR MBank — пример, настоящий QR даст автор', pm_to:'Получатель', pm_acc:'Номер / счёт', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'Отсканируйте QR в приложении MBank или переведите по реквизитам, в комментарии укажите код. Потом нажмите «Я оплатил» — кредиты начислим после проверки (обычно в течение часа).', pm_done:'Я оплатил', pm_sent:'Заявка отправлена. Кредиты начислим после проверки оплаты.', fp_test_t:'Только для админа · тестовый режим FreedomPay', fp_test_b:'Тест: оплатить картой (Visa / Mastercard / Элкарт)', fp_off:'Тест картой заработает после запуска сервера оплаты с тестовыми ключами FreedomPay', h_pend:'Пополнение · ожидает проверки', pm_fill:'(укажет автор)',
   bonus:'+{n} кр. бонус', buy:'Пополнить за {p}', popular:'ВЫГОДНО', som:'сом',
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
   c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
@@ -782,12 +916,21 @@ ky:{
   tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
   gen_t:'Роликтиңизди түзүп жатабыз…', gen_foot:'Баракты жапсаңыз болот — даяр ролик «Менин роликтеримде» пайда болот. Ката чыкса, кредиттер автоматтык түрдө кайтарылат.', cancel:'Жокко чыгаруу',
   st1:'Сценарий жазып жатабыз', st2:'Сүрөт менен текстти текшерүү', st3:'Сахналарды түзүү', st4:'Үн жана музыка', st5:'Монтаж жана субтитр',
+  t_cv:'Резюме', cv_t:'Резюме, сүрөт жана видео-визитка', cv_c1:'Резюме конструктору', cv_c1d:'Форма → ИИ текстти жакшыртат → 3 шаблон → PDF. Тилдер KY / RU / EN.', cv_c2:'Резюме үчүн сүрөт', cv_c2d:'Селфиден — иштиктүү сүрөт: костюм, таза фон. 2–4 вариант.', cv_c3:'Видео-визитка', cv_c3d:'15 сек: иш берүүчүгө өзүңүздү тааныштырасыз.',
+  cv_lang:'Резюменин тили', cv_name:'Аты-жөнү', cv_title:'Кызматы', cv_email:'Email', cv_phone:'Телефон', cv_city:'Шаар', cv_link:'Шилтеме (LinkedIn, сайт)', cv_about:'Өзүм жөнүндө кыскача', cv_exp:'Иш тажрыйбасы', cv_role:'Кызматы', cv_comp:'Компания', cv_years:'Жылдар', cv_desc:'Эмне кылдыңыз, эмнеге жетиштиңиз', cv_edu:'Билими', cv_place:'Окуу жайы', cv_deg:'Адистиги', cv_langs:'Тилдер', cv_lname:'Тил', cv_lvl:'Деңгээли', cv_skills:'Көндүмдөр (үтүр менен)', cv_photo:'Сүрөт (каалоо боюнча)', cv_add:'+ Кошуу', cv_clear:'Үлгүнү тазалоо', cv_photo_add:'Сүрөт жүктөө', cv_photo_mk:'Иштиктүү сүрөт жасоо →',
+  cv_warn:'Паспортту, ИНН/ПИНди, документтердин номерлерин жана туулган күнүңүздү жазбаңыз — иш берүүчүгө алар керек эмес.', cv_imp:'ИИ менен текстти жакшыртуу — {n} кр.', cv_imp_t:'Прототип: текстти серверде ИИ жакшыртып, которот. Азыр — жөн гана тыкан жасалгалоо.', cv_pdf:'PDF жүктөп алуу', cv_pdf_n:'PDF сиздин браузерде түзүлөт — акысыз. iPhone’до: «Бөлүшүү» → «Файлдарга сактоо».',
+  cv_t1:'Классика', cv_t2:'Заманбап', cv_t3:'Минимал', cv_pt:'Селфиден иштиктүү сүрөт', cv_ps:'Селфи жүктөңүз: жүз ири, жарык жакшы, күн көз айнексиз. Сүрөт портрет үчүн гана керек жана жарыяланбайт.', cv_cloth:'Кийим', cv_bg:'Фон', cv_cnt:'Варианттар',
+  cv_cl1:'Костюм жана галстук', cv_cl2:'Галстуксуз пиджак', cv_cl3:'Көйнөк', cv_cl4:'Блузка', cv_bg1:'Ачык боз', cv_bg2:'Ак', cv_bg3:'Көк', cv_bg4:'Кеңсе (бүдөмүк)',
+  cv_pgo:'Сүрөт жасоо — {n} кр.', cv_pnosel:'Алгач селфи жүктөңүз', cv_pdone:'Прототип: бул жерде чыныгы иштиктүү сүрөттөр болот (Seedream 4.5). Азыр — селфиңизден үлгү.', cv_puse:'Резюмеге коюу', cv_pused:'Сүрөт резюмеге коюлду', cv_vgo:'Видео-визитка шаблонун ачуу', from_cr:'{n} кр. баштап', cv_free:'акысыз',
+  l_vo:'Үн коштоо', vo_model:'Моделдин үнү', vo_narr:'Диктор', vo_heroes:'Каармандардын үнү', vo_model_d:'Модель сахнанын үнүн жана сөздөрүн өзү жасайт (азыркыдай). Акысыз.', vo_lang:'Тил', vo_voice:'Үн', vo_text:'Диктордун тексти', vo_regen:'✦ ИИ менен кайра жазуу', vo_draft:'Долбоорду ИИ сиздин талааларыңыз боюнча жазды — оңдосоңуз болот', vo_chars:'{n} белги · ~{s} сек', vo_long:'Узунураак: {s} секундга ~{n} белги батат', vo_listen:'▶', vo_listen_t:'Прототип: үндүн үлгүсү ElevenLabs туташкандан кийин чыгат', vo_line:'Сөзү', vo_free:'акысыз', vo_hero:'Каарман', vo_ky_note:'Кыргызча — Eleven v4 модели (ky колдойт)',
+  v_m1:'Азамат', v_m1d:'эркек, сабырдуу', v_m2:'Бектур', v_m2d:'эркек, шамдагай', v_f1:'Айгерим', v_f1d:'аял, жылуу', v_f2:'Нуриза', v_f2d:'аял, диктор', v_k1:'Балапан', v_k1d:'балалык', v_o1:'Чоң апа', v_o1d:'чоң эне, жумшак',
+  amt_t:'Автомонтаж', amt_s:'Бөлүктөр түз эле сиздин браузерде бириктирилет — акысыз', amt_fade:'Жумшак өтүү', amt_cut:'Тез, түз улоо', amt_mus:'Фондук музыка', amt_go:'Бөлүктөрдү бириктирүү', amt_load:'Монтажёр жүктөлүүдө…', amt_enc:'Монтаждалууда… {p}%', amt_done:'{s} секундда даяр', amt_err:'Бириктирүү болбоду: {e}', amt_hint_fade:'Жумшак өтүү: жаңы телефондо ~30–60 сек', amt_hint_cut:'Түз улоо: 2–5 сек',
   ready:'Ролик даяр', ai_mark:'ИИ жасаган', spent:'Төлөндү', dl:'MP4 жүктөп алуу', again:'Дагы жасоо', regen:'Бир сахнаны кайра жасоо — {n} кр.', script:'Сценарий',
   toast_play:'Прототип: бул жерде сиздин чыныгы роликиңиз болот', toast_dl:'Прототип: жүктөп алуу ишке киргенде пайда болот', toast_regen:'Прототип: сахнаны кайра жасоо кийин пайда болот',
   toast_pay:'Прототип: төлөм азырынча туташкан эмес', toast_low:'Кредит жетпейт — балансты толуктаңыз', toast_cancel:'Генерация токтотулду, кредиттер кайтарылды', toast_improve:'ИИ идеяга деталдарды кошту', toast_empty:'Роликтин идеясын жазыңыз',
   lib_t:'Сиздин видеотекаңыз', f_all:'Баары', f_ready:'Даяр', f_work:'Жасалууда', s_ready:'Даяр', s_work:'Түзүлүүдө…', s_err:'Ката · кредиттер кайтарылды',
   bal_t:'Кредиттер', bal_now:'Балансыңызда', bal_eq:'<b>1 кредит ≈ 1 сом ≈ 1 ₽.</b> Жазылуусуз — роликтер үчүн гана төлөйсүз.',
-  enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_req:'Реквизиттер боюнча которуу', pay_cards_soon:'Visa / Mastercard / Элкарт менен төлөө кийинчерээк кошулат.', pm_title:'{k} кр. толуктоо', pm_sub:'Төлөөгө {p} сом', pm_qr_ph:'MBank QR — үлгү, чыныгы QR автордон', pm_to:'Алуучу', pm_acc:'Номер / эсеп', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'MBank тиркемесинде QRды сканерлеңиз же реквизиттер боюнча которуңуз, комментарийге кодду жазыңыз. Андан кийин «Мен төлөдүм» баскычын басыңыз — текшерүүдөн кийин кредиттер кошулат (адатта бир сааттын ичинде).', pm_done:'Мен төлөдүм', pm_sent:'Өтүнмө жөнөтүлдү. Төлөм текшерилгенден кийин кредиттер кошулат.', fp_test_t:'Админ үчүн гана · FreedomPay сыноо режими', fp_test_b:'Сыноо: карта менен төлөө (Visa / Mastercard / Элкарт)', fp_off:'Карта менен сыноо FreedomPay сыноо ачкычтары менен төлөм сервери иштегенде жандырылат', h_pend:'Толуктоо · текшерүү күтүлүүдө', pm_fill:'(автор жазат)',
+  enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_req:'Реквизиттер боюнча которуу', len_note:'20–30 сек — Seedance 2.5 гана', len_25:'20–30 сек Seedance 2.5 гана жасайт — модель алмаштырылды', len_clamped:'Бул модель 15 секке чейин жасайт — узундугу 15 сек', pay_cards_soon:'Visa / Mastercard / Элкарт менен төлөө кийинчерээк кошулат.', pm_title:'{k} кр. толуктоо', pm_sub:'Төлөөгө {p} сом', pm_qr_ph:'MBank QR — үлгү, чыныгы QR автордон', pm_to:'Алуучу', pm_acc:'Номер / эсеп', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'MBank тиркемесинде QRды сканерлеңиз же реквизиттер боюнча которуңуз, комментарийге кодду жазыңыз. Андан кийин «Мен төлөдүм» баскычын басыңыз — текшерүүдөн кийин кредиттер кошулат (адатта бир сааттын ичинде).', pm_done:'Мен төлөдүм', pm_sent:'Өтүнмө жөнөтүлдү. Төлөм текшерилгенден кийин кредиттер кошулат.', fp_test_t:'Админ үчүн гана · FreedomPay сыноо режими', fp_test_b:'Сыноо: карта менен төлөө (Visa / Mastercard / Элкарт)', fp_off:'Карта менен сыноо FreedomPay сыноо ачкычтары менен төлөм сервери иштегенде жандырылат', h_pend:'Толуктоо · текшерүү күтүлүүдө', pm_fill:'(автор жазат)',
   bonus:'+{n} кр. бонус', buy:'{p} толуктоо', popular:'ПАЙДАЛУУ', som:'сом',
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
   c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
@@ -813,12 +956,21 @@ en:{
   tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
   gen_t:'Creating your video…', gen_foot:'You can close this page — the finished video will appear in “My videos”. If something goes wrong, credits are refunded automatically.', cancel:'Cancel',
   st1:'Writing the script', st2:'Checking photos and text', st3:'Generating scenes', st4:'Voice and music', st5:'Editing and subtitles',
+  t_cv:'CV', cv_t:'CV, photo and video intro', cv_c1:'CV builder', cv_c1d:'Form → AI polishes the text → 3 templates → PDF. KY / RU / EN.', cv_c2:'CV photo', cv_c2d:'From a selfie to a business photo: suit, clean background. 2–4 options.', cv_c3:'Video intro', cv_c3d:'15 sec: you introduce yourself to an employer.',
+  cv_lang:'CV language', cv_name:'Full name', cv_title:'Job title', cv_email:'Email', cv_phone:'Phone', cv_city:'City', cv_link:'Link (LinkedIn, website)', cv_about:'Short summary', cv_exp:'Experience', cv_role:'Role', cv_comp:'Company', cv_years:'Years', cv_desc:'What you did and achieved', cv_edu:'Education', cv_place:'School / university', cv_deg:'Field of study', cv_langs:'Languages', cv_lname:'Language', cv_lvl:'Level', cv_skills:'Skills (comma separated)', cv_photo:'Photo (optional)', cv_add:'+ Add', cv_clear:'Clear the example', cv_photo_add:'Upload photo', cv_photo_mk:'Make a business photo →',
+  cv_warn:'Do not add passport, tax ID, document numbers or date of birth — employers do not need them.', cv_imp:'Polish text with AI — {n} cr.', cv_imp_t:'Prototype: AI will polish and translate the text on the server. For now it only tidies the layout.', cv_pdf:'Download PDF', cv_pdf_n:'The PDF is made in your browser, free. On iPhone: Share → Save to Files.',
+  cv_t1:'Classic', cv_t2:'Modern', cv_t3:'Minimal', cv_pt:'Business photo from a selfie', cv_ps:'Upload a selfie: face close up, good light, no sunglasses. The photo is used only for the portrait and is never published.', cv_cloth:'Clothes', cv_bg:'Background', cv_cnt:'Options',
+  cv_cl1:'Suit and tie', cv_cl2:'Blazer, no tie', cv_cl3:'Shirt', cv_cl4:'Blouse', cv_bg1:'Light grey', cv_bg2:'White', cv_bg3:'Blue', cv_bg4:'Office (blurred)',
+  cv_pgo:'Make photos — {n} cr.', cv_pnosel:'Upload a selfie first', cv_pdone:'Prototype: real business photos (Seedream 4.5) will appear here. For now, a sample from your selfie.', cv_puse:'Use in CV', cv_pused:'Photo added to the CV', cv_vgo:'Open the video intro template', from_cr:'from {n} cr.', cv_free:'free',
+  l_vo:'Voice-over', vo_model:'Model sound', vo_narr:'Narrator', vo_heroes:'Character voices', vo_model_d:'The model makes the scene sound and lines itself (as now). Free.', vo_lang:'Language', vo_voice:'Voice', vo_text:'Narrator text', vo_regen:'✦ Rewrite with AI', vo_draft:'AI drafted this from your fields — feel free to edit', vo_chars:'{n} chars · ~{s} sec', vo_long:'A bit long: ~{n} characters fit in {s} sec', vo_listen:'▶', vo_listen_t:'Prototype: voice samples will play once ElevenLabs is connected', vo_line:'Line', vo_free:'free', vo_hero:'Character', vo_ky_note:'Kyrgyz uses the Eleven v4 model (supports ky)',
+  v_m1:'Azamat', v_m1d:'male, calm', v_m2:'Bektur', v_m2d:'male, energetic', v_f1:'Aigerim', v_f1d:'female, warm', v_f2:'Nuriza', v_f2d:'female, announcer', v_k1:'Balapan', v_k1d:'child', v_o1:'Chong apa', v_o1d:'grandma, soft',
+  amt_t:'Auto-edit', amt_s:'Parts are joined right in your browser, free', amt_fade:'Smooth transition', amt_cut:'Fast, hard cut', amt_mus:'Background music', amt_go:'Join parts', amt_load:'Loading the editor…', amt_enc:'Editing… {p}%', amt_done:'Done in {s} s', amt_err:'Could not join: {e}', amt_hint_fade:'Smooth: ~30–60 s on a recent phone', amt_hint_cut:'Hard cut: 2–5 s',
   ready:'Your video is ready', ai_mark:'Made with AI', spent:'Charged', dl:'Download MP4', again:'Make another', regen:'Redo one scene — {n} cr.', script:'Script',
   toast_play:'Prototype: your real video will play here', toast_dl:'Prototype: download will be available after launch', toast_regen:'Prototype: scene regeneration will be available after launch',
   toast_pay:'Prototype: payments are not connected yet', toast_low:'Not enough credits — top up your balance', toast_cancel:'Generation cancelled, credits refunded', toast_improve:'AI added details to your idea', toast_empty:'Describe your video idea',
   lib_t:'Your video library', f_all:'All', f_ready:'Ready', f_work:'In progress', s_ready:'Ready', s_work:'Creating…', s_err:'Error · credits refunded',
   bal_t:'Credits', bal_now:'Balance', bal_eq:'<b>1 credit ≈ 1 KGS ≈ 1 RUB.</b> No subscription — pay only for videos.',
-  enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_req:'Bank transfer', pay_cards_soon:'Visa / Mastercard / Elcart card payments are coming later.', pm_title:'Top up {k} cr.', pm_sub:'To pay: {p} som', pm_qr_ph:'MBank QR — sample, the real QR comes from the author', pm_to:'Recipient', pm_acc:'Number / account', pm_sum:'Amount', pm_note:'Comment', pm_how:'Scan the QR in the MBank app or transfer by bank details, and put the code in the comment. Then press “I have paid” — credits are added after we check the payment (usually within an hour).', pm_done:'I have paid', pm_sent:'Request sent. Credits will be added once the payment is checked.', fp_test_t:'Admin only · FreedomPay test mode', fp_test_b:'Test: pay by card (Visa / Mastercard / Elcart)', fp_off:'Card test will work once the payment server runs with FreedomPay test keys', h_pend:'Top-up · awaiting check', pm_fill:'(set by the author)',
+  enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_req:'Bank transfer', len_note:'20–30 sec — Seedance 2.5 only', len_25:'Only Seedance 2.5 makes 20–30 sec — model switched', len_clamped:'This model makes up to 15 sec — length set to 15 sec', pay_cards_soon:'Visa / Mastercard / Elcart card payments are coming later.', pm_title:'Top up {k} cr.', pm_sub:'To pay: {p} som', pm_qr_ph:'MBank QR — sample, the real QR comes from the author', pm_to:'Recipient', pm_acc:'Number / account', pm_sum:'Amount', pm_note:'Comment', pm_how:'Scan the QR in the MBank app or transfer by bank details, and put the code in the comment. Then press “I have paid” — credits are added after we check the payment (usually within an hour).', pm_done:'I have paid', pm_sent:'Request sent. Credits will be added once the payment is checked.', fp_test_t:'Admin only · FreedomPay test mode', fp_test_b:'Test: pay by card (Visa / Mastercard / Elcart)', fp_off:'Card test will work once the payment server runs with FreedomPay test keys', h_pend:'Top-up · awaiting check', pm_fill:'(set by the author)',
   bonus:'+{n} cr. bonus', buy:'Top up for {p}', popular:'BEST VALUE', som:'KGS',
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
   c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', no_fields:'This template has no fields — just add photos if you like.',
@@ -906,6 +1058,13 @@ const TEMPLATES = [
     idea:L3('Начало 90-х, снежный двор у старого борцовского зала, горы позади. Два друга в спортивных костюмах шутливо борются, один перебрасывает другого в глубокий снег, оба смеются. Плёнка 35 мм, замедление.','90-жылдардын башы, эски күрөш залынын жанындагы кардуу короо, артында тоолор. Спорт кийимчен эки дос тамашалап күрөшүп, бири экинчисин терең карга ыргытат, экөө тең күлөт. 35 мм тасма, жай кыймыл.','The early 90s, a snowy yard by an old wrestling gym, mountains behind. Two friends in tracksuits wrestle playfully, one throws the other into deep snow, both laughing. 35mm film, slow motion.'),
     photos:[{l:L3('Друг, который бросает','Ыргыткан дос','Friend who throws')},{l:L3('Друг, которого бросают','Ыргытылган дос','Friend who gets thrown')}],
     fields:[{k:'TOWN',l:L3('Город','Шаар','Town'),ph:L3('Каракол','Каракол','Karakol')},{k:'COLOR A',l:L3('Цвет костюма 1','1-костюмдун түсү','Tracksuit colour 1'),def:L3('синий','көк','blue')},{k:'COLOR B',l:L3('Цвет костюма 2','2-костюмдун түсү','Tracksuit colour 2'),def:L3('бордовый','кочкул кызыл','maroon')}]},
+  {id:'vizitka', cats:['biz'], fmt:'cinema', len:15, ar:'v', model:'seed25', bg:'linear-gradient(180deg,#0b1a22 0%,#1f3e4a 55%,#9fc3c9 100%)',
+    ic:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17c.9-2 2.3-3 4-3s3.1 1 4 3"/>',
+    n:L3('Видео-визитка для работодателя','Иш берүүчү үчүн видео-визитка','Video intro for employers'),
+    d:L3('15 сек: вы представляетесь работодателю','15 сек: иш берүүчүгө өзүңүздү тааныштырасыз','15 sec: you introduce yourself to an employer'),
+    idea:L3('Светлый современный офис, мягкий дневной свет. Вы в деловой одежде смотрите в камеру и коротко представляетесь: имя, должность, опыт и главное умение. Спокойная уверенная улыбка, камера медленно приближается. 15 сек, вертикально.','Жарык заманбап кеңсе, жумшак күндүзгү жарык. Сиз иштиктүү кийимде камерага карап өзүңүздү кыскача тааныштырасыз: атыңыз, кызматыңыз, тажрыйбаңыз жана негизги жөндөмүңүз. Тынч, ишенимдүү жылмаюу, камера акырын жакындайт. 15 сек, тик.','A bright modern office in soft daylight. In business clothes you look into the camera and briefly introduce yourself: name, role, experience and key skill. A calm, confident smile as the camera slowly pushes in. 15 sec, vertical.'),
+    photos:[{l:L3('Ваше фото (лучше деловое)','Сүрөтүңүз (иштиктүүсү жакшы)','Your photo (business one is best)')}],
+    fields:[{k:'NAME',l:L3('Имя','Атыңыз','Name'),ph:L3('Айгерим','Айгерим','Aigerim')},{k:'ROLE',l:L3('Должность','Кызматы','Role'),ph:L3('менеджер по продажам','сатуу боюнча менеджер','sales manager')},{k:'EXP',l:L3('Опыт, лет','Тажрыйба, жыл','Experience, years'),ph:'5'},{k:'SKILL',l:L3('Главное умение','Негизги жөндөм','Key skill'),ph:L3('нахожу общий язык с клиентами','кардарлар менен тил табышам','I connect with clients')}]},
   {id:'boxing', cats:['friends'], fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(180deg,#140a06 0%,#4a2412 50%,#e0a04a 100%)',
     ic:'<path d="M7 8a4 4 0 018 0v5H7z"/><path d="M15 9h2a2 2 0 010 4h-2M8 13v4h6v-4"/>',
     n:L3('Бой друзей','Достордун беттеши','Friends’ fight'),
@@ -1042,13 +1201,87 @@ const ALLM = [...MODELS.prem, ...MODELS.fast];
 // цена в кредитах = (модель $/сек × сек + постоянная часть $0,11: сценарий, голос, музыка, сборка) × курс × наценка, вверх до …9
 function price(m, len){ const v=(m.rate*len+FIX)*USD*(m.mk||MARKUP); return Math.ceil((v-9)/10)*10+9; }
 const CATS = ['all','kids','dad','love','friends','greet','travel','fantasy','fashion','biz','trends'];
-const cost = (m) => price(m, S.len) * (S.parts || 1);
+// Seedance 2.5 по API — от 4 до 30 сек одним куском (BytePlus ModelArk), 2.0 / Fast / Mini — до 15 сек
+const MAXLEN = (m) => m.id === 'seed25' ? 30 : 15;
+function cfgFor(m){
+  const X = S.tpl && TEMPLATES.find(z => z.id === S.tpl);
+  if (X && X.parts > 1) return m.id === 'seed25' ? {len: X.len * X.parts, parts: 1} : {len: X.len, parts: X.parts}; // 2×15 → на 2.5 одним куском 30 сек
+  return {len: Math.min(S.len, MAXLEN(m)), parts: S.parts || 1};
+}
+const cost = (m) => { const c = cfgFor(m); return price(m, c.len) * c.parts; };
+/* ───── озвучка ElevenLabs (ключ только в секретах сервера; здесь только выбор и цена) ─────
+   Цена: $0,08 за 1000 символов (Eleven v4 / v3 / Multilingual v2, проверено 11.12.2026) + $0,01 на текст от Claude, × курс × наценка 1,5, вверх до …9. */
+const VO = { perChar: 0.00008, fix: 0.01, cps: 14 };       // cps — символов в секунду речи (для подсказки длины)
+const VOICES = [{id:'m1',av:'👨'},{id:'m2',av:'🧔'},{id:'f1',av:'👩'},{id:'f2',av:'👩‍💼'},{id:'k1',av:'🧒'},{id:'o1',av:'👵'}]; // реальные voice_id выбираем на сервере
+const VO_MODEL = { ky:'eleven_v4', ru:'eleven_v4', en:'eleven_v4' };
+const totalSec = () => { const c = cfgFor(model(S.model)); return c.len * c.parts; };
+function voChars(){
+  if (S.vo === 'narr') return S.voText.length;
+  if (S.vo === 'heroes') return Object.values(S.voHeroes).reduce((a, h) => a + (h.line || '').length, 0);
+  return 0;
+}
+function voiceCost(){ const n = voChars(); if (S.vo === 'model' || !n) return 0;
+  const v = (n * VO.perChar + VO.fix) * USD * MARKUP; return Math.max(9, Math.ceil((v - 9) / 10) * 10 + 9); }
+const totalCost = () => cost(model(S.model)) + voiceCost();
+function heroRoles(){ const X = S.tpl && TEMPLATES.find(z => z.id === S.tpl);
+  const r = X && X.photos && X.photos.length ? X.photos.map(p => tr(p.l)) : [];
+  return r.length ? r.slice(0, 3) : [t('vo_hero') + ' 1', t('vo_hero') + ' 2']; }
+function voDraft(){ // прототип: черновик по полям шаблона; на сервере текст пишет Claude
+  const X = S.tpl && TEMPLATES.find(z => z.id === S.tpl), L = S.voLang || S.lang, v = S.vals || {};
+  const nm = v.NAME || v.HERO || '', age = v.AGE || '', town = v.TOWN || '';
+  const title = X ? (X.n[L] || X.n.ru) : '';
+  const D = {
+    ru: () => (nm ? `Знакомьтесь: ${nm}${age ? ', ' + age + ' лет' : ''}. ` : '') + (title ? `«${title}». ` : '') + (town ? `${town}. ` : '') + 'Смотрите до конца — самое главное впереди.',
+    ky: () => (nm ? `Бул ${nm} жөнүндө окуя${age ? ', ал ' + age + ' жашта' : ''}. ` : '') + (title ? `«${title}». ` : '') + (town ? `${town}. ` : '') + 'Аягына чейин көрүңүз — эң негизгиси алдыда.',
+    en: () => (nm ? `Meet ${nm}${age ? ', age ' + age : ''}. ` : '') + (title ? `“${title}”. ` : '') + (town ? `${town}. ` : '') + 'Watch to the end — the best part is coming.'
+  };
+  return (D[L] || D.ru)();
+}
+function renderVoice(){
+  if (!$('voMode')) return;
+  $('voMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.vo === S.vo));
+  const L = S.voLang || S.lang, sec = totalSec(), fit = sec * VO.cps;
+  const langSeg = `<div class="vo-row"><span class="lbl" style="margin:0">${esc(t('vo_lang'))}</span><div class="seg" id="voLang">${['ky','ru','en'].map(l => `<button data-l="${l}" class="${l===L?'on':''}">${l.toUpperCase()}</button>`).join('')}</div>${L==='ky'?`<small style="color:var(--muted);font-size:12px">${esc(t('vo_ky_note'))}</small>`:''}</div>`;
+  const vCard = (id, on, oc) => { const V = VOICES.find(x => x.id === id); return `<div class="voice ${on?'on':''}" onclick="${oc}"><span class="av">${V.av}</span><span><b>${esc(t('v_'+id))}</b><small>${esc(t('v_'+id+'d'))}</small></span><button class="pl" onclick="event.stopPropagation();toast(t('vo_listen_t'))" aria-label="listen">${t('vo_listen')}</button></div>`; };
+  let h = '';
+  if (S.vo === 'model') h = `<div class="lnote" style="margin:0">${esc(t('vo_model_d'))}</div>`;
+  else if (S.vo === 'narr') {
+    if (!S.voEdited || !S.voText) S.voText = voDraft();
+    const n = S.voText.length;
+    h = langSeg + `<div class="lbl" style="margin-bottom:.5rem">${esc(t('vo_voice'))}</div><div class="voices">${VOICES.map(V => vCard(V.id, V.id === S.voVoice, `S.voVoice='${V.id}';renderVoice()`)).join('')}</div>
+      <div class="lbl" style="margin-bottom:.5rem">${esc(t('vo_text'))}</div>
+      <textarea id="voText" maxlength="900" oninput="S.voText=this.value;S.voEdited=true;voMeta()">${esc(S.voText)}</textarea>
+      <div class="vo-meta"><span id="voMeta"></span><button class="ai-btn" style="position:static" onclick="S.voEdited=false;S.voText='';renderVoice();toast(t('vo_draft'))">${esc(t('vo_regen'))}</button></div>
+      <div class="lnote">${esc(t('vo_draft'))}</div>`;
+  } else {
+    const roles = heroRoles();
+    roles.forEach((r, i) => { if (!S.voHeroes[i]) S.voHeroes[i] = {voice: ['m1','f1','k1'][i] || 'm2', line: ''}; });
+    Object.keys(S.voHeroes).forEach(k => { if (+k >= roles.length) delete S.voHeroes[k]; });
+    h = langSeg + roles.map((r, i) => `<div class="hero-v"><div class="hv-h"><b>${esc(r)}</b><select onchange="S.voHeroes[${i}].voice=this.value;renderSummary()">${VOICES.map(V => `<option value="${V.id}" ${S.voHeroes[i].voice===V.id?'selected':''}>${esc(t('v_'+V.id))} — ${esc(t('v_'+V.id+'d'))}</option>`).join('')}</select></div>
+      <textarea maxlength="300" placeholder="${esc(t('vo_line'))}" oninput="S.voHeroes[${i}].line=this.value;voMeta()">${esc(S.voHeroes[i].line)}</textarea></div>`).join('') + `<div class="vo-meta"><span id="voMeta"></span></div>`;
+  }
+  $('voBody').innerHTML = h;
+  $('voBody').querySelectorAll('#voLang button').forEach(b => b.onclick = () => { S.voLang = b.dataset.l; if (!S.voEdited) S.voText = ''; renderVoice(); });
+  voMeta();
+}
+function voMeta(){
+  const n = voChars(), sec = totalSec(), fit = sec * VO.cps, m = $('voMeta');
+  if (m) { m.textContent = n > fit ? t('vo_long', {s: sec, n: fit}) : t('vo_chars', {n, s: Math.max(1, Math.round(n / VO.cps))}); m.style.color = n > fit ? 'var(--red)' : ''; }
+  renderSummary();
+}
+document.addEventListener('click', e => { const b = e.target.closest('#voMode button'); if (!b) return; S.vo = b.dataset.vo; renderVoice(); });
+const lenTxtFor = (m) => { const c = cfgFor(m); return (c.parts > 1 ? c.parts + ' × ' : '') + c.len + ' ' + t('sec'); };
 const lenTxt = () => (S.parts > 1 ? S.parts + ' × ' : '') + S.len + ' ' + t('sec');
+function pickModel(id){
+  const m = model(id), before = S.len; S.model = id; const c = cfgFor(m); S.len = c.len; S.parts = c.parts;
+  if (before > 15 && S.len === 15 && c.parts === 1) toast(t('len_clamped'));
+  renderSeg(); renderModels(); voMeta(); renderSummary();
+}
 const PACKS = [{k:500,b:0,p:500},{k:1500,b:75,p:1500,best:true},{k:5000,b:250,p:5000}];
 
 /* тестовые данные */
 const TT = id => TEMPLATES.find(x => x.id === id).n;
-const S = { q:'', cat:'all', parts:1, custom:false, prompt:'', promptEdited:false, refs:[], refTarget:0, lang:'ru', view:'home', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
+const S = { vo:'model', voLang:null, voVoice:'f1', voText:'', voEdited:false, voHeroes:{}, q:'', cat:'all', parts:1, custom:false, prompt:'', promptEdited:false, refs:[], refTarget:0, lang:'ru', view:'home', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
   lib:[
     {t:TT('homeland'), tpl:'homeland', fmt:'cartoon', len:15, m:'fast2', p:259, st:'work', when:'min_ago'},
     {t:TT('football'), tpl:'football', fmt:'greeting', len:15, m:'seed2', p:319, st:'ready', when:'today'},
@@ -1090,10 +1323,10 @@ function setLang(l){
 /* превью-ролики автора: ../previews/<id>.mp4 (+ .jpg постер). Нет ролика — заглушка */
 const VIDS = ['football','penalty','copydad','warrior','doctor','makeup','fish','love90','friends90','homeland','witchhunt','fantasy','witch','evil','puppets','seatbelt','retro','mystic','fashion','ghost','legend','slowdance','boxing'];
 TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/' + x.id + '.mp4'; x.poster = '../previews/' + x.id + '.jpg'; } });
-const POPULAR = ['homeland','legend','witch','football','love90','fashion','doctor','retro','ghost','slowdance','evil'];
+const POPULAR = ['fashion','legend','witch','football','love90','homeland','doctor','retro','ghost','slowdance','evil'];
 const NEW_T = ['retro','mystic','ghost','puppets'];
 /* ═════════ отрисовка ═════════ */
-function renderAll(){ renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
+function renderAll(){ renderCV(); renderVoice(); renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
 function renderBal(){ $('balTop').textContent = num(S.bal); }
 function renderExamples(){
   $('examples').innerHTML = TEMPLATES.slice(0,6).map(x => `<button onclick="useTpl('${x.id}',true)">${esc(tr(x.n))}</button>`).join('');
@@ -1135,7 +1368,7 @@ function buildPrompt(){
   return lines.join('\n');
 }
 function toggleCustom(){ S.custom = !S.custom; if (S.custom && !S.promptEdited) S.prompt = buildPrompt(); renderTplBox(); if (S.custom) setTimeout(()=>$('customBox').scrollIntoView({behavior:'smooth',block:'center'}),50); }
-function syncPrompt(){ if (S.custom && !S.promptEdited) { S.prompt = buildPrompt(); const ta = $('cpText'); if (ta) ta.value = S.prompt; } }
+function syncPrompt(){ if (S.vo === 'narr' && !S.voEdited && $('voText')) { S.voText = voDraft(); $('voText').value = S.voText; voMeta(); } if (S.custom && !S.promptEdited) { S.prompt = buildPrompt(); const ta = $('cpText'); if (ta) ta.value = S.prompt; } }
 function renderCustom(){
   const c = $('customBox'), x = TEMPLATES.find(z => z.id === S.tpl);
   if (!x || !S.custom) { c.classList.add('hidden'); c.innerHTML = ''; return; }
@@ -1147,7 +1380,7 @@ function renderCustom(){
     <div class="refs">${[0,1,2,3].map(i => S.refs[i] ? `<div class="slot"><img src="${S.refs[i]}" alt=""><span class="rm" onclick="S.refs.splice(${i},1);renderCustom();event.stopPropagation()">×</span><span class="who">@Image${n0+i+1}</span></div>`
       : `<div class="slot" onclick="S.refTarget=1;$('file').click()"><span class="plus">+</span><code>@Image${n0+i+1}</code></div>`).join('')}</div>`;
 }
-function clearTpl(){ S.tpl = null; S.parts = 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; renderTplBox(); renderPhotos(); renderModels(); renderSummary(); }
+function clearTpl(){ S.voEdited = false; S.voText = ''; S.voHeroes = {}; S.tpl = null; S.parts = 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; renderTplBox(); renderPhotos(); renderModels(); renderSummary(); }
 function renderPhotos(){
   let h = '';
   for (let i = 0; i < 3; i++){
@@ -1169,17 +1402,18 @@ function renderSeg(){
 }
 function setGroup(g){ S.group = g; renderModels(); renderSummary(); }
 function modelCard(m){
-  return `<div class="model ${m.soon?'soon':'prem'} ${S.model===m.id?'on':''}" onclick="${m.soon?"toast(t('fast_note'))":`S.model='${m.id}';renderModels();renderSummary()`}">
+  return `<div class="model ${m.soon?'soon':'prem'} ${S.model===m.id?'on':''}" onclick="${m.soon?"toast(t('fast_note'))":`pickModel('${m.id}')`}">
     <span class="dot"></span>
     <div class="mi"><div class="mn">${esc(m.n)}</div>${m.soon?`<div class="md">${esc(tr(m.d))}</div>`:`<span class="mcap">${esc(t('cap_'+m.id))}</span>`}
       ${m.soon?'':`<div class="tags"><span class="tag">⏱ ${esc(tr(m.eta))}</span>${m.sound?`<span class="tag snd">♪ ${esc(t('sound'))}</span>`:''}</div>`}</div>
-    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('cr'))} · ${esc(lenTxt())}</span>`}</div></div>`;
+    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('cr'))} · ${esc(lenTxtFor(m))}</span>`}</div></div>`;
 }
 function renderModels(){
   $('models').innerHTML = MODELS.prem.map(modelCard).join('') + `<div class="mdiv">${esc(t('soon_models'))}</div>` + MODELS.fast.map(modelCard).join('');
 }
 function renderSummary(){
-  const m = model(S.model), p = cost(m);
+  const m = model(S.model), p = totalCost();
+  if ($('sVoice')) { const vc = voiceCost(); $('sVoice').textContent = S.vo === 'model' ? t('vo_model') + ' · ' + t('vo_free') : t('vo_' + S.vo) + ' · ' + (vc ? num(vc) + ' ' + t('cr') : '—'); }
   $('sFmt').textContent = fmtName(S.fmt);
   $('sLen').textContent = lenTxt() + ' · ' + (S.ar==='v'?'9:16':'16:9');
   $('sModel').textContent = m.n;
@@ -1190,11 +1424,13 @@ function renderSummary(){
   $('sNote').textContent = left >= 0 ? t('note_ok',{n:num(left)}) : t('note_low',{n:num(-left)});
   $('sNote').style.color = left >= 0 ? '' : 'var(--red)';
 }
-function fromPrice(x){ const m = model(x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25')); return price(m, x.len) * (x.parts || 1); }
+const tplModel = (x) => model(x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'));
+const tplOne = (x) => x.parts > 1 && tplModel(x).id === 'seed25'; // 2×15 на 2.5 — одним куском 30 сек
+function fromPrice(x){ const m = tplModel(x); return tplOne(x) ? price(m, x.len * x.parts) : price(m, x.len) * (x.parts || 1); }
 function vCard(x){
-  return `<div class="vt" onclick="useTpl('${x.id}')">
-    ${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" muted loop playsinline preload="none"></video>`:''}
-    <div class="bdg">${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${x.parts?x.parts+' × ':''}${x.len} ${esc(t('sec'))}</span></div>
+  return `<div class="vt rv" onclick="useTpl('${x.id}')">
+    <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" muted loop playsinline preload="none"></video>`:''}</div>
+    <div class="bdg">${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
     <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div></div></div>`;
 }
 function tplMatch(x, q){
@@ -1203,13 +1439,69 @@ function tplMatch(x, q){
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
 let vObs = null;
-function wireVideos(root){
-  const vids = root.querySelectorAll('video[data-src]');
-  if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src; v.play().catch(()=>{}); }); return; }
-  if (!vObs) vObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
-    if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }), {rootMargin:'120px'});
-  vids.forEach(v => vObs.observe(v));
+let rvObs = null;
+function reveal(root){ // мягкое появление карточек: по очереди в пределах ряда, только transform/opacity (60 fps)
+  const els = [...root.querySelectorAll('.rv:not(.in)')];
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach(e => e.classList.add('in')); return; }
+  if (!rvObs) rvObs = new IntersectionObserver(es => {
+    const vis = es.filter(e => e.isIntersecting).map(e => e.target);
+    vis.forEach((el, i) => { el.style.transitionDelay = Math.min(i, 5) * 70 + 'ms'; el.classList.add('in'); rvObs.unobserve(el);
+      setTimeout(() => { el.style.transitionDelay = ''; }, 1400); });
+  }, {rootMargin:'0px 0px -6% 0px', threshold:.08});
+  els.forEach(e => rvObs.observe(e));
 }
+function wireVideos(root){
+  reveal(root);
+  root.querySelectorAll('.vt').forEach(c => { const v = c.querySelector('video'); if (!v || c._w) return; c._w = 1;
+    if (v.getAttribute('poster')) v.classList.add('on'); // обложка видна сразу, ролик стартует поверх неё
+    v.addEventListener('playing', () => v.classList.add('on'));
+    c.addEventListener('mouseenter', () => { if (!v.src) v.src = v.dataset.src; v.currentTime = 0; v.play().catch(()=>{}); });
+  });
+  const vids = [...root.querySelectorAll('video[data-src]')].filter(v => !v.closest('#pop'));
+  if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src; v.play().catch(()=>{}); }); return; }
+  // телефон: играет только то, что реально видно (≥60 % карточки), остальное на паузе и не грузится
+  if (!vObs) vObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
+    if (e.isIntersecting && e.intersectionRatio >= (TOUCH ? .6 : 0)) { if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }),
+    TOUCH ? {threshold:[0, .6, 1]} : {rootMargin:'120px'});
+  vids.forEach(v => vObs.observe(v));
+  if (root.querySelector('#pop')) Carousel.init($('pop'));
+}
+const TOUCH = matchMedia('(hover: none)').matches;
+/* Карусель «Популярное»: играет одна карточка до конца, затем плавно листаем на следующую, по кругу.
+   Человек листает / наводит / касается — авто-листание на паузе (продолжим через 5 с тишины). Вне экрана — всё на паузе. */
+const Carousel = {
+  strip:null, i:0, held:false, visible:false, timer:null, prog:0,
+  init(strip){
+    this.strip = strip; this.i = 0;
+    const cards = this.cards();
+    cards.forEach((c, k) => { const v = c.querySelector('video'); if (!v) return; v.loop = false; v.preload = k < 2 ? 'metadata' : 'none';
+      v.onended = () => { if (k !== this.i) return; if (this.held) { v.currentTime = 0; v.play().catch(()=>{}); } else this.next(); };
+      c.addEventListener('mouseenter', () => this.hold()); c.addEventListener('mouseleave', () => this.release()); });
+    if (strip._wired) { this.play(); return; } strip._wired = 1;
+    strip.addEventListener('touchstart', () => this.hold(), {passive:true});
+    strip.addEventListener('touchend', () => this.release(), {passive:true});
+    strip.addEventListener('wheel', () => { this.hold(); this.release(); }, {passive:true});
+    strip.addEventListener('scroll', () => { if (Date.now() < this.prog) return; this.hold(); clearTimeout(this.st);
+      this.st = setTimeout(() => { this.i = this.leftmost(); this.release(); }, 180); }, {passive:true});
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { this.visible = es[0].isIntersecting; this.visible ? this.play() : this.pauseAll(); }, {threshold:.35}).observe(strip);
+    else { this.visible = true; this.play(); }
+  },
+  cards(){ return [...this.strip.querySelectorAll('.vt')]; },
+  leftmost(){ const x = this.strip.scrollLeft, cs = this.cards(); let best = 0, d = 1e9;
+    cs.forEach((c, k) => { const dd = Math.abs(c.offsetLeft - this.strip.offsetLeft - x); if (dd < d) { d = dd; best = k; } }); return best; },
+  pauseAll(except){ this.cards().forEach((c, k) => { const v = c.querySelector('video'); if (v && k !== except && !v.paused) v.pause(); }); },
+  play(){ if (!this.visible || !this.strip) return; const cs = this.cards(), c = cs[this.i]; if (!c) return;
+    let v = c.querySelector('video'); this.pauseAll(this.i);
+    if (!v) { clearTimeout(this.timer); this.timer = setTimeout(() => { if (!this.held) this.next(); }, 6000); return; } // карточка без ролика: 6 с и дальше
+    if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{});
+    const nx = cs[this.i + 1] && cs[this.i + 1].querySelector('video'); if (nx && !nx.src) { nx.preload = 'auto'; nx.src = nx.dataset.src; } },
+  next(){ const n = this.cards().length; if (!n) return; this.i = (this.i + 1) % n; this.scrollTo(this.i); this.play(); },
+  scrollTo(k){ const c = this.cards()[k]; if (!c) return; this.prog = Date.now() + 900;
+    const max = this.strip.scrollWidth - this.strip.clientWidth;
+    this.strip.scrollTo({left: Math.min(max, c.offsetLeft - this.strip.offsetLeft), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); },
+  hold(){ this.held = true; clearTimeout(this.rt); },
+  release(){ clearTimeout(this.rt); this.rt = setTimeout(() => { this.held = false; this.play(); }, 5000); }
+};
 function renderTpls(){
   if (!$('tpls')) return;
   const q = (S.q || '').trim();
@@ -1244,21 +1536,50 @@ function renderBalance(){
 }
 
 /* ═════════ действия ═════════ */
+/* ───── адреса разделов и «Назад/Вперёд» ───── */
+const SLUG = {vizitka:'video-vizitka', football:'futbolisty', penalty:'penalti', doctor:'doch-doktor', copydad:'kopiya-papy', makeup:'papa-makiyazh', fish:'ryba-v-vanne', love90:'love-story-90', friends90:'druzya-sneg', homeland:'puteshestvie-kg', warrior:'voin-lev', witchhunt:'vedma-ohotnik', fantasy:'fentezi', witch:'trailer-vedma', evil:'drevnee-zlo', puppets:'kukly', seatbelt:'remen', retro:'2000e', mystic:'nimby', fashion:'fashion-sobaki', ghost:'prizrak', legend:'legenda', slowdance:'tanec', boxing:'boks'};
+const BYSLUG = Object.fromEntries(Object.entries(SLUG).map(([k, v]) => [v, k]));
+const VHASH = {cv:'#/cv', home:'#/templates', library:'#/library', balance:'#/balance', gen:'#/generating', result:'#/result'};
+function hashFor(v){ return v === 'create' ? (S.tpl ? '#/template/' + (SLUG[S.tpl] || S.tpl) : '#/create') : VHASH[v] || '#/templates'; }
+let routing = false, routed = false;
+function route(){
+  const h = location.hash.replace(/^#\/?/, ''), [sec, arg] = h.split('/');
+  routing = true;
+  try {
+    if (sec === 'template' && (BYSLUG[arg] || TEMPLATES.some(x => x.id === arg))) { const id = BYSLUG[arg] || arg; if (S.tpl !== id) useTpl(id); else go('create'); }
+    else if (sec === 'create') { if (S.tpl) clearTpl(); go('create'); }
+    else if (sec === 'library' || sec === 'balance') go(sec);
+    else if (sec === 'cv') { go('cv'); if (arg === 'photo') cvTab('photo'); }
+    else if (sec === 'generating' && S.timer) go('gen');
+    else if ((sec === 'result' || sec === 'generating') && S.last) showResult(S.last);
+    else go('home');
+  } finally { routing = false; }
+}
+window.addEventListener('popstate', route);
+window.addEventListener('hashchange', () => { if (location.hash !== hashFor(S.view)) route(); });
 function go(v, anchor){
-  if (S.timer && v !== 'gen') { /* генерация идёт в фоне */ }
+  if (S.view === 'home' && v !== 'home') S.homeY = scrollY;   // вернёмся к тому же месту ленты
+  const back = routing && v === 'home';
   S.view = v;
-  ['home','create','gen','result','library','balance'].forEach(x => $('v-'+x).classList.toggle('hidden', x !== v));
+  const hh = hashFor(v);
+  if (location.hash !== hh) { if (routing || !routed) history.replaceState(null, '', hh); else history.pushState(null, '', hh); }
+  routed = true;
+  ['home','cv','create','gen','result','library','balance'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); });
+  const cur = $('v-'+v); void cur.offsetWidth; cur.classList.add('enter');
   const nav = v;
   document.querySelectorAll('.tab,.bnav button').forEach(b => b.classList.toggle('on', b.dataset.v === nav));
   document.body.classList.toggle('has-mbar', v === 'create');
+  if (v === 'cv') requestAnimationFrame(cvScale);
   $('meMenu').classList.remove('open');
-  if (anchor) setTimeout(() => $(anchor).scrollIntoView({behavior:'smooth'}), 30); else window.scrollTo(0,0);
+  if (anchor) setTimeout(() => $(anchor).scrollIntoView({behavior:'smooth'}), 30);
+  else if (back && S.homeY) requestAnimationFrame(() => window.scrollTo(0, S.homeY));
+  else window.scrollTo(0,0);
 }
 function useTpl(id, keep){
   const x = TEMPLATES.find(z => z.id === id);
   $('idea').value = tr(x.idea); updCnt();
-  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; S.model = x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'); x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
-  renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTplBox(); renderPhotos();
+  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; S.model = x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'); { const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; } x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; }); S.voEdited = false; S.voText = ''; S.voHeroes = {};
+  renderFormats(); renderSeg(); renderModels(); renderVoice(); renderSummary(); renderTplBox(); renderPhotos();
   if (!keep) go('create');
 }
 function improveIdea(){
@@ -1276,7 +1597,7 @@ function startGen(){
   if (!idea) { toast(t('toast_empty')); $('idea').focus(); return; }
   const X = TEMPLATES.find(z => z.id === S.tpl);
   if (X && X.fields.some(f => !f.opts && !S.vals[f.k] && f.k !== 'FRIEND')) { toast(t('fill')); $('tplBox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
-  const m = model(S.model), p = cost(m);
+  const m = model(S.model), p = totalCost();
   if (p > S.bal) { toast(t('toast_low')); go('balance'); return; }
   S.bal -= p; renderBal(); renderSummary(); renderBalance();
   const img = S.photos[0] || null, tpl = S.tpl || {cartoon:'copydad',cinema:'fantasy',greeting:'football',ad:'homeland'}[S.fmt];
@@ -1301,7 +1622,7 @@ function cancelGen(){
 function finishGen(){
   const L = S.last;
   const titleObj = {ru:L.title, ky:L.title, en:L.title};
-  S.lib.unshift({t:titleObj, tpl:L.tpl, fmt:L.fmt, len:L.len, m:L.m, p:L.p, st:'ready', when:'min_ago'});
+  S.lib.unshift({t:titleObj, tpl:L.tpl, fmt:L.fmt, len:L.len, parts:L.parts, ar:L.ar, m:L.m, p:L.p, st:'ready', when:'min_ago'});
   S.hist.unshift({k:'h_gen', t:titleObj, v:-L.p, when:'min_ago'});
   renderLib(); renderBalance(); showResult(L);
 }
@@ -1315,11 +1636,160 @@ function showResult(L){
   $('regenBtn').textContent = t('regen', {n: num(Math.ceil(L.p/3))});
   $('resSub').textContent = L.idea.split(/[.!?]/)[0].slice(0, 60);
   $('resScript').textContent = L.idea;
+  S.res = L; S.resBlob = null; $('player').querySelector('video.mont')?.remove();
+  $('amt').classList.toggle('hidden', !((L.parts||1) > 1)); $('amtBar').style.width = '0'; $('amtSt').textContent = t('amt_hint_' + amtMode());
   go('result');
 }
+/* ───── автомонтаж (ffmpeg.wasm в браузере клиента, studio/automontazh.js) ───── */
+const amtMode = () => ($('amtMode').querySelector('.on')||{}).dataset?.m || 'fade';
+document.addEventListener('click', e => { const b = e.target.closest('#amtMode button'); if (!b) return;
+  $('amtMode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('amtSt').textContent = t('amt_hint_' + amtMode()); });
+function partsFor(L){ // прототип: вместо настоящих частей берём превью шаблона (после запуска — ссылки на готовые части с сервера)
+  const X = TEMPLATES.find(z => z.id === L.tpl), v = (X && X.video) || '../previews/love90.mp4';
+  return Array.from({length: L.parts||2}, () => v);
+}
+async function runMontage(){
+  const L = S.res; if (!L) return;
+  const btn = $('amtGo'); btn.disabled = true; $('amtSt').textContent = t('amt_load'); $('amtBar').style.width = '3%';
+  try {
+    const { montage } = await import('./automontazh.js');
+    const r = await montage(partsFor(L), $('amtMus').checked ? '../music.mp3' : null, {
+      mode: amtMode(), w: L.ar === 'v' ? 720 : 1280, h: L.ar === 'v' ? 1280 : 720,
+      onProgress: p => { const pc = Math.round(p * 100); $('amtBar').style.width = Math.max(3, pc) + '%'; $('amtSt').textContent = t('amt_enc', {p: pc}); },
+      onStage: st => { if (st === 'encode') $('amtSt').textContent = t('amt_enc', {p: 0}); }
+    });
+    S.resBlob = r.blob; $('amtBar').style.width = '100%';
+    $('amtSt').textContent = t('amt_done', {s: (r.ms / 1000).toFixed(1)});
+    $('player').querySelector('video.mont')?.remove();
+    const v = document.createElement('video'); v.className = 'mont'; v.controls = true; v.playsInline = true; v.src = URL.createObjectURL(r.blob);
+    $('player').appendChild(v); v.play().catch(()=>{});
+    const sec = Math.round(r.total); $('resLen').textContent = Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0');
+  } catch (e) { $('amtSt').textContent = t('amt_err', {e: e.message || e}); $('amtBar').style.width = '0'; }
+  btn.disabled = false;
+}
+function dlResult(){
+  if (!S.resBlob) { toast(t('toast_dl')); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(S.resBlob); a.download = (S.res && S.res.title || 'video').replace(/[\\/:*?"<>|]/g,'') + '.mp4';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+/* ───── Резюме / CV ─────
+   Цены (кр. = ($ × 87,5 × 1,5), вверх до …9):
+   • улучшение текста + перевод (Claude Sonnet 5.5, ~2 тыс. токенов вход + ~1,5 тыс. выход ≈ $0,02) → 9 кр.;
+   • деловое фото: Seedream 4.5 $0,04 за фото (BytePlus ModelArk) + $0,01 → 2 фото 19 кр., 4 фото 29 кр.;
+   • PDF — бесплатно (печать в браузере). Паспорт, ИНН/ПИН, номера документов не спрашиваем. */
+const crOf = (usd) => Math.max(9, Math.ceil((usd * USD * MARKUP - 9) / 10) * 10 + 9);
+const CVP = { improve: crOf(0.02), photo: (n) => crOf(0.04 * n + 0.01) };
+const CVH = {
+  ru:{about:'О себе', exp:'Опыт работы', edu:'Образование', langs:'Языки', skills:'Навыки', contacts:'Контакты'},
+  ky:{about:'Өзүм жөнүндө', exp:'Иш тажрыйбасы', edu:'Билими', langs:'Тилдер', skills:'Көндүмдөр', contacts:'Байланыш'},
+  en:{about:'Summary', exp:'Experience', edu:'Education', langs:'Languages', skills:'Skills', contacts:'Contacts'} };
+const CV_DEMO = {
+  ru:{name:'Айгерим Токтогулова', title:'Менеджер по продажам', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/aigerim', about:'5 лет в продажах B2B. Нахожу общий язык с клиентами и довожу сделки до конца.',
+      exp:[{role:'Менеджер по продажам', comp:'ОсОО «Тоо Трейд»', years:'2022 — сейчас', desc:'вела 40 ключевых клиентов; подняла продажи на 25 % за год; обучила 3 новых сотрудников'},{role:'Специалист колл-центра', comp:'Банк «Ала-Тоо»', years:'2019 — 2022', desc:'отвечала на 80 обращений в день; лучший сотрудник квартала'}],
+      edu:[{place:'КНУ им. Ж. Баласагына', deg:'Экономика', years:'2015 — 2019'}], langs:[{name:'Кыргызский', lvl:'родной'},{name:'Русский', lvl:'свободно'},{name:'Английский', lvl:'B2'}], skills:'Переговоры, CRM, Excel, презентации, работа с возражениями'},
+  ky:{name:'Айгерим Токтогулова', title:'Сатуу боюнча менеджер', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/aigerim', about:'B2B сатууда 5 жыл. Кардарлар менен тил табышып, келишимди аягына чейин жеткирем.',
+      exp:[{role:'Сатуу боюнча менеджер', comp:'«Тоо Трейд» ЖЧК', years:'2022 — азыр', desc:'40 негизги кардарды алып бардым; сатууну бир жылда 25 %га көтөрдүм; 3 жаңы кызматкерди үйрөттүм'},{role:'Колл-борбор адиси', comp:'«Ала-Тоо» банкы', years:'2019 — 2022', desc:'күнүнө 80 кайрылууга жооп бердим; чейректин мыкты кызматкери'}],
+      edu:[{place:'Ж. Баласагын атындагы КУУ', deg:'Экономика', years:'2015 — 2019'}], langs:[{name:'Кыргызча', lvl:'эне тил'},{name:'Орусча', lvl:'эркин'},{name:'Англисче', lvl:'B2'}], skills:'Сүйлөшүүлөр, CRM, Excel, презентациялар, каршылыктар менен иштөө'},
+  en:{name:'Aigerim Toktogulova', title:'Sales Manager', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Bishkek', link:'linkedin.com/in/aigerim', about:'5 years in B2B sales. I build trust with clients and close deals.',
+      exp:[{role:'Sales Manager', comp:'Too Trade LLC', years:'2022 — now', desc:'managed 40 key accounts; grew sales 25% in a year; trained 3 new hires'},{role:'Call Centre Specialist', comp:'Ala-Too Bank', years:'2019 — 2022', desc:'handled 80 requests a day; employee of the quarter'}],
+      edu:[{place:'Kyrgyz National University', deg:'Economics', years:'2015 — 2019'}], langs:[{name:'Kyrgyz', lvl:'native'},{name:'Russian', lvl:'fluent'},{name:'English', lvl:'B2'}], skills:'Negotiation, CRM, Excel, presentations, handling objections'} };
+const cvNew = (l) => Object.assign(JSON.parse(JSON.stringify(CV_DEMO[l])), {lang:l, tpl:'classic', photo:null});
+S.cv = null; S.cvTab = 'build'; S.cvp = {selfie:null, cloth:0, bg:0, n:4, out:[], pick:-1};
+function cvTab(tb){ S.cvTab = tb; document.querySelectorAll('.cv-card').forEach(c => c.classList.toggle('on', c.dataset.tb === tb));
+  $('cvSecBuild').classList.toggle('on', tb === 'build'); $('cvSecPhoto').classList.toggle('on', tb === 'photo'); if (tb === 'build') cvScale(); }
+function renderCV(){
+  if (!$('cvTop')) return;
+  if (!S.cv || (!S.cv._touched && S.cv.lang !== S.lang)) S.cv = Object.assign(cvNew(S.lang), S.cv ? {tpl:S.cv.tpl, photo:S.cv.photo} : {});
+  const vz = TEMPLATES.find(z => z.id === 'vizitka');
+  $('cvTop').innerHTML = [['build','📄','cv_c1','cv_c1d', t('cv_imp',{n:CVP.improve}).split('—')[1] ? '✦ ' + CVP.improve + ' ' + t('cr') + ' · PDF ' + t('cv_free') : ''],
+    ['photo','📸','cv_c2','cv_c2d', t('from_cr',{n:CVP.photo(2)})],
+    ['video','🎬','cv_c3','cv_c3d', t('from_cr',{n:fromPrice(vz)})]].map(([tb,ic,a,b,pr]) =>
+    `<div class="cv-card rv in ${S.cvTab===tb?'on':''}" data-tb="${tb}" onclick="${tb==='video'?"useTpl('vizitka')":`cvTab('${tb}')`}"><span class="ic">${ic}</span><b>${esc(t(a))}</b><small>${esc(t(b))}</small><em>${esc(pr)}</em></div>`).join('');
+  $('cvTpls').innerHTML = [['classic','cv_t1'],['modern','cv_t2'],['minimal','cv_t3']].map(([k,l]) => `<button class="${S.cv.tpl===k?'on':''}" onclick="S.cv.tpl='${k}';renderCV()">${esc(t(l))}</button>`).join('');
+  $('cvImpB').textContent = t('cv_imp', {n: CVP.improve});
+  cvForm(); cvRender(); cvPhotoUI(); cvTab(S.cvTab);
+}
+function cvForm(){
+  const c = S.cv, inp = (k, l, ph='') => `<label>${esc(t(l))}</label><input value="${esc(c[k]||'')}" placeholder="${esc(ph)}" oninput="S.cv.${k}=this.value;cvRender()">`;
+  const sub = (arr, i, k, l, ta) => ta ? `<label>${esc(t(l))}</label><textarea oninput="S.cv.${arr}[${i}].${k}=this.value;cvRender()">${esc(c[arr][i][k]||'')}</textarea>` : `<label>${esc(t(l))}</label><input value="${esc(c[arr][i][k]||'')}" oninput="S.cv.${arr}[${i}].${k}=this.value;cvRender()">`;
+  const del = (arr, i) => `<button class="x" onclick="S.cv.${arr}.splice(${i},1);cvForm();cvRender()" aria-label="remove">×</button>`;
+  $('cvForm').innerHTML = `
+    <div class="vo-row" style="margin-top:0"><span class="lbl" style="margin:0">${esc(t('cv_lang'))}</span><div class="seg">${['ky','ru','en'].map(l => `<button class="${c.lang===l?'on':''}" onclick="cvLang('${l}')">${l.toUpperCase()}</button>`).join('')}</div>
+      <button class="cv-add" style="margin:0 0 0 auto" onclick="cvClear()">${esc(t('cv_clear'))}</button></div>
+    <div class="cv-warn">${esc(t('cv_warn'))}</div>
+    <div class="f2"><div>${inp('name','cv_name')}</div><div>${inp('title','cv_title')}</div></div>
+    <div class="f2"><div>${inp('email','cv_email')}</div><div>${inp('phone','cv_phone')}</div></div>
+    <div class="f2"><div>${inp('city','cv_city')}</div><div>${inp('link','cv_link')}</div></div>
+    <label>${esc(t('cv_about'))}</label><textarea oninput="S.cv.about=this.value;cvRender()">${esc(c.about||'')}</textarea>
+    <div class="cv-h">${esc(t('cv_exp'))}</div>
+    ${c.exp.map((e,i) => `<div class="cv-blk">${del('exp',i)}<div class="f2"><div>${sub('exp',i,'role','cv_role')}</div><div>${sub('exp',i,'comp','cv_comp')}</div></div>${sub('exp',i,'years','cv_years')}${sub('exp',i,'desc','cv_desc',1)}</div>`).join('')}
+    <button class="cv-add" onclick="S.cv.exp.push({role:'',comp:'',years:'',desc:''});cvForm()">${esc(t('cv_add'))}</button>
+    <div class="cv-h">${esc(t('cv_edu'))}</div>
+    ${c.edu.map((e,i) => `<div class="cv-blk">${del('edu',i)}<div class="f2"><div>${sub('edu',i,'place','cv_place')}</div><div>${sub('edu',i,'deg','cv_deg')}</div></div>${sub('edu',i,'years','cv_years')}</div>`).join('')}
+    <button class="cv-add" onclick="S.cv.edu.push({place:'',deg:'',years:''});cvForm()">${esc(t('cv_add'))}</button>
+    <div class="cv-h">${esc(t('cv_langs'))}</div>
+    ${c.langs.map((e,i) => `<div class="cv-blk">${del('langs',i)}<div class="f2"><div>${sub('langs',i,'name','cv_lname')}</div><div>${sub('langs',i,'lvl','cv_lvl')}</div></div></div>`).join('')}
+    <button class="cv-add" onclick="S.cv.langs.push({name:'',lvl:''});cvForm()">${esc(t('cv_add'))}</button>
+    <div class="cv-h">${esc(t('cv_skills'))}</div><textarea oninput="S.cv.skills=this.value;cvRender()">${esc(c.skills||'')}</textarea>
+    <div class="cv-h">${esc(t('cv_photo'))}</div>
+    <div class="vo-row"><label class="cv-add" style="margin:0">${esc(t('cv_photo_add'))}<input type="file" accept="image/*" hidden onchange="cvFile(this,u=>{S.cv.photo=u;cvRender()})"></label>
+      <button class="cv-add" style="margin:0" onclick="cvTab('photo');scrollTo({top:0,behavior:'smooth'})">${esc(t('cv_photo_mk'))}</button>
+      ${c.photo?`<img src="${c.photo}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover">`:''}</div>`;
+}
+document.addEventListener('input', e => { if (S.cv && e.target.closest && e.target.closest('#cvForm')) S.cv._touched = true; });
+function cvLang(l){ const empty = !S.cv.name; const keep = {tpl:S.cv.tpl, photo:S.cv.photo};
+  // прототип: язык меняет заголовки; пример подставляется на выбранном языке. На сервере ИИ переводит ваш текст.
+  if (S.cv._demo !== false && !S.cv._touched) S.cv = Object.assign(cvNew(l), keep, {_touched:true}); else S.cv.lang = l; renderCV(); }
+function cvClear(){ const keep = {tpl:S.cv.tpl, lang:S.cv.lang, photo:null}; S.cv = Object.assign({name:'',title:'',email:'',phone:'',city:'',link:'',about:'',exp:[{role:'',comp:'',years:'',desc:''}],edu:[],langs:[],skills:'',_demo:false}, keep); renderCV(); }
+function cvFile(inp, cb){ const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(f); }
+const bullets = (d) => (d||'').split(/[;\n•]+/).map(x => x.trim()).filter(Boolean);
+function cvRender(){
+  const c = S.cv, H = CVH[c.lang] || CVH.ru, e = esc;
+  const ct = [c.email, c.phone, c.city, c.link].filter(Boolean);
+  const expH = c.exp.filter(x => x.role || x.comp || x.desc).map(x => `<div class="it"><b>${e(x.role)}</b>${x.comp?` — ${e(x.comp)}`:''}<div class="mt">${e(x.years||'')}</div>${bullets(x.desc).length?`<ul>${bullets(x.desc).map(b => `<li>${e(b)}</li>`).join('')}</ul>`:''}</div>`).join('');
+  const eduH = c.edu.filter(x => x.place || x.deg).map(x => `<div class="it"><b>${e(x.place)}</b>${x.deg?` — ${e(x.deg)}`:''}<div class="mt">${e(x.years||'')}</div></div>`).join('');
+  const lgH = c.langs.filter(x => x.name).map(x => `<span>${e(x.name)}${x.lvl?' — '+e(x.lvl):''}</span>`).join('');
+  const skH = (c.skills||'').split(',').map(x => x.trim()).filter(Boolean).map(x => `<span>${e(x)}</span>`).join('');
+  const ph = c.photo ? `<img class="ph" src="${c.photo}" alt="">` : '';
+  const sec = (h, body, cls='') => body ? `<h2>${e(h)}</h2><div class="${cls}">${body}</div>` : '';
+  const head = `<div><h1>${e(c.name||'')}</h1><div class="ttl">${e(c.title||'')}</div><div class="ct">${ct.map(x => `<span>${e(x)}</span>`).join('')}</div></div>`;
+  const sh = $('cvSheet'); sh.className = c.tpl;
+  if (c.tpl === 'modern') sh.innerHTML = `<div class="sd">${ph}<h2>${e(H.contacts)}</h2><div class="ct">${ct.map(x => `<div>${e(x)}</div>`).join('')}</div>${sec(H.skills, skH, 'chips')}${sec(H.langs, lgH, 'chips')}</div>
+     <div class="mn"><div class="cvh"><h1>${e(c.name||'')}</h1><div class="ttl">${e(c.title||'')}</div></div><div class="bd">${sec(H.about, c.about?`<p style="margin:0">${e(c.about)}</p>`:'')}${sec(H.exp, expH)}${sec(H.edu, eduH)}</div></div>`;
+  else sh.innerHTML = `<div class="cvh">${c.tpl==='minimal'?ph+head:ph+head}</div><div class="bd">${sec(H.about, c.about?`<p style="margin:0">${e(c.about)}</p>`:'')}${sec(H.exp, expH)}${sec(H.edu, eduH)}${sec(H.skills, skH, 'chips')}${sec(H.langs, lgH, 'chips')}</div>`;
+  cvScale();
+}
+function cvScale(){ const b = $('sheetBox'), sh = $('cvSheet'); if (!b || !b.offsetWidth) return; const k = b.offsetWidth / 794;
+  sh.style.transform = `scale(${k})`; b.style.height = Math.ceil(Math.max(1123, sh.scrollHeight) * k) + 'px'; }
+window.addEventListener('resize', () => { if (S.view === 'cv') cvScale(); });
+function cvImprove(){ // прототип: на сервере — Claude (улучшение + перевод). Здесь только оформление.
+  const cap = (x) => x ? x.charAt(0).toUpperCase() + x.slice(1) : x;
+  S.cv.exp.forEach(x => { x.desc = bullets(x.desc).map(cap).join('; '); x.role = cap(x.role); });
+  S.cv.about = cap((S.cv.about||'').trim()); cvForm(); cvRender(); toast(t('cv_imp_t'));
+}
+function cvPdfPrep(){ let box = $('cvPrint'); if (!box) { box = document.createElement('div'); box.id = 'cvPrint'; document.body.appendChild(box); }
+  const cl = $('cvSheet').cloneNode(true); cl.id = 'cvSheetP'; cl.style.transform = 'none'; box.innerHTML = ''; box.appendChild(cl); document.body.classList.add('cvprint'); }
+function cvPdf(){ cvPdfPrep(); const old = document.title; document.title = 'CV — ' + (S.cv.name || 'resume');
+  setTimeout(() => { window.print(); setTimeout(() => { document.body.classList.remove('cvprint'); document.title = old; }, 400); }, 50); }
+function cvPhotoUI(){
+  const P = S.cvp, cl = ['cv_cl1','cv_cl2','cv_cl3','cv_cl4'], bg = ['cv_bg1','cv_bg2','cv_bg3','cv_bg4'], BGC = ['#d9dde1','#ffffff','#2d5d8a','#8a8f96'];
+  $('cvPhoto').innerHTML = `<div class="sec-t" style="font-size:1.3rem">${esc(t('cv_pt'))}</div><div class="lnote" style="margin:.4rem 0 1rem">${esc(t('cv_ps'))}</div>
+    <div class="vo-row"><label class="cv-add" style="margin:0">${esc(t('cv_photo_add'))}<input type="file" accept="image/*" hidden onchange="cvFile(this,u=>{S.cvp.selfie=u;S.cvp.out=[];cvPhotoUI()})"></label>
+      ${P.selfie?`<img src="${P.selfie}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover">`:''}</div>
+    <div class="cv-warn">${esc(t('cv_warn'))}</div>
+    <div class="lbl" style="margin:.8rem 0 .4rem">${esc(t('cv_cloth'))}</div><div class="seg" style="flex-wrap:wrap">${cl.map((k,i) => `<button class="${P.cloth===i?'on':''}" onclick="S.cvp.cloth=${i};cvPhotoUI()">${esc(t(k))}</button>`).join('')}</div>
+    <div class="lbl" style="margin:.8rem 0 .4rem">${esc(t('cv_bg'))}</div><div class="seg" style="flex-wrap:wrap">${bg.map((k,i) => `<button class="${P.bg===i?'on':''}" onclick="S.cvp.bg=${i};cvPhotoUI()">${esc(t(k))}</button>`).join('')}</div>
+    <div class="lbl" style="margin:.8rem 0 .4rem">${esc(t('cv_cnt'))}</div><div class="seg">${[2,4].map(n => `<button class="${P.n===n?'on':''}" onclick="S.cvp.n=${n};cvPhotoUI()">${n} · ${CVP.photo(n)} ${esc(t('cr'))}</button>`).join('')}</div>
+    <div class="cv-acts"><button class="btn btn-main" onclick="cvPhotoGo()">📸 ${esc(t('cv_pgo',{n:CVP.photo(P.n)}))}</button></div>
+    ${P.out.length?`<div class="cvp-grid ${P.out.length===2?'n2':''}">${P.out.map((o,i) => `<div class="cvp ${P.pick===i?'on':''}" style="background:${BGC[o.bg]}" onclick="S.cvp.pick=${i};cvPhotoUI()"><img src="${P.selfie}" alt="" style="object-position:${['50% 30%','50% 20%','45% 30%','55% 30%'][i%4]};transform:scale(${[1,1.08,1.15,1.04][i%4]})"><i>${i+1}</i></div>`).join('')}</div>
+      <div class="lnote">${esc(t('cv_pdone'))}</div>
+      <div class="cv-acts"><button class="btn" ${P.pick<0?'disabled':''} onclick="S.cv.photo=S.cvp.selfie;cvTab('build');cvForm();cvRender();toast(t('cv_pused'))">✓ ${esc(t('cv_puse'))}</button></div>`:''}`;
+}
+function cvPhotoGo(){ const P = S.cvp; if (!P.selfie) { toast(t('cv_pnosel')); return; }
+  P.out = Array.from({length: P.n}, () => ({bg: P.bg})); P.pick = 0; cvPhotoUI(); }
 function openVid(i){
   const v = S.lib[i]; if (v.st !== 'ready') { toast(t(v.st==='work'?'s_work':'s_err')); return; }
-  const X = TEMPLATES.find(z => z.id === v.tpl); showResult({tpl:v.tpl, title:tr(v.t), fmt:v.fmt, len:v.len, ar:X?X.ar:'h', m:v.m, p:v.p, idea:X?tr(X.idea):tr(v.t)});
+  const X = TEMPLATES.find(z => z.id === v.tpl); showResult({tpl:v.tpl, title:tr(v.t), fmt:v.fmt, len:v.len, parts:v.parts||1, ar:v.ar||(X?X.ar:'h'), m:v.m, p:v.p, idea:X?tr(X.idea):tr(v.t)});
 }
 /* ───── оплата ─────
    Пока оплата ручная: MBank QR / реквизиты → «Я оплатил» → заявка, админ подтверждает.
@@ -1371,7 +1841,10 @@ document.addEventListener('click', () => $('meMenu').classList.remove('open'));
 
 /* события */
 $('idea').addEventListener('input', updCnt);
-document.querySelectorAll('#lens button').forEach(b => b.onclick = () => { S.len = +b.dataset.len; S.parts = 1; renderSeg(); renderModels(); renderSummary(); });
+document.querySelectorAll('#lens button').forEach(b => b.onclick = () => {
+  S.len = +b.dataset.len; S.parts = 1;
+  if (S.len > 15 && S.model !== 'seed25') { S.model = 'seed25'; toast(t('len_25')); }
+  renderSeg(); renderModels(); renderSummary(); });
 document.querySelectorAll('#ars button').forEach(b => b.onclick = () => { S.ar = b.dataset.ar; renderSeg(); renderSummary(); });
 $('file').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f || (!S.refTarget && S.photos.length >= 3)) return;
@@ -1389,7 +1862,7 @@ $('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin();
 
 /* ═════════ вход (тот же Firebase, что у курса) ═════════ */
 function showGate(id){ ['gateLoading','gateLogin','gateSoon','gateErr'].forEach(g => $(g).classList.toggle('hidden', g !== id)); $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); document.body.classList.remove('has-bnav'); }
-function showApp(email){ $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.add('has-bnav'); $('meEmail').textContent = email; $('me').firstChild.textContent = (email[0]||'A').toUpperCase(); go(S.view === 'gen' ? 'create' : S.view); }
+function showApp(email){ $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.add('has-bnav'); $('meEmail').textContent = email; $('me').firstChild.textContent = (email[0]||'A').toUpperCase(); if (/^#\/./.test(location.hash)) route(); else go(S.view === 'gen' ? 'create' : S.view); }
 window.doLogin = window.doLogout = () => {};
 
 const saved = (()=>{ try{ return localStorage.getItem('lang'); }catch(e){ return null; } })();
@@ -1413,6 +1886,7 @@ const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname) || location.
 if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.protocol === 'file:'))) {
   const $ = id => document.getElementById(id);
   // Шаги загрузки — на экране ошибки видно, где застряло
+  // Firebase SDK 10.12.0 лежит рядом (studio/fb, с того же сайта): не зависим от gstatic.com
   const STEPS = {1:'1/5 загрузка Firebase', 2:'2/5 запуск входа', 3:'3/5 проверка входа (ответ Firebase)', 4:'4/5 проверка админа', 5:'5/5 шаблоны'};
   let step = 1, lastErr = '', settled = false;
   const T0 = Date.now();
