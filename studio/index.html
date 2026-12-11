@@ -407,6 +407,8 @@ a{color:inherit}
 .hrow .ht span{font-size:11.5px;color:var(--dim)}
 .hrow .hv{font-weight:500;white-space:nowrap}
 .hv.p{color:var(--green)} .hv.m{color:#dfe9ee}
+.seg .x25{opacity:.75}.seg .x25.on{opacity:1}
+.lnote{font-size:11px;color:var(--dim);margin-top:.4rem}
 .pay-ways{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.1rem}
 .pay-ways span{font-size:11px;color:var(--muted);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:.3rem .6rem}
 
@@ -604,7 +606,8 @@ a{color:inherit}
           <div class="row2">
             <div>
               <div class="lbl"><span class="n">4</span><span data-i="l_len">Длина</span></div>
-              <div class="seg" id="lens"><button data-len="5">5 <span data-i="sec">сек</span></button><button data-len="10">10 <span data-i="sec">сек</span></button><button data-len="15">15 <span data-i="sec">сек</span></button></div>
+              <div class="seg" id="lens"><button data-len="5">5 <span data-i="sec">сек</span></button><button data-len="10">10 <span data-i="sec">сек</span></button><button data-len="15">15 <span data-i="sec">сек</span></button><button data-len="20" class="x25">20 <span data-i="sec">сек</span></button><button data-len="25" class="x25">25 <span data-i="sec">сек</span></button><button data-len="30" class="x25">30 <span data-i="sec">сек</span></button></div>
+              <div class="lnote" data-i="len_note">20–30 сек — только Seedance 2.5</div>
             </div>
             <div class="ar">
               <div class="lbl"><span data-i="l_ar">Кадр</span></div>
@@ -776,7 +779,7 @@ ru:{
   toast_pay:'Прототип: оплата пока не подключена', toast_low:'Не хватает кредитов — пополните баланс', toast_cancel:'Генерация отменена, кредиты возвращены', toast_improve:'ИИ дописал детали к идее', toast_empty:'Опишите идею ролика',
   lib_t:'Ваша видеотека', f_all:'Все', f_ready:'Готовые', f_work:'В работе', s_ready:'Готово', s_work:'Создаётся…', s_err:'Ошибка · кредиты возвращены',
   bal_t:'Кредиты', bal_now:'На балансе', bal_eq:'<b>1 кредит ≈ 1 сом ≈ 1 ₽.</b> Без подписки — платите только за ролики.',
-  enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_req:'Перевод по реквизитам', pay_cards_soon:'Оплата картой Visa / Mastercard / Элкарт появится позже.', pm_title:'Пополнить на {k} кр.', pm_sub:'К оплате {p} сом', pm_qr_ph:'QR MBank — пример, настоящий QR даст автор', pm_to:'Получатель', pm_acc:'Номер / счёт', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'Отсканируйте QR в приложении MBank или переведите по реквизитам, в комментарии укажите код. Потом нажмите «Я оплатил» — кредиты начислим после проверки (обычно в течение часа).', pm_done:'Я оплатил', pm_sent:'Заявка отправлена. Кредиты начислим после проверки оплаты.', fp_test_t:'Только для админа · тестовый режим FreedomPay', fp_test_b:'Тест: оплатить картой (Visa / Mastercard / Элкарт)', fp_off:'Тест картой заработает после запуска сервера оплаты с тестовыми ключами FreedomPay', h_pend:'Пополнение · ожидает проверки', pm_fill:'(укажет автор)',
+  enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_req:'Перевод по реквизитам', len_note:'20–30 сек — только Seedance 2.5', len_25:'20–30 сек умеет только Seedance 2.5 — модель переключена', len_clamped:'Эта модель делает до 15 сек — длина 15 сек', pay_cards_soon:'Оплата картой Visa / Mastercard / Элкарт появится позже.', pm_title:'Пополнить на {k} кр.', pm_sub:'К оплате {p} сом', pm_qr_ph:'QR MBank — пример, настоящий QR даст автор', pm_to:'Получатель', pm_acc:'Номер / счёт', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'Отсканируйте QR в приложении MBank или переведите по реквизитам, в комментарии укажите код. Потом нажмите «Я оплатил» — кредиты начислим после проверки (обычно в течение часа).', pm_done:'Я оплатил', pm_sent:'Заявка отправлена. Кредиты начислим после проверки оплаты.', fp_test_t:'Только для админа · тестовый режим FreedomPay', fp_test_b:'Тест: оплатить картой (Visa / Mastercard / Элкарт)', fp_off:'Тест картой заработает после запуска сервера оплаты с тестовыми ключами FreedomPay', h_pend:'Пополнение · ожидает проверки', pm_fill:'(укажет автор)',
   bonus:'+{n} кр. бонус', buy:'Пополнить за {p}', popular:'ВЫГОДНО', som:'сом',
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
   c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
@@ -807,7 +810,7 @@ ky:{
   toast_pay:'Прототип: төлөм азырынча туташкан эмес', toast_low:'Кредит жетпейт — балансты толуктаңыз', toast_cancel:'Генерация токтотулду, кредиттер кайтарылды', toast_improve:'ИИ идеяга деталдарды кошту', toast_empty:'Роликтин идеясын жазыңыз',
   lib_t:'Сиздин видеотекаңыз', f_all:'Баары', f_ready:'Даяр', f_work:'Жасалууда', s_ready:'Даяр', s_work:'Түзүлүүдө…', s_err:'Ката · кредиттер кайтарылды',
   bal_t:'Кредиттер', bal_now:'Балансыңызда', bal_eq:'<b>1 кредит ≈ 1 сом ≈ 1 ₽.</b> Жазылуусуз — роликтер үчүн гана төлөйсүз.',
-  enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_req:'Реквизиттер боюнча которуу', pay_cards_soon:'Visa / Mastercard / Элкарт менен төлөө кийинчерээк кошулат.', pm_title:'{k} кр. толуктоо', pm_sub:'Төлөөгө {p} сом', pm_qr_ph:'MBank QR — үлгү, чыныгы QR автордон', pm_to:'Алуучу', pm_acc:'Номер / эсеп', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'MBank тиркемесинде QRды сканерлеңиз же реквизиттер боюнча которуңуз, комментарийге кодду жазыңыз. Андан кийин «Мен төлөдүм» баскычын басыңыз — текшерүүдөн кийин кредиттер кошулат (адатта бир сааттын ичинде).', pm_done:'Мен төлөдүм', pm_sent:'Өтүнмө жөнөтүлдү. Төлөм текшерилгенден кийин кредиттер кошулат.', fp_test_t:'Админ үчүн гана · FreedomPay сыноо режими', fp_test_b:'Сыноо: карта менен төлөө (Visa / Mastercard / Элкарт)', fp_off:'Карта менен сыноо FreedomPay сыноо ачкычтары менен төлөм сервери иштегенде жандырылат', h_pend:'Толуктоо · текшерүү күтүлүүдө', pm_fill:'(автор жазат)',
+  enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_req:'Реквизиттер боюнча которуу', len_note:'20–30 сек — Seedance 2.5 гана', len_25:'20–30 сек Seedance 2.5 гана жасайт — модель алмаштырылды', len_clamped:'Бул модель 15 секке чейин жасайт — узундугу 15 сек', pay_cards_soon:'Visa / Mastercard / Элкарт менен төлөө кийинчерээк кошулат.', pm_title:'{k} кр. толуктоо', pm_sub:'Төлөөгө {p} сом', pm_qr_ph:'MBank QR — үлгү, чыныгы QR автордон', pm_to:'Алуучу', pm_acc:'Номер / эсеп', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'MBank тиркемесинде QRды сканерлеңиз же реквизиттер боюнча которуңуз, комментарийге кодду жазыңыз. Андан кийин «Мен төлөдүм» баскычын басыңыз — текшерүүдөн кийин кредиттер кошулат (адатта бир сааттын ичинде).', pm_done:'Мен төлөдүм', pm_sent:'Өтүнмө жөнөтүлдү. Төлөм текшерилгенден кийин кредиттер кошулат.', fp_test_t:'Админ үчүн гана · FreedomPay сыноо режими', fp_test_b:'Сыноо: карта менен төлөө (Visa / Mastercard / Элкарт)', fp_off:'Карта менен сыноо FreedomPay сыноо ачкычтары менен төлөм сервери иштегенде жандырылат', h_pend:'Толуктоо · текшерүү күтүлүүдө', pm_fill:'(автор жазат)',
   bonus:'+{n} кр. бонус', buy:'{p} толуктоо', popular:'ПАЙДАЛУУ', som:'сом',
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
   c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
@@ -838,7 +841,7 @@ en:{
   toast_pay:'Prototype: payments are not connected yet', toast_low:'Not enough credits — top up your balance', toast_cancel:'Generation cancelled, credits refunded', toast_improve:'AI added details to your idea', toast_empty:'Describe your video idea',
   lib_t:'Your video library', f_all:'All', f_ready:'Ready', f_work:'In progress', s_ready:'Ready', s_work:'Creating…', s_err:'Error · credits refunded',
   bal_t:'Credits', bal_now:'Balance', bal_eq:'<b>1 credit ≈ 1 KGS ≈ 1 RUB.</b> No subscription — pay only for videos.',
-  enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_req:'Bank transfer', pay_cards_soon:'Visa / Mastercard / Elcart card payments are coming later.', pm_title:'Top up {k} cr.', pm_sub:'To pay: {p} som', pm_qr_ph:'MBank QR — sample, the real QR comes from the author', pm_to:'Recipient', pm_acc:'Number / account', pm_sum:'Amount', pm_note:'Comment', pm_how:'Scan the QR in the MBank app or transfer by bank details, and put the code in the comment. Then press “I have paid” — credits are added after we check the payment (usually within an hour).', pm_done:'I have paid', pm_sent:'Request sent. Credits will be added once the payment is checked.', fp_test_t:'Admin only · FreedomPay test mode', fp_test_b:'Test: pay by card (Visa / Mastercard / Elcart)', fp_off:'Card test will work once the payment server runs with FreedomPay test keys', h_pend:'Top-up · awaiting check', pm_fill:'(set by the author)',
+  enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_req:'Bank transfer', len_note:'20–30 sec — Seedance 2.5 only', len_25:'Only Seedance 2.5 makes 20–30 sec — model switched', len_clamped:'This model makes up to 15 sec — length set to 15 sec', pay_cards_soon:'Visa / Mastercard / Elcart card payments are coming later.', pm_title:'Top up {k} cr.', pm_sub:'To pay: {p} som', pm_qr_ph:'MBank QR — sample, the real QR comes from the author', pm_to:'Recipient', pm_acc:'Number / account', pm_sum:'Amount', pm_note:'Comment', pm_how:'Scan the QR in the MBank app or transfer by bank details, and put the code in the comment. Then press “I have paid” — credits are added after we check the payment (usually within an hour).', pm_done:'I have paid', pm_sent:'Request sent. Credits will be added once the payment is checked.', fp_test_t:'Admin only · FreedomPay test mode', fp_test_b:'Test: pay by card (Visa / Mastercard / Elcart)', fp_off:'Card test will work once the payment server runs with FreedomPay test keys', h_pend:'Top-up · awaiting check', pm_fill:'(set by the author)',
   bonus:'+{n} cr. bonus', buy:'Top up for {p}', popular:'BEST VALUE', som:'KGS',
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
   c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', no_fields:'This template has no fields — just add photos if you like.',
@@ -1062,8 +1065,21 @@ const ALLM = [...MODELS.prem, ...MODELS.fast];
 // цена в кредитах = (модель $/сек × сек + постоянная часть $0,11: сценарий, голос, музыка, сборка) × курс × наценка, вверх до …9
 function price(m, len){ const v=(m.rate*len+FIX)*USD*(m.mk||MARKUP); return Math.ceil((v-9)/10)*10+9; }
 const CATS = ['all','kids','dad','love','friends','greet','travel','fantasy','fashion','biz','trends'];
-const cost = (m) => price(m, S.len) * (S.parts || 1);
+// Seedance 2.5 по API — от 4 до 30 сек одним куском (BytePlus ModelArk), 2.0 / Fast / Mini — до 15 сек
+const MAXLEN = (m) => m.id === 'seed25' ? 30 : 15;
+function cfgFor(m){
+  const X = S.tpl && TEMPLATES.find(z => z.id === S.tpl);
+  if (X && X.parts > 1) return m.id === 'seed25' ? {len: X.len * X.parts, parts: 1} : {len: X.len, parts: X.parts}; // 2×15 → на 2.5 одним куском 30 сек
+  return {len: Math.min(S.len, MAXLEN(m)), parts: S.parts || 1};
+}
+const cost = (m) => { const c = cfgFor(m); return price(m, c.len) * c.parts; };
+const lenTxtFor = (m) => { const c = cfgFor(m); return (c.parts > 1 ? c.parts + ' × ' : '') + c.len + ' ' + t('sec'); };
 const lenTxt = () => (S.parts > 1 ? S.parts + ' × ' : '') + S.len + ' ' + t('sec');
+function pickModel(id){
+  const m = model(id), before = S.len; S.model = id; const c = cfgFor(m); S.len = c.len; S.parts = c.parts;
+  if (before > 15 && S.len === 15 && c.parts === 1) toast(t('len_clamped'));
+  renderSeg(); renderModels(); renderSummary();
+}
 const PACKS = [{k:500,b:0,p:500},{k:1500,b:75,p:1500,best:true},{k:5000,b:250,p:5000}];
 
 /* тестовые данные */
@@ -1189,11 +1205,11 @@ function renderSeg(){
 }
 function setGroup(g){ S.group = g; renderModels(); renderSummary(); }
 function modelCard(m){
-  return `<div class="model ${m.soon?'soon':'prem'} ${S.model===m.id?'on':''}" onclick="${m.soon?"toast(t('fast_note'))":`S.model='${m.id}';renderModels();renderSummary()`}">
+  return `<div class="model ${m.soon?'soon':'prem'} ${S.model===m.id?'on':''}" onclick="${m.soon?"toast(t('fast_note'))":`pickModel('${m.id}')`}">
     <span class="dot"></span>
     <div class="mi"><div class="mn">${esc(m.n)}</div>${m.soon?`<div class="md">${esc(tr(m.d))}</div>`:`<span class="mcap">${esc(t('cap_'+m.id))}</span>`}
       ${m.soon?'':`<div class="tags"><span class="tag">⏱ ${esc(tr(m.eta))}</span>${m.sound?`<span class="tag snd">♪ ${esc(t('sound'))}</span>`:''}</div>`}</div>
-    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('cr'))} · ${esc(lenTxt())}</span>`}</div></div>`;
+    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('cr'))} · ${esc(lenTxtFor(m))}</span>`}</div></div>`;
 }
 function renderModels(){
   $('models').innerHTML = MODELS.prem.map(modelCard).join('') + `<div class="mdiv">${esc(t('soon_models'))}</div>` + MODELS.fast.map(modelCard).join('');
@@ -1210,11 +1226,13 @@ function renderSummary(){
   $('sNote').textContent = left >= 0 ? t('note_ok',{n:num(left)}) : t('note_low',{n:num(-left)});
   $('sNote').style.color = left >= 0 ? '' : 'var(--red)';
 }
-function fromPrice(x){ const m = model(x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25')); return price(m, x.len) * (x.parts || 1); }
+const tplModel = (x) => model(x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'));
+const tplOne = (x) => x.parts > 1 && tplModel(x).id === 'seed25'; // 2×15 на 2.5 — одним куском 30 сек
+function fromPrice(x){ const m = tplModel(x); return tplOne(x) ? price(m, x.len * x.parts) : price(m, x.len) * (x.parts || 1); }
 function vCard(x){
   return `<div class="vt rv" onclick="useTpl('${x.id}')">
     <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" muted loop playsinline preload="none"></video>`:''}</div>
-    <div class="bdg">${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${x.parts?x.parts+' × ':''}${x.len} ${esc(t('sec'))}</span></div>
+    <div class="bdg">${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
     <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div></div></div>`;
 }
 function tplMatch(x, q){
@@ -1320,7 +1338,7 @@ function go(v, anchor){
 function useTpl(id, keep){
   const x = TEMPLATES.find(z => z.id === id);
   $('idea').value = tr(x.idea); updCnt();
-  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; S.model = x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'); x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
+  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; S.model = x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25'); { const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; } x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
   renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTplBox(); renderPhotos();
   if (!keep) go('create');
 }
@@ -1434,7 +1452,10 @@ document.addEventListener('click', () => $('meMenu').classList.remove('open'));
 
 /* события */
 $('idea').addEventListener('input', updCnt);
-document.querySelectorAll('#lens button').forEach(b => b.onclick = () => { S.len = +b.dataset.len; S.parts = 1; renderSeg(); renderModels(); renderSummary(); });
+document.querySelectorAll('#lens button').forEach(b => b.onclick = () => {
+  S.len = +b.dataset.len; S.parts = 1;
+  if (S.len > 15 && S.model !== 'seed25') { S.model = 'seed25'; toast(t('len_25')); }
+  renderSeg(); renderModels(); renderSummary(); });
 document.querySelectorAll('#ars button').forEach(b => b.onclick = () => { S.ar = b.dataset.ar; renderSeg(); renderSummary(); });
 $('file').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f || (!S.refTarget && S.photos.length >= 3)) return;
