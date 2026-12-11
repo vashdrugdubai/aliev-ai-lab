@@ -700,12 +700,12 @@ a{color:inherit}
     <h3 id="pmTitle"></h3>
     <div class="sub" id="pmSub"></div>
     <div class="mb">
-      <div class="qr"><svg viewBox="0 0 29 29" shape-rendering="crispEdges" id="pmQr"></svg><small data-i="pm_qr_ph">QR MBank (пример)</small></div>
+      <div class="qr"><img id="pmQrImg" alt="MBank QR" style="width:100%;height:auto;display:none"><svg viewBox="0 0 29 29" shape-rendering="crispEdges" id="pmQr"></svg><small id="pmQrNote" data-i="pm_qr_ph">QR MBank (пример)</small></div>
       <div>
         <span class="tag">MBank</span>
         <div class="rq">
           <div><span data-i="pm_to">Получатель</span><b id="pmTo">—</b></div>
-          <div><span data-i="pm_acc">Номер / счёт</span><b id="pmAcc">—</b></div>
+          <div id="pmAccRow"><span data-i="pm_acc">Номер / счёт</span><b id="pmAcc">—</b></div>
           <div><span data-i="pm_sum">Сумма</span><b id="pmSum"></b></div>
           <div><span data-i="pm_note">Комментарий</span><b class="code" id="pmCode"></b></div>
         </div>
@@ -1315,7 +1315,7 @@ function openVid(i){
    Пока оплата ручная: MBank QR / реквизиты → «Я оплатил» → заявка, админ подтверждает.
    Карта (FreedomPay) — только тест для админа, через сервер оплаты (workers/studio-pay). Ключей в этом файле нет. */
 const PAY_API = '__STUDIO_PAY_URL__';            // адрес Worker aliev-studio-pay, подставить после деплоя
-const MBANK = { to: '', acc: '' };               // реквизиты MBank — даст автор
+const MBANK = { to: 'Айбек А.', acc: '', qr: '../mbank-qr.png' }; // QR лежит рядом с папкой studio (в git не кладём)
 const PACK_IDS = ['p500','p1500','p5000'];
 let payPack = null;
 function qrSvg(seed){ // декоративный QR-образец (не настоящий платёжный QR)
@@ -1331,7 +1331,11 @@ function openPay(i){
   $('pmSub').textContent = t('pm_sub', {p: num(p.p)});
   $('pmTo').textContent = MBANK.to || t('pm_fill'); $('pmAcc').textContent = MBANK.acc || t('pm_fill');
   $('pmSum').textContent = num(p.p) + ' ' + t('som'); $('pmCode').textContent = payCode();
-  $('pmQr').innerHTML = qrSvg(p.p);
+  $('pmQr').innerHTML = qrSvg(p.p); $('pmAccRow').classList.toggle('hidden', !MBANK.acc);
+  const img = $('pmQrImg'); // настоящий QR MBank, если файл есть; иначе — образец
+  img.onload = () => { img.style.display = 'block'; $('pmQr').style.display = 'none'; $('pmQrNote').style.display = 'none'; };
+  img.onerror = () => { img.style.display = 'none'; $('pmQr').style.display = ''; $('pmQrNote').style.display = ''; };
+  img.src = MBANK.qr;
   $('fpTest').classList.remove('hidden'); // экран студии сейчас видят только админы
   $('payModal').classList.remove('hidden');
 }
