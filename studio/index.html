@@ -234,8 +234,28 @@ a{color:inherit}
 .strip{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 4*1rem)/5);gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem;scrollbar-width:thin;scrollbar-color:rgba(115,236,255,.25) transparent}
 .strip .vt{scroll-snap-align:start}
 .vgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem}
-.vt{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:9/16;cursor:pointer;border:1px solid var(--line);background:#0b1824;transition:transform .25s,border-color .25s}
-.vt:hover{transform:translateY(-3px);border-color:var(--line2)}
+.vt{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:9/16;cursor:pointer;border:1px solid var(--line);background:#0b1824;
+  transform:translateZ(0);transition:transform .6s var(--ease),border-color .4s ease,box-shadow .6s var(--ease),opacity .8s var(--ease);-webkit-tap-highlight-color:transparent}
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+.vt .media{position:absolute;inset:0;transition:transform 1.1s var(--ease)}
+.vt video{opacity:0;transition:opacity .6s ease}
+.vt video.on{opacity:1}
+@media (hover:hover){
+  .vt:hover{transform:translateY(-4px) scale(1.035);border-color:var(--line2);box-shadow:0 18px 40px -12px rgba(0,0,0,.7),0 0 0 1px rgba(115,236,255,.12)}
+  .vt:hover .media{transform:scale(1.06)}
+}
+.vt:active{transform:scale(.98);transition-duration:.2s}
+/* мягкое появление при прокрутке */
+.rv{opacity:0;transform:translateY(28px) scale(.97)}
+.rv.in{opacity:1;transform:none}
+.vt.rv{transition:transform .9s var(--ease),opacity .9s var(--ease),border-color .4s ease,box-shadow .6s var(--ease)}
+.vt.rv.in:hover{transition:transform .6s var(--ease),border-color .4s ease,box-shadow .6s var(--ease)}
+/* переходы между разделами */
+.view{animation:none}
+.view.enter{animation:viewIn .55s var(--ease) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.tab,.bnav button{transition:color .35s ease,background-color .35s ease,border-color .35s ease}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.view.enter{animation:none}.vt,.vt .media{transition:none}}
 .vt .art{justify-content:center;background-size:220% 220%!important;animation:pan 9s linear infinite}
 .vt .art svg{width:30%}
 .vt video,.vt img.po{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1192,8 +1212,8 @@ function renderSummary(){
 }
 function fromPrice(x){ const m = model(x.model || (x.fmt === 'cartoon' ? 'seed2' : 'seed25')); return price(m, x.len) * (x.parts || 1); }
 function vCard(x){
-  return `<div class="vt" onclick="useTpl('${x.id}')">
-    ${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" muted loop playsinline preload="none"></video>`:''}
+  return `<div class="vt rv" onclick="useTpl('${x.id}')">
+    <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" muted loop playsinline preload="none"></video>`:''}</div>
     <div class="bdg">${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${x.parts?x.parts+' × ':''}${x.len} ${esc(t('sec'))}</span></div>
     <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div></div></div>`;
 }
@@ -1203,7 +1223,23 @@ function tplMatch(x, q){
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
 let vObs = null;
+let rvObs = null;
+function reveal(root){ // мягкое появление карточек: по очереди в пределах ряда, только transform/opacity (60 fps)
+  const els = [...root.querySelectorAll('.rv:not(.in)')];
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach(e => e.classList.add('in')); return; }
+  if (!rvObs) rvObs = new IntersectionObserver(es => {
+    const vis = es.filter(e => e.isIntersecting).map(e => e.target);
+    vis.forEach((el, i) => { el.style.transitionDelay = Math.min(i, 5) * 70 + 'ms'; el.classList.add('in'); rvObs.unobserve(el);
+      setTimeout(() => { el.style.transitionDelay = ''; }, 1400); });
+  }, {rootMargin:'0px 0px -6% 0px', threshold:.08});
+  els.forEach(e => rvObs.observe(e));
+}
 function wireVideos(root){
+  reveal(root);
+  root.querySelectorAll('.vt').forEach(c => { const v = c.querySelector('video'); if (!v || c._w) return; c._w = 1;
+    v.addEventListener('playing', () => v.classList.add('on'));
+    c.addEventListener('mouseenter', () => { if (!v.src) v.src = v.dataset.src; v.currentTime = 0; v.play().catch(()=>{}); });
+  });
   const vids = root.querySelectorAll('video[data-src]');
   if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src; v.play().catch(()=>{}); }); return; }
   if (!vObs) vObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
@@ -1247,7 +1283,8 @@ function renderBalance(){
 function go(v, anchor){
   if (S.timer && v !== 'gen') { /* генерация идёт в фоне */ }
   S.view = v;
-  ['home','create','gen','result','library','balance'].forEach(x => $('v-'+x).classList.toggle('hidden', x !== v));
+  ['home','create','gen','result','library','balance'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); });
+  const cur = $('v-'+v); void cur.offsetWidth; cur.classList.add('enter');
   const nav = v;
   document.querySelectorAll('.tab,.bnav button').forEach(b => b.classList.toggle('on', b.dataset.v === nav));
   document.body.classList.toggle('has-mbar', v === 'create');
@@ -1412,26 +1449,47 @@ if (LOCAL && (qs.has('preview') || location.protocol === 'file:')) {
 const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
 if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.protocol === 'file:'))) {
   const $ = id => document.getElementById(id);
-  let lastErr = '';
-  const fail = (why) => { lastErr = String(why && (why.code || why.message) || why || ''); if (!$('gateErr').classList.contains('hidden')) return; $('gateErrMsg').textContent = lastErr; showGate('gateErr'); };
+  // Шаги загрузки — на экране ошибки видно, где застряло
+  // Firebase SDK 10.12.0 лежит рядом (studio/fb, с того же сайта): не зависим от gstatic.com
+  const STEPS = {1:'1/5 загрузка Firebase', 2:'2/5 запуск входа', 3:'3/5 проверка входа (ответ Firebase)', 4:'4/5 проверка админа', 5:'5/5 шаблоны'};
+  let step = 1, lastErr = '', settled = false;
+  const T0 = Date.now();
+  const setStep = n => { step = n; };
+  const fail = (why) => {
+    lastErr = String(why && (why.code || why.message) || why || lastErr || '');
+    $('gateErrMsg').textContent = `Шаг: ${STEPS[step]} · ${lastErr || 'timeout'} · ${((Date.now()-T0)/1000).toFixed(1)} с · ${navigator.userAgent.match(/(Version\/[\d.]+ )?(Safari|Chrome|Firefox)\/[\d.]+/)?.[0] || ''}`;
+    showGate('gateErr');
+  };
   window.addEventListener('error', e => { lastErr = e.message || lastErr; });
   window.addEventListener('unhandledrejection', e => { lastErr = String(e.reason && (e.reason.code || e.reason.message) || e.reason); });
-  // если за 10 сек не дошли до входа или студии — показываем ошибку и кнопку «Выйти»
-  let settled = false;
+  // «Выйти» работает всегда, даже если Firebase не загрузился: чистим сохранённый вход и перезагружаем
+  const hardLogout = () => {
+    try { Object.keys(localStorage).filter(k => k.startsWith('firebase:')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { Object.keys(sessionStorage).filter(k => k.startsWith('firebase:')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+    try { indexedDB.deleteDatabase('firebaseLocalStorageDb'); } catch (e) {}
+    setTimeout(() => location.replace(location.pathname), 150);
+  };
+  window.doLogout = hardLogout;
   setTimeout(() => { if (!settled) fail(lastErr || 'timeout'); }, 10000);
-  window.doLogout = () => { try { localStorage.removeItem('firebase:authUser:AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs:studio'); } catch (e) {} location.reload(); };
   try {
-    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
-    const { initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, signInWithEmailAndPassword, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    const [{ initializeApp }, A] = await Promise.all([
+      import("./fb/firebase-app.js"),
+      import("./fb/firebase-auth.js"),
+    ]);
+    setStep(2);
     const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
     const app = initializeApp({ apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs", authDomain: "aliev-ai-lab.firebaseapp.com", projectId: "aliev-ai-lab" }, 'studio');
-    // Без popup/redirect-резолвера (он грузит iframe с firebaseapp.com, Safari его режет) и с localStorage
-    // на первом месте: в Safari открытие IndexedDB иногда виснет, и вход «зависал» на «Загрузка…».
-    const auth = initializeAuth(app, { persistence: [browserLocalPersistence, indexedDBLocalPersistence] });
-    onAuthStateChanged(auth, u => {
+    // Без popup/redirect-резолвера (он грузит iframe с firebaseapp.com, Safari его режет) и с localStorage на первом месте
+    const auth = A.initializeAuth(app, { persistence: [A.browserLocalPersistence, A.inMemoryPersistence] });
+    setStep(3);
+    A.onAuthStateChanged(auth, u => {
       try {
         if (!u) { settled = true; return showGate('gateLogin'); }
-        if (ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) showApp(u.email); else showGate('gateSoon');
+        setStep(4);
+        const isAdmin = ADMIN_EMAILS.includes(String(u.email || '').toLowerCase());
+        if (!isAdmin) { settled = true; return showGate('gateSoon'); }
+        setStep(5);
+        showApp(u.email);
         settled = true;
       } catch (e) { fail(e); }
     }, e => fail(e));
@@ -1440,9 +1498,10 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
       if (!em || !pw) { $('lgErr').textContent = t('err_empty'); return; }
       // ученики курса входят логином имя@alievacademy.com — можно писать без домена
       const email = em.includes('@') ? em : em + '@alievacademy.com';
-      try { await signInWithEmailAndPassword(auth, email, pw); } catch (e) { $('lgErr').textContent = t('err_cred'); }
+      try { await A.signInWithEmailAndPassword(auth, email, pw); } catch (e) { $('lgErr').textContent = t('err_cred') + (e.code && !/invalid|wrong|not-found/.test(e.code) ? ' (' + e.code + ')' : ''); }
     };
-    window.doLogout = async () => { try { await signOut(auth); } catch (e) {} location.reload(); };
+    // выход: пробуем штатно, но не ждём дольше 1,5 с — потом всё равно чистим и перезагружаем
+    window.doLogout = () => { Promise.race([A.signOut(auth), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).finally(hardLogout); };
     window.getIdToken = () => auth.currentUser ? auth.currentUser.getIdToken() : null;
     window.myUid = () => auth.currentUser ? auth.currentUser.uid : '';
   } catch (e) { fail(e); }
