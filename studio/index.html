@@ -482,6 +482,16 @@ a{color:inherit}
     <div class="gate-err" id="lgErr"></div>
   </div>
 
+  <div class="gate-card hidden" id="gateErr">
+    <div class="brand">ALIEV AI LAB · STUDIO</div>
+    <h2 data-i="err_t">Не удалось загрузить</h2>
+    <p data-i="err_s">Студия не загрузилась. Обновите страницу или выйдите и войдите снова.</p>
+    <p id="gateErrMsg" style="font-size:11px;color:var(--dim);word-break:break-word;margin-top:.6rem"></p>
+    <div style="display:flex;gap:.6rem;justify-content:center;margin-top:1.2rem;flex-wrap:wrap">
+      <button class="btn btn-main" onclick="location.reload()" data-i="err_reload">Обновить</button>
+      <button class="btn" onclick="doLogout()" data-i="logout">Выйти</button>
+    </div>
+  </div>
   <div class="gate-card hidden" id="gateSoon">
     <div class="brand">ALIEV AI LAB · STUDIO</div>
     <h2 data-i="soon_t">Скоро откроется</h2>
@@ -724,7 +734,7 @@ a{color:inherit}
 /* ═════════ ТЕКСТЫ RU / KY / EN ═════════ */
 const I = {
 ru:{
-  loading:'Загрузка…', login_t:'Студия ИИ-видео', login_s:'Войдите тем же логином, что и в кабинет курса', pass:'Пароль', login_b:'Войти',
+  loading:'Загрузка…', err_t:'Не удалось загрузить', err_s:'Студия не загрузилась. Обновите страницу или выйдите и войдите снова.', err_reload:'Обновить', login_t:'Студия ИИ-видео', login_s:'Войдите тем же логином, что и в кабинет курса', pass:'Пароль', login_b:'Войти',
   soon_t:'Скоро откроется', soon_s:'Студия ИИ-видео сейчас в разработке. Мы сообщим, когда можно будет создавать ролики.', to_site:'На главную', logout:'Выйти',
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', cr:'кр.', sec:'сек',
@@ -755,7 +765,7 @@ ru:{
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
 },
 ky:{
-  loading:'Жүктөлүүдө…', login_t:'ИИ-видео студиясы', login_s:'Курстун кабинетине кирген логин менен кириңиз', pass:'Сырсөз', login_b:'Кирүү',
+  loading:'Жүктөлүүдө…', err_t:'Жүктөлгөн жок', err_s:'Студия жүктөлгөн жок. Баракты жаңыртыңыз же чыгып, кайра кириңиз.', err_reload:'Жаңыртуу', login_t:'ИИ-видео студиясы', login_s:'Курстун кабинетине кирген логин менен кириңиз', pass:'Сырсөз', login_b:'Кирүү',
   soon_t:'Жакында ачылат', soon_s:'ИИ-видео студиясы азыр иштелип чыгууда. Ролик жасоо мүмкүн болгондо билдиребиз.', to_site:'Башкы бетке', logout:'Чыгуу',
   err_cred:'Логин же сырсөз туура эмес', err_empty:'Email жана сырсөздү жазыңыз',
   t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', cr:'кр.', sec:'сек',
@@ -786,7 +796,7 @@ ky:{
   min_ago:'азыр эле', today:'Бүгүн', yest:'Кечээ',
 },
 en:{
-  loading:'Loading…', login_t:'AI Video Studio', login_s:'Sign in with the same login you use for the course', pass:'Password', login_b:'Sign in',
+  loading:'Loading…', err_t:'Could not load', err_s:'The studio did not load. Reload the page or sign out and sign in again.', err_reload:'Reload', login_t:'AI Video Studio', login_s:'Sign in with the same login you use for the course', pass:'Password', login_b:'Sign in',
   soon_t:'Coming soon', soon_s:'The AI Video Studio is in development. We will let you know when you can start creating videos.', to_site:'Back to the site', logout:'Sign out',
   err_cred:'Wrong login or password', err_empty:'Enter email and password',
   t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', cr:'cr.', sec:'sec',
@@ -1378,7 +1388,7 @@ $('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin();
 })();
 
 /* ═════════ вход (тот же Firebase, что у курса) ═════════ */
-function showGate(id){ ['gateLoading','gateLogin','gateSoon'].forEach(g => $(g).classList.toggle('hidden', g !== id)); $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); document.body.classList.remove('has-bnav'); }
+function showGate(id){ ['gateLoading','gateLogin','gateSoon','gateErr'].forEach(g => $(g).classList.toggle('hidden', g !== id)); $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); document.body.classList.remove('has-bnav'); }
 function showApp(email){ $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.add('has-bnav'); $('meEmail').textContent = email; $('me').firstChild.textContent = (email[0]||'A').toUpperCase(); go(S.view === 'gen' ? 'create' : S.view); }
 window.doLogin = window.doLogout = () => {};
 
@@ -1401,26 +1411,41 @@ if (LOCAL && (qs.has('preview') || location.protocol === 'file:')) {
 // Пока студия не запущена, её видят только админы; остальные видят «Скоро откроется».
 const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
 if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.protocol === 'file:'))) {
-  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
-  const { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
-  const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
-  const app = initializeApp({ apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs", authDomain: "aliev-ai-lab.firebaseapp.com", projectId: "aliev-ai-lab" }, 'studio');
-  const auth = getAuth(app);
   const $ = id => document.getElementById(id);
-  onAuthStateChanged(auth, u => {
-    if (!u) return showGate('gateLogin');
-    if (ADMIN_EMAILS.includes(u.email)) showApp(u.email); else showGate('gateSoon');
-  });
-  window.doLogin = async () => {
-    const em = $('lgEmail').value.trim(), pw = $('lgPass').value; $('lgErr').textContent = '';
-    if (!em || !pw) { $('lgErr').textContent = t('err_empty'); return; }
-    // ученики курса входят логином имя@alievacademy.com — можно писать без домена
-    const email = em.includes('@') ? em : em + '@alievacademy.com';
-    try { await signInWithEmailAndPassword(auth, email, pw); } catch (e) { $('lgErr').textContent = t('err_cred'); }
-  };
-  window.doLogout = () => signOut(auth);
-  window.getIdToken = () => auth.currentUser ? auth.currentUser.getIdToken() : null;
-  window.myUid = () => auth.currentUser ? auth.currentUser.uid : '';
+  let lastErr = '';
+  const fail = (why) => { lastErr = String(why && (why.code || why.message) || why || ''); if (!$('gateErr').classList.contains('hidden')) return; $('gateErrMsg').textContent = lastErr; showGate('gateErr'); };
+  window.addEventListener('error', e => { lastErr = e.message || lastErr; });
+  window.addEventListener('unhandledrejection', e => { lastErr = String(e.reason && (e.reason.code || e.reason.message) || e.reason); });
+  // если за 10 сек не дошли до входа или студии — показываем ошибку и кнопку «Выйти»
+  let settled = false;
+  setTimeout(() => { if (!settled) fail(lastErr || 'timeout'); }, 10000);
+  window.doLogout = () => { try { localStorage.removeItem('firebase:authUser:AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs:studio'); } catch (e) {} location.reload(); };
+  try {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
+    const { initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, signInWithEmailAndPassword, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
+    const app = initializeApp({ apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs", authDomain: "aliev-ai-lab.firebaseapp.com", projectId: "aliev-ai-lab" }, 'studio');
+    // Без popup/redirect-резолвера (он грузит iframe с firebaseapp.com, Safari его режет) и с localStorage
+    // на первом месте: в Safari открытие IndexedDB иногда виснет, и вход «зависал» на «Загрузка…».
+    const auth = initializeAuth(app, { persistence: [browserLocalPersistence, indexedDBLocalPersistence] });
+    onAuthStateChanged(auth, u => {
+      try {
+        if (!u) { settled = true; return showGate('gateLogin'); }
+        if (ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) showApp(u.email); else showGate('gateSoon');
+        settled = true;
+      } catch (e) { fail(e); }
+    }, e => fail(e));
+    window.doLogin = async () => {
+      const em = $('lgEmail').value.trim(), pw = $('lgPass').value; $('lgErr').textContent = '';
+      if (!em || !pw) { $('lgErr').textContent = t('err_empty'); return; }
+      // ученики курса входят логином имя@alievacademy.com — можно писать без домена
+      const email = em.includes('@') ? em : em + '@alievacademy.com';
+      try { await signInWithEmailAndPassword(auth, email, pw); } catch (e) { $('lgErr').textContent = t('err_cred'); }
+    };
+    window.doLogout = async () => { try { await signOut(auth); } catch (e) {} location.reload(); };
+    window.getIdToken = () => auth.currentUser ? auth.currentUser.getIdToken() : null;
+    window.myUid = () => auth.currentUser ? auth.currentUser.uid : '';
+  } catch (e) { fail(e); }
 }
 </script>
 </body>
