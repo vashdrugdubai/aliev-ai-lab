@@ -1412,26 +1412,46 @@ if (LOCAL && (qs.has('preview') || location.protocol === 'file:')) {
 const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
 if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.protocol === 'file:'))) {
   const $ = id => document.getElementById(id);
-  let lastErr = '';
-  const fail = (why) => { lastErr = String(why && (why.code || why.message) || why || ''); if (!$('gateErr').classList.contains('hidden')) return; $('gateErrMsg').textContent = lastErr; showGate('gateErr'); };
+  // Шаги загрузки — на экране ошибки видно, где застряло
+  const STEPS = {1:'1/5 загрузка Firebase', 2:'2/5 запуск входа', 3:'3/5 проверка входа (ответ Firebase)', 4:'4/5 проверка админа', 5:'5/5 шаблоны'};
+  let step = 1, lastErr = '', settled = false;
+  const T0 = Date.now();
+  const setStep = n => { step = n; };
+  const fail = (why) => {
+    lastErr = String(why && (why.code || why.message) || why || lastErr || '');
+    $('gateErrMsg').textContent = `Шаг: ${STEPS[step]} · ${lastErr || 'timeout'} · ${((Date.now()-T0)/1000).toFixed(1)} с · ${navigator.userAgent.match(/(Version\/[\d.]+ )?(Safari|Chrome|Firefox)\/[\d.]+/)?.[0] || ''}`;
+    showGate('gateErr');
+  };
   window.addEventListener('error', e => { lastErr = e.message || lastErr; });
   window.addEventListener('unhandledrejection', e => { lastErr = String(e.reason && (e.reason.code || e.reason.message) || e.reason); });
-  // если за 10 сек не дошли до входа или студии — показываем ошибку и кнопку «Выйти»
-  let settled = false;
+  // «Выйти» работает всегда, даже если Firebase не загрузился: чистим сохранённый вход и перезагружаем
+  const hardLogout = () => {
+    try { Object.keys(localStorage).filter(k => k.startsWith('firebase:')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { Object.keys(sessionStorage).filter(k => k.startsWith('firebase:')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+    try { indexedDB.deleteDatabase('firebaseLocalStorageDb'); } catch (e) {}
+    setTimeout(() => location.replace(location.pathname), 150);
+  };
+  window.doLogout = hardLogout;
   setTimeout(() => { if (!settled) fail(lastErr || 'timeout'); }, 10000);
-  window.doLogout = () => { try { localStorage.removeItem('firebase:authUser:AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs:studio'); } catch (e) {} location.reload(); };
   try {
-    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
-    const { initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, signInWithEmailAndPassword, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    const [{ initializeApp }, A] = await Promise.all([
+      import("./fb/firebase-app.js"),
+      import("./fb/firebase-auth.js"),
+    ]);
+    setStep(2);
     const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
     const app = initializeApp({ apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs", authDomain: "aliev-ai-lab.firebaseapp.com", projectId: "aliev-ai-lab" }, 'studio');
-    // Без popup/redirect-резолвера (он грузит iframe с firebaseapp.com, Safari его режет) и с localStorage
-    // на первом месте: в Safari открытие IndexedDB иногда виснет, и вход «зависал» на «Загрузка…».
-    const auth = initializeAuth(app, { persistence: [browserLocalPersistence, indexedDBLocalPersistence] });
-    onAuthStateChanged(auth, u => {
+    // Без popup/redirect-резолвера (он грузит iframe с firebaseapp.com, Safari его режет) и с localStorage на первом месте
+    const auth = A.initializeAuth(app, { persistence: [A.browserLocalPersistence, A.inMemoryPersistence] });
+    setStep(3);
+    A.onAuthStateChanged(auth, u => {
       try {
         if (!u) { settled = true; return showGate('gateLogin'); }
-        if (ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) showApp(u.email); else showGate('gateSoon');
+        setStep(4);
+        const isAdmin = ADMIN_EMAILS.includes(String(u.email || '').toLowerCase());
+        if (!isAdmin) { settled = true; return showGate('gateSoon'); }
+        setStep(5);
+        showApp(u.email);
         settled = true;
       } catch (e) { fail(e); }
     }, e => fail(e));
@@ -1440,9 +1460,10 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
       if (!em || !pw) { $('lgErr').textContent = t('err_empty'); return; }
       // ученики курса входят логином имя@alievacademy.com — можно писать без домена
       const email = em.includes('@') ? em : em + '@alievacademy.com';
-      try { await signInWithEmailAndPassword(auth, email, pw); } catch (e) { $('lgErr').textContent = t('err_cred'); }
+      try { await A.signInWithEmailAndPassword(auth, email, pw); } catch (e) { $('lgErr').textContent = t('err_cred') + (e.code && !/invalid|wrong|not-found/.test(e.code) ? ' (' + e.code + ')' : ''); }
     };
-    window.doLogout = async () => { try { await signOut(auth); } catch (e) {} location.reload(); };
+    // выход: пробуем штатно, но не ждём дольше 1,5 с — потом всё равно чистим и перезагружаем
+    window.doLogout = () => { Promise.race([A.signOut(auth), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).finally(hardLogout); };
     window.getIdToken = () => auth.currentUser ? auth.currentUser.getIdToken() : null;
     window.myUid = () => auth.currentUser ? auth.currentUser.uid : '';
   } catch (e) { fail(e); }
