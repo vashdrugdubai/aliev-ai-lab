@@ -602,7 +602,7 @@ window.renderStudents = function() {
 const LOGIN_DOMAIN = 'alievacademy.com';
 const BLOCK_REASONS = ['Передача доступа третьим лицам', 'Вход с нескольких устройств', 'Распространение материалов курса', 'Нарушение правил клуба', 'Неоплата'];
 // Адрес Cloudflare Worker для смены пароля. Заполняется после деплоя Worker.
-const WORKER_URL = '__WORKER_URL__';
+const WORKER_URL = 'https://aliev-admin.aliev-ai-lab.workers.dev';
 
 const TR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',ң:'n',о:'o',ө:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ү:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya' };
 function translit(s) { return s.toLowerCase().split('').map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').replace(/\.{2,}/g, '.'); }

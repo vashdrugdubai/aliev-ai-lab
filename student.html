@@ -1371,6 +1371,39 @@
     }
   }
 
+  // Щит над видео: перехватывает правую кнопку мыши (меню «Сохранить видео», «Картинка в картинке»)
+  // и долгое нажатие. Нижняя полоса с кнопками плеера остаётся доступной. Клик по видео — пауза/старт через player.js.
+  function loadPlayerJs() {
+    if (window.playerjs) return Promise.resolve();
+    if (window._pjsLoading) return window._pjsLoading;
+    window._pjsLoading = new Promise(res => {
+      const sc = document.createElement('script');
+      sc.src = 'https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js';
+      sc.onload = res; sc.onerror = res;
+      document.head.appendChild(sc);
+    });
+    return window._pjsLoading;
+  }
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#lessonVideo')) e.preventDefault(); });
+  function addVideoShield(box, iframe) {
+    const sh = document.createElement('div');
+    sh.className = 'video-shield';
+    sh.style.cssText = 'position:absolute;left:0;right:0;top:0;bottom:64px;z-index:3;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:transparent';
+    box.appendChild(sh);
+    let player = null, playing = false;
+    loadPlayerJs().then(() => {
+      if (!window.playerjs) return;
+      player = new playerjs.Player(iframe);
+      player.on('ready', () => {
+        player.on('play', () => { playing = true; });
+        player.on('pause', () => { playing = false; });
+        player.on('ended', () => { playing = false; });
+      });
+    });
+    sh.addEventListener('click', () => { if (player) { playing ? player.pause() : player.play(); } });
+    sh.addEventListener('dblclick', () => { const fs = box.querySelector('.video-fs'); if (fs) fs.click(); });
+  }
+
   function setLesson(idx) {
     const list = window._lessons;
     const l = list[idx];
@@ -1401,11 +1434,13 @@
       const f = document.createElement('iframe');
       f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(l.videoId)}?autoplay=false&preload=true&responsive=true`;
       // Полноэкранный режим делаем у контейнера (кнопка ⛶), чтобы водяной знак оставался поверх видео
+      // Без picture-in-picture в allow: браузер не даёт вынести видео в отдельное окно («картинка в картинке»)
       f.setAttribute('allow', 'accelerometer; gyroscope; encrypted-media');
       f.setAttribute('loading', 'lazy');
       f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;';
       box.appendChild(f);
+      addVideoShield(box, f);
       addVideoWatermark(box);
     } else {
       box.innerHTML = '<div style="color:#3a5a68;font-size:13px;position:relative;z-index:2">Видео скоро появится</div>';
