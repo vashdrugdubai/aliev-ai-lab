@@ -27,7 +27,8 @@
     measurementId:     "G-J7JNSXHJT0"
   };
 
-  const app  = initializeApp(firebaseConfig);
+  // Предпросмотр из админки работает со входом админа (приложение 'admin'), обычный кабинет — со своим входом.
+  const app  = new URLSearchParams(location.search).get('preview') ? initializeApp(firebaseConfig, 'admin') : initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db   = getFirestore(app);
   // Доступ к Firestore для обычных (не module) скриптов ниже: уроки и прогресс
@@ -116,6 +117,10 @@
       document.getElementById('btn-login-text').textContent = 'Войти';
       if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/user-not-found') {
         errEl.textContent = 'Неверный логин или пароль';
+      } else if (e.code === 'permission-denied') {
+        errEl.textContent = 'Вход прервался. Нажмите «Войти» ещё раз. Если не помогает — свяжитесь с администратором.';
+      } else if (e.code === 'auth/network-request-failed' || e.code === 'unavailable') {
+        errEl.textContent = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
       } else {
         errEl.textContent = 'Ошибка: ' + e.message;
       }
@@ -127,7 +132,14 @@
     if (PREVIEW && ADMIN_EMAILS.includes(user.email)) { window._loginInProgress = false; return startPreview(user); }
     const deviceId = getDeviceId();
     const ref = doc(db, 'students', user.uid);
-    const snap = await getDoc(ref);
+    let snap;
+    try { snap = await getDoc(ref); }
+    catch (e) {
+      // Токен входа мог ещё не дойти до базы: обновляем и пробуем ещё раз
+      if (e.code !== 'permission-denied' || !auth.currentUser) throw e;
+      await auth.currentUser.getIdToken(true);
+      snap = await getDoc(ref);
+    }
 
     if (!snap.exists()) {
       // Профиль ученика создаёт только админ

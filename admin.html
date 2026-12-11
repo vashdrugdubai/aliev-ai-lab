@@ -391,7 +391,9 @@ const firebaseConfig = {
   authDomain: "aliev-ai-lab.firebaseapp.com",
   projectId: "aliev-ai-lab"
 };
-const app = initializeApp(firebaseConfig);
+// Своё имя приложения: вход админа хранится отдельно от входа ученика в кабинете,
+// иначе вход ученика в соседней вкладке выкидывал админа (и наоборот).
+const app = initializeApp(firebaseConfig, 'admin');
 const auth = getAuth(app);
 const db = getFirestore(app);
 // Второй экземпляр Firebase App: в нём создаём аккаунты учеников, чтобы админа не разлогинило
