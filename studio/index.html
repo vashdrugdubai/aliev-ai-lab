@@ -180,6 +180,8 @@ a{color:inherit}
 .tpl::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,13,20,0) 35%,rgba(6,13,20,.92) 100%)}
 .tpl .play{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(6,13,20,.55);border:1px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
 .tpl .dur i{font-style:normal}
+.tpl .ser{position:absolute;top:44px;left:14px;z-index:2;font-size:10px;letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(135deg,#f3c969,#c9962c);color:#1a1200;border-radius:20px;padding:2px 8px;font-weight:600}
+.cats{gap:.4rem}
 .tpl .dur{position:absolute;top:14px;left:14px;z-index:2;font-size:11px;background:rgba(6,13,20,.6);border-radius:20px;padding:3px 9px;color:#dfe}
 .tpl .tx{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:1.1rem 1.2rem}
 .tpl .tx b{font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:400;color:#fff;display:block}
@@ -332,6 +334,9 @@ a{color:inherit}
 .tpl .dur{top:10px;left:10px}
   .tpl-sec{padding-top:2.4rem}
   .tpl .dur .df{display:none}
+  .tpl .ser{top:38px;left:10px}
+  .cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-right:-1rem}
+  .cats button{white-space:nowrap}
   .tpl .art{padding-top:12%}.tpl .art svg{width:24%}.tpl .art .soon{display:none}
   .ex{display:none}
   .bal-grid{grid-template-columns:minmax(0,1fr)}
@@ -466,6 +471,7 @@ a{color:inherit}
       <section class="tpl-sec" id="tpl">
         <div class="sec-t" data-i="tpl_t">Шаблоны</div>
         <div class="sec-s" data-i="tpl_s">Выберите готовую идею — студия заполнит форму, вам останется добавить фото.</div>
+        <div class="filters cats" id="cats" style="margin-bottom:1.1rem"></div>
         <div class="tpls" id="tpls"></div>
       </section>
       <div style="height:3rem"></div>
@@ -591,6 +597,7 @@ ru:{
   enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_ru:'Карты РФ',
   bonus:'+{n} кр. бонус', buy:'Пополнить за {p}', popular:'ВЫГОДНО', som:'сом',
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
+  c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
   optional:'по желанию', soon:'скоро', soon_b:'Скоро', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
 },
@@ -620,6 +627,7 @@ ky:{
   enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_ru:'РФ карталары',
   bonus:'+{n} кр. бонус', buy:'{p} толуктоо', popular:'ПАЙДАЛУУ', som:'сом',
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
+  c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
   optional:'каалоо боюнча', soon:'жакында', soon_b:'Жакында', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
   min_ago:'азыр эле', today:'Бүгүн', yest:'Кечээ',
 },
@@ -649,6 +657,7 @@ en:{
   enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_ru:'Russian cards',
   bonus:'+{n} cr. bonus', buy:'Top up for {p}', popular:'BEST VALUE', som:'KGS',
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
+  c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', no_fields:'This template has no fields — just add photos if you like.',
   optional:'optional', soon:'soon', soon_b:'Soon', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
   min_ago:'just now', today:'Today', yest:'Yesterday',
 }};
@@ -667,86 +676,187 @@ const FORMATS = [
 // Шаблоны автора (STUDIO-SHABLONY.md). Поля в [скобках] заполняет клиент; полный промпт хранится на сервере, клиент его не видит.
 const L3 = (ru, ky, en) => ({ru, ky, en});
 const TEMPLATES = [
-  {id:'football', fmt:'greeting', len:15, ar:'h', bg:'linear-gradient(160deg,#0d3b2a 0%,#14532d 35%,#b8860b 100%)',
+  {id:'football', cats:['kids', 'greet'], fmt:'greeting', len:15, ar:'h', bg:'linear-gradient(160deg,#0d3b2a 0%,#14532d 35%,#b8860b 100%)',
     ic:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5l3.5 2.5-1.3 4h-4.4l-1.3-4z"/><path d="M12 3.5v4M15.5 10l4.5-1.5M14.2 14l2.8 4M9.8 14L7 18M8.5 10L4 8.5"/>',
     n:L3('День рождения с футболистами','Футболчулар менен туулган күн','Birthday with football stars'),
     d:L3('Ребёнок, кубок и две звезды футбола на стадионе','Бала, кубок жана стадиондогу эки футбол жылдызы','Your child, a trophy and two football stars'),
     idea:L3('Вечерний стадион, конфетти. Две звезды футбола поздравляют ребёнка с днём рождения, вручают золотой кубок и поднимают его на плечи.','Кечки стадион, конфетти. Эки футбол жылдызы баланы туулган күнү менен куттуктап, алтын кубок тапшырып, аны ийнине көтөрүшөт.','An evening stadium with confetti. Two football stars wish your child a happy birthday, hand over a golden cup and lift them onto their shoulders.'),
     photos:[{l:L3('Ребёнок','Бала','Child')}],
     fields:[{k:'NAME',l:L3('Имя ребёнка','Баланын аты','Child’s name'),ph:'Айлин'},{k:'AGE',l:L3('Возраст','Жашы','Age'),ph:'7'},{k:'COLOR',l:L3('Цвет формы','Форманын түсү','Jersey colour'),ph:L3('красный','кызыл','red')},{k:'NUMBER',l:L3('Номер на футболке','Футболкадагы номер','Shirt number'),ph:'10'}]},
-  {id:'doctor', fmt:'cartoon', len:15, ar:'h', bg:'linear-gradient(160deg,#3a1d4a 0%,#7a3b6e 45%,#f29bb5 100%)',
+  {id:'penalty', cats:['kids'], fmt:'cinema', len:15, ar:'h', bg:'linear-gradient(180deg,#0b1a12 0%,#1e5a30 50%,#e8eef0 100%)',
+    ic:'<rect x="3" y="5" width="18" height="10" rx="1"/><path d="M3 9h18M8 5v10M16 5v10"/><circle cx="12" cy="19" r="2"/>',
+    n:L3('Победный пенальти','Жеңиш пенальтиси','The winning penalty'),
+    d:L3('Ребёнок забивает решающий гол на стадионе','Бала стадиондо чечүүчү гол киргизет','Your child scores the deciding goal'),
+    idea:L3('Вечерний стадион, полные трибуны. Ребёнок спокойно разбегается и бьёт пенальти в девятку, вратарь прыгает не туда. Трибуны взрываются, братья и сёстры бегут обниматься. Живое кино, замедление.','Кечки стадион, трибуналар толук. Бала тынч чуркап келип, пенальтини бурчка тээп, дарбазачы туура эмес секирет. Трибуналар жарылат, бир туугандары кучакташканы чуркашат. Жандуу кино, жай кыймыл.','An evening stadium, full stands. Your child calmly runs up and puts the penalty in the top corner as the keeper dives the wrong way. The crowd erupts and siblings run in for a hug. Live action, slow motion.'),
+    photos:[{l:L3('Ребёнок','Бала','Child')},{l:L3('Старший брат/сестра','Улуу бир тууган','Older sibling'),opt:true},{l:L3('Младший брат/сестра','Кичүү бир тууган','Younger sibling'),opt:true}],
+    fields:[{k:'NAME',l:L3('Имя ребёнка','Баланын аты','Child’s name'),ph:'Нурсултан'},{k:'AGE',l:L3('Возраст','Жашы','Age'),ph:'9'},{k:'COLOR',l:L3('Цвет формы','Форманын түсү','Kit colour'),def:L3('красный','кызыл','red')},{k:'NUMBER',l:L3('Номер','Номери','Number'),def:'7'},
+      {k:'AGE2',l:L3('Возраст старшего','Улуусунун жашы','Older sibling’s age'),ph:'12'},{k:'AGE3',l:L3('Возраст младшего','Кичүүсүнүн жашы','Younger sibling’s age'),ph:'5'}]},
+  {id:'doctor', cats:['dad'], fmt:'cartoon', len:15, badge:L3('Серия','Серия','Series'), ar:'h', bg:'linear-gradient(160deg,#3a1d4a 0%,#7a3b6e 45%,#f29bb5 100%)',
     ic:'<path d="M8 3v6a4 4 0 008 0V3"/><path d="M12 13v3a4 4 0 008 0v-2"/><circle cx="20" cy="12" r="2"/>',
     n:L3('Дочка босса — маленький доктор','Бостун кызы — кичинекей доктур','The boss’s daughter, little doctor'),
     d:L3('Pixar-комедия без слов: папа, дочка и охрана','Сөзсүз Pixar-комедия: ата, кыз жана күзөт','A wordless Pixar comedy: dad, daughter and bodyguards'),
     idea:L3('Папа-босс приезжает домой с охраной. Дочка в халате доктора делает уколы всем охранникам и раздаёт леденцы. Папа аплодирует. Без слов, только звуки.','Бос-ата үйгө күзөтү менен келет. Доктур халатындагы кызы бардык күзөтчүлөргө ийне саят да, момпосуй таратат. Атасы кол чабат. Сөзсүз, үндөр гана.','The boss dad arrives home with his bodyguards. His daughter, in a doctor’s coat, gives every bodyguard a shot and a lollipop. Dad applauds. No words, just sounds.'),
     photos:[{l:L3('Папа','Ата','Dad')},{l:L3('Дочка','Кызы','Daughter')}],
     fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),ph:'5'}]},
-  {id:'copydad', fmt:'cartoon', len:15, ar:'h', bg:'linear-gradient(160deg,#1c1a14 0%,#4a3b22 45%,#e0a85a 100%)',
+  {id:'copydad', cats:['dad'], fmt:'cartoon', len:15, badge:L3('Серия','Серия','Series'), ar:'h', bg:'linear-gradient(160deg,#1c1a14 0%,#4a3b22 45%,#e0a85a 100%)',
     ic:'<circle cx="9" cy="6" r="2.5"/><path d="M5 21v-7a4 4 0 018 0v7"/><circle cx="17.5" cy="11" r="1.8"/><path d="M15 21v-4.5a2.5 2.5 0 015 0V21"/>',
     n:L3('Маленькая копия папы','Атанын кичинекей көчүрмөсү','Daddy’s little copy'),
     d:L3('Дочка повторяет каждый жест папы','Кызы атасынын ар бир кыймылын кайталайт','She copies every move dad makes'),
     idea:L3('Строгий папа в костюме — дома, в торговом центре, в парке и на улице. Дочка рядом копирует каждую его позу и взгляд. В конце папа замечает её и широко улыбается.','Костюмчан катаал ата — үйдө, соода борборунда, сейил бакта жана көчөдө. Жанындагы кызы анын ар бир турушун жана көз карашын кайталайт. Аягында атасы аны байкап, жылмаят.','A stern dad in a suit at home, at the mall, in the park and on the street. His daughter copies every pose and look. At the end dad notices her and breaks into a big smile.'),
     photos:[{l:L3('Папа','Ата','Dad')},{l:L3('Дочка','Кызы','Daughter')}],
     fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),ph:'4'},{k:'COLOR',l:L3('Цвет платья','Көйнөктүн түсү','Dress colour'),ph:L3('жёлтый','сары','yellow')}]},
-  {id:'homeland', fmt:'cartoon', len:15, ar:'v', bg:'linear-gradient(180deg,#0b2f4a 0%,#1e5a7a 40%,#c2563a 100%)',
+  {id:'makeup', cats:['dad'], fmt:'cartoon', len:15, badge:L3('Серия','Серия','Series'), ar:'v', bg:'linear-gradient(180deg,#0c1a33 0%,#24345a 45%,#e3a35b 100%)',
+    ic:'<path d="M14 3l7 7-9 9H5v-7z"/><path d="M5 19l-2 2"/>',
+    n:L3('Папа и дочкин макияж','Ата жана кызынын макияжы','Dad and the makeup kit'),
+    d:L3('Pixar: грозный папа сдаётся дочке','Pixar: катаал ата кызына баш ийет','Pixar: a stern dad surrenders to his daughter'),
+    idea:L3('Ночь, чёрный внедорожник, охрана. Строгий папа заходит домой — и дочка тащит его на диван делать ему макияж. Он сдаётся и закрывает глаза. Pixar, звук на каждое движение, музыка от таинственной к тёплой.','Түн, кара жол тандабас, күзөт. Катаал ата үйгө кирет — кызы аны диванга сүйрөп, ага макияж жасайт. Ал баш ийип, көзүн жумат. Pixar, ар бир кыймылга үн, музыка табышмактуудан жылууга өтөт.','Night, a black SUV, bodyguards. A stern dad walks in and his daughter drags him to the sofa to do his makeup. He surrenders and closes his eyes. Pixar, a sound for every move, music from mysterious to warm.'),
+    photos:[{l:L3('Папа','Ата','Dad')},{l:L3('Дочка','Кызы','Daughter'),opt:true}],
+    fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),def:'4–5'},{k:'COLOR',l:L3('Цвет платья','Көйнөктүн түсү','Dress colour'),def:L3('розовый','кызгылт','pink')}]},
+  {id:'fish', cats:['dad'], fmt:'cartoon', len:15, badge:L3('Серия','Серия','Series'), ar:'v', bg:'linear-gradient(180deg,#0b1e33 0%,#1f5f7a 50%,#f0b868 100%)',
+    ic:'<path d="M3 12c3-4 8-5 12-3l4-3v12l-4-3c-4 2-9 1-12-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',
+    n:L3('Рыба в ванне','Ваннадагы балык','A fish in the bathtub'),
+    d:L3('Pixar: дочка разыгрывает спящего папу','Pixar: кызы уктап жаткан атасын тамашалайт','Pixar: a daughter pranks her sleeping dad'),
+    idea:L3('Ночь, папа храпит на диване. Дочка на цыпочках несёт ведро и выпускает большую рыбу в ванну. Утром сонный папа умывается и встречается с рыбой взглядом. Пауза — и он хохочет. Pixar, звук на каждое движение.','Түн, ата диванда коңурук тартып жатат. Кызы бутунун учу менен чака көтөрүп келип, ваннага чоң балык коё берет. Эртең менен уйкусураган ата бетин жууп, балык менен көз караш кайчылашат. Тыныгуу — анан ал каткырат. Pixar, ар бир кыймылга үн.','Night, dad snores on the sofa. His daughter tiptoes in with a bucket and releases a big fish into the bathtub. In the morning sleepy dad washes his face and locks eyes with the fish. A pause, then he roars with laughter. Pixar, a sound for every move.'),
+    photos:[{l:L3('Папа','Ата','Dad')},{l:L3('Дочка','Кызы','Daughter'),opt:true}],
+    fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),def:'5'},{k:'COLOR',l:L3('Цвет пижамы','Пижаманын түсү','Pyjama colour'),def:L3('розовый','кызгылт','pink')}]},
+  {id:'love90', cats:['love'], fmt:'cinema', len:15, parts:2, ar:'h', bg:'linear-gradient(180deg,#0d1030 0%,#3a2a5a 50%,#d98a6a 100%)',
+    ic:'<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>',
+    n:L3('Love story 90-х','90-жылдардын love story','A 90s love story'),
+    d:L3('История любви в 2 частях, подарок на годовщину','2 бөлүктөн турган сүйүү тарыхы, жылдыкка белек','A love story in 2 parts, an anniversary gift'),
+    idea:L3('Зима начала 90-х, холм за городом, старая «Волга» под звёздами. Он и она смотрят на звёзды, он помогает ребёнку и бабушке, она влюбляется. На рассвете он укрывает её пальто, она шепчет главную фразу. 2 части по 15 сек.','90-жылдардын башындагы кыш, шаардын сыртындагы дөбө, жылдыздар астындагы эски «Волга». Экөө жылдыздарды карап жатышат, ал балага жана чоң энеге жардам берет, кыз сүйүп калат. Таң атканда ал кызды пальтосу менен жаап, кыз башкы сөзүн шыбырайт. 15 секунддан 2 бөлүк.','Winter in the early 90s, a hill outside town, an old Volga under the stars. They watch the stars; he helps a child and an old woman; she falls in love. At sunrise he wraps her in his coat and she whispers the key line. 2 parts of 15 sec.'),
+    photos:[{l:L3('Он','Ал (жигит)','Him')},{l:L3('Она','Ал (кыз)','Her')}],
+    fields:[{k:'TOWN',l:L3('Город','Шаар','Town'),ph:L3('Бишкек','Бишкек','Bishkek')},{k:'PHRASE',l:L3('Её фраза в конце','Аягындагы сөзү','Her line at the end'),def:L3('Я тебя люблю','Мен сени сүйөм','I love you')},{k:'BLESSING',l:L3('Благословение бабушки','Чоң эненин батасы','Grandma’s blessing'),def:'Ракмат, балам… Оомийн'}]},
+  {id:'slowdance', cats:['love','greet'], fmt:'cartoon', len:15, ar:'v', bg:'linear-gradient(180deg,#2a1408 0%,#7a4420 50%,#f2c27a 100%)',
+    ic:'<circle cx="9" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><path d="M6 21l2-8 4-3 4 3 2 8M9 13l3 2 3-2"/>',
+    n:L3('Медленный танец','Жай бий','The slow dance'),
+    d:L3('Пара в живописной анимации, к годовщине или свадьбе','Сүрөттөй анимациядагы жубайлар, жылдыкка же тойго','A couple as a living painting, for an anniversary or wedding'),
+    idea:L3('Вы вдвоём медленно танцуете в тёплом золотом свете, камера плавно кружит вокруг. Взгляды глаза в глаза, лбы почти касаются. Живописная 3D-анимация, как ожившая картина маслом. Вашу песню наложим при монтаже.','Экөөңүз жылуу алтын жарыкта жай бийлейсиз, камера акырын айланат. Көзмө-көз карашуу, маңдайлар дээрлик тийишет. Сүрөттөй 3D анимация, жанданган майлуу сүрөттөй. Ырыңызды монтажда кошобуз.','The two of you dance slowly in warm golden light as the camera circles. Eyes locked, foreheads almost touching. Painterly 3D animation, like a living oil painting. Your song is added in the edit.'),
+    photos:[{l:L3('Она','Ал (кыз)','Her')},{l:L3('Он','Ал (жигит)','Him')}],
+    fields:[{k:'COLOR',l:L3('Цвет её платья','Көйнөгүнүн түсү','Her dress colour'),def:L3('белый','ак','white')},{k:'OUTFIT',l:L3('Его костюм','Анын костюму','His outfit'),def:L3('тёмный костюм','кара костюм','a dark suit')},
+      {k:'PLACE',l:L3('Место','Жер','Place'),opts:[L3('Зал со свечами','Шамдуу зал','Candlelit hall'),L3('Крыша на закате','Күн баткандагы чатыр','Rooftop at sunset'),L3('Уютная комната','Жайлуу бөлмө','Cosy room')]}]},
+  {id:'friends90', cats:['friends'], fmt:'cinema', len:15, ar:'h', bg:'linear-gradient(160deg,#1c2a3a 0%,#5a7a96 45%,#e9d6b0 100%)',
+    ic:'<circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><path d="M4 20c0-4 2-7 4-7s3 2 4 2 2-2 4-2 4 3 4 7"/>',
+    n:L3('Дружба из 90-х','90-жылдардагы достук','Friendship from the 90s'),
+    d:L3('Два друга, бросок в снег, тёплая ностальгия','Эки дос, карга ыргытуу, жылуу сагыныч','Two friends, a throw into the snow, warm nostalgia'),
+    idea:L3('Начало 90-х, снежный двор у старого борцовского зала, горы позади. Два друга в спортивных костюмах шутливо борются, один перебрасывает другого в глубокий снег, оба смеются. Плёнка 35 мм, замедление.','90-жылдардын башы, эски күрөш залынын жанындагы кардуу короо, артында тоолор. Спорт кийимчен эки дос тамашалап күрөшүп, бири экинчисин терең карга ыргытат, экөө тең күлөт. 35 мм тасма, жай кыймыл.','The early 90s, a snowy yard by an old wrestling gym, mountains behind. Two friends in tracksuits wrestle playfully, one throws the other into deep snow, both laughing. 35mm film, slow motion.'),
+    photos:[{l:L3('Друг, который бросает','Ыргыткан дос','Friend who throws')},{l:L3('Друг, которого бросают','Ыргытылган дос','Friend who gets thrown')}],
+    fields:[{k:'TOWN',l:L3('Город','Шаар','Town'),ph:L3('Каракол','Каракол','Karakol')},{k:'COLOR A',l:L3('Цвет костюма 1','1-костюмдун түсү','Tracksuit colour 1'),def:L3('синий','көк','blue')},{k:'COLOR B',l:L3('Цвет костюма 2','2-костюмдун түсү','Tracksuit colour 2'),def:L3('бордовый','кочкул кызыл','maroon')}]},
+  {id:'boxing', cats:['friends'], fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(180deg,#140a06 0%,#4a2412 50%,#e0a04a 100%)',
+    ic:'<path d="M7 8a4 4 0 018 0v5H7z"/><path d="M15 9h2a2 2 0 010 4h-2M8 13v4h6v-4"/>',
+    n:L3('Бой друзей','Достордун беттеши','Friends’ fight'),
+    d:L3('Ретро-бокс 80-х: два друга на ринге','80-жылдардын ретро бокс: рингдеги эки дос','Retro 80s boxing: two friends in the ring'),
+    idea:L3('Ринг 80-х, дым и яркие лампы. Два друга стоят лицом к лицу, камера взлетает над рингом, затем бой в замедлении: джеб, хук, уклон. В конце можно обняться и рассмеяться. Живое кино, плёночное зерно.','80-жылдардын ринги, түтүн жана жарык лампалар. Эки дос бетме-бет турат, камера рингдин үстүнө көтөрүлөт, анан жай кыймылдагы беттеш: джеб, хук, качуу. Аягында кучакташып күлүшсө болот. Жандуу кино, тасма данчасы.','An 80s boxing ring, smoke and bright lights. Two friends face off, the camera rises above the ring, then a slow-motion fight: jab, hook, dodge. They can hug and laugh at the end. Live action, film grain.'),
+    photos:[{l:L3('Боец 1','1-мушкер','Fighter 1')},{l:L3('Боец 2','2-мушкер','Fighter 2')}],
+    fields:[{k:'SPORT',l:L3('Вид спорта','Спорт түрү','Sport'),opts:[L3('Бокс','Бокс','Boxing'),L3('Борьба','Күрөш','Wrestling'),L3('ММА','ММА','MMA')]},{k:'COLOR 1',l:L3('Шорты бойца 1','1-мушкердин шорту','Fighter 1 shorts'),def:L3('красные','кызыл','red')},{k:'COLOR 2',l:L3('Шорты бойца 2','2-мушкердин шорту','Fighter 2 shorts'),def:L3('синие','көк','blue')}]},
+  {id:'warrior', cats:['greet'], fmt:'greeting', len:15, ar:'v', bg:'linear-gradient(180deg,#0a0705 0%,#3a2410 50%,#d4701c 100%)',
+    ic:'<path d="M12 3c-4 0-6 3-6 6v3l6 9 6-9V9c0-3-2-6-6-6z"/><path d="M9 10h6"/>',
+    n:L3('Эпичное поздравление «Воин»','«Жоокер» эпикалык куттуктоосу','Epic greeting “The Warrior”'),
+    d:L3('Мужчине на день рождения: буря, зверь и огонь','Эркекке туулган күнгө: бороон, жаныбар жана от','A birthday for him: storm, beast and fire'),
+    idea:L3('Ночная буря в горах. Мужчина в национальной одежде идёт к камере, рядом выходит огромный зверь. На хребте зверь рычит, за ними поднимается стена огня. Голос: «Родился в… С днём рождения, …».','Тоодогу түнкү бороон. Улуттук кийимчен эркек камерага карай басат, жанында чоң жаныбар чыгат. Кырда жаныбар күркүрөп, артынан от дубалы көтөрүлөт. Үн: «…та төрөлгөн. Туулган күнүң менен, …».','A night storm in the mountains. A man in national dress walks toward the camera and a huge beast walks out beside him. On the ridge the beast roars and a wall of fire rises behind them. Voice: “Born in… Happy birthday, …”.'),
+    photos:[{l:L3('Мужчина','Эркек','Man')}],
+    fields:[{k:'CULTURE',l:L3('Культура','Маданият','Culture'),opts:[L3('Кыргызстан: чапан, ак-калпак, беркут','Кыргызстан: чапан, ак калпак, бүркүт','Kyrgyzstan: chapan, kalpak, eagle'),L3('Казахстан','Казакстан','Kazakhstan'),L3('Марокко: бурнус, лев','Марокко: бурнус, арстан','Morocco: burnous, lion')]},
+      {k:'HOMETOWN',l:L3('Где родился','Туулган жери','Hometown'),ph:L3('Нарын','Нарын','Naryn')},{k:'NICKNAME',l:L3('Как его зовут близкие','Жакындары аны эмне деп чакырат','Nickname'),ph:L3('брат','байке','bro')},
+      {k:'LANGUAGE',l:L3('Язык диктора','Диктордун тили','Narrator language'),opts:[L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English')]},
+      {k:'LINE 2',l:L3('Фраза в середине','Ортосундагы сөз','Line in the middle'),def:L3('Создан для битвы','Салгылаш үчүн жаралган','Made for war')}]},
+  {id:'homeland', cats:['travel'], fmt:'cartoon', len:15, ar:'v', bg:'linear-gradient(180deg,#0b2f4a 0%,#1e5a7a 40%,#c2563a 100%)',
     ic:'<path d="M2 19l6-9 4 5 3-4 7 8z"/><circle cx="17" cy="6" r="2"/>',
     n:L3('Путешествие по родине','Мекен боюнча саякат','Journey across the homeland'),
     d:L3('Аниме: вы на фоне пяти красивейших мест','Аниме: сиз беш кооз жердин фонунда','Anime: you against five stunning places'),
     idea:L3('Аниме-путешествие: герой с красным шарфом на фоне Иссык-Куля, Таш-Рабата, Ала-Арчи, Арсланбоба и Сулайман-Тоо. Закат, звёзды, музыка комуза.','Аниме-саякат: кызыл шарфчан каарман Ысык-Көл, Таш-Рабат, Ала-Арча, Арстанбап жана Сулайман-Тоонун фонунда. Күн батыш, жылдыздар, комуз обону.','An anime journey: a hero in a red scarf at Issyk-Kul, Tash-Rabat, Ala-Archa, Arslanbob and Sulaiman-Too. Sunset, stars and komuz music.'),
     photos:[{l:L3('Герой','Каарман','Hero')}],
     fields:[{k:'HERO',l:L3('Имя героя','Каармандын аты','Hero’s name'),ph:'Айжан'},{k:'DESCRIPTION',l:L3('Кто это','Ким','Who'),ph:L3('девушка 25 лет','25 жаштагы кыз','a 25-year-old woman')},{k:'OUTFIT',l:L3('Одежда','Кийими','Outfit'),ph:L3('белое пальто','ак пальто','a white coat')},
+      {k:'NATIONAL INSTRUMENT',l:L3('Национальный инструмент','Улуттук аспап','National instrument'),def:L3('комуз','комуз','komuz')},
       {k:'COUNTRY',l:L3('Страна','Өлкө','Country'),opts:[L3('Кыргызстан','Кыргызстан','Kyrgyzstan'),L3('Казахстан — скоро','Казакстан — жакында','Kazakhstan — soon'),L3('Узбекистан — скоро','Өзбекстан — жакында','Uzbekistan — soon')]}]},
-  {id:'fantasy', fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(180deg,#081410 0%,#123d2b 45%,#c58b3a 100%)',
+  {id:'witchhunt', cats:['fantasy'], fmt:'cinema', len:15, ar:'v', badge:L3('Серия 1','1-серия','Episode 1'), bg:'linear-gradient(180deg,#050a08 0%,#173a26 50%,#4b6b2a 100%)',
+    ic:'<path d="M12 3l3 7h-6z"/><path d="M5 21l7-11 7 11"/><path d="M9 16h6"/>',
+    n:L3('Ведьма и охотник','Мамыркан жана мергенчи','The Witch and the Hunter'),
+    d:L3('Она — проклятая ведьма, он — охотник. Она узнаёт его','Ал — каргышка калган мамыркан, ал — мергенчи. Кыз аны тааныйт','She is a cursed witch, he is a hunter. She recognises him'),
+    idea:L3('Ночь, руины, огонь и туман. Проклятая ведьма и её ковен нападают на охотника, но в последний миг она узнаёт его лицо, останавливает ведьм и шепчет: «Любимый». Серия 1, продолжение — «Фэнтези с вами в главных ролях».','Түн, урандылар, от жана туман. Каргышка калган мамыркан жана анын тобу мергенчиге кол салат, бирок акыркы көз ирмемде ал анын жүзүн таанып, мамыркандарды токтотуп, «Сүйгөнүм» деп шыбырайт. 1-серия, уландысы — «Башкы ролдо сиз — фэнтези».','Night, ruins, fire and fog. A cursed witch and her coven attack a hunter, but at the last moment she recognises his face, stops the witches and whispers “My beloved”. Episode 1; continued in “Fantasy starring you”.'),
+    photos:[{l:L3('Она (ведьма)','Ал (мамыркан)','Her (witch)')},{l:L3('Он (охотник)','Ал (мергенчи)','Him (hunter)')}],
+    fields:[{k:'NATIONAL DRESS',l:L3('Национальное платье','Улуттук көйнөк','National dress'),def:L3('кыргызское','кыргыз','Kyrgyz')},
+      {k:'LANGUAGE',l:L3('Язык реплик','Сөздөрдүн тили','Dialogue language'),opts:[L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English'),L3('Корейский','Корей','Korean')]},
+      {k:'LINE 1',l:L3('Реплика 1','1-сөз','Line 1'),def:L3('Значит… он пришёл.','Демек… ал келди.','So… he has come.')},
+      {k:'LINE 2',l:L3('Реплика 2','2-сөз','Line 2'),def:L3('Любимый.','Сүйгөнүм.','My beloved.')}]},
+  {id:'fantasy', cats:['fantasy'], fmt:'cinema', len:15, badge:L3('Серия 2','2-серия','Episode 2'), ar:'v', bg:'linear-gradient(180deg,#081410 0%,#123d2b 45%,#c58b3a 100%)',
     ic:'<path d="M12 2l2.4 6.2L21 9l-5 4.3L17.5 20 12 16.6 6.5 20 8 13.3 3 9l6.6-.8z"/>',
     n:L3('Фэнтези с вами в главных ролях','Башкы ролдо сиз — фэнтези','Fantasy starring you'),
     d:L3('Тёмная сказка: снятое проклятие и спасение','Караңгы жомок: каргыштан кутулуу жана куткаруу','A dark tale: a broken curse and a rescue'),
     idea:L3('Древний храм, свет факелов. Проклятие снято: героиня снова человек и держит раненого героя, вбегает друг и выносит его. Живое кино, без музыки.','Байыркы храм, шамана жарыгы. Каргыш алынды: каарман кыз кайра адам болуп, жарадар каарманды кармап турат, досу кирип келип аны алып чыгат. Жандуу кино, музыкасыз.','An ancient temple lit by torches. The curse is broken: the heroine is human again and holds the wounded hero; a friend bursts in and carries him out. Live action, no music.'),
     photos:[{l:L3('Герой','Каарман','Hero')},{l:L3('Героиня','Каарман кыз','Heroine')},{l:L3('Друг','Досу','Friend'),opt:true}],
     fields:[{k:'HERO NAME',l:L3('Имя героя','Каармандын аты','Hero’s name'),ph:'Эрлан'},{k:'HEROINE',l:L3('Имя героини','Каарман кыздын аты','Heroine’s name'),ph:'Айсулуу'},{k:'FRIEND',l:L3('Имя друга','Досунун аты','Friend’s name'),ph:'Нурбек'}]},
-  {id:'evil', fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(180deg,#05080b 0%,#1d2a33 45%,#7a2f12 100%)',
+  {id:'witch', cats:['fantasy'], fmt:'cinema', len:15, badge:L3('Трейлер','Трейлер','Trailer'), ar:'v', bg:'linear-gradient(180deg,#07060c 0%,#221a33 50%,#6b1f2a 100%)',
+    ic:'<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/><path d="M6 20l3-3M9 20l2-2"/>',
+    n:L3('Трейлер «Мать всех ведьм»','«Бардык мамыркандардын энеси» трейлери','Trailer “Mother of All Witches”'),
+    d:L3('Тёмное фэнтези: древняя ведьма просыпается','Караңгы фэнтези: байыркы мамыркан ойгонот','Dark fantasy: an ancient witch awakens'),
+    idea:L3('Ночные кыргызские горы, петроглиф горящей женщины, заброшенная могила. Из земли поднимается древняя ведьма, вокруг в тумане загораются глаза её дочерей. Закадровый голос трейлера с паузами, в конце — её имя.','Түнкү кыргыз тоолору, күйүп жаткан аялдын петроглифи, ташталган көр. Жерден байыркы мамыркан көтөрүлөт, тумандын ичинде кыздарынын көздөрү жанат. Тыныгуулар менен трейлер үнү, аягында — анын аты.','Night-time Kyrgyz mountains, a petroglyph of a burning woman, an abandoned grave. An ancient witch rises from the earth, and her daughters’ eyes ignite in the fog. A trailer narrator with heavy pauses; her name at the end.'),
+    photos:[{l:L3('Героиня','Каарман кыз','Heroine')}],
+    fields:[{k:'NAME',l:L3('Имя ведьмы','Мамыркандын аты','Witch’s name'),def:'Акмарал'},
+      {k:'LANGUAGE',l:L3('Язык диктора','Диктордун тили','Narrator language'),opts:[L3('Корейский','Корей','Korean'),L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English')]},
+      {k:'NATIONAL DRESS',l:L3('Национальное платье','Улуттук көйнөк','National dress'),def:L3('кыргызское','кыргыз','Kyrgyz')},{k:'TITLE',l:L3('Название на экране','Экрандагы аталыш','Title on screen'),def:'АКМАРАЛ'}]},
+  {id:'evil', cats:['fantasy'], fmt:'cinema', len:15, badge:L3('Трейлер','Трейлер','Trailer'), ar:'v', bg:'linear-gradient(180deg,#05080b 0%,#1d2a33 45%,#7a2f12 100%)',
     ic:'<path d="M12 2v14M9 13h6M12 16l-2 6M12 16l2 6"/><path d="M5 8c2 1 3 3 3 6M19 8c-2 1-3 3-3 6"/>',
     n:L3('Хоррор-трейлер «Древнее зло»','«Байыркы жамандык» хоррор-трейлери','Horror trailer “Ancient Evil”'),
     d:L3('Тянь-Шань, оживают древние воины, герой с мечом','Теңир-Тоо, байыркы жоокерлер тирилет, кылычтуу баатыр','Tian Shan, ancient warriors rise, a hero with a sword'),
     idea:L3('Горы Тянь-Шаня на рассвете, петроглифы. Расхитители вскрывают древний курган, и из камней поднимаются мёртвые воины. Одинокий кыргызский воин встречает их с мечом предков. В конце — глаза мертвеца и название.','Таң аткандагы Теңир-Тоо, петроглифтер. Талоончулар байыркы көрүстөндү ачышат, таштардын арасынан өлгөн жоокерлер тирилет. Жалгыз кыргыз жоокери аларды ата-бабасынын кылычы менен тосот. Аягында — өлүктүн көздөрү жана аталыш.','Tian Shan mountains at dawn, petroglyphs. Looters break into an ancient burial mound and dead warriors rise from the stones. A lone Kyrgyz warrior meets them with his ancestral sword. At the end: a dead man’s eyes and the title.'),
     photos:[{l:L3('Герой-воин','Баатыр жоокер','Hero warrior'),opt:true}],
-    fields:[{k:'TITLE',l:L3('Название на экране','Экрандагы аталыш','Title on screen'),def:'ДРЕВНЕЕ ЗЛО'}]},
-  {id:'witch', fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(180deg,#07060c 0%,#221a33 50%,#6b1f2a 100%)',
-    ic:'<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/><path d="M6 20l3-3M9 20l2-2"/>',
-    n:L3('Трейлер «Ведьма»','«Мамыркан» трейлери','Trailer “The Witch”'),
-    d:L3('Тёмное фэнтези: древняя ведьма просыпается','Караңгы фэнтези: байыркы мамыркан ойгонот','Dark fantasy: an ancient witch awakens'),
-    idea:L3('Ночные кыргызские горы, петроглиф горящей женщины, заброшенная могила. Из земли поднимается древняя ведьма, вокруг в тумане загораются глаза её дочерей. Закадровый голос трейлера с паузами, в конце — её имя.','Түнкү кыргыз тоолору, күйүп жаткан аялдын петроглифи, ташталган көр. Жерден байыркы мамыркан көтөрүлөт, тумандын ичинде кыздарынын көздөрү жанат. Тыныгуулар менен трейлер үнү, аягында — анын аты.','Night-time Kyrgyz mountains, a petroglyph of a burning woman, an abandoned grave. An ancient witch rises from the earth, and her daughters’ eyes ignite in the fog. A trailer narrator with heavy pauses; her name at the end.'),
-    photos:[{l:L3('Героиня','Каарман кыз','Heroine'),opt:true}],
-    fields:[{k:'NAME',l:L3('Имя ведьмы','Мамыркандын аты','Witch’s name'),def:'Акмарал'},
-      {k:'LANGUAGE',l:L3('Язык диктора','Диктордун тили','Narrator language'),opts:[L3('Корейский','Корей','Korean'),L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English')]},
-      {k:'TITLE',l:L3('Название на экране','Экрандагы аталыш','Title on screen'),def:'АКМАРАЛ'}]},
-  {id:'dishes', fmt:'cartoon', len:15, ar:'h', bg:'linear-gradient(160deg,#1b2430 0%,#3a4652 50%,#a7835a 100%)',
-    ic:'<ellipse cx="12" cy="14" rx="8" ry="3"/><path d="M4 14c0 4 3.6 6 8 6s8-2 8-6M9 6c0 1.5 1 1.5 1 3M13 5c0 1.5 1 1.5 1 3"/>',
-    n:L3('Мальчик у раковины','Раковинанын жанындагы бала','The boy at the sink'),
-    d:L3('Одна трогательная сцена без слов','Сөзсүз бир таасирдүү сахна','One touching scene, no words'),
-    idea:L3('Маленький мальчик моет посуду и видит, как молодой отец кормит своего малыша. Он улыбается за чужую семью, улыбка ломается в слёзы, он прячет лицо в рукав — и спокойно продолжает мыть. Одна сцена, камера почти неподвижна.','Кичинекей бала идиш жууп жатып, жаш атанын баласын тамактандырып жатканын көрөт. Ал бөтөн үй-бүлө үчүн жылмаят, жылмаюусу ыйга айланат, бетин жеңине катат — анан тынч жууганын улантат. Бир сахна, камера дээрлик кыймылсыз.','A little boy washes dishes and sees a young father feeding his toddler. He smiles for a family that is not his, the smile breaks into tears, he hides his face in his sleeve, then calmly keeps washing. One scene, an almost static camera.'),
-    photos:[{l:L3('Мальчик','Бала','Boy'),opt:true}],
-    fields:[{k:'AGE',l:L3('Возраст мальчика','Баланын жашы','Boy’s age'),def:'8'}]},
-  {id:'makeup', fmt:'cartoon', len:15, ar:'v', bg:'linear-gradient(180deg,#0c1a33 0%,#24345a 45%,#e3a35b 100%)',
-    ic:'<path d="M14 3l7 7-9 9H5v-7z"/><path d="M5 19l-2 2"/>',
-    n:L3('Папа и дочкин макияж','Ата жана кызынын макияжы','Dad and the makeup kit'),
-    d:L3('Pixar: грозный папа сдаётся дочке','Pixar: катаал ата кызына баш ийет','Pixar: a stern dad surrenders to his daughter'),
-    idea:L3('Ночь, чёрный внедорожник, охрана. Строгий папа заходит домой — и дочка тащит его на диван делать ему макияж. Он сдаётся и закрывает глаза. Pixar, звук на каждое движение, музыка от таинственной к тёплой.','Түн, кара жол тандабас, күзөт. Катаал ата үйгө кирет — кызы аны диванга сүйрөп, ага макияж жасайт. Ал баш ийип, көзүн жумат. Pixar, ар бир кыймылга үн, музыка табышмактуудан жылууга өтөт.','Night, a black SUV, bodyguards. A stern dad walks in and his daughter drags him to the sofa to do his makeup. He surrenders and closes his eyes. Pixar, a sound for every move, music from mysterious to warm.'),
-    photos:[{l:L3('Папа','Ата','Dad')}],
-    fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),def:'4–5'},{k:'COLOR',l:L3('Цвет платья','Көйнөктүн түсү','Dress colour'),def:L3('розовый','кызгылт','pink')}]},
-  {id:'fashion', fmt:'ad', len:15, ar:'v', bg:'linear-gradient(180deg,#0a0d10 0%,#25313a 55%,#5e6b75 100%)',
+    fields:[{k:'NATIONALITY',l:L3('Народ героя','Баатырдын эли','Hero’s nationality'),def:L3('кыргыз','кыргыз','Kyrgyz')},{k:'MOUNTAINS',l:L3('Горы','Тоолор','Mountains'),def:L3('Тянь-Шань','Теңир-Тоо','Tian Shan')},{k:'NATIONAL INSTRUMENT',l:L3('Инструмент','Аспап','Instrument'),def:L3('комуз','комуз','komuz')},{k:'TITLE',l:L3('Название на экране','Экрандагы аталыш','Title on screen'),def:'ДРЕВНЕЕ ЗЛО'}]},
+  {id:'puppets', cats:['fantasy', 'trends'], fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(180deg,#120808 0%,#3d1414 50%,#8a6a4a 100%)',
+    ic:'<path d="M6 2v6M18 2v6M12 2v5"/><circle cx="12" cy="10" r="3"/><path d="M8 21l1-6h6l1 6M6 8l3 5M18 8l-3 5"/>',
+    n:L3('Хоррор-театр марионеток','Куурчак театрындагы хоррор','Marionette horror theatre'),
+    d:L3('Винтаж 60-х, жуткий вальс кукол, без крови','60-жылдардын винтажы, куурчактардын коркунучтуу вальсы, кансыз','1960s vintage, an eerie doll waltz, no blood'),
+    idea:L3('Старый театр 60-х, луч прожектора. Две куклы-марионетки танцуют медленный вальс, нити тянут два зловещих клоуна. Зал полон неподвижных бледных зрителей. В конце куклы смотрят в камеру, свет гаснет. Без крови.','60-жылдардагы эски театр, прожектор нуру. Эки куурчак жай вальс бийлейт, жиптерин эки коркунучтуу клоун тартат. Зал кыймылсыз ак жүздүү көрүүчүлөргө толгон. Аягында куурчактар камерага карайт, жарык өчөт. Кансыз.','An old 1960s theatre, a single spotlight. Two marionette dolls dance a slow waltz while two sinister clowns pull the strings. The hall is full of motionless pale spectators. At the end the dolls look into the camera and the light goes out. No blood.'),
+    photos:[{l:L3('Кукла 1 (лицо)','1-куурчак (жүз)','Doll 1 (face)'),opt:true},{l:L3('Кукла 2 (лицо)','2-куурчак (жүз)','Doll 2 (face)'),opt:true}],
+    fields:[]},
+  {id:'ghost', cats:['fantasy','trends'], fmt:'cartoon', len:15, ar:'v', bg:'linear-gradient(180deg,#07090f 0%,#22283a 50%,#7a7aa0 100%)',
+    ic:'<path d="M6 21V11a6 6 0 0112 0v10l-2-2-2 2-2-2-2 2-2-2z"/><circle cx="10" cy="11" r=".8" fill="currentColor"/><circle cx="14" cy="11" r=".8" fill="currentColor"/>',
+    n:L3('Готика: «Призрак не испугал»','Готика: «Арбак коркуткан жок»','Gothic: “The ghost didn’t scare him”'),
+    d:L3('Смешной подарок: призрак крадётся, а он спокоен','Күлкүлүү белек: арбак уурданып келет, ал тынч','A funny gift: the ghost sneaks up, he stays calm'),
+    idea:L3('Ночной готический особняк, свечи и туман. Призрак крадётся за мужчиной и хочет напугать, но он спокойно оборачивается, называет её по имени и говорит: «Не сработает». Резко чёрный экран. Стиль кукольной анимации.','Түнкү готикалык сарай, шамдар жана туман. Арбак эркектин артынан уурданып келип коркутмакчы болот, бирок ал тынч бурулуп, аны аты менен атап: «Болбойт» дейт. Капыстан кара экран. Куурчак анимациясынын стили.','A gothic mansion at night, candles and fog. A ghost sneaks up behind a man to scare him, but he calmly turns, says her name and “It won’t work”. Hard cut to black. Stop-motion style.'),
+    photos:[{l:L3('Мужчина','Эркек','Man')},{l:L3('Лицо призрака','Арбактын жүзү','Ghost’s face'),opt:true}],
+    fields:[{k:'GHOST NAME',l:L3('Имя призрака','Арбактын аты','Ghost’s name'),ph:L3('Айгерим','Айгерим','Aigerim')},{k:'FINAL LINE',l:L3('Его фраза в конце','Анын акыркы сөзү','His last line'),def:L3('Не сработает.','Болбойт.','It won’t work.')},
+      {k:'LANGUAGE',l:L3('Язык','Тили','Language'),opts:[L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English')]}]},
+  {id:'legend', cats:['fantasy'], fmt:'cinema', len:9, ar:'v', badge:L3('Трейлер','Трейлер','Trailer'), bg:'linear-gradient(180deg,#05070c 0%,#123040 50%,#8a1a1a 100%)',
+    ic:'<circle cx="16" cy="7" r="3.5"/><path d="M2 18c3-4 6 0 9-3s5-6 11-2"/><path d="M8 21l2-6"/>',
+    n:L3('Трейлер «Легенда твоего народа»','«Элиңдин уламышы» трейлери','Trailer “Legend of your people”'),
+    d:L3('Миф: кровавая луна, чудовище и вы — герой','Уламыш: кандуу ай, желмогуз жана сиз — баатыр','A myth: a blood moon, a monster and you as the hero'),
+    idea:L3('Ночь, огромная кровавая луна. Вы — батыр с оружием в руках, за луной разворачивается гигантский дракон. Голос трейлера: «Когда луна кровоточит… просыпается зверь». Чёрный экран и название. Живое кино, ~9 сек.','Түн, чоң кандуу ай. Сиз — колунда куралы бар баатыр, айдын артында алп ажыдаар жайылат. Трейлер үнү: «Ай канга боёлгондо… жырткыч ойгонот». Кара экран жана аталыш. Жандуу кино, ~9 сек.','Night, a huge blood-red moon. You are a warrior with a weapon in hand as a giant dragon uncoils behind the moon. Trailer voice: “When the moon bleeds… the beast awakens.” Black screen and the title. Live action, ~9 sec.'),
+    photos:[{l:L3('Герой','Баатыр','Hero')}],
+    fields:[{k:'CULTURE',l:L3('Легенда','Уламыш','Legend'),opts:[L3('Кыргызстан — Ажыдаар','Кыргызстан — Ажыдаар','Kyrgyzstan — Ajydaar'),L3('Казахстан — Айдахар','Казакстан — Айдахар','Kazakhstan — Aidakhar'),L3('Филиппины — Бакунава','Филиппин — Бакунава','Philippines — Bakunawa')]},
+      {k:'LANGUAGE',l:L3('Язык диктора','Диктордун тили','Narrator language'),opts:[L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English')]},
+      {k:'LINE 1',l:L3('Фраза 1','1-сөз','Line 1'),def:L3('Когда луна кровоточит… просыпается зверь.','Ай канга боёлгондо… жырткыч ойгонот.','When the moon bleeds… the beast awakens.')},
+      {k:'LINE 2',l:L3('Фраза 2','2-сөз','Line 2'),def:L3('Один воин стоит между тьмой… и светом.','Караңгылык менен жарыктын ортосунда… бир жоокер турат.','One warrior stands between the darkness… and the light.')},
+      {k:'TITLE',l:L3('Название','Аталыш','Title'),def:L3('АЖЫДААР','АЖЫДААР','AJYDAAR')}]},
+  {id:'fashion', cats:['fashion'], fmt:'ad', len:15, ar:'v', bg:'linear-gradient(180deg,#0a0d10 0%,#25313a 55%,#5e6b75 100%)',
     ic:'<path d="M9 3h6l-1 4 3 14H7l3-14z"/><path d="M10 7h4"/>',
     n:L3('Fashion-видео в паркинге','Паркингдеги fashion-видео','Fashion film in a car park'),
     d:L3('Героиня в чёрном и две собаки, премиум-стиль','Карадагы каарман жана эки ит, премиум стиль','A woman in black and two dogs, premium style'),
     idea:L3('Подземный паркинг, холодный свет, мокрый бетон с отражениями. Героиня в длинном чёрном пальто и очках стоит между двумя собаками, камера плавно обходит её. Стиль дорогого fashion-фильма.','Жер астындагы паркинг, суук жарык, чагылышкан нымдуу бетон. Узун кара пальточон, көз айнекчен каарман эки иттин ортосунда турат, камера аны жай айланат. Кымбат fashion-тасманын стили.','An underground car park, cold light, wet reflective concrete. A woman in a long black coat and sunglasses stands between two dogs as the camera slowly circles her. Premium fashion-film style.'),
-    photos:[{l:L3('Героиня','Каарман кыз','Heroine'),opt:true}],
+    photos:[{l:L3('Героиня','Каарман кыз','Heroine')}],
     fields:[{k:'DOG 1',l:L3('Собака 1','1-ит','Dog 1'),def:L3('доберман','доберман','doberman')},{k:'DOG 2',l:L3('Собака 2','2-ит','Dog 2'),def:L3('далматинец','далматин','dalmatian')}]},
-  {id:'fish', fmt:'cartoon', len:15, ar:'v', bg:'linear-gradient(180deg,#0b1e33 0%,#1f5f7a 50%,#f0b868 100%)',
-    ic:'<path d="M3 12c3-4 8-5 12-3l4-3v12l-4-3c-4 2-9 1-12-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',
-    n:L3('Рыба в ванне','Ваннадагы балык','A fish in the bathtub'),
-    d:L3('Pixar: дочка разыгрывает спящего папу','Pixar: кызы уктап жаткан атасын тамашалайт','Pixar: a daughter pranks her sleeping dad'),
-    idea:L3('Ночь, папа храпит на диване. Дочка на цыпочках несёт ведро и выпускает большую рыбу в ванну. Утром сонный папа умывается и встречается с рыбой взглядом. Пауза — и он хохочет. Pixar, звук на каждое движение.','Түн, ата диванда коңурук тартып жатат. Кызы бутунун учу менен чака көтөрүп келип, ваннага чоң балык коё берет. Эртең менен уйкусураган ата бетин жууп, балык менен көз караш кайчылашат. Тыныгуу — анан ал каткырат. Pixar, ар бир кыймылга үн.','Night, dad snores on the sofa. His daughter tiptoes in with a bucket and releases a big fish into the bathtub. In the morning sleepy dad washes his face and locks eyes with the fish. A pause, then he roars with laughter. Pixar, a sound for every move.'),
-    photos:[{l:L3('Папа','Ата','Dad')},{l:L3('Дочка','Кызы','Daughter'),opt:true}],
-    fields:[{k:'AGE',l:L3('Возраст дочки','Кыздын жашы','Daughter’s age'),def:'5'}]},
+  {id:'seatbelt', cats:['biz'], fmt:'ad', len:15, parts:2, ar:'h', bg:'linear-gradient(160deg,#101418 0%,#2c3440 50%,#c0392b 100%)',
+    ic:'<path d="M5 3l14 18"/><rect x="9" y="10" width="6" height="4" rx="1"/>',
+    n:L3('Соцролик «Пристегнись»','«Курчанып ал» социалдык ролиги','Social ad “Buckle up”'),
+    d:L3('Для конкурсов, автошкол и компаний, 2 части','Сынактарга, айдоочулук мектептерге жана компанияларга, 2 бөлүк','For contests, driving schools and companies, 2 parts'),
+    idea:L3('Водитель не пристёгивается, друзья смеются, он отвлекается от дороги. Резкое торможение, удар (без крови), тишина. Крупно — непристёгнутый ремень, вдали сирена, на экране слоган. 2 части по 15 сек.','Айдоочу курчанбайт, достору күлүшөт, ал жолдон алаксыйт. Катуу тормоз, сокку (кансыз), тынчтык. Ири планда — курчалбаган кур, алыстан сирена, экранда ураан. 15 секунддан 2 бөлүк.','The driver skips the seatbelt, friends laugh, he looks away from the road. Hard braking, an impact (no blood), silence. A close-up of the unfastened belt, a distant siren, a slogan on screen. 2 parts of 15 sec.'),
+    photos:[{l:L3('Водитель','Айдоочу','Driver')}],
+    fields:[{k:'LANGUAGE',l:L3('Язык','Тили','Language'),opts:[L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English'),L3('Арабский','Араб','Arabic')]},{k:'SLOGAN',l:L3('Слоган в конце','Аягындагы ураан','Slogan at the end'),def:L3('Один щелчок спасает жизнь','Бир чыкылдак өмүр сактайт','One click saves a life')}]},
+  {id:'retro', cats:['trends'], fmt:'cinema', len:15, ar:'v', bg:'linear-gradient(160deg,#2a2a1a 0%,#6a7a3a 45%,#f2d27a 100%)',
+    ic:'<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+    n:L3('Я в 2000-х','Мен 2000-жылдарда','Me in the 2000s'),
+    d:L3('Ретро домашнее видео, тренд для соцсетей','Ретро үй видеосу, соцтармактар үчүн тренд','A retro home video, a social media trend'),
+    idea:L3('Старое домашнее видео: вы идёте по солнечной улице с mp3-плеером, машины той эпохи, замечаете камеру, смеётесь, танцуете и открываете раскладушку. Тёплая ностальгия.','Эски үй видеосу: сиз mp3-плеер менен күнөстүү көчөдө басып баратасыз, ошол доордун машиналары, камераны байкап, күлүп, бийлеп, ачылма телефонду ачасыз. Жылуу сагыныч.','An old home video: you walk down a sunny street with an mp3 player past cars of the era, notice the camera, laugh, dance and flip open your phone. Warm nostalgia.'),
+    photos:[{l:L3('Вы','Сиз','You')}],
+    fields:[{k:'DECADE',l:L3('Эпоха','Доор','Decade'),opts:[L3('2000-е','2000-жылдар','2000s'),L3('90-е','90-жылдар','90s'),L3('2010-е','2010-жылдар','2010s')]},{k:'HE/SHE',l:L3('Кто на фото','Сүрөттө ким','Who is in the photo'),opts:[L3('Он','Эркек','He'),L3('Она','Аял','She')]},
+      {k:'OUTFIT',l:L3('Одежда','Кийими','Outfit'),def:L3('широкие джинсы, рубашка','кең джинсы, көйнөк','baggy jeans, a casual shirt')},{k:'LANGUAGE',l:L3('Язык','Тили','Language'),opts:[L3('Русский','Орус','Russian'),L3('Кыргызский','Кыргыз','Kyrgyz'),L3('Английский','Англис','English')]}]},
+  {id:'mystic', cats:['trends', 'biz'], fmt:'ad', len:12, ar:'v', bg:'linear-gradient(180deg,#0a0e14 0%,#2a3644 50%,#c9a64a 100%)',
+    ic:'<ellipse cx="12" cy="4" rx="4" ry="1.3"/><path d="M8 21v-9a4 4 0 018 0v9"/><circle cx="10.5" cy="11" r=".7" fill="currentColor"/><circle cx="13.5" cy="11" r=".7" fill="currentColor"/>',
+    n:L3('Мистический хук «Мы всегда были здесь»','«Биз дайыма ушул жерде болчубуз» мистикалык хугу','Mystic hook “We were always here”'),
+    d:L3('12 сек для блогеров, вирусное начало ролика','Блогерлер үчүн 12 сек, вирустук башталыш','12 sec for bloggers, a viral opener'),
+    idea:L3('Туман, сотни одинаковых безликих фигур с золотыми нимбами. Одна смотрит прямо на зрителя, камера отъезжает, все разом поворачивают головы. Шёпот: «Ты думал, что ты один…». Без людей с фото.','Туман, алтын нимбалуу жүзсүз жүздөгөн бирдей фигуралар. Бирөө көрүүчүгө түз карайт, камера артка жылат, баары бир убакта башын бурушат. Шыбыр: «Сен өзүңдү жалгызмын деп ойлодуң…». Сүрөттөгү адамсыз.','Fog and hundreds of identical faceless figures with golden halos. One stares straight at the viewer, the camera pulls back and all heads turn at once. A whisper: “You thought you were alone…”. No people from photos.'),
+    photos:[{l:L3('Дизайн существа','Жандыктын дизайны','Creature design'),opt:true}],
+    fields:[{k:'CREATURE',l:L3('Существа','Жандыктар','Creatures'),def:L3('безликие фигуры в серых плащах с нимбами','нимбалуу боз плащчан жүзсүз фигуралар','faceless figures in grey robes with halos')},
+      {k:'LINE 1',l:L3('Шёпот 1','1-шыбыр','Whisper 1'),def:L3('Ты думал, что ты один.','Сен өзүңдү жалгызмын деп ойлодуң.','You thought you were alone.')},{k:'LINE 2',l:L3('Шёпот 2','2-шыбыр','Whisper 2'),def:L3('Мы всегда были здесь.','Биз дайыма ушул жерде болчубуз.','We were always here.')},
+      {k:'LINE 3',l:L3('Шёпот 3','3-шыбыр','Whisper 3'),def:L3('Смотрим. Ждём.','Карап турабыз. Күтөбүз.','Watching. Waiting.')},{k:'LINE 4',l:L3('Шёпот 4','4-шыбыр','Whisper 4'),def:L3('И теперь… ты видишь нас.','Эми… сен бизди көрөсүң.','And now… you see us.')}]},
 ];
 // Цены BytePlus ModelArk, Seedance 720p, $ за секунду (решение автора 11.12)
 const USD = 87.5, FIX = 0.11, MARKUP = 1.5;
@@ -755,7 +865,7 @@ const MODELS = {
     {id:'mini', n:'Seedance 2.0 Mini', rate:0.08, sound:true, eta:L3('~2 мин','~2 мүн','~2 min'), d:L3('Самый доступный Seedance','Эң арзан Seedance','The most affordable Seedance')},
     {id:'fast2', n:'Seedance 2.0 Fast', rate:0.12, sound:true, eta:L3('~2 мин','~2 мүн','~2 min'), d:L3('Быстрее и чётче Mini','Mini’ден тезирээк жана тагыраак','Faster and sharper than Mini')},
     {id:'seed2', n:'Seedance 2.0', rate:0.15, sound:true, eta:L3('~4 мин','~4 мүн','~4 min'), d:L3('Кино-качество, лучшее сходство лиц','Кино сапаты, жүздөр эң окшош','Cinema quality, best face likeness')},
-    {id:'seed25', n:'Seedance 2.5', rate:0.231, sound:true, eta:L3('~5 мин','~5 мүн','~5 min'), d:L3('Новейшая модель, максимум деталей','Эң жаңы модель, эң көп деталь','Newest model, maximum detail')},
+    {id:'seed25', n:'Seedance 2.5', rate:0.231, mk:1.4, sound:true, eta:L3('~5 мин','~5 мүн','~5 min'), d:L3('Новейшая модель, максимум деталей','Эң жаңы модель, эң көп деталь','Newest model, maximum detail')},
   ],
   fast:[
     {id:'hailuo', soon:true, n:'Hailuo 2.3 Fast', rate:0.032, eta:L3('~1 мин','~1 мүн','~1 min'), d:L3('Самый дешёвый, плавное движение','Эң арзан, кыймылы жылмакай','Cheapest, smooth motion')},
@@ -765,25 +875,28 @@ const MODELS = {
   ]};
 const ALLM = [...MODELS.prem, ...MODELS.fast];
 // цена в кредитах = (модель $/сек × сек + постоянная часть $0,11: сценарий, голос, музыка, сборка) × курс × наценка, вверх до …9
-function price(m, len){ const v=(m.rate*len+FIX)*USD*MARKUP; return Math.ceil((v-9)/10)*10+9; }
+function price(m, len){ const v=(m.rate*len+FIX)*USD*(m.mk||MARKUP); return Math.ceil((v-9)/10)*10+9; }
+const CATS = ['all','kids','dad','love','friends','greet','travel','fantasy','fashion','biz','trends'];
+const cost = (m) => price(m, S.len) * (S.parts || 1);
+const lenTxt = () => (S.parts > 1 ? S.parts + ' × ' : '') + S.len + ' ' + t('sec');
 const PACKS = [{k:500,b:0,p:500},{k:1500,b:75,p:1500,best:true},{k:5000,b:250,p:5000}];
 
 /* тестовые данные */
 const TT = id => TEMPLATES.find(x => x.id === id).n;
-const S = { lang:'ru', view:'create', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
+const S = { cat:'all', parts:1, lang:'ru', view:'create', bal:1240, fmt:'cartoon', len:15, ar:'h', group:'prem', model:'mini', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
   lib:[
     {t:TT('homeland'), tpl:'homeland', fmt:'cartoon', len:15, m:'fast2', p:259, st:'work', when:'min_ago'},
     {t:TT('football'), tpl:'football', fmt:'greeting', len:15, m:'seed2', p:319, st:'ready', when:'today'},
     {t:TT('doctor'), tpl:'doctor', fmt:'cartoon', len:15, m:'mini', p:179, st:'ready', when:'today'},
     {t:TT('copydad'), tpl:'copydad', fmt:'cartoon', len:10, m:'mini', p:129, st:'ready', when:'yest'},
-    {t:TT('fantasy'), tpl:'fantasy', fmt:'cinema', len:15, m:'seed25', p:479, st:'err', when:'yest'},
+    {t:TT('fantasy'), tpl:'fantasy', fmt:'cinema', len:15, m:'seed25', p:439, st:'err', when:'yest'},
   ],
   hist:[
     {k:'h_top', v:+1500, when:'today'},
     {k:'h_gen', t:TT('football'), v:-319, when:'today'},
     {k:'h_gen', t:TT('doctor'), v:-179, when:'today'},
-    {k:'h_back', v:+479, when:'yest'},
-    {k:'h_gen', t:TT('fantasy'), v:-479, when:'yest'},
+    {k:'h_back', v:+439, when:'yest'},
+    {k:'h_gen', t:TT('fantasy'), v:-439, when:'yest'},
     {k:'h_gen', t:TT('copydad'), v:-129, when:'yest'},
     {k:'h_gift', v:+80, when:'yest'},
   ]};
@@ -823,11 +936,11 @@ function renderTplBox(){
   if (!x) { b.classList.add('hidden'); b.innerHTML = ''; return; }
   b.classList.remove('hidden');
   b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}</small><b>${esc(tr(x.n))}</b></div><button class="x" onclick="clearTpl()">× ${esc(t('tpl_off'))}</button></div>
-    <div class="fields">${x.fields.map(f => `<label>${esc(tr(f.l))}<code>[${esc(f.k)}]</code>${f.opts
+    ${x.fields.length ? '' : `<div class="mnote">${esc(t('no_fields'))}</div>`}<div class="fields">${x.fields.map(f => `<label>${esc(tr(f.l))}<code>[${esc(f.k)}]</code>${f.opts
       ? `<select onchange="S.vals['${f.k}']=this.selectedIndex">${f.opts.map((o,i)=>`<option ${i?'disabled':''} ${(S.vals[f.k]||0)===i?'selected':''}>${esc(tr(o))}</option>`).join('')}</select>`
       : `<input value="${esc(S.vals[f.k]||'')}" placeholder="${esc(typeof f.ph==='object'?tr(f.ph):f.ph)}" oninput="S.vals['${f.k}']=this.value">`}</label>`).join('')}</div>`;
 }
-function clearTpl(){ S.tpl = null; S.vals = {}; renderTplBox(); renderPhotos(); }
+function clearTpl(){ S.tpl = null; S.parts = 1; S.vals = {}; renderTplBox(); renderPhotos(); renderModels(); renderSummary(); }
 function renderPhotos(){
   let h = '';
   for (let i = 0; i < 3; i++){
@@ -854,24 +967,25 @@ function renderModels(){
     <span class="dot"></span>
     <div class="mi"><div class="mn">${esc(m.n)}</div><div class="md">${esc(tr(m.d))}</div>
       <div class="tags"><span class="tag">⏱ ${esc(tr(m.eta))}</span>${m.sound?`<span class="tag snd">♪ ${esc(t('sound'))}</span>`:''}</div></div>
-    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(price(m,S.len))}</b><span>${esc(t('cr'))} · ${S.len} ${esc(t('sec'))}</span>`}</div></div>`).join('');
+    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('cr'))} · ${esc(lenTxt())}</span>`}</div></div>`).join('');
 }
 function renderSummary(){
-  const m = model(S.model), p = price(m, S.len);
+  const m = model(S.model), p = cost(m);
   $('sFmt').textContent = fmtName(S.fmt);
-  $('sLen').textContent = S.len + ' ' + t('sec') + ' · ' + (S.ar==='v'?'9:16':'16:9');
+  $('sLen').textContent = lenTxt() + ' · ' + (S.ar==='v'?'9:16':'16:9');
   $('sModel').textContent = m.n;
   $('sPrice').innerHTML = num(p) + `<small>${esc(t('cr'))}</small>`;
   $('mPrice').innerHTML = num(p) + ` <small>${esc(t('cr'))}</small>`;
-  $('mSub').textContent = m.n + ' · ' + S.len + ' ' + t('sec');
+  $('mSub').textContent = m.n + ' · ' + lenTxt();
   const left = S.bal - p;
   $('sNote').textContent = left >= 0 ? t('note_ok',{n:num(left)}) : t('note_low',{n:num(-left)});
   $('sNote').style.color = left >= 0 ? '' : 'var(--red)';
 }
 function renderTpls(){
-  $('tpls').innerHTML = TEMPLATES.map(x => `<div class="tpl" onclick="useTpl('${x.id}')">
+  $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
+  $('tpls').innerHTML = TEMPLATES.filter(x => S.cat==='all' || x.cats.includes(S.cat)).map(x => `<div class="tpl" onclick="useTpl('${x.id}')">
     ${art(x.id)}
-    <span class="dur">${x.len} ${esc(t('sec'))}<i class="df"> · ${esc(fmtName(x.fmt))}</i></span>
+    ${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}<span class="dur">${x.parts?x.parts+' × ':''}${x.len} ${esc(t('sec'))}<i class="df"> · ${esc(fmtName(x.fmt))}</i></span>
     <span class="play"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
     <div class="tx"><b>${esc(tr(x.n))}</b><span>${esc(tr(x.d))}</span><span class="use">${esc(t('use'))} →</span></div></div>`).join('');
 }
@@ -910,7 +1024,7 @@ function go(v, anchor){
 function useTpl(id, keep){
   const x = TEMPLATES.find(z => z.id === id);
   $('idea').value = tr(x.idea); updCnt();
-  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.vals = {}; x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
+  S.fmt = x.fmt; S.len = x.len; S.ar = x.ar; S.tpl = id; S.parts = x.parts || 1; S.vals = {}; x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; });
   renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTplBox(); renderPhotos();
   if (!keep) { window.scrollTo({top:0,behavior:'smooth'}); }
 }
@@ -927,15 +1041,15 @@ const STEPS = ['st1','st2','st3','st4','st5'];
 function startGen(){
   const idea = $('idea').value.trim();
   if (!idea) { toast(t('toast_empty')); $('idea').focus(); return; }
-  const m = model(S.model), p = price(m, S.len);
+  const m = model(S.model), p = cost(m);
   if (p > S.bal) { toast(t('toast_low')); go('balance'); return; }
   S.bal -= p; renderBal(); renderSummary(); renderBalance();
   const X = TEMPLATES.find(z => z.id === S.tpl);
   if (X && X.fields.some(f => !f.opts && !S.vals[f.k] && f.k !== 'FRIEND')) { toast(t('fill')); $('tplBox').scrollIntoView({behavior:'smooth', block:'center'}); return; }
   const img = S.photos[0] || null, tpl = S.tpl || {cartoon:'copydad',cinema:'fantasy',greeting:'football',ad:'homeland'}[S.fmt];
   const title = X ? tr(X.n) + (S.vals.NAME || S.vals.HERO ? ' — ' + (S.vals.NAME || S.vals.HERO) : '') : idea.split(/[.:!?,—]/)[0].slice(0, 42);
-  S.last = {idea, img, tpl, title, fmt:S.fmt, len:S.len, ar:S.ar, m:m.id, p};
-  $('genSub').textContent = fmtName(S.fmt) + ' · ' + S.len + ' ' + t('sec') + ' · ' + m.n + ' · −' + num(p) + ' ' + t('cr');
+  S.last = {idea, img, tpl, title, fmt:S.fmt, len:S.len, parts:S.parts||1, ar:S.ar, m:m.id, p};
+  $('genSub').textContent = fmtName(S.fmt) + ' · ' + lenTxt() + ' · ' + m.n + ' · −' + num(p) + ' ' + t('cr');
   go('gen');
   let k = 0; const total = 50;
   const draw = () => {
@@ -962,7 +1076,7 @@ function showResult(L){
   $('resArt').innerHTML = L.img ? `<img src="${L.img}" alt="" style="width:100%;height:100%;object-fit:cover">` : art(L.tpl);
   $('player').classList.toggle('v', L.ar === 'v');
   $('resTitle').textContent = L.title;
-  $('rFmt').textContent = fmtName(L.fmt); $('rLen').textContent = L.len + ' ' + t('sec') + ' · ' + (L.ar==='v'?'9:16':'16:9');
+  $('rFmt').textContent = fmtName(L.fmt); $('rLen').textContent = ((L.parts||1) > 1 ? L.parts + ' × ' : '') + L.len + ' ' + t('sec') + ' · ' + (L.ar==='v'?'9:16':'16:9');
   $('rModel').textContent = model(L.m).n; $('rPrice').textContent = num(L.p) + ' ' + t('cr');
   $('resLen').textContent = '0:' + String(L.len).padStart(2,'0');
   $('regenBtn').textContent = t('regen', {n: num(Math.ceil(L.p/3))});
@@ -979,7 +1093,7 @@ document.addEventListener('click', () => $('meMenu').classList.remove('open'));
 
 /* события */
 $('idea').addEventListener('input', updCnt);
-document.querySelectorAll('#lens button').forEach(b => b.onclick = () => { S.len = +b.dataset.len; renderSeg(); renderModels(); renderSummary(); });
+document.querySelectorAll('#lens button').forEach(b => b.onclick = () => { S.len = +b.dataset.len; S.parts = 1; renderSeg(); renderModels(); renderSummary(); });
 document.querySelectorAll('#ars button').forEach(b => b.onclick = () => { S.ar = b.dataset.ar; renderSeg(); renderSummary(); });
 $('file').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f || S.photos.length >= 3) return;
