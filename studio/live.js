@@ -134,7 +134,7 @@
       }
       S.bal = r.credits; renderBal(); renderBalance();
       S.last = { idea, img: S.photos[0] || null, tpl: S.tpl || 'copydad', title, fmt: S.fmt, len: c.len, parts: c.parts, ar: S.ar, ratio: S.ratio, m: m.id, p: r.charged, jobs: r.jobs, t0: Date.now(), audio: [] };
-      $('genSub').textContent = fmtName(S.fmt) + ' · ' + lenTxt() + ' · ' + m.n + ' · −' + num(r.charged) + ' ' + t('cr');
+      $('genSub').textContent = fmtName(S.fmt) + ' · ' + lenTxt() + ' · ' + mName(m) + ' · −' + num(r.charged) + ' ' + t('cr');
       go('gen'); voiceOver(S.last); poll(S.last);
     } finally { btns.forEach((b) => (b.disabled = false)); }
   };
