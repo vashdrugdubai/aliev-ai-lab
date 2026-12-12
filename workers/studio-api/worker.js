@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.4';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.5';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -50,7 +50,7 @@ export const CATALOG = {
   seed25:   { prov: 'ark', fam: '25', id: 'dreamina-seedance-2-5-260628', name: 'Seedance 2.5', mk: 1.4, rates: { '480p': 0.1028, '720p': 0.2312, '1080p': 0.5686, '4k': 2.274 }, est: { '4k': true }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'faces' },
   mini:     { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-mini-260615', name: 'Seedance 2.0 Mini', mk: 1.5, rates: { '480p': 0.04, '720p': 0.076 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   fast2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-fast-260128', name: 'Seedance 2.0 Fast', mk: 1.5, rates: { '480p': 0.06, '720p': 0.12 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
-  seed2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-260128', name: 'Seedance 2.0', mk: 1.4, rates: { '480p': 0.07, '720p': 0.152, '1080p': 0.37, '4k': 0.78 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
+  seed2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-260128', name: 'Seedance 2.0', mk: 1.4, rates: { '480p': 0.07, '720p': 0.152, '1080p': 0.37, '4k': 0.78 }, cap: { '720p': { 10: 199 } }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   kling30:  { prov: 'kling', id: 'kling-3.0', name: 'Kling 3.0', mk: 1.5, rates: { '720p': 0.126, '1080p': 0.168, '4k': 0.42 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'first' },
   kling26:  { prov: 'kling', id: 'kling-2.6', name: 'Kling 2.6', mk: 1.5, rates: { '720p': 0.042, '1080p': 0.07 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dlist: [5, 10], audio: false, lips: false, ref: 'first' },
   hailuo23f:{ prov: 'minimax', id: 'MiniMax-Hailuo-2.3-Fast', name: 'Hailuo 2.3 Fast', mk: 1.5, rates: { '768p': 0.032, '1080p': 0.055 }, def: '768p', ratios: ['photo'], dlist: [6, 10], dmaxBy: { '1080p': 6 }, audio: false, lips: false, ref: 'first', needsImage: true },
@@ -83,7 +83,8 @@ export const XI_MODEL = 'eleven_v4';
 const round9 = (v) => Math.ceil((v - 9) / 10) * 10 + 9;
 export function videoPrice(m, sec, student, res, ratio) {
   const M = CATALOG[m]; const mk = student ? STUDENT_MK : M.mk;
-  return round9((rateOf(m, res || M.def, ratio || M.ratios[0]) * sec + FIX) * USD_RATE * mk);
+  const v = round9((rateOf(m, res || M.def, ratio || M.ratios[0]) * sec + FIX) * USD_RATE * mk);
+  return Math.min(v, M.cap?.[resOf(m, res || M.def)]?.[sec] ?? v);   // ручная цена автора (2.0 10 сек = 199)
 }
 export function voicePrice(chars, student) {
   if (!chars) return 0;
@@ -575,7 +576,7 @@ async function curatedWithSamples(D, list) {
   const out = list.map((v) => ({ ...v, sKy: map[v.id]?.ky || null, sRu: map[v.id]?.ru || null, ...(top.includes(v.id) ? { top: v.g === 'female' ? 'f' : 'm' } : {}) }));
   return out.sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0));
 }
-function selftestPage(s, base) {
+function selftestPage(s, base, vs, cur) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
@@ -583,7 +584,10 @@ function selftestPage(s, base) {
 <h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
-<table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>`;
+<table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
+<h2>Примеры голосов подборки (KY / RU)</h2><p>Сгенерировано символов: ${vs?.chars ?? 0} ≈ $${(((vs?.chars || 0) * XI_USD_PER_CHAR)).toFixed(3)}. Где у ElevenLabs уже есть пример на языке — берём его.</p>
+<table><tr><th>Голос</th><th>Группа</th><th>KY</th><th>RU</th></tr>${(cur || []).map((v) => { const m = vs?.map?.[v.id] || {}; const a = (u) => u ? `<audio src="${u.startsWith('/m/') ? base + u : u}" controls preload="none"></audio>` : '—';
+  return `<tr><td>${esc(v.name)}${(vs?.top || []).includes(v.id) ? ' ★' : ''}</td><td>${esc(v.g)}</td><td>${a(m.ky || v.previewKy)}${m.err?.ky ? esc(m.err.ky) : ''}</td><td>${a(m.ru || v.previewRu)}${m.err?.ru ? esc(m.err.ru) : ''}</td></tr>`; }).join('') || '<tr><td colspan=4>—</td></tr>'}</table>`;
 }
 
 /* ───────── маршруты ───────── */
@@ -608,8 +612,8 @@ export default {
     let D;
     const getDb = async () => D || (D = db(await googleAccessToken(JSON.parse(env.FIREBASE_SA))));
     if (req.method === 'GET' && path === '/selftest') {
-      let s = null; try { s = (await (await getDb()).get('studio_meta/selftest'))?.data; } catch (e) {}
-      return new Response(selftestPage(s, base), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      let s = null, vs = null, cur = null; try { const D0 = await getDb(); s = (await D0.get('studio_meta/selftest'))?.data; vs = (await D0.get('studio_meta/voice_samples'))?.data; cur = (await D0.get('studio_meta/voices'))?.data.list; } catch (e) {}
+      return new Response(selftestPage(s, base, vs, cur), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: env.OPEN === '1' }, origin);
 
