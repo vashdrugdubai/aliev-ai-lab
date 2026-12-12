@@ -483,12 +483,20 @@ async function selftestTick(env, D) {
       if (!provKey(env, m) || CATALOG[m].needsImage) continue;   // Hailuo без фото не работает — проверим на шаблоне
       const d = stDur(m);
       try { models[m] = { task: await provCreate(env, m, { prompt: SELFTEST_PROMPT, duration: d, ratio: '16:9', res: CATALOG[m].def }), status: 'queued', dur: d }; }
-      catch (e) { models[m] = { status: 'failed', error: e.message.slice(0, 200) }; if (isBalanceError(e.ark)) await notify(env, 'BytePlus: ' + e.message); }
+      catch (e) { models[m] = { status: 'failed', error: e.message.slice(0, 200), at: new Date().toISOString() }; if (isBalanceError(e.ark)) await notify(env, 'BytePlus: ' + e.message); }
     }
     await D.commit([upd('studio_meta/selftest', { startedAt: new Date(), models, voices: {} })]);
     return;
   }
   const s = st.data; let changed = false;
+  // модель не принята при отправке (например, «not activated» в консоли Ark) → пробуем снова раз в 5 минут, до 24 раз; это бесплатно
+  for (const [m, r] of Object.entries(s.models || {})) {
+    if (r.status !== 'failed' || r.task || !CATALOG[m] || !provKey(env, m) || (r.tries || 0) >= 24 || Date.now() - Date.parse(r.at || 0) < 300e3) continue;
+    const d = stDur(m);
+    try { s.models[m] = { task: await provCreate(env, m, { prompt: SELFTEST_PROMPT, duration: d, ratio: '16:9', res: CATALOG[m].def }), status: 'queued', dur: d, tries: (r.tries || 0) + 1 }; }
+    catch (e) { s.models[m] = { status: 'failed', error: e.message.slice(0, 200), tries: (r.tries || 0) + 1, at: new Date().toISOString() }; }
+    changed = true;
+  }
   for (const [m, r] of Object.entries(s.models || {})) {
     if (r.status !== 'queued' && r.status !== 'running') continue;
     let t; try { t = await provGet(env, m, r.task); } catch (e) { continue; }

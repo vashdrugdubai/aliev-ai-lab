@@ -1713,7 +1713,7 @@ function showResult(L){
   $('regenBtn').textContent = t('regen', {n: num(Math.ceil(L.p/3))});
   $('resSub').textContent = L.idea.split(/[.!?]/)[0].slice(0, 60);
   $('resScript').textContent = L.idea;
-  S.res = L; S.resBlob = null; $('player').querySelector('video.mont')?.remove();
+  S.out = L; S.resBlob = null; $('player').querySelector('video.mont')?.remove();
   $('amt').classList.toggle('hidden', !((L.parts||1) > 1)); $('amtBar').style.width = '0'; $('amtSt').textContent = t('amt_hint_' + amtMode());
   go('result');
 }
@@ -1726,7 +1726,7 @@ function partsFor(L){ // прототип: вместо настоящих ча�
   return Array.from({length: L.parts||2}, () => v);
 }
 async function runMontage(){
-  const L = S.res; if (!L) return;
+  const L = S.out; if (!L) return;
   const btn = $('amtGo'); btn.disabled = true; $('amtSt').textContent = t('amt_load'); $('amtBar').style.width = '3%';
   try {
     const { montage } = await import('./automontazh.js');
@@ -1746,7 +1746,7 @@ async function runMontage(){
 }
 function dlResult(){
   if (!S.resBlob) { toast(t('toast_dl')); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(S.resBlob); a.download = (S.res && S.res.title || 'video').replace(/[\\/:*?"<>|]/g,'') + '.mp4';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(S.resBlob); a.download = (S.out && S.out.title || 'video').replace(/[\\/:*?"<>|]/g,'') + '.mp4';
   document.body.appendChild(a); a.click(); a.remove();
 }
 /* ───── Резюме / CV ─────

@@ -224,5 +224,13 @@ await t('без ключей Kling/MiniMax/LTX: /me отдаёт только Se
   await W.scheduled({}, env, {}); eq(Object.keys(store['studio_meta/selftest'].data.models).join(), 'flash25,draft25,seed25,mini,fast2,seed2'); eq(calls.prov, undefined);
 });
 
+await t('самотест: модель «not activated» → через 5 минут пробуем снова (без денег)', async () => {
+  reset({ SELFTEST: '1' }); arkReply = () => Response.json({ error: { code: 'ModelNotOpen', message: 'not activated' } }, { status: 404 });
+  await W.scheduled({}, env, {}); eq(store['studio_meta/selftest'].data.models.mini.status, 'failed');
+  arkReply = okArk; await W.scheduled({}, env, {}); eq(store['studio_meta/selftest'].data.models.mini.status, 'failed', 'рано');
+  for (const r of Object.values(store['studio_meta/selftest'].data.models)) r.at = new Date(Date.now() - 400e3).toISOString();
+  await W.scheduled({}, env, {}); const m = store['studio_meta/selftest'].data.models.mini; eq([m.status === 'failed', m.tries], [false, 1]);
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
