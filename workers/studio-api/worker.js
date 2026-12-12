@@ -4,6 +4,7 @@
 //   FIREBASE_SA     — JSON сервисного аккаунта Firebase (тот же, что у aliev-admin / aliev-studio-pay)
 //   ARK_API_KEY     — API-ключ BytePlus ModelArk
 //   ELEVEN_API_KEY  — API-ключ ElevenLabs
+//   LTX_API_KEY, MINIMAX_API_KEY, KLING_API_KEY — (по желанию) LTX-2.3 Fast, Hailuo 2.3 Fast, Kling 2.6 / 3.0; без ключа модель отвечает 503
 //   ANTHROPIC_API_KEY — ключ Claude API (проверка промпта и фото моделью Claude Haiku перед отправкой в BytePlus)
 //   TG_BOT_TOKEN, TG_CHAT_ID — (по желанию) Telegram-бот для оповещений админу (баланс BytePlus < $10, сбои)
 // Переменные (wrangler.toml [vars]): OPEN = "0" — студия только для админов; SELFTEST = "1" — один раз прогнать тест 5 сек.
@@ -12,7 +13,7 @@
 // Маршруты (браузер студии, с входом Firebase):
 //   GET  /me                         → {credits, admin, student, markup, favVoices, myVoice, byteplus?}
 //   GET  /prices                     → цены моделей и голоса для этого пользователя
-//   POST /jobs   {model, duration, ratio, prompt, tpl, vals, images[], parts, audio, voice?}  → {group, jobs[], charged}
+//   POST /jobs   {model, res, duration, ratio, prompt, tpl, vals, images[], parts, audio, voice?}  → {group, jobs[], charged}
 //   GET  /jobs                       → последние ролики пользователя (и обновляет статусы активных)
 //   GET  /jobs/:id                   → один ролик (обновляет статус)
 //   POST /tts    {text, voice, lang}  → {url, chars, charged}            озвучка (ElevenLabs)
@@ -38,29 +39,57 @@ const XI = 'https://api.elevenlabs.io';
    BytePlus ModelArk, 720p, проверено 12.12.2026 (docs.byteplus.com/docs/en/modelark/model-pricing.md):
    5 сек 16:9 без видео-референса: Mini $0.38, Fast $0.60, 2.0 $0.76, 2.5 $1.156. 5 сек 720p 24 fps = 108 000 токенов.
    Отсюда цена токена; реальную стоимость задачи считаем по usage.completion_tokens из ответа BytePlus. */
-// usd5 — цена 5 сек 16:9 по прайсу BytePlus (12.12.2026); perM — $ за 1 млн токенов (по ним BytePlus реально списывает)
-export const MODELS = {
-  mini:    { id: 'dreamina-seedance-2-0-mini-260615',  name: 'Seedance 2.0 Mini',       usd5: 0.38,  perM: 0.38 / 0.108,  max: 15, mk: 1.5, res: '720p' },
-  fast2:   { id: 'dreamina-seedance-2-0-fast-260128',  name: 'Seedance 2.0 Fast',       usd5: 0.60,  perM: 0.60 / 0.108,  max: 15, mk: 1.5, res: '720p' },
-  seed2:   { id: 'dreamina-seedance-2-0-260128',       name: 'Seedance 2.0',            usd5: 0.76,  perM: 0.76 / 0.108,  max: 15, mk: 1.5, res: '720p' },
-  flash25: { id: 'dreamina-seedance-2-5-flash-261115', name: 'Seedance 2.5 Flash',      usd5: 0.756, perM: 7.0,           max: 30, mk: 1.4, res: '720p' },
-  draft25: { id: 'dreamina-seedance-2-5-260628',       name: 'Seedance 2.5 Draft 480p', usd5: 0.514, perM: 1.156 / 0.108, max: 30, mk: 1.4, res: '480p', draft: true },
-  seed25:  { id: 'dreamina-seedance-2-5-260628',       name: 'Seedance 2.5',            usd5: 1.156, perM: 1.156 / 0.108, max: 30, mk: 1.4, res: '720p' },
+// Каталог моделей (решение автора 12.12): качество и форматы — только те, что есть в API провайдера.
+// rates — $ за секунду ролика 16:9 по официальным прайсам (12.12.2026). ВНИМАНИЕ: тот же блок лежит в studio/index.html (CATALOG) — тест сверяет.
+// ark = BytePlus ModelArk (Seedance), ltx = LTX API, minimax = Hailuo, kling = Kling API.
+//CATALOG-START
+export const CATALOG = {
+  flash25:  { prov: 'ark', fam: '25', id: 'dreamina-seedance-2-5-flash-261115', name: 'Seedance 2.5 Flash', mk: 1.4, rates: { '480p': 0.0673, '720p': 0.1512 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'faces' },
+  draft25:  { prov: 'ark', fam: '25', id: 'dreamina-seedance-2-5-260628', name: 'Seedance 2.5 Draft 480p', mk: 1.4, rates: { '480p': 0.1028 }, def: '480p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'faces', draft: true },
+  seed25:   { prov: 'ark', fam: '25', id: 'dreamina-seedance-2-5-260628', name: 'Seedance 2.5', mk: 1.4, rates: { '480p': 0.1028, '720p': 0.2312, '1080p': 0.5686, '4k': 2.274 }, est: { '4k': true }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'faces' },
+  mini:     { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-mini-260615', name: 'Seedance 2.0 Mini', mk: 1.5, rates: { '480p': 0.04, '720p': 0.076 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
+  fast2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-fast-260128', name: 'Seedance 2.0 Fast', mk: 1.5, rates: { '480p': 0.06, '720p': 0.12 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
+  seed2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-260128', name: 'Seedance 2.0', mk: 1.5, rates: { '480p': 0.07, '720p': 0.152, '1080p': 0.37, '4k': 0.78 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
+  kling30:  { prov: 'kling', id: 'kling-3.0', name: 'Kling 3.0', mk: 1.5, rates: { '720p': 0.126, '1080p': 0.168, '4k': 0.42 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'first' },
+  kling26:  { prov: 'kling', id: 'kling-2.6', name: 'Kling 2.6', mk: 1.5, rates: { '720p': 0.042, '1080p': 0.07 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dlist: [5, 10], audio: false, lips: false, ref: 'first' },
+  hailuo23f:{ prov: 'minimax', id: 'MiniMax-Hailuo-2.3-Fast', name: 'Hailuo 2.3 Fast', mk: 1.5, rates: { '768p': 0.032, '1080p': 0.055 }, def: '768p', ratios: ['photo'], dlist: [6, 10], dmaxBy: { '1080p': 6 }, audio: false, lips: false, ref: 'first', needsImage: true },
+  ltx23f:   { prov: 'ltx', id: 'ltx-2-3-fast', name: 'LTX-2.3 Fast', mk: 1.5, rates: { '720p': 0.03, '1080p': 0.06, '1440p': 0.12, '4k': 0.24 }, def: '720p', ratios: ['9:16', '16:9'], dlist: [6, 8, 10, 12, 14, 16, 18, 20], dmaxBy: { '1440p': 10, '4k': 10 }, audio: true, lips: false, ref: 'first' },
 };
+//CATALOG-END
+export const MODELS = CATALOG;
+// Размеры кадра Seedance (docs ModelArk, create-video-generation-task): цена по токенам = ш×в×24×сек/1024 → формат меняет цену на доли процента
+const PX = { '480p': { '16:9': [864, 496], '4:3': [752, 560], '1:1': [640, 640], '3:4': [560, 752], '9:16': [496, 864], '21:9': [992, 432] },
+  '720p': { '16:9': [1280, 720], '4:3': [1112, 834], '1:1': [960, 960], '3:4': [834, 1112], '9:16': [720, 1280], '21:9': [1470, 630] },
+  '1080p': { '16:9': [1920, 1080], '4:3': [1664, 1248], '1:1': [1440, 1440], '3:4': [1248, 1664], '9:16': [1080, 1920], '21:9': [2206, 946] },
+  '4k': { '16:9': [3840, 2160], '4:3': [3326, 2494], '1:1': [2880, 2880], '3:4': [2494, 3326], '9:16': [2160, 3840], '21:9': [4398, 1886] } };
+const px = (fam, res, ratio) => { if (fam === '25' && res === '480p' && (ratio === '16:9' || ratio === '9:16')) return 854 * 480; const d = PX[res]?.[ratio] || PX[res]?.['16:9']; return d[0] * d[1]; };
+export const resOf = (m, res) => (CATALOG[m].rates[res] !== undefined ? res : CATALOG[m].def);
+export const ratioOf = (m, ratio) => (CATALOG[m].ratios.includes(ratio) ? ratio : CATALOG[m].ratios[0]);
+// $ за секунду с учётом качества и формата
+export function rateOf(m, res, ratio) {
+  const M = CATALOG[m]; res = resOf(m, res); ratio = ratioOf(m, ratio);
+  const r = M.rates[res];
+  return M.prov === 'ark' ? r * px(M.fam, res, ratio) / px(M.fam, res, '16:9') : r;
+}
+export function durOk(m, res, sec) {
+  const M = CATALOG[m]; const max = Math.min(M.dmaxBy?.[resOf(m, res)] ?? 99, M.dmax ?? 99);
+  return M.dlist ? M.dlist.includes(sec) && sec <= max : sec >= M.dmin && sec <= max;
+}
+export const maxDur = (m, res) => { const M = CATALOG[m]; return Math.min(M.dmaxBy?.[resOf(m, res)] ?? 99, M.dmax ?? Math.max(...M.dlist)); };
 export const USD_RATE = 87.5, FIX = 0.11, STUDENT_MK = 1.3, MIN_LEN = 4;
 export const XI_USD_PER_CHAR = 0.00008;  // $0.08 / 1000 символов (eleven_v4/v3), elevenlabs.io/pricing/api, 12.12.2026
 export const XI_MODEL = 'eleven_v4';
 const round9 = (v) => Math.ceil((v - 9) / 10) * 10 + 9;
-export const usdPerSec = (m) => MODELS[m].usd5 / 5;
-export function videoPrice(m, sec, student) {
-  const M = MODELS[m]; const mk = student ? STUDENT_MK : M.mk;
-  return round9((usdPerSec(m) * sec + FIX) * USD_RATE * mk);
+export function videoPrice(m, sec, student, res, ratio) {
+  const M = CATALOG[m]; const mk = student ? STUDENT_MK : M.mk;
+  return round9((rateOf(m, res || M.def, ratio || M.ratios[0]) * sec + FIX) * USD_RATE * mk);
 }
 export function voicePrice(chars, student) {
   if (!chars) return 0;
   return Math.max(9, round9((chars * XI_USD_PER_CHAR + 0.01) * USD_RATE * (student ? STUDENT_MK : 1.5)));
 }
-export const tokensUsd = (m, tokens) => tokens * MODELS[m].perM / 1e6;
+// реальная стоимость Seedance по токенам: $ за токен = цена секунды / токенов в секунде (16:9 того же качества)
+export const tokensUsd = (m, tokens, res) => { const M = CATALOG[m]; res = resOf(m, res); return tokens * M.rates[res] / (px(M.fam, res, '16:9') * 24 / 1024); };
 
 /* ───────── ответы ───────── */
 function cors(origin) {
@@ -234,19 +263,75 @@ async function arkGet(env, id) {
   if (!r.ok) throw new Error('ark get ' + r.status);
   return r.json();
 }
-export function arkBody({ model, prompt, duration, ratio, images = [], audio = true, lastFrame = false, draftTask = null }) {
+export function arkBody({ model, prompt, duration, ratio, res, images = [], audio = true, lastFrame = false, draftTask = null }) {
   // финал из черновика 2.5: модель сама берёт сцену, движение и настройки черновика (ModelArk: content type draft_task)
   if (draftTask) return { model: MODELS[model].id, content: [{ type: 'draft_task', draft_task: { id: draftTask } }], resolution: '720p', watermark: false, return_last_frame: lastFrame };
   const content = [{ type: 'text', text: prompt }];
   images.slice(0, 9).forEach((u) => content.push({ type: 'image_url', role: 'reference_image', image_url: { url: u } }));
-  return { model: MODELS[model].id, content, resolution: MODELS[model].res, ...(MODELS[model].draft ? { draft: true } : {}), ratio: ratio === '9:16' ? '9:16' : ratio === '1:1' ? '1:1' : '16:9',
+  return { model: MODELS[model].id, content, resolution: resOf(model, res), ...(MODELS[model].draft ? { draft: true } : {}), ratio: ratioOf(model, ratio),
     duration, generate_audio: audio !== false, watermark: false, return_last_frame: lastFrame };
 }
+
+/* ───────── другие провайдеры (решение автора 12.12): LTX, Hailuo (MiniMax), Kling ─────────
+   Все три берут фото только как ПЕРВЫЙ КАДР (не как референс лица, как Seedance). Фото отдаём им ссылкой на наш /m/ (R2).
+   Единый ответ get(): {status: queued|running|succeeded|failed, url, error} */
+const LTX = 'https://api.ltx.io', MMX = 'https://api.minimax.io', KLING = 'https://api-singapore.klingai.com';
+const LTX_SIZE = { '720p': ['1280x720', '720x1280'], '1080p': ['1920x1080', '1080x1920'], '1440p': ['2560x1440', '1440x2560'], '4k': ['3840x2160', '2160x3840'] };
+async function pjson(r, who) { const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { const e = new Error(`${who} ${r.status} ${(j.error?.message || j.message || t).toString().slice(0, 200)}`); e.ark = { code: j.error?.code || j.code, message: j.error?.message || j.message || t.slice(0, 200) }; throw e; } return j; }
+export async function provCreate(env, m, { prompt, duration, ratio, res, imageUrl, images = [], audio, lastFrame, draftTask }) {
+  const M = CATALOG[m];
+  if (M.prov === 'ark') return arkCreate(env, arkBody({ model: m, prompt, duration, ratio, res, images, audio, lastFrame, draftTask }));
+  if (M.prov === 'ltx') {
+    const kind = imageUrl ? 'image-to-video' : 'text-to-video';
+    const j = await pjson(await fetch(`${LTX}/v2/${kind}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.LTX_API_KEY}` },
+      body: JSON.stringify({ model: M.id, prompt, duration, resolution: LTX_SIZE[resOf(m, res)][ratio === '9:16' ? 1 : 0], generate_audio: true, ...(imageUrl ? { image_uri: imageUrl } : {}) }) }), 'ltx');
+    return `${kind}:${j.id}`;
+  }
+  if (M.prov === 'minimax') {
+    if (!imageUrl) { const e = new Error('hailuo needs photo'); e.ark = { message: 'needs_photo' }; throw e; }
+    const j = await pjson(await fetch(`${MMX}/v1/video_generation`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.MINIMAX_API_KEY}` },
+      body: JSON.stringify({ model: M.id, first_frame_image: imageUrl, prompt: prompt.slice(0, 2000), duration, resolution: resOf(m, res).toUpperCase() }) }), 'minimax');
+    if (!j.task_id || (j.base_resp && j.base_resp.status_code)) { const e = new Error('minimax ' + (j.base_resp?.status_msg || 'no task')); e.ark = { code: j.base_resp?.status_code, message: j.base_resp?.status_msg }; throw e; }
+    return String(j.task_id);
+  }
+  if (M.prov === 'kling') {
+    const settings = { duration, resolution: resOf(m, res), audio: M.audio && audio !== false ? 'native' : 'off' };
+    const body = imageUrl ? { contents: [{ type: 'prompt', text: prompt.slice(0, 2500) }, { type: 'first_frame', url: imageUrl }], settings }
+      : { prompt: prompt.slice(0, 2500), settings: { ...settings, aspect_ratio: ratioOf(m, ratio) } };
+    const j = await pjson(await fetch(`${KLING}/${imageUrl ? 'image-to-video' : 'text-to-video'}/${M.id}`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.KLING_API_KEY}` }, body: JSON.stringify(body) }), 'kling');
+    if (j.code && j.code !== 0 || !j.data?.id) { const e = new Error('kling ' + (j.message || 'no task')); e.ark = { code: j.code, message: j.message }; throw e; }
+    return j.data.id;
+  }
+  throw new Error('no provider');
+}
+export async function provGet(env, m, taskId) {
+  const M = CATALOG[m];
+  if (M.prov === 'ark') { const t = await arkGet(env, taskId);
+    return { status: t.status === 'succeeded' ? (t.content?.video_url ? 'succeeded' : 'running') : ['queued', 'running'].includes(t.status) ? t.status : 'failed',
+      url: t.content?.video_url, frameUrl: t.content?.last_frame_url, tokens: Number(t.usage?.completion_tokens || 0), error: t.error || { message: t.status } }; }
+  if (M.prov === 'ltx') { const [kind, id] = taskId.split(':');
+    const j = await pjson(await fetch(`${LTX}/v2/${kind}/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${env.LTX_API_KEY}` } }), 'ltx');
+    const st = String(j.status || '').toLowerCase();
+    return { status: st === 'completed' ? 'succeeded' : /fail|error|cancel/.test(st) ? 'failed' : 'running', url: j.result?.video_url, error: j.error || { message: st } }; }
+  if (M.prov === 'minimax') {
+    const j = await pjson(await fetch(`${MMX}/v1/query/video_generation?task_id=${encodeURIComponent(taskId)}`, { headers: { Authorization: `Bearer ${env.MINIMAX_API_KEY}` } }), 'minimax');
+    if (j.status === 'Fail') return { status: 'failed', error: { message: j.base_resp?.status_msg || 'Fail' } };
+    if (j.status !== 'Success' || !j.file_id) return { status: j.status === 'Processing' ? 'running' : 'queued' };
+    const f = await pjson(await fetch(`${MMX}/v1/files/retrieve?file_id=${encodeURIComponent(j.file_id)}`, { headers: { Authorization: `Bearer ${env.MINIMAX_API_KEY}` } }), 'minimax');
+    return { status: 'succeeded', url: f.file?.download_url }; }
+  if (M.prov === 'kling') {
+    const j = await pjson(await fetch(`${KLING}/tasks?task_ids=${encodeURIComponent(taskId)}`, { headers: { Authorization: `Bearer ${env.KLING_API_KEY}` } }), 'kling');
+    const t = (j.data || [])[0] || {}; const v = (t.outputs || []).find((o) => o.type === 'video');
+    return { status: t.status === 'succeeded' && v?.url ? 'succeeded' : t.status === 'failed' ? 'failed' : t.status === 'processing' ? 'running' : 'queued', url: v?.url, error: { message: t.status_msg || t.message || t.status } }; }
+  throw new Error('no provider');
+}
+export const provKey = (env, m) => ({ ark: env.ARK_API_KEY, ltx: env.LTX_API_KEY, minimax: env.MINIMAX_API_KEY, kling: env.KLING_API_KEY }[CATALOG[m].prov]);
 
 /* ───────── задачи ───────── */
 const ACTIVE = ['queued', 'running', 'submitted'];
 const jobPath = (uid, id) => `studio_users/${uid}/jobs/${id}`;
-const pubJob = (j, id) => ({ id, kind: j.kind || 'video', audio: j.audioKey ? '/m/' + j.audioKey : null, group: j.group, part: j.part, parts: j.parts, model: j.model, duration: j.duration, ratio: j.ratio,
+const pubJob = (j, id) => ({ id, kind: j.kind || 'video', audio: j.audioKey ? '/m/' + j.audioKey : null, group: j.group, part: j.part, parts: j.parts, model: j.model, duration: j.duration, ratio: j.ratio, res: j.res || null,
   title: j.title, tpl: j.tpl, status: j.status, credits: j.credits, createdAt: j.createdAt, video: j.videoKey ? '/m/' + j.videoKey : null,
   lastFrame: j.frameKey ? '/m/' + j.frameKey : null, error: j.status === 'failed' ? (j.errorText || 'error') : null,
   ...(j.costUsd !== undefined ? { costUsd: j.costUsd, tokens: j.tokens } : {}) });
@@ -256,23 +341,24 @@ export async function advanceJob(env, D, uid, id, doc) {
   const j = doc.data;
   if (!ACTIVE.includes(j.status) || !j.taskId) return j;
   let t;
-  try { t = await arkGet(env, j.taskId); } catch (e) { return j; }
+  try { t = await provGet(env, j.model, j.taskId); } catch (e) { return j; }
   if (t.status === 'queued' || t.status === 'running') {
     if (t.status !== j.status) { try { await D.commit([upd(jobPath(uid, id), { status: t.status }, { merge: true, updateTime: doc.updateTime })]); } catch (e) {} j.status = t.status; }
     return j;
   }
-  if (t.status === 'succeeded' && t.content?.video_url) {
+  if (t.status === 'succeeded' && t.url) {
     const key = `v/${uid}/${id}-${rand(8)}.mp4`;
-    const vr = await fetch(t.content.video_url);
+    const vr = await fetch(t.url);
     if (!vr.ok) return j; // попробуем в следующий раз (ссылка живёт 24 ч)
     await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
     let frameKey = null;
-    if (t.content.last_frame_url) { try { const fr = await fetch(t.content.last_frame_url); if (fr.ok) { frameKey = `f/${uid}/${id}-${rand(6)}.jpg`; await env.MEDIA.put(frameKey, await fr.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } }); } } catch (e) {} }
-    const tokens = Number(t.usage?.completion_tokens || 0), costUsd = Math.round(tokensUsd(j.model, tokens) * 10000) / 10000;
+    if (t.frameUrl) { try { const fr = await fetch(t.frameUrl); if (fr.ok) { frameKey = `f/${uid}/${id}-${rand(6)}.jpg`; await env.MEDIA.put(frameKey, await fr.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } }); } } catch (e) {} }
+    const ark = CATALOG[j.model].prov === 'ark', tokens = t.tokens || 0;
+    const costUsd = Math.round((ark ? tokensUsd(j.model, tokens, j.res) : rateOf(j.model, j.res, j.ratio) * j.duration) * 10000) / 10000;
     const fields = { status: 'succeeded', videoKey: key, frameKey, tokens, costUsd, doneAt: new Date() };
     try { await D.commit([upd(jobPath(uid, id), fields, { merge: true, updateTime: doc.updateTime }), del(`studio_active/${id}`)]); }
     catch (e) { await env.MEDIA.delete(key); return j; } // кто-то уже довёл задачу параллельно
-    await spendByteplus(env, D, costUsd);
+    if (ark) await spendByteplus(env, D, costUsd);
     return { ...j, ...fields };
   }
   // failed / expired / cancelled → кредиты назад
@@ -389,12 +475,14 @@ async function serveMedia(env, key, req, origin) {
 export const SELFTEST_PROMPT = 'A red paper kite flies over green mountains and a turquoise lake in Kyrgyzstan, gentle wind, soft morning light, slow cinematic camera.';
 const SELFTEST_TTS = { ky: 'Саламатсызбы! Бул ALIEV AI LAB студиясынын үнүн текшерүү.', ru: 'Здравствуйте! Это проверка голоса студии ALIEV AI LAB.' };
 async function selftestTick(env, D) {
-  if (env.SELFTEST !== '1' || !env.ARK_API_KEY) return;
+  if (env.SELFTEST !== '1') return;
   let st = await D.get('studio_meta/selftest');
   if (!st) {
     const models = {};
-    for (const m of Object.keys(MODELS)) {
-      try { models[m] = { task: await arkCreate(env, arkBody({ model: m, prompt: SELFTEST_PROMPT, duration: 5, ratio: '16:9' })), status: 'queued' }; }
+    for (const m of Object.keys(CATALOG)) {
+      if (!provKey(env, m) || CATALOG[m].needsImage) continue;   // Hailuo без фото не работает — проверим на шаблоне
+      const d = stDur(m);
+      try { models[m] = { task: await provCreate(env, m, { prompt: SELFTEST_PROMPT, duration: d, ratio: '16:9', res: CATALOG[m].def }), status: 'queued', dur: d }; }
       catch (e) { models[m] = { status: 'failed', error: e.message.slice(0, 200) }; if (isBalanceError(e.ark)) await notify(env, 'BytePlus: ' + e.message); }
     }
     await D.commit([upd('studio_meta/selftest', { startedAt: new Date(), models, voices: {} })]);
@@ -403,15 +491,16 @@ async function selftestTick(env, D) {
   const s = st.data; let changed = false;
   for (const [m, r] of Object.entries(s.models || {})) {
     if (r.status !== 'queued' && r.status !== 'running') continue;
-    let t; try { t = await arkGet(env, r.task); } catch (e) { continue; }
-    if (t.status === 'succeeded' && t.content?.video_url) {
-      const key = `selftest/${m}-${rand(6)}.mp4`; const vr = await fetch(t.content.video_url);
+    let t; try { t = await provGet(env, m, r.task); } catch (e) { continue; }
+    const d = r.dur || 5, M = CATALOG[m];
+    if (t.status === 'succeeded' && t.url) {
+      const key = `selftest/${m}-${rand(6)}.mp4`; const vr = await fetch(t.url);
       if (!vr.ok) continue;
       await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
-      const tokens = Number(t.usage?.completion_tokens || 0); const usd = tokensUsd(m, tokens);
-      s.models[m] = { ...r, status: 'succeeded', key, tokens, costUsd: Math.round(usd * 10000) / 10000, priceKgs: videoPrice(m, 5), seconds: t.duration || 5 };
-      await spendByteplus(env, D, usd); changed = true;
-    } else if (!['queued', 'running'].includes(t.status)) { s.models[m] = { ...r, status: t.status, error: JSON.stringify(t.error || {}).slice(0, 200) }; changed = true; }
+      const tokens = t.tokens || 0; const usd = M.prov === 'ark' ? tokensUsd(m, tokens, M.def) : rateOf(m, M.def, '16:9') * d;
+      s.models[m] = { ...r, status: 'succeeded', key, tokens, costUsd: Math.round(usd * 10000) / 10000, priceKgs: videoPrice(m, d), seconds: d };
+      if (M.prov === 'ark') await spendByteplus(env, D, usd); changed = true;
+    } else if (t.status === 'failed') { s.models[m] = { ...r, status: 'failed', error: JSON.stringify(t.error || {}).slice(0, 200) }; changed = true; }
     else if (t.status !== r.status) { s.models[m].status = t.status; changed = true; }
   }
   // голоса: подборка + 2 пробные фразы (KY и RU) на первом голосе-дикторе и первом женском
@@ -432,6 +521,7 @@ async function selftestTick(env, D) {
   }
   if (changed) await D.commit([upd('studio_meta/selftest', s)]);
 }
+const stDur = (m) => { const M = CATALOG[m]; return M.dlist ? M.dlist[0] : Math.max(5, M.dmin); };
 function selftestPage(s, base) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
@@ -485,24 +575,27 @@ export default {
         return json(200, out, origin);
       }
       if (req.method === 'GET' && path === '/prices') {
-        const out = {}; for (const m of Object.keys(MODELS)) { out[m] = {}; for (const s of [5, 10, 15, 20, 25, 30]) if (s <= MODELS[m].max) out[m][s] = videoPrice(m, s, student); }
+        const out = {}; for (const m of Object.keys(CATALOG)) { const M = CATALOG[m]; out[m] = {};
+          for (const r of Object.keys(M.rates)) { out[m][r] = {}; for (const s of (M.dlist || [5, 10, 15, 20, 25, 30])) if (durOk(m, r, s)) out[m][r][s] = videoPrice(m, s, student, r, M.ratios[0]); } }
         return json(200, { video: out, voice: { per1000: voicePrice(1000, student), min: 9 }, student }, origin);
       }
 
       if (req.method === 'POST' && path === '/jobs') {
-        if (!env.ARK_API_KEY) return json(503, { error: 'ark_not_configured' }, origin);
         const b = await req.json();
         // «Сделать финал» из готового черновика 2.5 Draft 480p → Seedance 2.5 720p той же длины
         let draft = null;
         if (b.fromDraft) {
           draft = await D.get(jobPath(me.uid, String(b.fromDraft).replace(/[^\w-]/g, '')));
           if (!draft || draft.data.model !== 'draft25' || draft.data.status !== 'succeeded' || !draft.data.taskId) return json(400, { error: 'bad_draft' }, origin);
-          Object.assign(b, { model: 'seed25', duration: draft.data.duration, parts: 1, ratio: draft.data.ratio, prompt: draft.data.prompt, title: draft.data.title, tpl: '', images: [] });
+          Object.assign(b, { model: 'seed25', res: '720p', duration: draft.data.duration, parts: 1, ratio: draft.data.ratio, prompt: draft.data.prompt, title: draft.data.title, tpl: '', images: [] });
         }
-        const m = b.model; if (!MODELS[m]) return json(400, { error: 'bad_model' }, origin);
+        const m = b.model; if (!CATALOG[m]) return json(400, { error: 'bad_model' }, origin);
+        if (!provKey(env, m)) return json(503, { error: 'provider_not_configured', prov: CATALOG[m].prov }, origin);
+        const res = resOf(m, String(b.res || CATALOG[m].def)), ratio = ratioOf(m, String(b.ratio || '9:16'));
+        if (b.res && res !== b.res) return json(400, { error: 'bad_res', allowed: Object.keys(CATALOG[m].rates) }, origin);
         const parts = draft ? 1 : Math.min(Math.max(1, Number(b.parts) || 1), 4);
         const dur = Math.round(Number(b.duration));
-        if (!(dur >= MIN_LEN && dur <= MODELS[m].max)) return json(400, { error: 'bad_duration', max: MODELS[m].max }, origin);
+        if (!durOk(m, res, dur)) return json(400, { error: 'bad_duration', max: maxDur(m, res), list: CATALOG[m].dlist || null }, origin);
         let prompt = String(b.prompt || '').trim().slice(0, 2500);
         // настоящий промпт шаблона — из закрытой базы (в публичном коде его нет)
         let modText = prompt;   // что проверяет Haiku: свой текст клиента целиком; у шаблона автора — только поля клиента и фото
@@ -511,6 +604,7 @@ export default {
           if (tp?.data.prompt) prompt = String(tp.data.prompt).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80)); } catch (e) {} }
         if (prompt.length < 10) return json(400, { error: 'empty_prompt' }, origin);
         const images = (Array.isArray(b.images) ? b.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 6e6).slice(0, 4);
+        if (CATALOG[m].needsImage && !images.length) return json(400, { error: 'needs_photo' }, origin);
         const act = (await D.list(`studio_users/${me.uid}/jobs`, '?pageSize=30&orderBy=createdAt%20desc')).filter((j) => ACTIVE.includes(j.data.status));
         if (act.length + parts > 4) return json(429, { error: 'too_many_active', active: act.length }, origin);
         // проверка до списания: запрещённое не уходит в BytePlus и не стоит клиенту ни кредита
@@ -524,18 +618,25 @@ export default {
             ...(n >= 3 ? { warning: true, rules: MOD_RULES_RU, rulesKy: MOD_RULES_KY } : {}) }, origin);
         }
         if (streak) await D.commit([upd(`studio_users/${me.uid}`, { blockStreak: 0 }, { merge: true })]);
-        const each = videoPrice(m, dur, student), total = each * parts;
-        const group = newId('g'), title = String(b.title || '').slice(0, 80), ratio = b.ratio === '9:16' ? '9:16' : '16:9';
-        const jobs = Array.from({ length: parts }, (_, i) => ({ id: newId('j'), data: { uid: me.uid, group, part: i + 1, parts, model: m, duration: dur, ratio,
+        const each = videoPrice(m, dur, student, res, ratio), total = each * parts;
+        const group = newId('g'), title = String(b.title || '').slice(0, 80);
+        const jobs = Array.from({ length: parts }, (_, i) => ({ id: newId('j'), data: { uid: me.uid, group, part: i + 1, parts, model: m, duration: dur, ratio, res,
           title, tpl: String(b.tpl || ''), ...(draft ? { fromDraft: draft.id } : {}), status: 'submitted', credits: each, free: me.admin, createdAt: new Date(),
           prompt: (parts > 1 ? `Part ${i + 1} of ${parts}${i ? ', continuing the same story and the same characters' : ''}. ` : '') + prompt } }));
         let left;
         try { left = await chargeAndCreate(D, me.uid, total, jobs, me.admin); }
         catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: total, credits: e.credits }, origin); throw e; }
-        // отправляем в BytePlus; ошибка отправки → сразу возврат
+        // LTX / Hailuo / Kling берут фото только ссылкой (первый кадр) → кладём первое фото во временную папку R2
+        let imageUrl = null;
+        if (CATALOG[m].prov !== 'ark' && images.length) {
+          const mt = images[0].match(/^data:(image\/\w+);base64,(.*)$/); const key = `tmp/${newId('f')}.${mt[1].split('/')[1].replace('jpeg', 'jpg')}`;
+          await env.MEDIA.put(key, Uint8Array.from(atob(mt[2]), (c) => c.charCodeAt(0)), { httpMetadata: { contentType: mt[1] } });
+          imageUrl = `${new URL(req.url).origin}/m/${key}`;
+        }
+        // отправляем модели; ошибка отправки → сразу возврат
         for (const J of jobs) {
           try {
-            const taskId = await arkCreate(env, arkBody({ model: m, prompt: J.data.prompt, duration: dur, ratio, images, audio: b.audio !== false, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null }));
+            const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, audio: b.audio !== false, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null });
             const d = await D.get(jobPath(me.uid, J.id));
             await D.commit([upd(jobPath(me.uid, J.id), { taskId, status: 'queued' }, { merge: true, updateTime: d.updateTime })]);
             J.data.status = 'queued';

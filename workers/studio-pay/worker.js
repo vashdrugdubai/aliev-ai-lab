@@ -32,11 +32,16 @@ const FP_API = 'https://api.freedompay.kg';
 const SITE = 'https://vashdrugdubai.github.io/aliev-ai-lab/studio/';
 
 // Пакеты задаются только здесь (цене из браузера не доверяем). price — в сомах, credits — сколько начислить.
+// Решение автора 12.12: бонус только обычным клиентам (1 500 → +5 %, 5 000 → +10 %); ученикам курса бонуса нет (у них и так ×1,3); +15 % не делаем.
 export const PACKS = {
   p500: { price: 500, credits: 500 },
   p1500: { price: 1500, credits: 1575 },
-  p5000: { price: 5000, credits: 5250 },
+  p5000: { price: 5000, credits: 5500 },
 };
+export const packCredits = (pack, student) => (student ? pack.price : pack.credits);
+async function isStudent(D, uid) {
+  try { const s = await D.get(`students/${uid}`); return !!s && s.data.status !== 'blocked' && !s.data.blockReason; } catch (e) { return false; }
+}
 
 /* ───────── ответы ───────── */
 function cors(origin) {
@@ -246,15 +251,16 @@ export default {
       // боевые карты — всем; тестовый режим — только админам (клиенты пока платят через MBank)
       if (card && (cardMode === 'off' || (cardMode === 'test' && !me.admin))) return json(403, { error: 'card_unavailable' }, origin);
       const id = newOrderId();
-      const order = { uid: me.uid, email: me.email, pack: body.pack, amount: pack.price, credits: pack.credits, currency: env.FP_CURRENCY || 'KGS',
+      const credits = packCredits(pack, !me.admin && await isStudent(D, me.uid));
+      const order = { uid: me.uid, email: me.email, pack: body.pack, amount: pack.price, credits, currency: env.FP_CURRENCY || 'KGS',
         method: card ? 'card' : 'mbank', status: card ? 'new' : 'pending', test: card && cardMode === 'test', createdAt: new Date() };
       try { await D.create('studio_payments', id, order); } catch (e) { return json(502, { error: 'db' }, origin); }
-      if (!card) return json(200, { order: id, code: id.slice(-6).toUpperCase(), amount: pack.price, credits: pack.credits }, origin);
+      if (!card) return json(200, { order: id, code: id.slice(-6).toUpperCase(), amount: pack.price, credits }, origin);
       try {
         const base = new URL(req.url).origin;
         const r = await fpCall(env, 'init_payment.php', {
           pg_order_id: id, pg_amount: pack.price, pg_currency: order.currency,
-          pg_description: `ALIEV AI LAB Studio: ${pack.credits} credits`,
+          pg_description: `ALIEV AI LAB Studio: ${credits} credits`,
           pg_result_url: `${base}/pay/result`, pg_request_method: 'POST',
           pg_success_url: `${SITE}?paid=${id}`, pg_failure_url: `${SITE}?payfail=${id}`,
           pg_user_id: me.uid, pg_user_contact_email: me.email.endsWith('@alievacademy.com') ? '' : me.email,

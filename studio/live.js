@@ -20,15 +20,7 @@
   }
   LIVE.api = api;
 
-  /* ── цены: реальные ставки BytePlus 720p (12.12) и наценка этого человека с сервера ── */
-  const RATE = { mini: 0.076, fast2: 0.12, seed2: 0.152, flash25: 0.1512, draft25: 0.1028, seed25: 0.2312 };
-  MODELS.prem.forEach((m) => { if (RATE[m.id]) m.rate = RATE[m.id]; });
-  const origPrice = window.price;
-  window.price = price = function (m, len) {
-    if (!LIVE.on || !LIVE.me) return origPrice(m, len);
-    const mk = LIVE.me.student ? LIVE.me.markup : (m.mk || 1.5);
-    const v = (m.rate * len + FIX) * USD * mk; return Math.ceil((v - 9) / 10) * 10 + 9;
-  };
+  /* ── цены: каталог и формула в index.html (price), здесь только наценка ученика с сервера ── */
   window.voiceCost = voiceCost = function () {
     const n = voChars(); if (S.vo === 'model' || !n) return 0;
     const mk = LIVE.on && LIVE.me && LIVE.me.student ? LIVE.me.markup : 1.5;
@@ -40,7 +32,7 @@
   async function boot() {
     if (LIVE.on || !window.getIdToken) return;
     try {
-      LIVE.me = await api('/me');
+      LIVE.me = await api('/me'); STU_MK = LIVE.me.student ? LIVE.me.markup : null; if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
       LIVE.on = true;
       S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
       renderAll(); await loadLib(); adminCard();
@@ -130,7 +122,7 @@
       const vals = Object.entries(S.vals || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('; ');
       const prompt = S.custom && S.prompt ? S.prompt : idea + (vals ? ' (' + vals + ')' : '');
       const title = X ? tr(X.n) + (S.vals.NAME || S.vals.HERO ? ' — ' + (S.vals.NAME || S.vals.HERO) : '') : idea.split(/[.:!?,—]/)[0].slice(0, 42);
-      const body = { model: m.id, duration: c.len, parts: c.parts, ratio: S.ar === 'v' ? '9:16' : '16:9', prompt, title, images: imgs, audio: true,
+      const body = { model: m.id, duration: c.len, parts: c.parts, res: resOf(m.id, S.res), ratio: S.ratio, prompt, title, images: imgs, audio: true,
         ...(S.tpl && !S.custom ? { tpl: S.tpl, vals: S.vals } : {}) };
       let r;
       try { r = await api('/jobs', { body }); }
@@ -141,7 +133,7 @@
         toast(W('Ошибка сервера: ', 'Сервер катасы: ', 'Server error: ') + e.message); return;
       }
       S.bal = r.credits; renderBal(); renderBalance();
-      S.last = { idea, img: S.photos[0] || null, tpl: S.tpl || 'copydad', title, fmt: S.fmt, len: c.len, parts: c.parts, ar: S.ar, m: m.id, p: r.charged, jobs: r.jobs, t0: Date.now(), audio: [] };
+      S.last = { idea, img: S.photos[0] || null, tpl: S.tpl || 'copydad', title, fmt: S.fmt, len: c.len, parts: c.parts, ar: S.ar, ratio: S.ratio, m: m.id, p: r.charged, jobs: r.jobs, t0: Date.now(), audio: [] };
       $('genSub').textContent = fmtName(S.fmt) + ' · ' + lenTxt() + ' · ' + m.n + ' · −' + num(r.charged) + ' ' + t('cr');
       go('gen'); voiceOver(S.last); poll(S.last);
     } finally { btns.forEach((b) => (b.disabled = false)); }
@@ -203,7 +195,7 @@
     $('resArt').innerHTML = `<video src="${L.video}" controls playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>`;
     const pb = $('player').querySelector('.pbtn'); if (pb) pb.style.display = 'none';
     if (L.m === 'draft25' && L.jobId) {
-      const fin = price(model('seed25'), L.len);
+      const fin = price(model('seed25'), L.len, '720p', L.ratio || (L.ar === 'v' ? '9:16' : '16:9'));
       $('resScript').insertAdjacentHTML('beforebegin', `<div class="lnote" id="draftFin" style="margin:.8rem 0">${esc(W('Это черновик 480p. Нравится сцена? Сделаем её в хорошем качестве (Seedance 2.5, 720p) по тому же черновику.', 'Бул 480p черновик. Сахна жакса, ошол эле черновик менен жакшы сапатта жасайбыз (Seedance 2.5, 720p).', 'This is a 480p draft.'))}
         <br><button class="btn btn-gold btn-sm" style="margin-top:.5rem" onclick="liveFinal('${L.jobId}')">${esc(W('Сделать в хорошем качестве', 'Жакшы сапатта жасоо', 'Make in good quality'))} · ${num(fin)} ${esc(t('cr'))}</button></div>`);
     }

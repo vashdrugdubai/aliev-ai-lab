@@ -161,5 +161,12 @@ ok('result: уведомление FreedomPay по MBank-заявке не на�
 r = await W.fetch(api('/pay/confirm', { order: '../x' }), env); ok('confirm: кривой номер заявки — 400', r.status === 400);
 { const r2 = await W.fetch(new Request('https://x/pay/hack', { method: 'POST', headers: { Origin: O } }), env); ok('другой адрес — 404', r2.status === 404); }
 
+// бонус: обычным +10 % на 5 000, ученикам без бонуса (решение 12.12)
+reset(); env.OPEN = '1';
+{ const j1 = await (await W.fetch(api('/pay/manual', { pack: 'p5000' }, 'admin'), env)).json(); ok('пакет 5 000: обычному клиенту 5 500', j1.credits === 5500, JSON.stringify(j1)); }
+store['students/stu1'] = { data: { status: 'active' }, updateTime: 't0' };
+{ const j2 = await (await W.fetch(api('/pay/manual', { pack: 'p5000' }, 'student'), env)).json(); ok('пакет 5 000: ученику без бонуса 5 000', j2.credits === 5000, JSON.stringify(j2)); }
+{ const j3 = await (await W.fetch(api('/pay/manual', { pack: 'p1500' }, 'student'), env)).json(); ok('пакет 1 500: ученику 1 500', j3.credits === 1500, JSON.stringify(j3)); }
+
 console.log(`\n${pass} ✓, ${fail} ✗`);
 process.exit(fail ? 1 : 0);

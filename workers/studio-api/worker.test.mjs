@@ -14,7 +14,7 @@ const TOKENS = {
 };
 
 /* ── поддельный Firestore ── */
-let store, tick, calls, arkReply, arkTask, claudeReply, r2, tg;
+let provReply, store, tick, calls, arkReply, arkTask, claudeReply, r2, tg;
 const P = 'projects/aliev-ai-lab/databases/(default)/documents/';
 const vOut = (v) => v === null || v === undefined ? { nullValue: null } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
   : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'object' && !Array.isArray(v) ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([a, b]) => [a, vOut(b)])) } } : { stringValue: String(v) };
@@ -54,6 +54,7 @@ globalThis.fetch = async (url, opt = {}) => {
     if (opt.method === 'POST') { calls.ark.push(JSON.parse(opt.body)); return arkReply(); }
     return Response.json(arkTask(url.split('/').pop()));
   }
+  if (/^https:\/\/(api\.ltx\.io|api\.minimax\.io|api-singapore\.klingai\.com)\//.test(url)) { (calls.prov ||= []).push({ url, method: opt.method || 'GET', body: opt.body ? JSON.parse(opt.body) : null }); return provReply(url, opt); }
   if (url.startsWith('https://cdn.example/')) return new Response(new Uint8Array([0, 0, 0, 1, 2, 3]));
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
   if (url.startsWith('https://api.telegram.org/')) { tg.push(JSON.parse(opt.body).text); return Response.json({ ok: true }); }
@@ -63,14 +64,14 @@ const okArk = () => Response.json({ id: 'cgt-' + (calls.ark.length) });
 const verdict = (v, usage = { input_tokens: 5000, output_tokens: 200 }) => () => Response.json({ stop_reason: 'end_turn', usage, content: [{ type: 'text', text: JSON.stringify(v) }] });
 const PASS = verdict({ ok: true, code: 'none', reason_ru: '', reason_ky: '' });
 const BLOCK = verdict({ ok: false, code: 'celebrity', reason_ru: 'На фото узнаваемая знаменитость.', reason_ky: 'Сүрөттө атактуу адам.' });
-const R2 = () => { const m = new Map(); return { m, async put(k, v, o) { m.set(k, { v, o }); }, async get(k) { const x = m.get(k); return x ? { body: x.v, size: 6, httpMetadata: x.o.httpMetadata } : null; }, async delete(k) { m.delete(k); } }; };
+const R2 = () => { const m = new Map(); return { m, async put(k, v, o) { m.set(k, { v, o }); }, async head(k) { return m.has(k) ? { size: 6 } : null; }, async get(k) { const x = m.get(k); return x ? { body: x.v, size: 6, httpMetadata: x.o.httpMetadata } : null; }, async delete(k) { m.delete(k); } }; };
 
 const O = 'https://vashdrugdubai.github.io';
 const req = (path, body, token = 'admin', method = body ? 'POST' : 'GET') => new Request('https://studio.example' + path, {
   method, headers: { Origin: O, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
 let env;
 function reset(extra = {}) {
-  store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; arkReply = okArk; claudeReply = PASS; r2 = R2();
+  store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; arkReply = okArk; provReply = () => new Response('?', { status: 500 }); claudeReply = PASS; r2 = R2();
   arkTask = () => ({ status: 'running' });
   env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', ...extra };
 }
@@ -176,6 +177,45 @@ await t('шаблон автора: Haiku видит только поля кл�
 });
 await t('/health показывает ключи без значений', async () => {
   reset(); const j = await (await W.fetch(new Request('https://studio.example/health'), env)).json(); eq([j.ark, j.eleven, j.claude], [true, true, true]);
+});
+
+await t('качество и формат: 2.0 1080p 15 сек дороже 720p; 9:16 и 16:9 почти одна цена; Flash без 1080p', () => {
+  eq(mod.videoPrice('seed2', 15, false, '720p', '9:16'), 319); eq(mod.videoPrice('seed2', 15, false, '1080p', '9:16'), 749);
+  eq(mod.resOf('flash25', '1080p'), '720p'); eq(mod.durOk('kling26', '720p', 7), false); eq(mod.durOk('ltx23f', '4k', 12), false); eq(mod.maxDur('hailuo23f', '1080p'), 6);
+});
+await t('POST /jobs: 1080p и 1:1 уходят в BytePlus, цена по качеству; Flash 1080p → 400 bad_res', async () => {
+  reset(); put('studio_users/u1', { credits: 2000 });
+  const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'seed2', res: '1080p', ratio: '1:1' }, 'user'), env)).json();
+  eq([calls.ark[0].resolution, calls.ark[0].ratio, j.charged], ['1080p', '1:1', mod.videoPrice('seed2', 15, false, '1080p', '1:1')]);
+  const r = await W.fetch(req('/jobs', { ...JOB, model: 'flash25', res: '1080p' }, 'user'), env); eq(r.status, 400);
+});
+await t('Kling 3.0 без ключа → 503, ничего не списано', async () => {
+  reset(); put('studio_users/u1', { credits: 2000 });
+  const r = await W.fetch(req('/jobs', { ...JOB, model: 'kling30' }, 'user'), env); eq(r.status, 503); eq(cr('u1'), 2000);
+});
+await t('Kling 3.0: фото в R2 → first_frame ссылкой, cron забирает ролик, цена по $/сек', async () => {
+  reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 2000 });
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt1' } })
+    : Response.json({ data: [{ status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
+  const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'kling30', duration: 10 }, 'user'), env)).json();
+  const c = calls.prov[0]; eq(c.url, 'https://api-singapore.klingai.com/image-to-video/kling-3.0');
+  const ff = c.body.contents.find((x) => x.type === 'first_frame').url; if (!/^https:\/\/studio\.example\/m\/tmp\//.test(ff)) throw new Error(ff);
+  eq(r2.m.has(decodeURIComponent(ff.split('/m/')[1])), true); eq(c.body.settings.duration, 10); eq(j.charged, mod.videoPrice('kling30', 10));
+  await W.scheduled({}, env, {}); const d = store[`studio_users/u1/jobs/${j.jobs[0].id}`].data; eq(d.status, 'succeeded'); eq(d.costUsd, 1.26);
+});
+await t('Hailuo без фото → 400 needs_photo; LTX текст→видео 9:16 = 720x1280; сбой LTX → кредиты назад', async () => {
+  reset({ MINIMAX_API_KEY: 'm', LTX_API_KEY: 'l' }); put('studio_users/u1', { credits: 2000 });
+  const r = await W.fetch(req('/jobs', { ...JOB, model: 'hailuo23f', duration: 6, images: [] }, 'user'), env); eq(r.status, 400);
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ id: 'L1' }, { status: 202 }) : Response.json({ status: 'failed' });
+  const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'ltx23f', duration: 10, images: [] }, 'user'), env)).json();
+  eq(calls.prov.at(-1).body.resolution, '720x1280'); eq(cr('u1'), 2000 - j.charged);
+  await W.scheduled({}, env, {}); eq(cr('u1'), 2000);
+});
+
+await t('каталог моделей на странице студии совпадает с сервером', async () => {
+  const fs = await import('node:fs'); const cut = (x) => x.slice(x.indexOf('//CATALOG-START'), x.indexOf('//CATALOG-END')).replace('export const', 'const');
+  const a = cut(fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8')), b = cut(fs.readFileSync(new URL('../../studio/index.html', import.meta.url), 'utf8'));
+  if (!a.length || a !== b) throw new Error('CATALOG в studio/index.html отличается от сервера');
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);
