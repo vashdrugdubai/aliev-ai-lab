@@ -1551,7 +1551,7 @@ function renderCmp(host){
   ['cmpPromptP','cmpPromptM'].forEach(id => $(id) && ($(id).textContent = pr));
   el.innerHTML = CMP.map(c => { const m = model(c.m), r = CATALOG[c.m].def;
     return `<div class="cmp ${S.model===c.m?'on':''}">
-      <div class="cv"><video muted playsinline loop preload="metadata" src="../previews/compare/${c.m}.mp4#t=0.1" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${CMP_SRV}${c.f}.mp4#t=0.1'}"></video></div>
+      <div class="cv"><video muted playsinline loop preload="metadata" poster="../previews/compare/${c.m}.jpg" src="../previews/compare/${c.m}.mp4#t=0.1" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${CMP_SRV}${c.f}.mp4#t=0.1'}"></video></div>
       <div class="cb"><b>${esc(tr(m.nm))}</b><small>${esc(m.n)}${/480p/.test(m.n) ? "" : " · " + resLbl(r)}</small><div class="fit">${esc(tr(c.fit))}</div>
         <div class="pp"><span>5 ${esc(t('sec'))} — ${num(price(m, 5, r, S.ratio))} ${esc(t('cr'))}</span><span>15 ${esc(t('sec'))} — ${num(price(m, 15, r, S.ratio))} ${esc(t('cr'))}</span></div>
         <button class="btn btn-sm pick" onclick="pickModel('${c.m}');closeCmp();if(S.view==='compare')go('create')">${esc(t('cmp_pick'))}</button></div></div>`; }).join('');
