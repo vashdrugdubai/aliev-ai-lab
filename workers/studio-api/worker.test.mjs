@@ -168,6 +168,12 @@ await t('Draft: в BytePlus уходит 2.5 с draft=true и 480p; финал �
   eq(f.charged, 439); eq(calls.ark[1].content[0].type, 'draft_task'); eq(calls.ark[1].content[0].draft_task.id, 'cgt-1'); eq(calls.ark[1].resolution, '720p');
   eq(calls.claude.length, nClaude); eq(cr('u1'), 1000 - 209 - 439);
 });
+await t('шаблон автора: Haiku видит только поля клиента и фото, промпт автора уходит в BytePlus', async () => {
+  reset(); put('studio_users/u1', { credits: 1000 }); put('studio_prompts/football', { prompt: 'Two famous football stars congratulate {NAME} on birthday' });
+  await W.fetch(req('/jobs', { ...JOB, tpl: 'football', vals: { NAME: 'Айлин' } }, 'user'), env);
+  const txt = calls.claude[0].body.messages[0].content.at(-1).text;
+  if (/famous/.test(txt) || !/Айлин/.test(txt)) throw new Error(txt); eq(calls.ark[0].content[0].text, 'Two famous football stars congratulate Айлин on birthday');
+});
 await t('/health показывает ключи без значений', async () => {
   reset(); const j = await (await W.fetch(new Request('https://studio.example/health'), env)).json(); eq([j.ark, j.eleven, j.claude], [true, true, true]);
 });

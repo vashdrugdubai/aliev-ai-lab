@@ -505,14 +505,16 @@ export default {
         if (!(dur >= MIN_LEN && dur <= MODELS[m].max)) return json(400, { error: 'bad_duration', max: MODELS[m].max }, origin);
         let prompt = String(b.prompt || '').trim().slice(0, 2500);
         // настоящий промпт шаблона — из закрытой базы (в публичном коде его нет)
+        let modText = prompt;   // что проверяет Haiku: свой текст клиента целиком; у шаблона автора — только поля клиента и фото
         if (b.tpl) { try { const tp = await D.get(`studio_prompts/${String(b.tpl).replace(/[^a-z0-9_-]/gi, '')}`);
+          if (tp?.data.prompt) modText = 'Template fields filled in by the customer: ' + Object.entries(b.vals || {}).map(([k, v]) => `${k}=${String(v).slice(0, 80)}`).join('; ');
           if (tp?.data.prompt) prompt = String(tp.data.prompt).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80)); } catch (e) {} }
         if (prompt.length < 10) return json(400, { error: 'empty_prompt' }, origin);
         const images = (Array.isArray(b.images) ? b.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 6e6).slice(0, 4);
         const act = (await D.list(`studio_users/${me.uid}/jobs`, '?pageSize=30&orderBy=createdAt%20desc')).filter((j) => ACTIVE.includes(j.data.status));
         if (act.length + parts > 4) return json(429, { error: 'too_many_active', active: act.length }, origin);
         // проверка до списания: запрещённое не уходит в BytePlus и не стоит клиенту ни кредита
-        const mv = draft ? { ok: true, code: 'none', usd: 0 } : await moderate(env, prompt, images);   // черновик уже прошёл проверку
+        const mv = draft ? { ok: true, code: 'none', usd: 0 } : await moderate(env, modText, images);   // черновик уже прошёл проверку
         const u0 = await D.get(`studio_users/${me.uid}`), streak = Number(u0?.data.blockStreak || 0);
         if (!mv.ok) {
           const n = streak + 1;
