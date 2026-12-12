@@ -160,6 +160,20 @@ await t('cron: BytePlus failed (модерация результата) → к�
   await W.scheduled({}, env, {}); eq(cr('u1'), 500); eq(store[`studio_users/u1/jobs/${j.jobs[0].id}`].data.status, 'failed');
   await W.scheduled({}, env, {}); eq(cr('u1'), 500, 'второй возврат');
 });
+await t('задача без taskId (клиент закрыл вкладку) → через 3 мин cron возвращает кредиты и освобождает слот; свежую не трогает', async () => {
+  reset(); put('studio_users/u1', { credits: 331 });
+  const old = new Date(Date.now() - 4 * 60e3).toISOString(), fresh = new Date().toISOString();
+  put('studio_users/u1/jobs/jold', { uid: 'u1', status: 'submitted', credits: 169, model: 'flash25', createdAt: old }); put('studio_active/jold', { uid: 'u1' });
+  put('studio_users/u1/jobs/jnew', { uid: 'u1', status: 'submitted', credits: 169, model: 'flash25', createdAt: fresh }); put('studio_active/jnew', { uid: 'u1' });
+  await W.scheduled({}, env, {});
+  eq(store['studio_users/u1/jobs/jold'].data.status, 'failed'); eq(cr('u1'), 500); eq(store['studio_active/jold'], undefined);
+  eq(store['studio_users/u1/jobs/jnew'].data.status, 'submitted'); eq(!!store['studio_active/jnew'], true);
+  await W.scheduled({}, env, {}); eq(cr('u1'), 500, 'второй возврат');
+});
+await t('POST /jobs: отправка в модель идёт через ctx.waitUntil (не обрывается, если клиент ушёл)', async () => {
+  reset(); put('studio_users/u1', { credits: 500 }); const wu = [];
+  const r = await W.fetch(req('/jobs', JOB, 'user'), env, { waitUntil: (p) => wu.push(p) }); eq(r.status, 200); eq(wu.length, 1); eq(calls.ark.length, 1);
+});
 await t('2.5 Flash 15 сек = 299, Draft 480p 15 сек = 209 (ученик 279/189)', () => {
   eq([mod.videoPrice('flash25', 15), mod.videoPrice('draft25', 15), mod.videoPrice('flash25', 15, true), mod.videoPrice('draft25', 15, true)], [299, 209, 279, 189]);
 });

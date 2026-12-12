@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.5';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.6';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -332,6 +332,7 @@ export const provKey = (env, m) => ({ ark: env.ARK_API_KEY, ltx: env.LTX_API_KEY
 
 /* ───────── задачи ───────── */
 const ACTIVE = ['queued', 'running', 'submitted'];
+export const SUBMIT_TIMEOUT = 3 * 60e3;   // 3 мин без taskId → возврат
 const jobPath = (uid, id) => `studio_users/${uid}/jobs/${id}`;
 const pubJob = (j, id) => ({ id, kind: j.kind || 'video', audio: j.audioKey ? '/m/' + j.audioKey : null, group: j.group, part: j.part, parts: j.parts, model: j.model, duration: j.duration, ratio: j.ratio, res: j.res || null,
   title: j.title, tpl: j.tpl, status: j.status, credits: j.credits, createdAt: j.createdAt, video: j.videoKey ? '/m/' + j.videoKey : null,
@@ -341,7 +342,13 @@ const pubJob = (j, id) => ({ id, kind: j.kind || 'video', audio: j.audioKey ? '/
 // Довести одну задачу: спросить BytePlus; готово → ролик в R2 + реальная стоимость; ошибка → вернуть кредиты.
 export async function advanceJob(env, D, uid, id, doc) {
   const j = doc.data;
-  if (!ACTIVE.includes(j.status) || !j.taskId) return j;
+  if (!ACTIVE.includes(j.status)) return j;
+  if (!j.taskId) {
+    // задача без taskId: отправка оборвалась (клиент закрыл вкладку, сбой Worker) → через SUBMIT_TIMEOUT кредиты назад, слот свободен
+    const age = Date.now() - new Date(j.createdAt || 0).getTime();
+    if (j.status === 'submitted' && age > SUBMIT_TIMEOUT) return refundJob(env, D, uid, id, doc, 'submit_timeout: задача не ушла в модель');
+    return j;
+  }
   let t;
   try { t = await provGet(env, j.model, j.taskId); } catch (e) { return j; }
   if (t.status === 'queued' || t.status === 'running') {
@@ -692,8 +699,9 @@ export default {
           await env.MEDIA.put(key, Uint8Array.from(atob(mt[2]), (c) => c.charCodeAt(0)), { httpMetadata: { contentType: mt[1] } });
           imageUrl = `${new URL(req.url).origin}/m/${key}`;
         }
-        // отправляем модели; ошибка отправки → сразу возврат
-        for (const J of jobs) {
+        // отправляем модели; ошибка отправки → сразу возврат.
+        // waitUntil: отправка доходит до конца, даже если клиент закрыл вкладку (иначе задача повиснет без taskId)
+        const submitAll = async () => { for (const J of jobs) {
           try {
             const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, audio: b.audio !== false, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null });
             const d = await D.get(jobPath(me.uid, J.id));
@@ -703,7 +711,8 @@ export default {
             const d = await D.get(jobPath(me.uid, J.id));
             const r = await refundJob(env, D, me.uid, J.id, d, 'submit: ' + e.message, e.ark); J.data.status = r.status; J.data.errorText = r.errorText;
           }
-        }
+        } };
+        const sp = submitAll(); ctx?.waitUntil?.(sp); await sp;
         return json(200, { group, jobs: jobs.map((J) => pubJob(J.data, J.id)), charged: me.admin ? 0 : total, credits: left }, origin);
       }
 
