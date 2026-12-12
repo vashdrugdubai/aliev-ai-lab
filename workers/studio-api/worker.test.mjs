@@ -170,6 +170,17 @@ await t('задача без taskId (клиент закрыл вкладку) �
   eq(store['studio_users/u1/jobs/jnew'].data.status, 'submitted'); eq(!!store['studio_active/jnew'], true);
   await W.scheduled({}, env, {}); eq(cr('u1'), 500, 'второй возврат');
 });
+await t('задача с taskId: 15 мин в работе у BytePlus → НЕ возвращаем, ждём; возврат только при failed от BytePlus', async () => {
+  reset(); put('studio_users/u1', { credits: 331 });
+  put('studio_users/u1/jobs/jrun', { uid: 'u1', status: 'running', taskId: 'cgt-9', credits: 169, model: 'seed25', res: '720p', duration: 15, createdAt: new Date(Date.now() - 15 * 60e3).toISOString() });
+  put('studio_active/jrun', { uid: 'u1' });
+  arkTask = () => ({ status: 'running' });
+  await W.scheduled({}, env, {}); eq(store['studio_users/u1/jobs/jrun'].data.status, 'running'); eq(cr('u1'), 331); eq(!!store['studio_active/jrun'], true);
+  arkTask = () => ({ status: 'queued' });
+  await W.scheduled({}, env, {}); eq(cr('u1'), 331, 'в очереди — тоже ждём');
+  arkTask = () => ({ status: 'failed', error: { code: 'InternalServiceError', message: 'x' } });
+  await W.scheduled({}, env, {}); eq(store['studio_users/u1/jobs/jrun'].data.status, 'failed'); eq(cr('u1'), 500);
+});
 await t('POST /jobs: отправка в модель идёт через ctx.waitUntil (не обрывается, если клиент ушёл)', async () => {
   reset(); put('studio_users/u1', { credits: 500 }); const wu = [];
   const r = await W.fetch(req('/jobs', JOB, 'user'), env, { waitUntil: (p) => wu.push(p) }); eq(r.status, 200); eq(wu.length, 1); eq(calls.ark.length, 1);
