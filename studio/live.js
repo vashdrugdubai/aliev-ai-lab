@@ -45,6 +45,19 @@
   const origShowApp = window.showApp;
   window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
 
+  /* ── шаблоны с реальными лицами: «Скоро», пока BytePlus не принимает фото реальных людей (список с сервера /me.tplSoon) ── */
+  const tplSoon = (id) => LIVE.on && ((LIVE.me && LIVE.me.tplSoon) || []).includes(id);
+  const soonMsg = () => W('Скоро: шаблоны с реальными лицами временно недоступны. Мультяшные шаблоны работают.', 'Жакында: чыныгы жүздөр менен шаблондор убактылуу жеткиликсиз. Мультфильм шаблондору иштейт.', 'Soon: templates with real faces are temporarily unavailable. Cartoon templates work.');
+  const origVCard = window.vCard;
+  window.vCard = vCard = function (x) {
+    const h = origVCard(x); if (!x || !tplSoon(x.id)) return h;
+    return h.replace(`class="vt rv" onclick="useTpl('${x.id}')"`, `class="vt rv" style="opacity:.55" onclick="liveSoonTpl('${x.id}')"`)
+      .replace('<div class="bdg">', `<div class="bdg"><span class="ser">${esc(t('soon_b'))}</span>`);
+  };
+  window.liveSoonTpl = function (id) { if (LIVE.me && LIVE.me.admin) return useTpl(id); toast(soonMsg()); };   // админ может проверять
+  const origUseTpl = window.useTpl;
+  window.useTpl = useTpl = function (id, keep) { if (tplSoon(id) && !(LIVE.me && LIVE.me.admin)) { toast(soonMsg()); return; } return origUseTpl(id, keep); };
+
   /* ── «Мои ролики» из сервера ── */
   const ST = { succeeded: 'ready', failed: 'err' };
   function toLib(j) {
@@ -52,7 +65,7 @@
     const title = j.title || (X ? tr(X.n) : 'Seedance');
     return { id: j.id, group: j.group, t: { ru: title, ky: title, en: title }, tpl: X ? j.tpl : 'copydad', fmt: X ? X.fmt : 'cinema', len: j.duration,
       parts: j.parts, part: j.part, ar: j.ratio === '9:16' ? 'v' : 'h', m: j.model, p: j.credits, st: ST[j.status] || 'work',
-      when: whenOf(j.createdAt), video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd };
+      when: whenOf(j.createdAt), video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd, own: !X };
   }
   function whenOf(ts) { const d = (Date.now() - Date.parse(ts)) / 864e5; return d < 0.05 ? 'min_ago' : d < 1 ? 'today' : 'yest'; }
   async function loadLib() {
@@ -65,7 +78,11 @@
     // настоящий кадр вместо рисунка + «2/2» для серий
     const list = S.lib.filter((v) => S.filter === 'all' || v.st === S.filter);
     document.querySelectorAll('#lib .vid').forEach((el, i) => { const v = list[i]; if (!v) return;
-      if (v.video) { const th = el.querySelector('.th'); const vid = document.createElement('video');
+      const th = el.querySelector('.th');
+      // обложка шаблона только у роликов из шаблона; у своего промпта и у готовых роликов — не показываем чужую картинку
+      if (v.video || v.own) th.querySelectorAll('.po,.art').forEach((n) => n.remove());
+      if (!v.video && v.own) th.insertAdjacentHTML('afterbegin', '<div style="position:absolute;inset:0;background:linear-gradient(160deg,#1b2b3d,#0b1622)"></div>');
+      if (v.video) { const vid = document.createElement('video'); if (v.frame) vid.poster = v.frame;
         vid.src = v.video + '#t=0.5'; vid.muted = true; vid.playsInline = true; vid.preload = 'metadata';
         vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover'; th.prepend(vid); }
       if (v.parts > 1) { const b = el.querySelector('.bd b'); if (b) b.textContent += ` · ${v.part}/${v.parts}`; }
