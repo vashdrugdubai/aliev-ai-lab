@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.3';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.4';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -531,6 +531,50 @@ async function selftestTick(env, D) {
   if (changed) await D.commit([upd('studio_meta/selftest', s)]);
 }
 const stDur = (m) => { const M = CATALOG[m]; return M.dlist ? M.dlist[0] : Math.max(5, M.dmin); };
+/* Примеры голосов KY/RU для подборки: генерируем один раз и храним в R2 (studio_meta/voice_samples), чтобы не платить за каждое прослушивание.
+   Где у ElevenLabs уже есть превью на нужном языке — не генерируем. Голоса самотеста (женский и мужской) — первыми. ≈ 45 символов на фразу → вся подборка ≈ $0,2. */
+const SAMPLE_TXT = { ky: 'Саламатсызбы! Мен сиздин роликтин үнү болом.', ru: 'Здравствуйте! Я буду голосом вашего ролика.' };
+async function voiceSamplesTick(env, D) {
+  if (!env.ELEVEN_API_KEY) return;
+  const cur = await D.get('studio_meta/voices'); if (!cur?.data.list?.length) return;
+  const sd = await D.get('studio_meta/voice_samples'); const S = sd?.data || { map: {}, chars: 0 };
+  S.map = S.map || {}; let changed = false;
+  if (!S.top) {   // пробные фразы самотеста → первые голоса «Кыз / Эркек»
+    const st = await D.get('studio_meta/selftest'); const top = {};
+    for (const v of Object.values(st?.data.voices || {})) { const m = /^selftest\/tts-(.+)-(ky|ru)\.mp3$/.exec(v.key || ''); if (!m) continue;
+      (S.map[m[1]] ||= {})[m[2]] = '/m/' + v.key; top[m[1]] = 1; }
+    const ids = Object.keys(top); S.top = ids.length ? ids : []; changed = true;
+  }
+  let n = 0;
+  for (const v of cur.data.list) {
+    if (n >= 2) break;
+    const have = S.map[v.id] || {}; const need = ['ky', 'ru'].filter((l) => !have[l] && !(l === 'ky' ? v.previewKy : v.previewRu) && !(have.err || {})[l]);
+    if (!need.length) continue;
+    n++;
+    let added = false, vid = v.id;
+    try {
+      const known = await D.get(`studio_voices/${v.id}`);
+      if (v.owner && !known?.data.accountVoiceId) {
+        const r = await xi(env, `/v1/voices/add/${encodeURIComponent(v.owner)}/${encodeURIComponent(v.id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ new_name: String(v.name).slice(0, 60) }) });
+        if (r.ok) { vid = (await r.json()).voice_id || v.id; added = true; } else if (!/already/i.test(await r.text())) throw new Error('xi add ' + r.status);
+      } else if (known?.data.accountVoiceId) vid = known.data.accountVoiceId;
+      for (const l of need) {
+        const a = await tts(env, vid, SAMPLE_TXT[l], l); const key = `samples/${v.id}-${l}.mp3`;
+        await env.MEDIA.put(key, a.audio, { httpMetadata: { contentType: 'audio/mpeg' } });
+        have[l] = '/m/' + key; S.chars = (S.chars || 0) + a.chars;
+      }
+    } catch (e) { have.err = Object.fromEntries(need.map((l) => [l, e.message.slice(0, 80)])); }
+    // голос нужен был только для примера — убираем из аккаунта, чтобы не занимать места под голоса
+    if (added) { try { await xi(env, `/v1/voices/${encodeURIComponent(vid)}`, { method: 'DELETE' }); } catch (e) {} }
+    S.map[v.id] = have; changed = true;
+  }
+  if (changed) await D.commit([upd('studio_meta/voice_samples', { ...S, at: new Date() })]);
+}
+async function curatedWithSamples(D, list) {
+  const sd = await D.get('studio_meta/voice_samples'); const map = sd?.data.map || {}, top = sd?.data.top || [];
+  const out = list.map((v) => ({ ...v, sKy: map[v.id]?.ky || null, sRu: map[v.id]?.ru || null, ...(top.includes(v.id) ? { top: v.g === 'female' ? 'f' : 'm' } : {}) }));
+  return out.sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0));
+}
 function selftestPage(s, base) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
@@ -553,6 +597,7 @@ export default {
         await advanceJob(env, D, a.data.uid, a.id, doc); } catch (e) { console.log('cron job', a.id, e.message); }
     }
     try { await selftestTick(env, D); } catch (e) { console.log('selftest', e.message); }
+    try { await voiceSamplesTick(env, D); } catch (e) { console.log('samples', e.message); }
   },
 
   async fetch(req, env, ctx) {
@@ -701,7 +746,7 @@ export default {
         let c = await D.get('studio_meta/voices');
         const fresh = c && Date.now() - Date.parse(c.data.at) < 7 * 864e5;
         if (!fresh && env.ELEVEN_API_KEY) { const list = await buildCurated(env); await D.commit([upd('studio_meta/voices', { list, at: new Date() })]); c = { data: { list } }; }
-        return json(200, { voices: c?.data.list || [] }, origin);
+        return json(200, { voices: await curatedWithSamples(D, c?.data.list || []) }, origin);
       }
       if (req.method === 'GET' && path === '/voices/library') {
         if (!env.ELEVEN_API_KEY) return json(503, { error: 'eleven_not_configured' }, origin);

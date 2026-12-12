@@ -16,10 +16,10 @@ const TOKENS = {
 /* ── поддельный Firestore ── */
 let provReply, store, tick, calls, arkReply, arkTask, claudeReply, r2, tg;
 const P = 'projects/aliev-ai-lab/databases/(default)/documents/';
-const vOut = (v) => v === null || v === undefined ? { nullValue: null } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+const vOut = (v) => v === null || v === undefined ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map((x) => vOut(x)) } } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
   : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'object' && !Array.isArray(v) ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([a, b]) => [a, vOut(b)])) } } : { stringValue: String(v) };
 const vIn = (v) => v.integerValue !== undefined ? Number(v.integerValue) : v.doubleValue ?? v.booleanValue ?? v.timestampValue ?? v.stringValue
-  ?? (v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([a, b]) => [a, vIn(b)])) : null);
+  ?? (v.arrayValue ? (v.arrayValue.values || []).map((x) => vIn(x)) : null) ?? (v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([a, b]) => [a, vIn(b)])) : null);
 const docOut = (k, d) => ({ name: P + k, fields: Object.fromEntries(Object.entries(d.data).map(([a, b]) => [a, vOut(b)])), updateTime: d.updateTime });
 function fsFetch(url, opt) {
   const u = new URL(url); const rest = decodeURIComponent(u.pathname).split('/documents')[1] || '';
@@ -55,6 +55,11 @@ globalThis.fetch = async (url, opt = {}) => {
     return Response.json(arkTask(url.split('/').pop()));
   }
   if (/^https:\/\/(api\.ltx\.io|api\.minimax\.io|api-singapore\.klingai\.com)\//.test(url)) { (calls.prov ||= []).push({ url, method: opt.method || 'GET', body: opt.body ? JSON.parse(opt.body) : null }); return provReply(url, opt); }
+  if (url.startsWith('https://api.elevenlabs.io/')) { (calls.xi ||= []).push({ url, method: opt.method || 'GET' });
+    if (url.includes('/v1/voices/add/')) return Response.json({ voice_id: 'acc-' + url.split('/').pop() });
+    if (url.includes('/v1/text-to-speech/')) return new Response(new Uint8Array([1, 2, 3]), { headers: { 'character-cost': '45' } });
+    if (opt.method === 'DELETE') return Response.json({ status: 'ok' });
+    return new Response('?', { status: 500 }); }
   if (url.startsWith('https://cdn.example/')) return new Response(new Uint8Array([0, 0, 0, 1, 2, 3]));
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
   if (url.startsWith('https://api.telegram.org/')) { tg.push(JSON.parse(opt.body).text); return Response.json({ ok: true }); }
@@ -230,6 +235,18 @@ await t('самотест: модель «not activated» → через 5 ми�
   arkReply = okArk; await W.scheduled({}, env, {}); eq(store['studio_meta/selftest'].data.models.mini.status, 'failed', 'рано');
   for (const r of Object.values(store['studio_meta/selftest'].data.models)) r.at = new Date(Date.now() - 400e3).toISOString();
   await W.scheduled({}, env, {}); const m = store['studio_meta/selftest'].data.models.mini; eq([m.status === 'failed', m.tries], [false, 1]);
+});
+
+await t('примеры голосов: самотест первыми, остальным KY/RU по одному разу, голос потом убираем из аккаунта', async () => {
+  reset(); put('studio_meta/selftest', { voices: { a: { key: 'selftest/tts-vF-ky.mp3' }, b: { key: 'selftest/tts-vF-ru.mp3' } } });
+  put('studio_meta/voices', { at: new Date().toISOString(), list: [{ id: 'v1', owner: 'o1', name: 'A', g: 'male', previewRu: 'https://x/ru.mp3' }, { id: 'vF', owner: 'o2', name: 'Larisa', g: 'female' }, { id: 'v2', owner: 'o3', name: 'B', g: 'kids' }] });
+  put('studio_voices/vF', { accountVoiceId: 'vF' });
+  for (let i = 0; i < 3; i++) await W.scheduled({}, env, {});
+  const S = store['studio_meta/voice_samples'].data;
+  eq([S.map.vF.ky, S.map.v1.ky, S.map.v1.ru, S.map.v2.ru], ['/m/selftest/tts-vF-ky.mp3', '/m/samples/v1-ky.mp3', undefined, '/m/samples/v2-ru.mp3']);
+  eq(S.chars, 135); eq(calls.xi.filter((c) => c.method === 'DELETE').length, 2);
+  const n = calls.xi.length; await W.scheduled({}, env, {}); eq(calls.xi.length, n, 'второй раз не генерируем');
+  const j = await (await W.fetch(req('/voices/curated', null, 'admin'), env)).json(); eq([j.voices[0].id, j.voices[0].top, j.voices[1].sKy], ['vF', 'f', '/m/samples/v1-ky.mp3']);
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

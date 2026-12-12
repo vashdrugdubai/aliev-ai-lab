@@ -126,6 +126,23 @@ a{color:inherit}
 .mn small.mx{display:block;font-size:11px;font-weight:400;color:var(--dim);margin-top:1px;letter-spacing:.01em}
 .save-hint{margin:0 0 .8rem;padding:.65rem .8rem;border:1px solid rgba(242,192,92,.35);border-radius:12px;background:rgba(242,192,92,.06);font-size:12.5px;line-height:1.45;color:#f3e3bd;cursor:pointer}
 .save-hint b{color:var(--gold)}
+.cmp-btn{background:none;border:1px solid var(--line2);color:var(--cyan2);font-size:12px;border-radius:9px;padding:.35rem .7rem;cursor:pointer;float:right;margin-top:-.2rem}
+.cmp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.cmp{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:rgba(6,13,20,.5);transition:border-color .35s var(--ease),transform .5s var(--ease)}
+.cmp.on{border-color:var(--cyan2)}
+@media (hover:hover){.cmp:hover{border-color:var(--line2);transform:translateY(-3px)}}
+.cmp .cv{position:relative;aspect-ratio:16/9;background:#05090e}
+.cmp video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cmp .cb{padding:.75rem .85rem .85rem}
+.cmp .cb b{display:block;color:#fff;font-size:15px;font-weight:500}
+.cmp .cb small{display:block;color:var(--dim);font-size:11px;margin:.1rem 0 .45rem}
+.cmp .cb .fit{font-size:12.5px;color:var(--muted);line-height:1.45;min-height:2.9em}
+.cmp .cb .pp{display:flex;gap:.5rem;margin-top:.55rem;font-size:12px;color:#dfeaf0}
+.cmp .cb .pp span{border:1px solid var(--line);border-radius:8px;padding:.2rem .5rem}
+.cmp .cb .pick{margin-top:.6rem;width:100%}
+.cmp-prompt{font-size:12.5px;color:var(--muted);margin:.2rem 0 1rem;line-height:1.5}
+.pm-card.wide{max-width:1040px}
+@media (max-width:760px){.cmp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.cmp .cb .fit{min-height:0}.cmp .cb .pp{flex-direction:column;gap:.25rem}}
 .lnote.est{color:var(--gold)}
 
 .side{position:sticky;top:84px;display:flex;flex-direction:column;gap:1rem}
@@ -707,7 +724,7 @@ body.cvprint #cvPrint .sd{min-height:297mm}@page{size:A4;margin:0}body.cvprint{b
 
         <aside class="side">
           <div class="panel models">
-            <div class="lbl"><span class="n">6</span><span data-i="l_model">Модель</span></div>
+            <div class="lbl"><span class="n">6</span><span data-i="l_model">Модель</span><button class="cmp-btn" onclick="openCmp()" data-i="cmp_b">Сравнить</button></div>
             
             <div id="saveHint"></div>
             <div id="models"></div>
@@ -803,6 +820,24 @@ body.cvprint #cvPrint .sd{min-height:297mm}@page{size:A4;margin:0}body.cvprint{b
       <section class="cv-sec" id="cvSecPhoto"><div class="panel cv-form" id="cvPhoto"></div></section>
     </div>
   </main>
+
+  <!-- СРАВНЕНИЕ МОДЕЛЕЙ (отдельная страница #/compare) -->
+  <main id="v-compare" class="view hidden">
+    <div class="wrap">
+      <div class="page-h"><div><div class="h-label" data-i="cmp_lbl">Сравнение моделей</div><h1 class="h-title" data-i="cmp_t" style="margin-top:.6rem">Один промпт — шесть моделей</h1></div></div>
+      <div class="cmp-prompt" id="cmpPromptP"></div>
+      <div class="cmp-grid" id="cmpPage"></div>
+    </div>
+  </main>
+  <div class="pm hidden" id="cmpModal" onclick="if(event.target===this)closeCmp()">
+    <div class="panel pm-card wide">
+      <button class="pm-x" onclick="closeCmp()" aria-label="close">✕</button>
+      <h3 data-i="cmp_t">Один промпт — шесть моделей</h3>
+      <div class="cmp-prompt" id="cmpPromptM"></div>
+      <div class="cmp-grid" id="cmpModalGrid"></div>
+      <div style="text-align:center;margin-top:1rem"><button class="btn btn-sm" onclick="closeCmp();go('compare')" data-i="cmp_page">Открыть отдельной страницей</button></div>
+    </div>
+  </div>
 
   <!-- МОИ РОЛИКИ -->
   <main id="v-library" class="view hidden">
@@ -914,7 +949,7 @@ ru:{
   bonus:'+{n} кр. бонус', buy:'Пополнить за {p}', popular:'ВЫГОДНО', som:'сом',
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
   c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
-  cap_mini:'быстро и дёшево', cap_fast2:'быстро', cap_seed2:'мультфильмы', cap_seed25:'реализм, кино', cap_flash25:'лучшее цена/качество', cap_draft25:'черновик, дёшево', cap_kling30:'губы и речь', cap_kling26:'без речи, дёшево', cap_hailuo23f:'из фото, самый дешёвый', cap_ltx23f:'трейлеры, дёшево', l_q:'Качество', avail_on:'Доступно на {m}', rec_tpl:'рекомендуем', save_hint:'Этот шаблон отлично получается на модели «{m}» — сэкономите <b>{n} кр.</b> Нажмите, чтобы выбрать.', len_max:'На этой модели: {l} сек', ar_photo:'Формат как у фото', est_4k:'Цена 4K примерная — уточним по первому ролику', needs_photo:'Hailuo делает видео из фото — добавьте фото', len_set:'Эта модель делает {l} сек — длина изменена', first_frame:'Фото станет первым кадром (лицо может немного отличаться)', soon_models:'Скоро', all_tpl:'Все шаблоны', custom_b:'Свой промпт', custom_t:'Свой промпт для продвинутых', custom_s:'Промпт собран автоматически из шаблона и ваших полей. Можно править текст и добавить свои референсы — студия отправит его в модель как есть.', refs:'Свои референсы', photos_roles:'Фото по ролям', required:'обязательно', proto_prompt:'Прототип: полный промпт автора будет загружаться с сервера.', ref_add:'Референс',
+  cap_mini:'быстро и дёшево', cap_fast2:'быстро', cap_seed2:'мультфильмы', cap_seed25:'реализм, кино', cap_flash25:'лучшее цена/качество', cap_draft25:'черновик, дёшево', cap_kling30:'губы и речь', cap_kling26:'без речи, дёшево', cap_hailuo23f:'из фото, самый дешёвый', cap_ltx23f:'трейлеры, дёшево', l_q:'Качество', avail_on:'Доступно на {m}', rec_tpl:'рекомендуем', cmp_b:'Сравнить', cmp_lbl:'Сравнение моделей', cmp_t:'Один промпт — шесть моделей', cmp_page:'Открыть отдельной страницей', cmp_pick:'Выбрать эту модель', cmp_prompt:'Ролики по 5 сек, 720p, сделаны в студии по одному промпту:', save_hint:'Этот шаблон отлично получается на модели «{m}» — сэкономите <b>{n} кр.</b> Нажмите, чтобы выбрать.', len_max:'На этой модели: {l} сек', ar_photo:'Формат как у фото', est_4k:'Цена 4K примерная — уточним по первому ролику', needs_photo:'Hailuo делает видео из фото — добавьте фото', len_set:'Эта модель делает {l} сек — длина изменена', first_frame:'Фото станет первым кадром (лицо может немного отличаться)', soon_models:'Скоро', all_tpl:'Все шаблоны', custom_b:'Свой промпт', custom_t:'Свой промпт для продвинутых', custom_s:'Промпт собран автоматически из шаблона и ваших полей. Можно править текст и добавить свои референсы — студия отправит его в модель как есть.', refs:'Свои референсы', photos_roles:'Фото по ролям', required:'обязательно', proto_prompt:'Прототип: полный промпт автора будет загружаться с сервера.', ref_add:'Референс',
   optional:'по желанию', soon:'скоро', soon_b:'Скоро', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
 },
@@ -954,7 +989,7 @@ ky:{
   bonus:'+{n} кр. бонус', buy:'{p} толуктоо', popular:'ПАЙДАЛУУ', som:'сом',
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
   c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
-  cap_mini:'тез жана арзан', cap_fast2:'тез', cap_seed2:'мультфильмдер', cap_seed25:'реализм, кино', cap_flash25:'баа/сапат эң жакшы', cap_draft25:'черновик, арзан', cap_kling30:'эрин жана сүйлөө', cap_kling26:'сүйлөөсүз, арзан', cap_hailuo23f:'сүрөттөн, эң арзан', cap_ltx23f:'трейлерлер, арзан', l_q:'Сапаты', avail_on:'{m} моделинде бар', rec_tpl:'сунуштайбыз', save_hint:'Бул шаблон «{m}» моделинде абдан жакшы чыгат — <b>{n} кр.</b> үнөмдөйсүз. Тандоо үчүн басыңыз.', len_max:'Бул моделде: {l} сек', ar_photo:'Формат сүрөттөй', est_4k:'4K баасы болжолдуу — биринчи ролик менен тактайбыз', needs_photo:'Hailuo сүрөттөн видео жасайт — сүрөт кошуңуз', len_set:'Бул модель {l} сек жасайт — узундугу өзгөрдү', first_frame:'Сүрөт биринчи кадр болот (жүз бир аз башкача болушу мүмкүн)', soon_models:'Жакында', all_tpl:'Бардык шаблондор', custom_b:'Өз промптуңуз', custom_t:'Тажрыйбалуулар үчүн өз промпт', custom_s:'Промпт шаблондон жана сиздин талаалардан автоматтык түрдө түзүлдү. Текстти оңдоп, өз референстериңизди кошсоңуз болот — студия аны моделге ошол бойдон жөнөтөт.', refs:'Өз референстериңиз', photos_roles:'Ролдор боюнча сүрөттөр', required:'милдеттүү', proto_prompt:'Прототип: автордун толук промпту серверден жүктөлөт.', ref_add:'Референс',
+  cap_mini:'тез жана арзан', cap_fast2:'тез', cap_seed2:'мультфильмдер', cap_seed25:'реализм, кино', cap_flash25:'баа/сапат эң жакшы', cap_draft25:'черновик, арзан', cap_kling30:'эрин жана сүйлөө', cap_kling26:'сүйлөөсүз, арзан', cap_hailuo23f:'сүрөттөн, эң арзан', cap_ltx23f:'трейлерлер, арзан', l_q:'Сапаты', avail_on:'{m} моделинде бар', rec_tpl:'сунуштайбыз', cmp_b:'Салыштыруу', cmp_lbl:'Моделдерди салыштыруу', cmp_t:'Бир промпт — алты модель', cmp_page:'Өзүнчө баракта ачуу', cmp_pick:'Ушул моделди тандоо', cmp_prompt:'5 сек, 720p роликтер студияда бир промпт менен жасалды:', save_hint:'Бул шаблон «{m}» моделинде абдан жакшы чыгат — <b>{n} кр.</b> үнөмдөйсүз. Тандоо үчүн басыңыз.', len_max:'Бул моделде: {l} сек', ar_photo:'Формат сүрөттөй', est_4k:'4K баасы болжолдуу — биринчи ролик менен тактайбыз', needs_photo:'Hailuo сүрөттөн видео жасайт — сүрөт кошуңуз', len_set:'Бул модель {l} сек жасайт — узундугу өзгөрдү', first_frame:'Сүрөт биринчи кадр болот (жүз бир аз башкача болушу мүмкүн)', soon_models:'Жакында', all_tpl:'Бардык шаблондор', custom_b:'Өз промптуңуз', custom_t:'Тажрыйбалуулар үчүн өз промпт', custom_s:'Промпт шаблондон жана сиздин талаалардан автоматтык түрдө түзүлдү. Текстти оңдоп, өз референстериңизди кошсоңуз болот — студия аны моделге ошол бойдон жөнөтөт.', refs:'Өз референстериңиз', photos_roles:'Ролдор боюнча сүрөттөр', required:'милдеттүү', proto_prompt:'Прототип: автордун толук промпту серверден жүктөлөт.', ref_add:'Референс',
   optional:'каалоо боюнча', soon:'жакында', soon_b:'Жакында', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
   min_ago:'азыр эле', today:'Бүгүн', yest:'Кечээ',
 },
@@ -994,7 +1029,7 @@ en:{
   bonus:'+{n} cr. bonus', buy:'Top up for {p}', popular:'BEST VALUE', som:'KGS',
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
   c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', no_fields:'This template has no fields — just add photos if you like.',
-  cap_mini:'fast & cheap', cap_fast2:'fast', cap_seed2:'cartoons', cap_seed25:'realism, cinema', cap_flash25:'best value', cap_draft25:'draft, cheap', cap_kling30:'lips & speech', cap_kling26:'no speech, cheap', cap_hailuo23f:'from a photo, cheapest', cap_ltx23f:'trailers, cheap', l_q:'Quality', avail_on:'Available on {m}', rec_tpl:'recommended', save_hint:'This template turns out great on «{m}» — you save <b>{n} cr.</b> Tap to switch.', len_max:'On this model: {l} sec', ar_photo:'Format follows the photo', est_4k:'4K price is an estimate — we will confirm with the first video', needs_photo:'Hailuo makes video from a photo — add a photo', len_set:'This model makes {l} sec — length changed', first_frame:'The photo becomes the first frame (the face may differ slightly)', soon_models:'Coming soon', all_tpl:'All templates', custom_b:'Custom prompt', custom_t:'Custom prompt for advanced users', custom_s:'The prompt is built automatically from the template and your fields. You can edit the text and add your own references — the studio sends it to the model as is.', refs:'Your references', photos_roles:'Photos by role', required:'required', proto_prompt:'Prototype: the author’s full prompt will be loaded from the server.', ref_add:'Reference',
+  cap_mini:'fast & cheap', cap_fast2:'fast', cap_seed2:'cartoons', cap_seed25:'realism, cinema', cap_flash25:'best value', cap_draft25:'draft, cheap', cap_kling30:'lips & speech', cap_kling26:'no speech, cheap', cap_hailuo23f:'from a photo, cheapest', cap_ltx23f:'trailers, cheap', l_q:'Quality', avail_on:'Available on {m}', rec_tpl:'recommended', cmp_b:'Compare', cmp_lbl:'Model comparison', cmp_t:'One prompt — six models', cmp_page:'Open as a page', cmp_pick:'Choose this model', cmp_prompt:'5-sec 720p clips made in the studio from one prompt:', save_hint:'This template turns out great on «{m}» — you save <b>{n} cr.</b> Tap to switch.', len_max:'On this model: {l} sec', ar_photo:'Format follows the photo', est_4k:'4K price is an estimate — we will confirm with the first video', needs_photo:'Hailuo makes video from a photo — add a photo', len_set:'This model makes {l} sec — length changed', first_frame:'The photo becomes the first frame (the face may differ slightly)', soon_models:'Coming soon', all_tpl:'All templates', custom_b:'Custom prompt', custom_t:'Custom prompt for advanced users', custom_s:'The prompt is built automatically from the template and your fields. You can edit the text and add your own references — the studio sends it to the model as is.', refs:'Your references', photos_roles:'Photos by role', required:'required', proto_prompt:'Prototype: the author’s full prompt will be loaded from the server.', ref_add:'Reference',
   optional:'optional', soon:'soon', soon_b:'Soon', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
   min_ago:'just now', today:'Today', yest:'Yesterday',
 }};
@@ -1496,6 +1531,40 @@ function modelCard(m){
       ${m.soon?'':`<div class="tags"><span class="tag">⏱ ${esc(tr(m.eta))}</span>${m.sound?`<span class="tag snd">♪ ${esc(t('sound'))}</span>`:''}${rec?`<span class="tag rec">★ ${esc(t('rec_tpl'))}</span>`:''}</div>`}</div>
     <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('cr'))} · ${esc(lenTxtFor(m))} · ${resLbl(resOf(m.id, S.res))}</span>`}</div></div>`;
 }
+/* ───── сравнение моделей: ролики самотеста (один промпт, 5 сек, 720p 16:9; черновик — 480p) ─────
+   Сжатые копии — ../previews/compare/<model>.mp4 (скрипт enc-compare.sh на Mac); нет файла — берём оригинал с сервера студии. */
+const CMP_SRV = 'https://aliev-studio.aliev-ai-lab.workers.dev/m/selftest/';
+const CMP = [
+  {m:'mini', f:'mini-40fadf945a77', fit:L3('Простые ролики, тренды, проверить идею','Жөнөкөй роликтер, трендтер, идеяны текшерүү','Simple clips, trends, testing an idea')},
+  {m:'draft25', f:'draft25-2bd6fc6c1f83', fit:L3('Проверить сцену дёшево, потом сделать в хорошем качестве','Сахнаны арзан текшерип, анан жакшы сапатта жасоо','Check the scene cheaply, then make it in good quality')},
+  {m:'fast2', f:'fast2-27dca079c46a', fit:L3('Танцы, тренды, быстрые ролики','Бийлер, трендтер, тез роликтер','Dances, trends, quick clips')},
+  {m:'seed2', f:'seed2-23c5b8261d48', fit:L3('Мультфильмы: Pixar, 3D, аниме','Мультфильмдер: Pixar, 3D, аниме','Cartoons: Pixar, 3D, anime')},
+  {m:'flash25', f:'flash25-bdd5e00656de', fit:L3('Реалистичное кино, трейлеры, лица','Реалдуу кино, трейлерлер, жүздөр','Realistic cinema, trailers, faces')},
+  {m:'seed25', f:'seed25-435fff27d936', fit:L3('Кино премиум: максимум деталей, крупные лица','Премиум кино: эң көп деталь, ири жүздөр','Premium cinema: maximum detail, close-ups')},
+];
+const CMP_PROMPT = 'A red paper kite flies over green mountains and a turquoise lake in Kyrgyzstan, gentle wind, soft morning light, slow cinematic camera.';
+let cmpObs = null;
+function renderCmp(host){
+  const el = $(host); if (!el) return;
+  const pr = t('cmp_prompt') + ' «' + CMP_PROMPT + '»';
+  ['cmpPromptP','cmpPromptM'].forEach(id => $(id) && ($(id).textContent = pr));
+  el.innerHTML = CMP.map(c => { const m = model(c.m), r = CATALOG[c.m].def;
+    return `<div class="cmp ${S.model===c.m?'on':''}">
+      <div class="cv"><video muted playsinline loop preload="metadata" src="../previews/compare/${c.m}.mp4#t=0.1" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${CMP_SRV}${c.f}.mp4#t=0.1'}"></video></div>
+      <div class="cb"><b>${esc(tr(m.nm))}</b><small>${esc(m.n)}${/480p/.test(m.n) ? "" : " · " + resLbl(r)}</small><div class="fit">${esc(tr(c.fit))}</div>
+        <div class="pp"><span>5 ${esc(t('sec'))} — ${num(price(m, 5, r, S.ratio))} ${esc(t('cr'))}</span><span>15 ${esc(t('sec'))} — ${num(price(m, 15, r, S.ratio))} ${esc(t('cr'))}</span></div>
+        <button class="btn btn-sm pick" onclick="pickModel('${c.m}');closeCmp();if(S.view==='compare')go('create')">${esc(t('cmp_pick'))}</button></div></div>`; }).join('');
+  // без звука: на ПК — при наведении, на телефоне — когда ролик на экране
+  const vids = el.querySelectorAll('video'), hover = matchMedia('(hover:hover)').matches;
+  vids.forEach(v => { if (hover) { const c = v.closest('.cmp'); c.onmouseenter = () => v.play().catch(()=>{}); c.onmouseleave = () => v.pause(); } });
+  if (!hover && 'IntersectionObserver' in window) {
+    if (!cmpObs) cmpObs = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(()=>{}) : e.target.pause()), {threshold:.6});
+    vids.forEach(v => cmpObs.observe(v));
+  }
+}
+function openCmp(){ $('cmpModal').classList.remove('hidden'); renderCmp('cmpModalGrid'); }
+function closeCmp(){ $('cmpModal').classList.add('hidden'); $('cmpModalGrid').querySelectorAll('video').forEach(v => v.pause()); }
+
 // выбрали дороже рекомендованной → «отлично получается на … — сэкономите N кр.»
 function renderSaveHint(){
   const X = S.tpl && TEMPLATES.find(z => z.id === S.tpl), h = $('saveHint'); if (!h) return;
@@ -1635,7 +1704,7 @@ function renderBalance(){
 /* ───── адреса разделов и «Назад/Вперёд» ───── */
 const SLUG = {vizitka:'video-vizitka', football:'futbolisty', penalty:'penalti', doctor:'doch-doktor', copydad:'kopiya-papy', makeup:'papa-makiyazh', fish:'ryba-v-vanne', love90:'love-story-90', friends90:'druzya-sneg', homeland:'puteshestvie-kg', warrior:'voin-lev', witchhunt:'vedma-ohotnik', fantasy:'fentezi', witch:'trailer-vedma', evil:'drevnee-zlo', puppets:'kukly', seatbelt:'remen', retro:'2000e', mystic:'nimby', fashion:'fashion-sobaki', ghost:'prizrak', legend:'legenda', slowdance:'tanec', boxing:'boks'};
 const BYSLUG = Object.fromEntries(Object.entries(SLUG).map(([k, v]) => [v, k]));
-const VHASH = {cv:'#/cv', home:'#/templates', library:'#/library', balance:'#/balance', gen:'#/generating', result:'#/result'};
+const VHASH = {compare:'#/compare', cv:'#/cv', home:'#/templates', library:'#/library', balance:'#/balance', gen:'#/generating', result:'#/result'};
 function hashFor(v){ return v === 'create' ? (S.tpl ? '#/template/' + (SLUG[S.tpl] || S.tpl) : '#/create') : VHASH[v] || '#/templates'; }
 let routing = false, routed = false;
 function route(){
@@ -1644,7 +1713,7 @@ function route(){
   try {
     if (sec === 'template' && (BYSLUG[arg] || TEMPLATES.some(x => x.id === arg))) { const id = BYSLUG[arg] || arg; if (S.tpl !== id) useTpl(id); else go('create'); }
     else if (sec === 'create') { if (S.tpl) clearTpl(); go('create'); }
-    else if (sec === 'library' || sec === 'balance') go(sec);
+    else if (sec === 'library' || sec === 'balance' || sec === 'compare') go(sec);
     else if (sec === 'cv') { go('cv'); if (arg === 'photo') cvTab('photo'); }
     else if (sec === 'generating' && S.timer) go('gen');
     else if ((sec === 'result' || sec === 'generating') && S.last) showResult(S.last);
@@ -1660,12 +1729,13 @@ function go(v, anchor){
   const hh = hashFor(v);
   if (location.hash !== hh) { if (routing || !routed) history.replaceState(null, '', hh); else history.pushState(null, '', hh); }
   routed = true;
-  ['home','cv','create','gen','result','library','balance'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); });
+  ['home','cv','create','gen','result','library','balance','compare'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); });
   const cur = $('v-'+v); void cur.offsetWidth; cur.classList.add('enter');
   const nav = v;
   document.querySelectorAll('.tab,.bnav button').forEach(b => b.classList.toggle('on', b.dataset.v === nav));
   document.body.classList.toggle('has-mbar', v === 'create');
   if (v === 'cv') requestAnimationFrame(cvScale);
+  if (v === 'compare') renderCmp('cmpPage');
   $('meMenu').classList.remove('open');
   if (anchor) setTimeout(() => $(anchor).scrollIntoView({behavior:'smooth'}), 30);
   else if (back && S.homeY) requestAnimationFrame(() => window.scrollTo(0, S.homeY));

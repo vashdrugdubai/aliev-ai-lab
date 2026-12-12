@@ -231,7 +231,11 @@
     return c.find((v) => v.g === want) || c[0] || null;
   }
   const roleName = (role) => (role === 'narrator' ? 'narrator' : (heroRoles()[+role.slice(4)] || role));
-  const prevOf = (v) => { const L = S.voLang || S.lang; return (L === 'ky' && v.previewKy) || (L !== 'en' && v.previewRu) || v.preview; };
+  // пример голоса: сохранённая фраза студии (sKy/sRu) → превью ElevenLabs на этом языке → общее превью
+  const prevL = (v, l) => abs(l === 'ky' ? v.sKy || v.previewKy : v.sRu || v.previewRu) || null;
+  const prevOf = (v) => { const L = S.voLang || S.lang; return prevL(v, L === 'ky' ? 'ky' : 'ru') || prevL(v, L === 'ky' ? 'ru' : 'ky') || v.preview; };
+  const vName = (v) => (v.top ? (v.top === 'f' ? W('Женский', 'Кыз', 'Female') : W('Мужской', 'Эркек', 'Male')) : v.name);
+  const plBtns = (v) => ['ky', 'ru'].map((l) => { const u = prevL(v, l); return u ? `<button class="pl" title="${l.toUpperCase()}" onclick="liveListen('${esc(u)}',event)">▶ ${l.toUpperCase()}</button>` : ''; }).join('');
   let audio;
   window.liveListen = (url, ev) => { ev && ev.stopPropagation(); if (!url) { toast(W('У этого голоса нет примера', 'Мисал жок', 'No sample')); return; } if (audio) audio.pause(); audio = new Audio(url); audio.play().catch(() => {}); };
 
@@ -240,8 +244,8 @@
     origRenderVoice();
     if (!LIVE.on || S.vo === 'model') return;
     const card = (role) => { const v = pickFor(role); const fav = LIVE.me.favVoices && LIVE.me.favVoices[roleName(role)];
-      return `<div class="voice on" onclick="livePicker('${role}')"><span class="av">🎙</span><span><b>${esc(v ? v.name : W('Выбрать голос', 'Үн тандоо', 'Choose voice'))}</b><small>${esc(v ? (GROUPS[v.g] || v.accent || '') : '')}${fav && v && fav.id === v.id ? ' · ★' : ''}</small></span>
-        ${v ? `<button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button>` : ''}<button class="pl" onclick="event.stopPropagation();livePicker('${role}')">${esc(W('Сменить', 'Алмаштыруу', 'Change'))}</button></div>`; };
+      return `<div class="voice on" onclick="livePicker('${role}')"><span class="av">🎙</span><span><b>${esc(v ? vName(v) : W('Выбрать голос', 'Үн тандоо', 'Choose voice'))}</b><small>${esc(v ? (GROUPS[v.g] || v.accent || '') : '')}${fav && v && fav.id === v.id ? ' · ★' : ''}</small></span>
+        ${v ? (plBtns(v) || `<button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button>`) : ''}<button class="pl" onclick="event.stopPropagation();livePicker('${role}')">${esc(W('Сменить', 'Алмаштыруу', 'Change'))}</button></div>`; };
     if (S.vo === 'narr') { const g = $('voBody').querySelector('.voices'); if (g) g.outerHTML = `<div class="voices" style="grid-template-columns:1fr">${card('narrator')}</div>`; }
     else $('voBody').querySelectorAll('.hero-v').forEach((h, i) => { const sel = h.querySelector('select'); if (sel) sel.outerHTML = `<div style="flex:1;margin-left:.6rem">${card('hero' + i)}</div>`; });
   };
@@ -269,8 +273,8 @@
   window.liveMore = () => { PK.page++; libSearch(true); };
   function row(v, i, src) {
     const fav = LIVE.me.favVoices && LIVE.me.favVoices[roleName(PK.role)];
-    return `<div class="voice" onclick="liveChoose(${i},'${src}')"><span class="av">🎙</span><span style="flex:1"><b>${esc(v.name)}</b><small>${esc([v.gender, v.age, v.accent].filter(Boolean).join(' · '))}${v.langs && v.langs.includes('ky') ? ' · KY' : ''}</small></span>
-      <button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button><button class="pl" title="★" onclick="liveFav(${i},'${src}',event)">${fav && fav.id === v.id ? '★' : '☆'}</button></div>`;
+    return `<div class="voice" onclick="liveChoose(${i},'${src}')"><span class="av">🎙</span><span style="flex:1"><b>${esc(vName(v))}</b><small>${esc([v.top ? v.name : '', v.gender, v.age, v.accent].filter(Boolean).join(' · '))}${v.langs && v.langs.includes('ky') ? ' · KY' : ''}</small></span>
+      ${plBtns(v) || `<button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button>`}<button class="pl" title="★" onclick="liveFav(${i},'${src}',event)">${fav && fav.id === v.id ? '★' : '☆'}</button></div>`;
   }
   function drawPicker() {
     let box = document.getElementById('livePicker');
@@ -279,7 +283,8 @@
     let body = '';
     if (PK.tab === 'cur') {
       const c = LIVE.curated || [];
-      body = c.length ? Object.keys(GROUPS).map((g) => { const items = c.map((v, i) => [v, i]).filter(([v]) => v.g === g); return items.length ? `<div class="lbl" style="margin:.8rem 0 .4rem">${esc(GROUPS[g])}</div><div class="voices">${items.map(([v, i]) => row(v, i, 'cur')).join('')}</div>` : ''; }).join('')
+      const topI = c.map((v, i) => [v, i]).filter(([v]) => v.top);
+      body = c.length ? (topI.length ? `<div class="lbl" style="margin:.8rem 0 .4rem">${esc(W('Популярные', 'Популярдуу', 'Popular'))}</div><div class="voices">${topI.map(([v, i]) => row(v, i, 'cur')).join('')}</div>` : '') + Object.keys(GROUPS).map((g) => { const items = c.map((v, i) => [v, i]).filter(([v]) => v.g === g && !v.top); return items.length ? `<div class="lbl" style="margin:.8rem 0 .4rem">${esc(GROUPS[g])}</div><div class="voices">${items.map(([v, i]) => row(v, i, 'cur')).join('')}</div>` : ''; }).join('')
         : `<p>${esc(W('Подборка загружается…', 'Жүктөлүүдө…', 'Loading…'))}</p>`;
     } else if (PK.tab === 'all') {
       body = `<div style="display:flex;gap:.5rem;margin:.6rem 0"><input id="pkQ" value="${esc(PK.q)}" placeholder="${esc(W('Поиск: бабушка, диктор, мальчик…', 'Издөө…', 'Search…'))}" style="flex:1" onkeydown="if(event.key==='Enter')liveSearch()"><button class="btn btn-sm" onclick="liveSearch()">${esc(W('Найти', 'Табуу', 'Search'))}</button></div>
