@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Проверка сертификата — ALIEV AI LAB</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap">
+<style>
+  body{margin:0;background:#03090c;color:#e8f1f3;font-family:'DM Sans',sans-serif;min-height:100vh}
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 20px 60px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+  .brand{letter-spacing:.4em;font-size:12px;color:#9fd8d4;text-decoration:none}
+  h1{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:34px;margin:0 0 6px}
+  .status{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 16px;font-size:14px;margin:6px 0 18px}
+  .ok{color:#4ecdc4;border:1px solid rgba(78,205,196,.5);background:rgba(78,205,196,.08)}
+  .bad{color:#ff6b81;border:1px solid rgba(255,107,129,.5);background:rgba(255,107,129,.08)}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:24px}
+  .f{background:#0a1820;border:1px solid rgba(78,205,196,.15);border-radius:10px;padding:12px 14px}
+  .f .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6f8f97;margin-bottom:4px}
+  .f .v{font-size:15px}
+  .f a{color:#4ecdc4}
+  #certBox{border-radius:8px;overflow:hidden}
+  .muted{color:#6f8f97;font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="../">ALIEV AI LAB</a><span class="muted">Проверка сертификата</span></div>
+  <div id="out"><div class="muted">Проверяем…</div></div>
+</div>
+<script src="cert.js"></script>
+<script>
+(async function () {
+  const out = document.getElementById('out');
+  const no = (new URLSearchParams(location.search).get('n') || decodeURIComponent(location.pathname.split('/cert/')[1] || '')).trim().toUpperCase();
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  if (!/^AAL-\d{2}-[A-Z0-9]{6}$/.test(no)) {
+    out.innerHTML = '<h1>Сертификат не найден</h1><p class="muted">Проверьте номер: он выглядит как AAL-26-XXXXXX и напечатан внизу сертификата.</p>';
+    return;
+  }
+  const url = 'https://firestore.googleapis.com/v1/projects/aliev-ai-lab/databases/(default)/documents/certificates/' + encodeURIComponent(no) + '?key=AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs';
+  let f;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    f = (await r.json()).fields || {};
+  } catch (e) {
+    out.innerHTML = `<h1>Сертификат ${esc(no)} не найден</h1><p class="muted">Такого номера нет в базе ALIEV AI LAB. Если сертификат вам показали как настоящий — свяжитесь с нами.</p>`;
+    return;
+  }
+  const v = k => f[k] ? (f[k].stringValue ?? f[k].booleanValue ?? f[k].timestampValue ?? f[k].integerValue) : undefined;
+  const data = { no, name: v('name'), lang: v('lang') || 'ru', verified: v('verified') === true, issuedAt: v('issuedAt'), status: v('status') };
+  const valid = data.status === 'valid';
+  const d = new Date(data.issuedAt || Date.now());
+  const link = v('link');
+  out.innerHTML = `
+    <h1>${valid ? 'Сертификат действителен' : 'Сертификат отозван'}</h1>
+    <div class="status ${valid ? 'ok' : 'bad'}">${valid ? '✓ Выдан ALIEV AI LAB' : '✕ Отозван — больше не действует'}</div>
+    <div class="facts">
+      <div class="f"><div class="k">Номер</div><div class="v">${esc(no)}</div></div>
+      <div class="f"><div class="k">Выдан</div><div class="v">${esc(data.name)}</div></div>
+      <div class="f"><div class="k">Курс</div><div class="v">ALIEV AI LAB — курс ИИ-мультфильмов</div></div>
+      <div class="f"><div class="k">Дата</div><div class="v">${d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</div></div>
+      <div class="f"><div class="k">Финальная работа</div><div class="v">${data.verified ? 'проверена наставником' : 'сдана'}${link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener nofollow">смотреть серию</a>` : ''}</div></div>
+    </div>
+    <div id="certBox"></div>
+    <p class="muted" style="margin-top:14px">Сертификат о прохождении курса ALIEV AI LAB.</p>`;
+  const box = document.getElementById('certBox');
+  await AALCert.render(box, data);
+  AALCert.fit(box); addEventListener('resize', () => AALCert.fit(box));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ALIEV AI LAB</title>
+<script>
+  // Короткие ссылки проверки сертификата: /cert/AAL-26-XXXXXX → /cert/?n=AAL-26-XXXXXX
+  (function () {
+    var m = location.pathname.match(/^(.*\/cert)\/([A-Za-z0-9-]+)\/?$/);
+    if (m) location.replace(m[1] + '/?n=' + encodeURIComponent(m[2]));
+  })();
+</script>
+<style>body{margin:0;background:#03090c;color:#e8f1f3;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center}a{color:#4ecdc4}</style>
+</head>
+<body><div><h1 style="font-weight:400">Страница не найдена</h1><p><a id="home" href="/">На главную</a></p><script>if(location.pathname.indexOf("/aliev-ai-lab/")===0)document.getElementById("home").href="/aliev-ai-lab/";</script></div></body>
+</html>

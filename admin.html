@@ -176,6 +176,7 @@ button:disabled{opacity:.35;cursor:default}
       <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard"><span class="icon">📊</span> Статистика</div>
       <div class="nav-item" onclick="showPage('students')" data-page="students"><span class="icon">👥</span> Ученики</div>
       <div class="nav-item" onclick="showPage('lessons')" data-page="lessons"><span class="icon">🎬</span> Уроки</div>
+      <div class="nav-item" onclick="showPage('works')" data-page="works"><span class="icon">🎓</span> Работы и сертификаты <span class="badge badge-yellow" id="worksPendingBadge" style="display:none;margin-left:auto"></span></div>
       <div class="nav-item" onclick="showPage('plans')" data-page="plans"><span class="icon">💎</span> Тарифы и цены</div>
       <div class="nav-item" onclick="showPage('activity')" data-page="activity"><span class="icon">⚡</span> Журнал</div>
     </nav>
@@ -239,6 +240,31 @@ button:disabled{opacity:.35;cursor:default}
       <div id="lessonsByModule"><div class="empty"><span class="loader"></span></div></div>
     </div>
 
+    <!-- WORKS & CERTIFICATES -->
+    <div id="page-works" class="page">
+      <div class="page-title">Финальные работы</div>
+      <div class="page-sub">Серия 1–2 минуты после 14 уроков. «Базовый» получает сертификат сразу. «С наставником» и «Мини-группа» ждут вашего решения: «Принять» выдаёт сертификат с пометкой «работа проверена наставником».</div>
+      <div class="table-header">
+        <select class="search-box" id="worksFilter" onchange="renderWorks()" style="min-width:170px">
+          <option value="">Все работы</option><option value="pending">Ждут проверки</option><option value="revision">На доработке</option><option value="accepted">Принятые</option><option value="auto">Базовый (без проверки)</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ученик</th><th>Тариф</th><th>Ссылка на серию</th><th>Сдана</th><th>Статус</th><th></th></tr></thead>
+          <tbody id="worksTable"><tr class="loading-row"><td colspan="6"><span class="loader"></span></td></tr></tbody>
+        </table>
+      </div>
+      <div class="page-title" style="margin-top:2.2rem">Выданные сертификаты</div>
+      <div class="page-sub">Номер ведёт на страницу проверки. Отозванный сертификат там показывается как «отозван».</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Номер</th><th>Имя в сертификате</th><th>Язык</th><th>Ученик</th><th>Дата</th><th>Проверка</th><th>Статус</th><th></th></tr></thead>
+          <tbody id="certsTable"><tr class="loading-row"><td colspan="8"><span class="loader"></span></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- PLANS -->
     <div id="page-plans" class="page">
       <div class="page-title">Тарифы и цены</div>
@@ -270,6 +296,11 @@ button:disabled{opacity:.35;cursor:default}
     </div>
     <div class="form-group"><label>Тариф</label><select id="sPlan"></select></div>
     <div class="form-group"><label>Открыто модулей (0 — доступ закрыт)</label><input id="sUnlocked" type="number" min="0" max="7" value="1"></div>
+    <div id="sCertGroup" style="display:none;border-top:1px solid var(--border);padding-top:.8rem;margin-top:.4rem">
+      <div class="form-group"><label>Имя в сертификате</label><input id="sCertName" maxlength="80" placeholder="ученик ещё не указал"></div>
+      <div class="form-group"><label>Язык сертификата</label><select id="sCertLang"><option value="">—</option><option value="ky">Кыргызча</option><option value="ru">Русский</option><option value="en">English</option></select></div>
+      <div id="sCertNote" style="font-size:11px;color:var(--muted)"></div>
+    </div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('modalStudent')">Отмена</button>
       <button class="btn btn-cyan" id="sSave" onclick="saveStudent()">Сохранить</button>
@@ -307,6 +338,20 @@ button:disabled{opacity:.35;cursor:default}
     <div class="modal-actions" style="margin-top:1rem">
       <button class="btn" onclick="closeModal('modalPassword')">Отмена</button>
       <button class="btn btn-cyan" id="pwSave" onclick="changePassword()">Сменить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: REVISION -->
+<div class="modal-overlay" id="modalRevision">
+  <div class="modal" style="max-width:480px">
+    <button class="modal-close" onclick="closeModal('modalRevision')">✕</button>
+    <h3>Вернуть на доработку</h3>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Ученик: <span id="revWho" style="color:var(--text)"></span>. Комментарий он увидит в кабинете.</div>
+    <div class="form-group"><label>Комментарий</label><textarea id="revText" rows="5" maxlength="1000" placeholder="Например: добавьте озвучку и титры в конце, сцены 3–4 слишком тёмные"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modalRevision')">Отмена</button>
+      <button class="btn btn-cyan" id="revSave" onclick="saveRevision()">Вернуть на доработку</button>
     </div>
   </div>
 </div>
@@ -376,7 +421,7 @@ button:disabled{opacity:.35;cursor:default}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, setDoc, writeBatch, query, orderBy, limit, serverTimestamp, deleteField }
+import { getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, setDoc, writeBatch, query, orderBy, limit, serverTimestamp, deleteField, where }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -475,12 +520,14 @@ window.showPage = function(name) {
   $('page-' + name).classList.add('active');
   document.querySelector(`[data-page="${name}"]`).classList.add('active');
   if (name === 'activity') loadActivity();
+  if (name === 'works') loadWorks();
 };
 
 async function loadAll() {
   await loadPlans();
   await Promise.all([loadLessons(), loadStudents()]);
   renderDashboard();
+  loadWorks();
 }
 
 // ── PLANS ────────────────────────────────────────────
@@ -623,6 +670,7 @@ window.openAddStudent = function() {
   $('sDomain').style.display = ''; $('sPassGroup').style.display = '';
   $('sPass').value = generatePassword(10);
   $('sPlan').value = 'basic'; $('sUnlocked').value = 1;
+  $('sCertGroup').style.display = 'none';
   openModal('modalStudent');
 };
 
@@ -635,6 +683,9 @@ window.openEditStudent = function(id) {
   $('sPassGroup').style.display = 'none';
   $('sPlan').value = PLAN_IDS.includes(u.plan) ? u.plan : 'basic';
   $('sUnlocked').value = u.unlockedModules ?? 0;
+  $('sCertGroup').style.display = '';
+  $('sCertName').value = u.certName || ''; $('sCertLang').value = u.certLang || '';
+  $('sCertNote').textContent = u.certNo ? `Сертификат № ${u.certNo} выдан: имя и язык в нём тоже поменяются.` : 'Ученик вводит имя сам после 14 уроков. Здесь можно исправить.';
   closeModal('modalStudentDetail');
   openModal('modalStudent');
 };
@@ -650,6 +701,123 @@ function generatePassword(len = 10) {
 window.generatePassword = generatePassword;
 window.$ = $;
 
+// ── ФИНАЛЬНЫЕ РАБОТЫ И СЕРТИФИКАТЫ ───────────────────
+const CERT_LANG_NAMES = { ru: 'RU', ky: 'KY', en: 'EN' };
+const WORK_STATUS = {
+  pending:  '<span class="badge badge-yellow">Ждёт проверки</span>',
+  revision: '<span class="badge badge-red">На доработке</span>',
+  accepted: '<span class="badge badge-green">Принято</span>',
+  auto:     '<span class="badge badge-muted">Базовый · без проверки</span>'
+};
+function certNumber() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint32Array(6); crypto.getRandomValues(r);
+  return 'AAL-' + String(new Date().getFullYear()).slice(2) + '-' + Array.from(r, x => A[x % A.length]).join('');
+}
+function certUrl(no) { return new URL('cert/' + no, location.href).href; }
+function safeLink(u) { return /^https:\/\//.test(u || '') ? u : '#'; }
+
+async function loadWorks() {
+  try {
+    const [ws, cs] = await Promise.all([getDocs(collection(db, 'works')), getDocs(collection(db, 'certificates'))]);
+    S.works = ws.docs.map(d => ({ id: d.id, ...d.data() }));
+    S.certs = cs.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) { console.error(e); S.works = S.works || []; S.certs = S.certs || []; }
+  renderWorks(); renderCerts();
+  const n = S.works.filter(w => w.status === 'pending').length;
+  $('worksPendingBadge').style.display = n ? '' : 'none'; $('worksPendingBadge').textContent = n;
+}
+window.loadWorks = loadWorks;
+
+window.renderWorks = function () {
+  const f = $('worksFilter').value;
+  const order = { pending: 0, revision: 1, accepted: 2, auto: 3 };
+  const rows = (S.works || []).filter(w => !f || w.status === f)
+    .sort((a, b) => (order[a.status] - order[b.status]) || (toMs(b.submittedAt) - toMs(a.submittedAt)));
+  $('worksTable').innerHTML = rows.length ? rows.map(w => {
+    const u = S.students.find(s => s.id === w.id) || {};
+    const acts = (w.status === 'pending' || w.status === 'revision')
+      ? `<button class="btn btn-sm btn-cyan" onclick="acceptWork('${esc(w.id)}')">Принять</button> <button class="btn btn-sm" onclick="openRevision('${esc(w.id)}')">На доработку</button>` : '';
+    return `<tr>
+      <td><div>${esc(u.name || '—')}</div><div style="font-size:11px;color:var(--muted)">${esc(u.email || w.id)}</div>
+        ${u.certName ? `<div style="font-size:11px;color:var(--muted)">в сертификате: ${esc(u.certName)} · ${CERT_LANG_NAMES[u.certLang] || '—'}</div>` : ''}</td>
+      <td>${planBadge(u.plan)}</td>
+      <td style="max-width:260px;word-break:break-all"><a href="${esc(safeLink(w.link))}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(w.link)}</a>
+        <div style="font-size:11px;color:var(--muted)">${w.allowPublicLink ? 'можно показывать на проверке' : 'не показывать на проверке'}</div></td>
+      <td style="white-space:nowrap">${fmtDate(w.submittedAt)}</td>
+      <td>${WORK_STATUS[w.status] || esc(w.status)}${w.status === 'revision' && w.comment ? `<div style="font-size:11px;color:var(--muted);max-width:200px;margin-top:4px">${esc(w.comment)}</div>` : ''}</td>
+      <td style="white-space:nowrap">${acts}</td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty">Работ пока нет</td></tr>';
+};
+
+function renderCerts() {
+  const rows = (S.certs || []).slice().sort((a, b) => toMs(b.issuedAt) - toMs(a.issuedAt));
+  $('certsTable').innerHTML = rows.length ? rows.map(c => {
+    const u = S.students.find(s => s.id === c.uid) || {};
+    const revoked = c.status === 'revoked';
+    return `<tr>
+      <td><a href="${esc(certUrl(c.id))}" target="_blank" rel="noopener" style="color:var(--cyan);font-family:ui-monospace,Menlo,monospace">${esc(c.id)}</a></td>
+      <td>${esc(c.name)}</td><td>${CERT_LANG_NAMES[c.lang] || esc(c.lang)}</td>
+      <td style="font-size:12px">${esc(u.email || c.uid)}</td>
+      <td style="white-space:nowrap">${fmtDate(c.issuedAt)}</td>
+      <td>${c.verified ? '<span class="badge badge-cyan">наставник</span>' : '<span class="badge badge-muted">без проверки</span>'}</td>
+      <td>${revoked ? '<span class="badge badge-red">Отозван</span>' : '<span class="badge badge-green">Действует</span>'}</td>
+      <td><button class="btn btn-sm" style="${revoked ? '' : 'color:var(--red)'}" onclick="toggleRevoke('${esc(c.id)}')">${revoked ? 'Вернуть' : 'Отозвать'}</button></td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">Сертификатов пока нет</td></tr>';
+}
+
+window.acceptWork = async function (uid) {
+  const w = S.works.find(x => x.id === uid), u = S.students.find(s => s.id === uid);
+  if (!w || !u) return;
+  const name = u.certName || u.name;
+  if (!name) { alert('У ученика нет имени для сертификата. Впишите его в карточке ученика.'); return; }
+  if (!confirm(`Принять работу и выдать сертификат «${name}» (${CERT_LANG_NAMES[u.certLang || 'ru']}) с пометкой «работа проверена наставником»?`)) return;
+  try {
+    const b = writeBatch(db);
+    const update = { status: 'accepted', reviewedAt: serverTimestamp() };
+    if (u.certNo) {
+      b.update(doc(db, 'works', uid), update);
+    } else {
+      const no = certNumber();
+      b.set(doc(db, 'certificates', no), { uid, name, lang: u.certLang || 'ru', plan: u.plan || '', verified: true, status: 'valid', issuedAt: serverTimestamp(), link: w.allowPublicLink ? w.link : '' });
+      b.update(doc(db, 'works', uid), update);
+      b.update(doc(db, 'students', uid), { certNo: no, ...(u.certName ? {} : { certName: name, certLang: u.certLang || 'ru' }) });
+    }
+    await b.commit();
+    logActivity(`Принята финальная работа ${u.email}, выдан сертификат`);
+    await loadStudents(); await loadWorks();
+  } catch (e) { alert('Не получилось: ' + e.message); }
+};
+
+window.openRevision = function (uid) {
+  const u = S.students.find(s => s.id === uid) || {};
+  S.revisionId = uid; $('revWho').textContent = u.name || u.email || uid;
+  $('revText').value = (S.works.find(x => x.id === uid) || {}).comment || '';
+  openModal('modalRevision');
+};
+window.saveRevision = async function () {
+  const comment = $('revText').value.trim();
+  if (!comment) { alert('Напишите, что доработать'); return; }
+  busy('revSave', true, 'Сохраняю…');
+  try {
+    await updateDoc(doc(db, 'works', S.revisionId), { status: 'revision', comment, reviewedAt: serverTimestamp() });
+    const u = S.students.find(s => s.id === S.revisionId) || {};
+    logActivity(`Работа ${u.email || S.revisionId} возвращена на доработку`);
+    closeModal('modalRevision'); await loadWorks();
+  } catch (e) { alert('Не получилось: ' + e.message); }
+  busy('revSave', false, 'Вернуть на доработку');
+};
+
+window.toggleRevoke = async function (no) {
+  const c = S.certs.find(x => x.id === no); if (!c) return;
+  const revoke = c.status !== 'revoked';
+  if (!confirm(revoke ? `Отозвать сертификат ${no}? На странице проверки он будет помечен как отозванный.` : `Вернуть сертификат ${no} в действующие?`)) return;
+  try {
+    await updateDoc(doc(db, 'certificates', no), revoke ? { status: 'revoked', revokedAt: serverTimestamp() } : { status: 'valid', revokedAt: deleteField() });
+    logActivity(`Сертификат ${no} ${revoke ? 'отозван' : 'возвращён'}`);
+    await loadWorks();
+  } catch (e) { alert('Не получилось: ' + e.message); }
+};
+
 async function savePassword(uid, password) {
   await setDoc(doc(db, 'credentials', uid), { password, updatedAt: serverTimestamp() });
   S.creds[uid] = { password };
@@ -663,7 +831,17 @@ window.saveStudent = async function() {
   busy('sSave', true, 'Сохраняю…');
   try {
     if (S.editStudentId) {
-      await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, unlockedModules });
+      const upd = { name, plan, unlockedModules };
+      const cu = S.students.find(s => s.id === S.editStudentId) || {};
+      const certName = $('sCertName').value.trim().replace(/\s+/g, ' '), certLang = $('sCertLang').value;
+      if (certName && certName.length < 3) { alert('Имя в сертификате — минимум 3 символа'); busy('sSave', false, 'Сохранить'); return; }
+      const certChanged = (certName && certName !== (cu.certName || '')) || (certLang && certLang !== (cu.certLang || ''));
+      if (certChanged) { if (certName) upd.certName = certName; if (certLang) upd.certLang = certLang; }
+      const b = writeBatch(db);
+      b.update(doc(db, 'students', S.editStudentId), upd);
+      if (certChanged && cu.certNo) b.update(doc(db, 'certificates', cu.certNo), { name: certName || cu.certName, lang: certLang || cu.certLang });
+      await b.commit();
+      if (certChanged) logActivity(`Сертификат ${cu.email}: имя «${certName || cu.certName}», язык ${certLang || cu.certLang}`);
       logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модулей ${unlockedModules}`);
       closeModal('modalStudent');
       await loadStudents(); renderDashboard();

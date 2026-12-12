@@ -11,7 +11,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, setDoc, serverTimestamp, onSnapshot }
+  import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, setDoc, serverTimestamp, onSnapshot, writeBatch }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   // ╔══════════════════════════════════════════════════════╗
@@ -32,7 +32,7 @@
   const auth = getAuth(app);
   const db   = getFirestore(app);
   // Доступ к Firestore для обычных (не module) скриптов ниже: уроки и прогресс
-  window._fb = { db, doc, getDoc, updateDoc, collection, query, where, getDocs, arrayUnion, serverTimestamp };
+  window._fb = { db, doc, getDoc, updateDoc, collection, query, where, getDocs, arrayUnion, serverTimestamp, setDoc, writeBatch };
 
   // ── Предпросмотр урока админом: student.html?preview=<id урока>&plan=<basic|mentor|group> ──
   const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -274,6 +274,7 @@
       ? 'Продолжай обучение — ты на правильном пути<br><a href="https://t.me/+8aHqdwLtuE84NmM0" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.35);border-radius:8px;padding:6px 14px;font-size:13px;">🎁 Клуб ALIEV AI в Telegram →</a>'
       : 'Аккаунт создан. Модули откроются после оплаты — <a href="https://wa.me/971589300286" target="_blank" style="color:#4ecdc4">напишите нам в WhatsApp</a>';
     renderModules(unlocked);
+    if (window.renderCertPanel) window.renderCertPanel();
     updateProgress(unlocked);
     window._freshLogin = false;
     showPage('dashboardPage');
@@ -796,6 +797,31 @@
   .dash-modules-inner { max-width: 1000px; margin: 0 auto; }
   .dash-section-header { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 2.2rem; }
   .dash-section-line { flex: 1; max-width: 100px; height: 1px; background: rgba(78,205,196,0.2); }
+  /* ── Финальная работа и сертификат ── */
+  .dash-cert-section { padding: 3rem 2.5rem 3.5rem; background: #03090c; border-top: 1px solid rgba(78,205,196,0.08); }
+  .dash-cert-inner { max-width: 980px; margin: 0 auto; }
+  .cert-card { background: rgba(10,22,32,0.85); border: 1px solid rgba(78,205,196,0.2); border-radius: 14px; padding: 1.6rem 1.8rem; color: #c3d6db; font-size: 14px; line-height: 1.65; }
+  .cert-card h3 { margin: 0 0 .4rem; font-weight: 400; font-size: 1.25rem; color: #fff; font-family: 'Cormorant Garamond', serif; letter-spacing: .02em; }
+  .cert-card .muted { color: #6f8f97; font-size: 13px; }
+  .cert-card label { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #6f8f97; margin: 1rem 0 .4rem; }
+  .cert-card input[type=text], .cert-card input[type=url], .cert-card select { width: 100%; box-sizing: border-box; background: rgba(78,205,196,0.06); border: 1px solid rgba(78,205,196,0.25); border-radius: 8px; padding: .75rem .9rem; color: #fff; font-size: 14px; font-family: inherit; outline: none; }
+  .cert-card select option { background: #0a1620; }
+  .cert-card .chk { display: flex; gap: .6rem; align-items: flex-start; margin-top: .9rem; font-size: 13px; color: #9bb8bf; cursor: pointer; text-transform: none; letter-spacing: 0; }
+  .cert-card .chk input { margin-top: 3px; }
+  .cert-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 1.1rem; background: rgba(78,205,196,0.14); border: 1px solid rgba(78,205,196,0.5); color: #4ecdc4; border-radius: 8px; padding: .7rem 1.3rem; font-size: 14px; cursor: pointer; text-decoration: none; font-family: inherit; }
+  .cert-btn:hover { background: rgba(78,205,196,0.24); }
+  .cert-btn.ghost { background: transparent; color: #9bb8bf; border-color: rgba(155,184,191,0.35); }
+  .cert-btn:disabled { opacity: .5; cursor: default; }
+  .cert-err { color: #ff6b81; font-size: 13px; margin-top: .6rem; min-height: 1em; }
+  .cert-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 12px; margin: .3rem 0 .6rem; }
+  .cert-status.wait { color: #f6c90e; border: 1px solid rgba(246,201,14,.45); }
+  .cert-status.rev { color: #ff9f43; border: 1px solid rgba(255,159,67,.5); }
+  .cert-status.ok { color: #4ecdc4; border: 1px solid rgba(78,205,196,.5); }
+  .cert-comment { background: rgba(255,159,67,0.07); border-left: 3px solid #ff9f43; padding: .7rem 1rem; border-radius: 6px; margin: .6rem 0; color: #e8d9c9; white-space: pre-wrap; }
+  .cert-progress { height: 4px; background: rgba(78,205,196,0.12); border-radius: 2px; margin: .8rem 0 .2rem; overflow: hidden; }
+  .cert-progress div { height: 100%; background: #4ecdc4; }
+  #certPreview { margin-top: 1.2rem; border-radius: 8px; overflow: hidden; }
+  @media (max-width: 640px) { .dash-cert-section { padding: 2.2rem 1rem; } .cert-card { padding: 1.2rem; } }
   .dash-section-title { font-size: 10px; letter-spacing: 0.3em; color: rgba(78,205,196,0.45); text-transform: uppercase; }
   .fu-modules-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
   .fu-mod-card {
@@ -1062,6 +1088,18 @@
     </div>
   </section>
 
+  <!-- Финальная работа и сертификат -->
+  <section class="dash-cert-section" id="certSection" style="display:none">
+    <div class="dash-cert-inner">
+      <div class="dash-section-header">
+        <div class="dash-section-line"></div>
+        <div class="dash-section-title">Финальная работа и сертификат</div>
+        <div class="dash-section-line"></div>
+      </div>
+      <div id="certPanel"></div>
+    </div>
+  </section>
+
   <!-- About -->
   <section class="dash-about-section">
     <div style="position:relative;z-index:2;max-width:860px;margin:0 auto;">
@@ -1150,6 +1188,7 @@
   </div>
 </div>
 
+<script src="cert/cert.js"></script>
 <script>
   // ── Водяной знак ──
   function setupWatermark(email) {
@@ -1238,6 +1277,124 @@
       return `<a href="${href}" target="_blank" rel="noopener" style="color:#4ecdc4">${url}</a>${trail}`;
     });
   }
+
+  // ── Финальная работа и сертификат о прохождении курса ──
+  const COURSE_LESSONS = 14;
+  const CERT_LANGS = { ru: 'Русский', ky: 'Кыргызча', en: 'English' };
+  const escH = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  async function renderCertPanel() {
+    const u = window._currentUser; const sec = document.getElementById('certSection'); const box = document.getElementById('certPanel');
+    if (!u || u.preview || !sec) return;
+    sec.style.display = 'block';
+    const d = u.data, fb = window._fb;
+    const seen = new Set(d.viewedLessons || []).size;
+    const reviewed = d.plan === 'mentor' || d.plan === 'group';
+    if (seen < COURSE_LESSONS) {
+      box.innerHTML = `<div class="cert-card"><h3>🎓 Сертификат о прохождении курса</h3>
+        <div>Финальная работа — серия 1–2 минуты. Хотите больше — делайте 3–5 минут по желанию.</div>
+        <div class="muted" style="margin-top:.4rem">Сдать работу и получить сертификат можно после всех ${COURSE_LESSONS} уроков. Пройдено: ${Math.min(seen, COURSE_LESSONS)} из ${COURSE_LESSONS}.</div>
+        <div class="cert-progress"><div style="width:${Math.round(Math.min(seen, COURSE_LESSONS) / COURSE_LESSONS * 100)}%"></div></div></div>`;
+      return;
+    }
+    if (!d.certName) {
+      box.innerHTML = `<div class="cert-card"><h3>🎓 Как написать ваше имя в сертификате?</h3>
+        <div class="muted">Введите имя и фамилию так, как они должны стоять в сертификате, и выберите язык. Изменить потом сможет только администратор.</div>
+        <label>Имя и фамилия</label><input type="text" id="certNameIn" maxlength="80" placeholder="Например: Айгерим Токтогулова" value="${escH(d.name || '')}">
+        <label>Язык сертификата</label><select id="certLangIn">${Object.entries(CERT_LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <button class="cert-btn" id="certNameBtn" onclick="saveCertName()">Сохранить</button><div class="cert-err" id="certErr"></div></div>`;
+      return;
+    }
+    if (d.certNo) {
+      let c = null;
+      try { const s = await fb.getDoc(fb.doc(fb.db, 'certificates', d.certNo)); c = s.exists() ? s.data() : null; } catch (e) {}
+      if (!c) { box.innerHTML = `<div class="cert-card"><h3>Сертификат</h3><div class="muted">Не удалось загрузить сертификат. Обновите страницу.</div></div>`; return; }
+      if (c.status === 'revoked') { box.innerHTML = `<div class="cert-card"><h3>Сертификат отозван</h3><div class="muted">Сертификат № ${escH(d.certNo)} больше не действует. Свяжитесь с администратором.</div></div>`; return; }
+      const url = AALCert.verifyUrl(d.certNo);
+      box.innerHTML = `<div class="cert-card"><h3>🎉 Ваш сертификат о прохождении курса</h3>
+        <div class="cert-status ok">✓ Выдан${c.verified ? ' · работа проверена наставником' : ''}</div>
+        <div class="muted">№ ${escH(d.certNo)} · страница проверки: <a href="${url}" target="_blank" style="color:#4ecdc4">${escH(url.replace(/^https?:\/\//, ''))}</a></div>
+        <button class="cert-btn" id="certPdfBtn" onclick="downloadCert()">⬇ Скачать PDF</button>
+        <button class="cert-btn ghost" onclick="navigator.clipboard && navigator.clipboard.writeText('${url}').then(() => this.textContent = 'Ссылка скопирована ✓')">Скопировать ссылку для проверки</button>
+        <div id="certPreview"></div></div>`;
+      const pv = document.getElementById('certPreview');
+      await AALCert.render(pv, { no: d.certNo, name: c.name, lang: c.lang, verified: c.verified, issuedAt: c.issuedAt, status: c.status });
+      AALCert.fit(pv); window.addEventListener('resize', () => AALCert.fit(pv));
+      return;
+    }
+    let w = null;
+    try { const s = await fb.getDoc(fb.doc(fb.db, 'works', u.uid)); w = s.exists() ? s.data() : null; } catch (e) {}
+    const form = (title) => `<label>Ссылка на вашу серию (1–2 мин)</label>
+        <input type="url" id="workLinkIn" placeholder="https://youtu.be/… или ссылка на Google Drive" value="${escH(w?.link || '')}">
+        <label class="chk"><input type="checkbox" id="workPubIn" ${w?.allowPublicLink ? 'checked' : ''}> Разрешаю показывать ссылку на серию на странице проверки сертификата</label>
+        <button class="cert-btn" id="workBtn" onclick="submitWork()">${title}</button><div class="cert-err" id="certErr"></div>`;
+    const head = `<h3>🎬 Финальная работа</h3><div>Финальная работа — серия 1–2 минуты. Хотите больше — делайте 3–5 минут по желанию.</div>
+        <div class="muted" style="margin:.3rem 0 .2rem">Совет: сначала пробуйте сцены на дешёвой модели и переделывайте только неудачные.</div>
+        <div class="muted">Имя в сертификате: <b style="color:#ddd">${escH(d.certName)}</b> · язык: ${CERT_LANGS[d.certLang] || d.certLang}</div>`;
+    if (w && w.status === 'pending') {
+      box.innerHTML = `<div class="cert-card">${head}<div class="cert-status wait">⏳ Работа на проверке у наставника</div>
+        <div class="muted">После проверки здесь появится сертификат с пометкой «работа проверена наставником». Пока работа не проверена, ссылку можно заменить.</div>${form('Обновить ссылку')}</div>`;
+      return;
+    }
+    if (w && w.status === 'revision') {
+      box.innerHTML = `<div class="cert-card">${head}<div class="cert-status rev">↺ Работа возвращена на доработку</div>
+        ${w.comment ? `<div class="cert-comment">${escH(w.comment)}</div>` : ''}${form('Отправить снова')}</div>`;
+      return;
+    }
+    box.innerHTML = `<div class="cert-card">${head}
+      <div class="muted" style="margin-top:.4rem">${reviewed ? 'Наставник посмотрит работу и выдаст сертификат с пометкой «работа проверена наставником».' : 'Сертификат появится сразу после отправки ссылки.'}</div>
+      ${form(reviewed ? 'Отправить на проверку' : 'Отправить и получить сертификат')}</div>`;
+  }
+  window.renderCertPanel = renderCertPanel;
+
+  window.saveCertName = async function () {
+    const u = window._currentUser, fb = window._fb;
+    const name = document.getElementById('certNameIn').value.trim().replace(/\s+/g, ' ');
+    const lang = document.getElementById('certLangIn').value;
+    if (name.length < 3) { document.getElementById('certErr').textContent = 'Введите имя и фамилию'; return; }
+    if (!confirm(`В сертификате будет: «${name}». Верно? Изменить потом сможет только администратор.`)) return;
+    const b = document.getElementById('certNameBtn'); b.disabled = true;
+    try {
+      await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), { certName: name, certLang: lang });
+      u.data.certName = name; u.data.certLang = lang;
+      renderCertPanel();
+    } catch (e) { document.getElementById('certErr').textContent = 'Не удалось сохранить. Попробуйте ещё раз.'; b.disabled = false; }
+  };
+
+  window.submitWork = async function () {
+    const u = window._currentUser, fb = window._fb, d = u.data;
+    const link = document.getElementById('workLinkIn').value.trim();
+    const pub = document.getElementById('workPubIn').checked;
+    const err = document.getElementById('certErr');
+    if (!/^https:\/\/[^ ]{5,300}$/.test(link)) { err.textContent = 'Вставьте ссылку, которая начинается с https://'; return; }
+    const reviewed = d.plan === 'mentor' || d.plan === 'group';
+    const btn = document.getElementById('workBtn'); btn.disabled = true; err.textContent = '';
+    const work = { link, allowPublicLink: pub, status: reviewed ? 'pending' : 'auto', submittedAt: fb.serverTimestamp() };
+    try {
+      if (reviewed) {
+        await fb.setDoc(fb.doc(fb.db, 'works', u.uid), work, { merge: true });
+      } else {
+        // «Базовый»: работа, сертификат и номер в профиле — одной записью
+        let ok = false;
+        for (let i = 0; i < 3 && !ok; i++) {
+          const no = AALCert.newNumber();
+          const b = fb.writeBatch(fb.db);
+          b.set(fb.doc(fb.db, 'works', u.uid), work);
+          b.set(fb.doc(fb.db, 'certificates', no), { uid: u.uid, name: d.certName, lang: d.certLang, plan: 'basic', verified: false, status: 'valid', issuedAt: fb.serverTimestamp(), link: pub ? link : '' });
+          b.update(fb.doc(fb.db, 'students', u.uid), { certNo: no });
+          try { await b.commit(); d.certNo = no; ok = true; } catch (e) { if (i === 2) throw e; }
+        }
+      }
+      renderCertPanel();
+    } catch (e) { err.textContent = 'Не удалось отправить. Попробуйте ещё раз или напишите администратору.'; btn.disabled = false; }
+  };
+
+  window.downloadCert = async function () {
+    const b = document.getElementById('certPdfBtn'); b.disabled = true; b.textContent = 'Готовим PDF…';
+    try { await AALCert.pdf(document.getElementById('certPreview'), `ALIEV-AI-LAB-${window._currentUser.data.certNo}.pdf`); }
+    catch (e) { alert('Не удалось сделать PDF: ' + e.message); }
+    b.disabled = false; b.textContent = '⬇ Скачать PDF';
+  };
 
   const PROTECT_TEXT = 'Каждое видео помечено вашими личными данными. Запрещено записывать экран, скачивать и передавать уроки. Если копия появится в сети — мы найдём по метке, доступ будет закрыт навсегда без возврата денег. Нарушение авторских прав преследуется по закону.';
   document.getElementById('consentText').textContent = PROTECT_TEXT;
