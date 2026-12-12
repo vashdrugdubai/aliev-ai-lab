@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.12';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.13';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -768,6 +768,11 @@ export default {
     if (req.method === 'GET' && path.startsWith('/m/')) return serveMedia(env, decodeURIComponent(path.slice(3)), req, origin);
     let D;
     const getDb = async () => D || (D = db(await googleAccessToken(JSON.parse(env.FIREBASE_SA))));
+    // публично (кнопка «Студия» в кабинете): дата открытия для всех учеников; ставит админ через POST /admin/open-date
+    if (req.method === 'GET' && path === '/public/status') {
+      let openDate = null; try { openDate = (await (await getDb()).get('studio_meta/public'))?.data.openDate || null; } catch (e) {}
+      return json(200, { open: env.OPEN === '1', openDate }, origin);
+    }
     if (req.method === 'GET' && path === '/selftest') {
       let s = null, vs = null, cur = null; try { const D0 = await getDb(); s = (await D0.get('studio_meta/selftest'))?.data; vs = (await D0.get('studio_meta/voice_samples'))?.data; cur = (await D0.get('studio_meta/voices'))?.data.list; } catch (e) {}
       let ft = null; try { ft = (await (await getDb()).get('studio_meta/facetest'))?.data; } catch (e) {}
@@ -983,6 +988,13 @@ export default {
         if (!amount || Math.abs(amount) > 100000) return json(400, { error: 'bad_amount' }, origin);
         try { const credits = await adminCredit(D, uid, amount, me.email, String(b.note || '').slice(0, 200)); return json(200, { ok: true, uid, credits }, origin); }
         catch (e) { if (e.code === 'negative') return json(400, { error: 'negative', credits: e.credits }, origin); throw e; }
+      }
+      if (req.method === 'POST' && path === '/admin/open-date') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const b = await req.json(); const d = b.date === null || b.date === '' ? null : String(b.date || '');
+        if (d !== null && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(400, { error: 'bad_date' }, origin);
+        await D.commit([upd('studio_meta/public', { openDate: d, setAt: new Date(), setBy: me.email }, { merge: true })]);
+        return json(200, { ok: true, openDate: d }, origin);
       }
       if (req.method === 'POST' && path === '/admin/byteplus-balance') {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);

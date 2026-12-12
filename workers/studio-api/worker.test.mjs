@@ -350,5 +350,13 @@ await t('бета-тестер: студия закрыта, но ученику
   put('students/u1', { ...store['students/u1'].data, status: 'blocked' }); eq((await W.fetch(req('/me', null, 'user'), env)).status, 403, 'заблокированному закрыто');
 });
 
+await t('дата открытия: /public/status без входа, ставит только админ', async () => {
+  reset({ OPEN: '0' }); eq(await (await W.fetch(req('/public/status', null, null), env)).json(), { open: false, openDate: null });
+  eq((await W.fetch(req('/admin/open-date', { date: '2027-01-15' }, 'user'), env)).status, 403);
+  eq((await W.fetch(req('/admin/open-date', { date: '15.01' }), env)).status, 400);
+  eq((await W.fetch(req('/admin/open-date', { date: '2027-01-15' }), env)).status, 200);
+  eq((await (await W.fetch(req('/public/status', null, null), env)).json()).openDate, '2027-01-15');
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
