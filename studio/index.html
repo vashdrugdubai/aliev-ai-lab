@@ -122,6 +122,7 @@ a{color:inherit}
 .seg button.dis{opacity:.35;cursor:help}
 .seg.rts button{display:inline-flex;flex-direction:column;align-items:center;gap:.3rem;padding:.5rem .8rem;font-size:12.5px}
 .rt{display:block;border:1.5px solid currentColor;border-radius:3px}
+.stex{margin-top:.8rem}.stex small{display:block;color:var(--mut,#9ab);margin-bottom:.3rem}.stex video{width:120px;aspect-ratio:9/16;border-radius:10px;background:#000;object-fit:cover}
 .tag.rec{color:var(--gold);border-color:rgba(242,192,92,.4)}
 .mn small.mx{display:block;font-size:11px;font-weight:400;color:var(--dim);margin-top:1px;letter-spacing:.01em}
 .save-hint{margin:0 0 .8rem;padding:.65rem .8rem;border:1px solid rgba(242,192,92,.35);border-radius:12px;background:rgba(242,192,92,.06);font-size:12.5px;line-height:1.45;color:#f3e3bd;cursor:pointer}
@@ -1442,6 +1443,9 @@ function setLang(l){
 /* превью-ролики автора: ../previews/<id>.mp4 (+ .jpg постер). Нет ролика — заглушка */
 const VIDS = ['football','penalty','copydad','warrior','doctor','makeup','fish','love90','friends90','homeland','witchhunt','fantasy','witch','evil','puppets','seatbelt','retro','mystic','fashion','ghost','legend','slowdance','boxing'];
 TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/' + x.id + '.mp4'; x.poster = '../previews/' + x.id + '.jpg'; } });
+/* примеры из нашей студии (12.12, Seedance 2.0, 720p, 5 сек, герои уроков) — показываем на странице шаблона под описанием */
+const STUDIO_EX = { homeland:'cartoon-aktan-af53c2db0fcc', copydad:'cartoon-papa-8ac3f2b64178', doctor:'cartoon-girl-673fada48f41' };
+const exHtml = id => STUDIO_EX[id] ? `<div class="stex"><small>${esc(tr(L3('Пример из нашей студии','Биздин студиядан мисал','Example made in our studio')))}</small><video src="https://aliev-studio.aliev-ai-lab.workers.dev/m/selftest/${STUDIO_EX[id]}.mp4" muted loop autoplay playsinline preload="metadata"></video></div>` : '';
 const POPULAR = ['fashion','legend','witch','football','love90','homeland','doctor','retro','ghost','slowdance','evil'];
 const NEW_T = ['retro','mystic','ghost','puppets'];
 /* ═════════ отрисовка ═════════ */
@@ -1471,7 +1475,7 @@ function renderTplBox(){
     <div class="tplhead"><div class="pv">${art(x.id)}${x.video?`<video src="${x.video}" poster="${x.poster}" muted loop autoplay playsinline></video>`:'<span class="pbar"><i></i></span>'}</div>
       <div><b style="font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:400;color:#fff;line-height:1.15;display:block">${esc(tr(x.n))}</b>
         <p>${esc(tr(x.idea))}</p>
-        <div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div></div></div>
+        <div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div>${exHtml(x.id)}</div></div>
     ${x.fields.length ? `<div class="fields">${x.fields.map(fieldHtml).join('')}</div>` : `<div class="mnote">${esc(t('no_fields'))}</div>`}`;
   renderCustom();
 }
