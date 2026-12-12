@@ -178,7 +178,7 @@
   }
 
   window.liveFinal = async function (jobId) {
-    const L0 = S.res || {};
+    const L0 = S.out || {};
     try {
       const r = await api('/jobs', { body: { fromDraft: jobId } });
       S.bal = r.credits; renderBal(); renderBalance();
@@ -205,7 +205,7 @@
   window.partsFor = partsFor = (L) => (L.videos && L.videos.length ? L.videos : origParts(L));
   // «Скачать» без монтажа — само видео
   const origDl = window.dlResult;
-  if (origDl) window.dlResult = dlResult = function () { if (S.res && S.res.video && !S.resBlob) { const a = document.createElement('a'); a.href = S.res.video; a.download = 'aliev-studio.mp4'; a.click(); return; } origDl(); };
+  if (origDl) window.dlResult = dlResult = function () { if (S.out && S.out.video && !S.resBlob) { const a = document.createElement('a'); a.href = S.out.video; a.download = 'aliev-studio.mp4'; a.click(); return; } origDl(); };
 
   async function voiceOver(L) {
     if (S.vo === 'model') return;
