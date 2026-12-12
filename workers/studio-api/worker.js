@@ -26,8 +26,9 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-import { CARTOON_IMGS } from './cartoon-imgs.js';
-const CODE_VER = '2026-12-12.14';   // видно на /health — так проверяем, что задеплоена свежая версия
+// кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
+const CARTOON_IMGS = {};
+const CODE_VER = '2026-12-12.15';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -599,6 +600,7 @@ async function cartoonTestTick(env, D) {
   const doc = await D.get('studio_meta/cartoontest');
   if (!doc) {
     const c = { startedAt: new Date(), model: 'seed2', cases: {} };
+    if (!Object.keys(CARTOON_IMGS).length) return;
     for (const [k, v] of Object.entries(CARTOON_CASES)) {
       try { c.cases[k] = { status: 'queued', task: await arkCreate(env, arkBody({ model: 'seed2', prompt: v.prompt, duration: 5, ratio: '9:16', res: '720p', images: [CARTOON_IMGS[k]], audio: false })) }; }
       catch (e) { c.cases[k] = { status: 'rejected', error: e.message.slice(0, 300), realPerson: isRealPersonErr(e.message) }; }
