@@ -319,6 +319,19 @@ await t('фото людей: без галочки согласия → 400, к
   put('studio_users/admin1', { credits: 0 }); const a = await W.fetch(req('/jobs', noC, 'admin'), env); eq(a.status, 200);
 });
 
+await t('тест мультяшных героев уроков: Seedance 2.0, 5 сек, 720p, 9:16, один раз; отказ «real person» виден на /selftest', async () => {
+  reset(); env.SELFTEST = '1'; put('studio_meta/facetest', { cases: {} }); put('studio_meta/selftest', { models: {} });
+  arkReply = () => /bearded dad/.test(calls.ark.at(-1).content[0].text) ? Response.json({ error: { code: 'InputImageSensitiveContentDetected.PrivacyInformation', message: 'input image may contain real person' } }, { status: 400 }) : okArk();
+  await W.scheduled({}, env, {});
+  const cc = calls.ark.filter((b) => b.duration === 5 && b.ratio === '9:16'); eq(cc.length, 3);
+  eq([cc[0].resolution, cc[0].generate_audio, /^data:image\/jpeg;base64,/.test(cc[0].content[1].image_url.url)], ['720p', false, true]);
+  let c = store['studio_meta/cartoontest'].data; eq([c.cases.papa.status, c.cases.papa.realPerson, c.cases.aktan.status], ['rejected', true, 'queued']);
+  arkTask = () => ({ status: 'succeeded', content: { video_url: 'https://cdn.example/c.mp4' }, usage: { completion_tokens: 108900 } });
+  await W.scheduled({}, env, {}); c = store['studio_meta/cartoontest'].data; eq([c.cases.aktan.status, c.cases.girl.status], ['succeeded', 'succeeded']);
+  await W.scheduled({}, env, {}); eq(calls.ark.filter((b) => b.duration === 5 && b.ratio === '9:16').length, 3, 'второй раз не запускаем');
+  const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Мультяшные герои уроков/.test(html) || !/реальный человек/.test(html)) throw new Error('нет на странице');
+  env.SELFTEST = undefined;
+});
 await t('проба Kling: 3 шаблона один раз, фото из превью первым кадром, ролики в R2, units на /selftest', async () => {
   reset({ KLING_API_KEY: 'k' }); put('studio_prompts/boxing', { prompt: '{NAME} boxes in the ring' });
   let n = 0; provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt' + (++n) } })
