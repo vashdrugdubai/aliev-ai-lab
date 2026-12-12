@@ -28,8 +28,8 @@
 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
-import { REAL_PHOTO } from './photo-test.js';
-const CODE_VER = '2026-12-12.19';   // видно на /health — так проверяем, что задеплоена свежая версия
+const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
+const CODE_VER = '2026-12-12.20';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -300,6 +300,17 @@ export function arkBody({ model, prompt, duration, ratio, res, images = [], audi
 const LTX = 'https://api.ltx.io', MMX = 'https://api.minimax.io', KLING = 'https://api-singapore.klingai.com';
 const LTX_SIZE = { '720p': ['1280x720', '720x1280'], '1080p': ['1920x1080', '1080x1920'], '1440p': ['2560x1440', '1440x2560'], '4k': ['3840x2160', '2160x3840'] };
 async function pjson(r, who) { const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { const e = new Error(`${who} ${r.status} ${(j.error?.message || j.message || t).toString().slice(0, 200)}`); e.ark = { code: j.error?.code || j.code, message: j.error?.message || j.message || t.slice(0, 200) }; throw e; } return j; }
+// Kling: секрет KLING_API_KEY — либо один API-ключ (новая консоль), либо пара «AccessKey:SecretKey» (старая консоль).
+// Для пары делаем JWT (HS256, iss = AccessKey, срок 30 мин), как в документации Kling.
+const b64u = (b) => btoa(typeof b === 'string' ? b : String.fromCharCode(...new Uint8Array(b))).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+export async function klingAuth(env) {
+  const k = String(env.KLING_API_KEY || '').trim(), i = k.indexOf(':');
+  if (i < 0) return `Bearer ${k}`;
+  const ak = k.slice(0, i).trim(), sk = k.slice(i + 1).trim(), now = Math.floor(Date.now() / 1000);
+  const data = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' })) + '.' + b64u(JSON.stringify({ iss: ak, exp: now + 1800, nbf: now - 5 }));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(sk), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return `Bearer ${data}.${b64u(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data)))}`;
+}
 export async function provCreate(env, m, { prompt, duration, ratio, res, imageUrl, imageUrls = [], images = [], audio, lastFrame, draftTask }) {
   const M = CATALOG[m];
   if (M.prov === 'ark') return arkCreate(env, arkBody({ model: m, prompt, duration, ratio, res, images, audio, lastFrame, draftTask }));
@@ -323,7 +334,7 @@ export async function provCreate(env, m, { prompt, duration, ratio, res, imageUr
     const text = prompt.replace(/\bimage\s*(\d)\b/gi, '@image_$1').slice(0, 2500);
     const contents = [{ type: 'prompt', text }, ...urls.map((url, i) => ({ type: 'refer_image', url, id: `image_${i + 1}` }))];
     const settings = { resolution: resOf(m, res), duration, audio: M.audio && audio !== false ? 'native' : 'off', aspect_ratio: ratioOf(m, ratio), multi_shot: false };
-    const j = await pjson(await fetch(`${KLING}/omni-video/${M.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.KLING_API_KEY}` },
+    const j = await pjson(await fetch(`${KLING}/omni-video/${M.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: await klingAuth(env) },
       body: JSON.stringify({ contents, settings, options: { watermark_info: { enabled: false } } }) }), 'kling');
     if (j.code && j.code !== 0 || !j.data?.id) { const e = new Error('kling ' + (j.message || 'no task')); e.ark = { code: j.code, message: j.message }; throw e; }
     return j.data.id;
@@ -334,7 +345,7 @@ export async function provCreate(env, m, { prompt, duration, ratio, res, imageUr
     const body = imageUrl ? { contents: [{ type: 'prompt', text: prompt.slice(0, 2500) }, { type: 'first_frame', url: imageUrl }], settings, options }
       : { prompt: prompt.slice(0, 2500), settings: { ...settings, aspect_ratio: ratioOf(m, ratio) }, options };
     const j = await pjson(await fetch(`${KLING}/${imageUrl ? 'image-to-video' : 'text-to-video'}/${M.id}`, { method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.KLING_API_KEY}` }, body: JSON.stringify(body) }), 'kling');
+      headers: { 'Content-Type': 'application/json', Authorization: await klingAuth(env) }, body: JSON.stringify(body) }), 'kling');
     if (j.code && j.code !== 0 || !j.data?.id) { const e = new Error('kling ' + (j.message || 'no task')); e.ark = { code: j.code, message: j.message }; throw e; }
     return j.data.id;
   }
@@ -356,7 +367,7 @@ export async function provGet(env, m, taskId) {
     const f = await pjson(await fetch(`${MMX}/v1/files/retrieve?file_id=${encodeURIComponent(j.file_id)}`, { headers: { Authorization: `Bearer ${env.MINIMAX_API_KEY}` } }), 'minimax');
     return { status: 'succeeded', url: f.file?.download_url }; }
   if (M.prov === 'kling') {
-    const j = await pjson(await fetch(`${KLING}/tasks?task_ids=${encodeURIComponent(taskId)}`, { headers: { Authorization: `Bearer ${env.KLING_API_KEY}` } }), 'kling');
+    const j = await pjson(await fetch(`${KLING}/tasks?task_ids=${encodeURIComponent(taskId)}`, { headers: { Authorization: await klingAuth(env) } }), 'kling');
     const t = (j.data || [])[0] || {}; const v = (t.outputs || []).find((o) => o.type === 'video');
     return { status: t.status === 'succeeded' && v?.url ? 'succeeded' : t.status === 'failed' ? 'failed' : t.status === 'processing' ? 'running' : 'queued', url: v?.url, error: { message: t.status_msg || t.message || t.status } }; }
   throw new Error('no provider');

@@ -326,17 +326,12 @@ await t('тест мультяшных героев: кадры удалены �
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Мультяшные герои уроков/.test(html) || !/cartoon-papa-x/.test(html)) throw new Error('нет на странице');
   env.SELFTEST = undefined;
 });
-await t('тест реального фото: 2.0 уже был → запускаются только 2.5 и 2.5 Flash (720p 5 с 9:16), один раз; отказ виден на /selftest', async () => {
-  reset(); env.SELFTEST = '1'; put('studio_meta/facetest', { cases: {} }); put('studio_meta/selftest', { models: {} }); put('studio_meta/cartoontest', { cases: {} });
-  put('studio_meta/realtest', { cases: { film: { status: 'rejected', realPerson: true, error: 'may contain real person' } } });
-  arkReply = () => Response.json({ error: { code: 'InputImageSensitiveContentDetected.PrivacyInformation', message: 'input image may contain real person' } }, { status: 400 });
-  await W.scheduled({}, env, {}); const r = store['studio_meta/realtest25'].data;
-  eq([r.cases.seed25.status, r.cases.seed25.realPerson, r.cases.flash25.status], ['rejected', true, 'rejected']);
-  const bs = calls.ark.filter((x) => /waves his hand/.test(x.content[0].text)); eq(bs.length, 2);
-  eq(bs.map((b) => [b.model, b.duration, b.ratio, b.resolution]), [[mod.CATALOG.seed25.id, 5, '9:16', '720p'], [mod.CATALOG.flash25.id, 5, '9:16', '720p']]);
-  await W.scheduled({}, env, {}); eq(calls.ark.filter((x) => /waves his hand/.test(x.content[0].text)).length, 2);
-  const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Seedance 2.5 Flash, как фильм/.test(html) || !/Как реальный фильм/.test(html)) throw new Error('нет на странице');
-  env.SELFTEST = undefined;
+await t('Kling: ключ одной строкой → Bearer как есть; пара AccessKey:SecretKey → JWT HS256 (iss = AK)', async () => {
+  eq(await mod.klingAuth({ KLING_API_KEY: 'abc' }), 'Bearer abc');
+  const h = await mod.klingAuth({ KLING_API_KEY: 'AK1 : SK1' }); const [a, b, c] = h.slice(7).split('.');
+  const dec = (x) => JSON.parse(Buffer.from(x.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString());
+  eq([dec(a).alg, dec(b).iss], ['HS256', 'AK1']); if (dec(b).exp - dec(b).nbf !== 1805) throw new Error('срок');
+  const sig = (await import('node:crypto')).createHmac('sha256', 'SK1').update(a + '.' + b).digest('base64url'); eq(c, sig);
 });
 await t('проба Kling: 3 шаблона один раз, фото из превью первым кадром, ролики в R2, units на /selftest', async () => {
   reset({ KLING_API_KEY: 'k' }); put('studio_prompts/boxing', { prompt: '{NAME} boxes in the ring' });
