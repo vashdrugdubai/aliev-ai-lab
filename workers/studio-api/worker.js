@@ -570,7 +570,8 @@ export default {
       if (req.method === 'GET' && path === '/me') {
         const u = await D.get(`studio_users/${me.uid}`);
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, student, markup: student ? STUDENT_MK : 1.5,
-          favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null };
+          favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
+          models: Object.keys(CATALOG).filter((m) => provKey(env, m)) };   // модели с ключом; остальные страница показывает «Скоро»
         if (me.admin) { const b = await D.get('studio_meta/byteplus'); out.byteplus = b ? { balanceUsd: b.data.balanceUsd, spentUsd: b.data.spentUsd || 0 } : null; }
         return json(200, out, origin);
       }

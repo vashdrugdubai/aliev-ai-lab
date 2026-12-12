@@ -218,5 +218,11 @@ await t('каталог моделей на странице студии сов
   if (!a.length || a !== b) throw new Error('CATALOG в studio/index.html отличается от сервера');
 });
 
+await t('без ключей Kling/MiniMax/LTX: /me отдаёт только Seedance, самотест их пропускает', async () => {
+  reset({ SELFTEST: '1' }); const me = await (await W.fetch(req('/me', null, 'admin'), env)).json();
+  eq(me.models.join(), 'flash25,draft25,seed25,mini,fast2,seed2');
+  await W.scheduled({}, env, {}); eq(Object.keys(store['studio_meta/selftest'].data.models).join(), 'flash25,draft25,seed25,mini,fast2,seed2'); eq(calls.prov, undefined);
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

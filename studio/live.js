@@ -32,7 +32,7 @@
   async function boot() {
     if (LIVE.on || !window.getIdToken) return;
     try {
-      LIVE.me = await api('/me'); STU_MK = LIVE.me.student ? LIVE.me.markup : null; if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
+      LIVE.me = await api('/me'); STU_MK = LIVE.me.student ? LIVE.me.markup : null; setLiveModels(LIVE.me.models); if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
       LIVE.on = true;
       S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
       renderAll(); await loadLib(); adminCard();
