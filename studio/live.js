@@ -1,0 +1,338 @@
+/* Студия на настоящих API (сервер aliev-studio: BytePlus Seedance, ElevenLabs, проверка Claude Haiku).
+   Ключей здесь нет — только адрес сервера. Подключается, когда человек вошёл (Firebase) и сервер ответил на /me.
+   В локальном просмотре (?preview / file://) остаётся прежний прототип без списаний. */
+(function () {
+  const STUDIO_API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  const W = (ru, ky, en) => tr(L3(ru, ky, en || ru));
+  const LIVE = { on: false, me: null, curated: null, timers: [] };
+  window.LIVE = LIVE;
+  const abs = (u) => (u && u.startsWith('/m/') ? STUDIO_API + u : u);
+
+  async function api(path, opt = {}) {
+    const tok = window.getIdToken ? await window.getIdToken() : null;
+    const isForm = opt.body instanceof FormData;
+    const r = await fetch(STUDIO_API + path, { method: opt.method || (opt.body ? 'POST' : 'GET'),
+      headers: { ...(isForm ? {} : { 'Content-Type': 'application/json' }), Authorization: 'Bearer ' + tok },
+      body: opt.body ? (isForm ? opt.body : JSON.stringify(opt.body)) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || 'http ' + r.status); e.status = r.status; e.data = j; throw e; }
+    return j;
+  }
+  LIVE.api = api;
+
+  /* ── цены: каталог и формула в index.html (price), здесь только наценка ученика с сервера ── */
+  window.voiceCost = voiceCost = function () {
+    const n = voChars(); if (S.vo === 'model' || !n) return 0;
+    const mk = LIVE.on && LIVE.me && LIVE.me.student ? LIVE.me.markup : 1.5;
+    const parts = S.vo === 'heroes' ? Object.values(S.voHeroes).filter((h) => (h.line || '').trim()).map((h) => h.line.length) : [n];
+    return parts.reduce((a, c) => a + Math.max(9, Math.ceil(((c * VO.perChar + VO.fix) * USD * mk - 9) / 10) * 10 + 9), 0);
+  };
+
+  /* ── запуск после входа ── */
+  async function boot() {
+    if (LIVE.on || !window.getIdToken) return;
+    try {
+      LIVE.me = await api('/me'); STU_MK = LIVE.me.student ? LIVE.me.markup : null; setLiveModels(LIVE.me.models); if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
+      LIVE.on = true;
+      S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
+      renderAll(); await loadLib(); adminCard();
+      api('/voices/curated').then((j) => { LIVE.curated = j.voices || []; renderVoice(); }).catch(() => {});
+    } catch (e) {
+      if (e.status === 403 && e.data && e.data.error === 'studio_closed') return;
+      console.log('studio api off:', e.message);
+    }
+  }
+  const origShowApp = window.showApp;
+  window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
+
+  /* ── «Мои ролики» из сервера ── */
+  const ST = { succeeded: 'ready', failed: 'err' };
+  function toLib(j) {
+    const X = TEMPLATES.find((z) => z.id === j.tpl);
+    const title = j.title || (X ? tr(X.n) : 'Seedance');
+    return { id: j.id, group: j.group, t: { ru: title, ky: title, en: title }, tpl: X ? j.tpl : 'copydad', fmt: X ? X.fmt : 'cinema', len: j.duration,
+      parts: j.parts, part: j.part, ar: j.ratio === '9:16' ? 'v' : 'h', m: j.model, p: j.credits, st: ST[j.status] || 'work',
+      when: whenOf(j.createdAt), video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd };
+  }
+  function whenOf(ts) { const d = (Date.now() - Date.parse(ts)) / 864e5; return d < 0.05 ? 'min_ago' : d < 1 ? 'today' : 'yest'; }
+  async function loadLib() {
+    try { const j = await api('/jobs'); S.bal = j.credits; S.lib = (j.jobs || []).filter((x) => x.kind !== 'tts').map(toLib); renderLib(); renderBal(); renderBalance(); renderSummary(); } catch (e) {}
+  }
+  const origRenderLib = window.renderLib;
+  window.renderLib = renderLib = function () {
+    origRenderLib();
+    if (!LIVE.on) return;
+    // настоящий кадр вместо рисунка + «2/2» для серий
+    const list = S.lib.filter((v) => S.filter === 'all' || v.st === S.filter);
+    document.querySelectorAll('#lib .vid').forEach((el, i) => { const v = list[i]; if (!v) return;
+      if (v.video) { const th = el.querySelector('.th'); const vid = document.createElement('video');
+        vid.src = v.video + '#t=0.5'; vid.muted = true; vid.playsInline = true; vid.preload = 'metadata';
+        vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover'; th.prepend(vid); }
+      if (v.parts > 1) { const b = el.querySelector('.bd b'); if (b) b.textContent += ` · ${v.part}/${v.parts}`; }
+      if (v.st === 'err' && v.error) el.querySelector('.bd').insertAdjacentHTML('beforeend', `<span style="color:var(--muted);font-size:11.5px">${esc(W('Кредиты возвращены', 'Кредиттер кайтарылды', 'Credits refunded'))}</span>`);
+    });
+  };
+  const origOpenVid = window.openVid;
+  window.openVid = openVid = function (i) {
+    const v = S.lib[i];
+    if (!LIVE.on || !v || !v.id) return origOpenVid(i);
+    if (v.st === 'err') { toast(W('Не получилось: ', 'Болгон жок: ', 'Failed: ') + (v.error || '') + '. ' + W('Кредиты вернулись.', 'Кредиттер кайтты.', 'Credits refunded.')); return; }
+    if (v.st !== 'ready') { toast(t('s_work')); return; }
+    const parts = S.lib.filter((x) => x.group === v.group && x.st === 'ready').sort((a, b) => a.part - b.part);
+    showResult({ tpl: v.tpl, title: tr(v.t), fmt: v.fmt, len: v.len, parts: v.parts || 1, ar: v.ar, m: v.m, p: v.p, idea: tr(v.t),
+      video: v.video, videos: parts.map((x) => x.video), jobId: v.id });
+  };
+
+  /* ── сжатие фото перед отправкой (до 1280 px, JPEG) ── */
+  function shrink(dataUrl, max = 1280) {
+    return new Promise((res) => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.86)); }; im.onerror = () => res(null); im.src = dataUrl; });
+  }
+
+  /* ── блокировка проверкой: причина и правила ── */
+  function showBlocked(d) {
+    const L = S.lang === 'ky' ? 'ky' : 'ru';
+    const reason = (L === 'ky' ? d.reasonKy : d.reason) || W('Запрос нарушает правила студии.', 'Суроо студиянын эрежелерин бузат.');
+    let box = document.getElementById('liveBlock');
+    if (!box) { box = document.createElement('div'); box.id = 'liveBlock'; box.className = 'modal'; document.body.appendChild(box); }
+    box.innerHTML = `<div class="panel" style="max-width:460px;margin:12vh auto;padding:1.4rem;position:relative">
+      <h3 style="margin:0 0 .6rem">${esc(W('Ролик не отправлен', 'Ролик жөнөтүлгөн жок', 'Video not sent'))}</h3>
+      <p style="margin:0 0 .6rem">${esc(reason)}</p>
+      <p style="margin:0 0 .6rem;color:var(--muted)">${esc(W('Кредиты не списаны. Измените текст или фото и попробуйте снова.', 'Кредиттер алынган жок. Текстти же сүрөттү өзгөртүп, кайра аракет кылыңыз.', 'No credits were charged.'))}</p>
+      ${d.warning ? `<div class="lnote" style="border-color:var(--red)"><b>${esc(W('Третья блокировка подряд.', 'Катары менен үчүнчү бөгөт.', 'Third block in a row.'))}</b> ${esc(L === 'ky' ? d.rulesKy : d.rules)}</div>` : ''}
+      <button class="btn btn-sm" style="margin-top:1rem" onclick="this.closest('#liveBlock').remove()">${esc(W('Понятно', 'Түшүндүм', 'OK'))}</button></div>`;
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80';
+  }
+
+  /* ── генерация ── */
+  const origStart = window.startGen, origCancel = window.cancelGen;
+  window.startGen = startGen = async function () {
+    if (!LIVE.on) return origStart();
+    const idea = $('idea').value.trim();
+    if (!idea && !S.custom) { toast(t('toast_empty')); $('idea').focus(); return; }
+    const X = TEMPLATES.find((z) => z.id === S.tpl);
+    if (X && X.fields.some((f) => !f.opts && !S.vals[f.k] && f.k !== 'FRIEND')) { toast(t('fill')); $('tplBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const m = model(S.model), c = cfgFor(m), p = totalCost();
+    if (!LIVE.me.admin && p > S.bal) { toast(t('toast_low')); go('balance'); return; }
+    const btns = document.querySelectorAll('[onclick^="startGen"]'); btns.forEach((b) => (b.disabled = true));
+    try {
+      const imgs = (await Promise.all([...S.photos, ...(S.custom ? S.refs : [])].slice(0, 4).map((u) => shrink(u)))).filter(Boolean);
+      const vals = Object.entries(S.vals || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('; ');
+      const prompt = S.custom && S.prompt ? S.prompt : idea + (vals ? ' (' + vals + ')' : '');
+      const title = X ? tr(X.n) + (S.vals.NAME || S.vals.HERO ? ' — ' + (S.vals.NAME || S.vals.HERO) : '') : idea.split(/[.:!?,—]/)[0].slice(0, 42);
+      const body = { model: m.id, duration: c.len, parts: c.parts, res: resOf(m.id, S.res), ratio: S.ratio, prompt, title, images: imgs, audio: true,
+        ...(S.tpl && !S.custom ? { tpl: S.tpl, vals: S.vals } : {}) };
+      let r;
+      try { r = await api('/jobs', { body }); }
+      catch (e) {
+        if (e.data && e.data.error === 'blocked') { showBlocked(e.data); return; }
+        if (e.status === 402) { toast(t('toast_low')); go('balance'); return; }
+        if (e.status === 429) { toast(W('Уже идут 4 ролика — дождитесь готовых.', '4 ролик даярдалып жатат — күтө туруңуз.', '4 videos already in progress.')); return; }
+        toast(W('Ошибка сервера: ', 'Сервер катасы: ', 'Server error: ') + e.message); return;
+      }
+      S.bal = r.credits; renderBal(); renderBalance();
+      S.last = { idea, img: S.photos[0] || null, tpl: S.tpl || 'copydad', title, fmt: S.fmt, len: c.len, parts: c.parts, ar: S.ar, ratio: S.ratio, m: m.id, p: r.charged, jobs: r.jobs, t0: Date.now(), audio: [] };
+      $('genSub').textContent = fmtName(S.fmt) + ' · ' + lenTxt() + ' · ' + m.n + ' · −' + num(r.charged) + ' ' + t('cr');
+      go('gen'); voiceOver(S.last); poll(S.last);
+    } finally { btns.forEach((b) => (b.disabled = false)); }
+  };
+  window.cancelGen = cancelGen = function () {
+    if (!LIVE.on) return origCancel();
+    // BytePlus нельзя остановить после старта — ролик доделается и будет в «Моих роликах»
+    LIVE.timers.forEach(clearTimeout); LIVE.timers = []; clearInterval(S.timer); S.timer = null;
+    toast(W('Ролик доделается в фоне и появится в «Мои ролики».', 'Ролик фондо бүтүп, «Менин роликтеримде» пайда болот.', 'It will finish in the background.')); go('library'); loadLib();
+  };
+  function drawGen(L, statuses) {
+    const m = model(L.m), sec = (Date.now() - L.t0) / 1000, eta = { mini: 120, fast2: 120, seed2: 240, flash25: 180, draft25: 120, seed25: 300 }[m.id] || 180;
+    const done = statuses.filter((s) => s === 'succeeded').length, run = statuses.some((s) => s === 'running');
+    let pc = Math.min(95, Math.round(5 + (sec / eta) * 85)); if (!run && pc > 30 && !done) pc = 30; if (done === statuses.length) pc = 100;
+    const cur = pc >= 100 ? 5 : pc < 10 ? 0 : run ? (pc < 60 ? 2 : 3) : 1;
+    $('pct').textContent = pc + '%'; $('bar').style.width = pc + '%';
+    $('steps').innerHTML = STEPS.map((s, i) => `<div class="step ${i < cur ? 'done' : i === cur ? 'on' : ''}"><span class="ic">${i < cur ? '✓' : ''}</span>${esc(t(s))}${i === cur && pc < 100 ? '<span class="eta">' + esc(tr(m.eta)) + '</span>' : ''}</div>`).join('');
+  }
+  async function poll(L) {
+    LIVE.timers.forEach(clearTimeout); LIVE.timers = [];
+    clearInterval(S.timer); S.timer = setInterval(() => drawGen(L, L.jobs.map((j) => j.status)), 1000);
+    const tick = async () => {
+      try {
+        const res = await Promise.all(L.jobs.map((j) => (['succeeded', 'failed'].includes(j.status) ? { job: j } : api('/jobs/' + j.id))));
+        L.jobs = res.map((x) => x.job);
+      } catch (e) {}
+      const st = L.jobs.map((j) => j.status);
+      if (st.every((s) => s === 'succeeded')) {
+        clearInterval(S.timer); S.timer = null; drawGen(L, st);
+        L.videos = L.jobs.sort((a, b) => a.part - b.part).map((j) => abs(j.video)); L.video = L.videos[0]; L.jobId = L.jobs[0].id;
+        await loadLib(); showResult(L); return;
+      }
+      if (st.some((s) => s === 'failed')) {
+        clearInterval(S.timer); S.timer = null; await loadLib();
+        const err = (L.jobs.find((j) => j.status === 'failed') || {}).error || '';
+        toast(W('Не получилось: ', 'Болгон жок: ', 'Failed: ') + err.slice(0, 80) + '. ' + W('Кредиты вернулись.', 'Кредиттер кайтты.', 'Credits refunded.'));
+        go('library'); return;
+      }
+      LIVE.timers.push(setTimeout(tick, 7000));
+    };
+    LIVE.timers.push(setTimeout(tick, 5000));
+  }
+
+  window.liveFinal = async function (jobId) {
+    const L0 = S.res || {};
+    try {
+      const r = await api('/jobs', { body: { fromDraft: jobId } });
+      S.bal = r.credits; renderBal(); renderBalance();
+      S.last = { ...L0, m: 'seed25', p: r.charged, jobs: r.jobs, t0: Date.now(), audio: [], video: null, videos: null, jobId: null };
+      $('genSub').textContent = 'Seedance 2.5 · 720p · −' + num(r.charged) + ' ' + t('cr'); go('gen'); poll(S.last);
+    } catch (e) { if (e.status === 402) { toast(t('toast_low')); go('balance'); } else toast(e.message); }
+  };
+  /* ── результат: настоящее видео, части для автомонтажа, озвучка ── */
+  const origShow = window.showResult;
+  window.showResult = showResult = function (L) {
+    origShow(L);
+    document.getElementById('draftFin')?.remove();
+    if (!L.video) return;
+    $('resArt').innerHTML = `<video src="${L.video}" controls playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>`;
+    const pb = $('player').querySelector('.pbtn'); if (pb) pb.style.display = 'none';
+    if (L.m === 'draft25' && L.jobId) {
+      const fin = price(model('seed25'), L.len, '720p', L.ratio || (L.ar === 'v' ? '9:16' : '16:9'));
+      $('resScript').insertAdjacentHTML('beforebegin', `<div class="lnote" id="draftFin" style="margin:.8rem 0">${esc(W('Это черновик 480p. Нравится сцена? Сделаем её в хорошем качестве (Seedance 2.5, 720p) по тому же черновику.', 'Бул 480p черновик. Сахна жакса, ошол эле черновик менен жакшы сапатта жасайбыз (Seedance 2.5, 720p).', 'This is a 480p draft.'))}
+        <br><button class="btn btn-gold btn-sm" style="margin-top:.5rem" onclick="liveFinal('${L.jobId}')">${esc(W('Сделать в хорошем качестве', 'Жакшы сапатта жасоо', 'Make in good quality'))} · ${num(fin)} ${esc(t('cr'))}</button></div>`);
+    }
+    if (L.audio && L.audio.length) $('resScript').insertAdjacentHTML('beforeend', '<br>' + L.audio.map((a) => `<audio src="${a}" controls style="width:100%;margin-top:.4rem"></audio>`).join(''));
+  };
+  const origParts = window.partsFor;
+  window.partsFor = partsFor = (L) => (L.videos && L.videos.length ? L.videos : origParts(L));
+  // «Скачать» без монтажа — само видео
+  const origDl = window.dlResult;
+  if (origDl) window.dlResult = dlResult = function () { if (S.res && S.res.video && !S.resBlob) { const a = document.createElement('a'); a.href = S.res.video; a.download = 'aliev-studio.mp4'; a.click(); return; } origDl(); };
+
+  async function voiceOver(L) {
+    if (S.vo === 'model') return;
+    const lang = S.voLang || S.lang;
+    const lines = S.vo === 'narr' ? [{ text: S.voText, v: pickFor('narrator') }]
+      : Object.entries(S.voHeroes).filter(([, h]) => (h.line || '').trim()).map(([i, h]) => ({ text: h.line, v: pickFor('hero' + i) }));
+    for (const ln of lines) {
+      if (!ln.v) continue;
+      try { const r = await api('/tts', { body: { text: ln.text, voice: ln.v.id, owner: ln.v.owner || null, name: ln.v.name, lang } });
+        L.audio.push(abs(r.url)); S.bal -= r.charged; renderBal(); }
+      catch (e) { toast(W('Озвучка не получилась, кредиты за неё вернулись.', 'Үн коштоо болгон жок, кредиттер кайтты.', 'Voice-over failed, refunded.')); }
+    }
+  }
+
+  /* ── голоса: подборка, поиск по библиотеке, «Мой голос», избранное ── */
+  const GROUPS = { male: W('Мужские', 'Эркек', 'Male'), female: W('Женские', 'Аял', 'Female'), kids: W('Детские', 'Балдар', 'Kids'), old: W('Пожилые', 'Улгайган', 'Elderly'), narrator: W('Диктор', 'Диктор', 'Narrator'), cartoon: W('Мультяшные', 'Мультфильм', 'Cartoon') };
+  LIVE.pick = {};   // role → voice {id, name, owner, preview}
+  function pickFor(role) {
+    if (LIVE.pick[role]) return LIVE.pick[role];
+    const fav = LIVE.me && LIVE.me.favVoices && LIVE.me.favVoices[roleName(role)];
+    if (fav) return fav;
+    const c = LIVE.curated || []; const want = role === 'narrator' ? 'narrator' : ['male', 'female', 'kids'][+role.slice(4)] || 'male';
+    return c.find((v) => v.g === want) || c[0] || null;
+  }
+  const roleName = (role) => (role === 'narrator' ? 'narrator' : (heroRoles()[+role.slice(4)] || role));
+  const prevOf = (v) => { const L = S.voLang || S.lang; return (L === 'ky' && v.previewKy) || (L !== 'en' && v.previewRu) || v.preview; };
+  let audio;
+  window.liveListen = (url, ev) => { ev && ev.stopPropagation(); if (!url) { toast(W('У этого голоса нет примера', 'Мисал жок', 'No sample')); return; } if (audio) audio.pause(); audio = new Audio(url); audio.play().catch(() => {}); };
+
+  const origRenderVoice = window.renderVoice;
+  window.renderVoice = renderVoice = function () {
+    origRenderVoice();
+    if (!LIVE.on || S.vo === 'model') return;
+    const card = (role) => { const v = pickFor(role); const fav = LIVE.me.favVoices && LIVE.me.favVoices[roleName(role)];
+      return `<div class="voice on" onclick="livePicker('${role}')"><span class="av">🎙</span><span><b>${esc(v ? v.name : W('Выбрать голос', 'Үн тандоо', 'Choose voice'))}</b><small>${esc(v ? (GROUPS[v.g] || v.accent || '') : '')}${fav && v && fav.id === v.id ? ' · ★' : ''}</small></span>
+        ${v ? `<button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button>` : ''}<button class="pl" onclick="event.stopPropagation();livePicker('${role}')">${esc(W('Сменить', 'Алмаштыруу', 'Change'))}</button></div>`; };
+    if (S.vo === 'narr') { const g = $('voBody').querySelector('.voices'); if (g) g.outerHTML = `<div class="voices" style="grid-template-columns:1fr">${card('narrator')}</div>`; }
+    else $('voBody').querySelectorAll('.hero-v').forEach((h, i) => { const sel = h.querySelector('select'); if (sel) sel.outerHTML = `<div style="flex:1;margin-left:.6rem">${card('hero' + i)}</div>`; });
+  };
+
+  let PK = { role: 'narrator', tab: 'cur', q: '', res: [], page: 0 };
+  window.livePicker = function (role) { PK = { ...PK, role, res: [], page: 0 }; drawPicker(); };
+  window.livePk = function (k, v) { PK[k] = v; if (k === 'tab' && v === 'all' && !PK.res.length) libSearch(); drawPicker(); };
+  window.liveChoose = function (i, src) {
+    const v = (src === 'cur' ? LIVE.curated : src === 'my' ? [myVoiceObj()] : PK.res)[i]; LIVE.pick[PK.role] = v;
+    document.getElementById('livePicker').remove(); renderVoice(); renderSummary();
+  };
+  window.liveFav = async function (i, src, ev) {
+    ev.stopPropagation();
+    const v = (src === 'cur' ? LIVE.curated : src === 'my' ? [myVoiceObj()] : PK.res)[i];
+    try { const r = await api('/voices/favorite', { body: { role: roleName(PK.role), voiceId: v.id, name: v.name, owner: v.owner || null } });
+      LIVE.me.favVoices = r.favVoices; LIVE.pick[PK.role] = v; toast(W('Голос героя сохранён для всех серий', 'Каармандын үнү бардык серияларга сакталды', 'Saved for all episodes')); drawPicker(); renderVoice(); }
+    catch (e) { toast(e.message); }
+  };
+  const myVoiceObj = () => (LIVE.me.myVoice ? { id: LIVE.me.myVoice.id, name: W('Мой голос', 'Менин үнүм', 'My voice'), owner: null, g: 'my' } : null);
+  async function libSearch(more) {
+    try { const j = await api(`/voices/library?q=${encodeURIComponent(PK.q)}&lang=${S.voLang || S.lang}&page=${PK.page}`);
+      PK.res = more ? PK.res.concat(j.voices) : j.voices; PK.more = j.more; drawPicker(); } catch (e) { toast(e.message); }
+  }
+  window.liveSearch = () => { PK.q = document.getElementById('pkQ').value.trim(); PK.page = 0; libSearch(); };
+  window.liveMore = () => { PK.page++; libSearch(true); };
+  function row(v, i, src) {
+    const fav = LIVE.me.favVoices && LIVE.me.favVoices[roleName(PK.role)];
+    return `<div class="voice" onclick="liveChoose(${i},'${src}')"><span class="av">🎙</span><span style="flex:1"><b>${esc(v.name)}</b><small>${esc([v.gender, v.age, v.accent].filter(Boolean).join(' · '))}${v.langs && v.langs.includes('ky') ? ' · KY' : ''}</small></span>
+      <button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button><button class="pl" title="★" onclick="liveFav(${i},'${src}',event)">${fav && fav.id === v.id ? '★' : '☆'}</button></div>`;
+  }
+  function drawPicker() {
+    let box = document.getElementById('livePicker');
+    if (!box) { box = document.createElement('div'); box.id = 'livePicker'; box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;overflow:auto'; box.onclick = (e) => { if (e.target === box) box.remove(); }; document.body.appendChild(box); }
+    const tabs = [['cur', W('Подборка', 'Тандалган', 'Picks')], ['all', W('Все голоса', 'Бардык үндөр', 'All voices')], ['my', W('Мой голос', 'Менин үнүм', 'My voice')]];
+    let body = '';
+    if (PK.tab === 'cur') {
+      const c = LIVE.curated || [];
+      body = c.length ? Object.keys(GROUPS).map((g) => { const items = c.map((v, i) => [v, i]).filter(([v]) => v.g === g); return items.length ? `<div class="lbl" style="margin:.8rem 0 .4rem">${esc(GROUPS[g])}</div><div class="voices">${items.map(([v, i]) => row(v, i, 'cur')).join('')}</div>` : ''; }).join('')
+        : `<p>${esc(W('Подборка загружается…', 'Жүктөлүүдө…', 'Loading…'))}</p>`;
+    } else if (PK.tab === 'all') {
+      body = `<div style="display:flex;gap:.5rem;margin:.6rem 0"><input id="pkQ" value="${esc(PK.q)}" placeholder="${esc(W('Поиск: бабушка, диктор, мальчик…', 'Издөө…', 'Search…'))}" style="flex:1" onkeydown="if(event.key==='Enter')liveSearch()"><button class="btn btn-sm" onclick="liveSearch()">${esc(W('Найти', 'Табуу', 'Search'))}</button></div>
+        <div class="voices">${PK.res.map((v, i) => row(v, i, 'all')).join('')}</div>${PK.more ? `<button class="btn btn-sm" style="margin-top:.6rem" onclick="liveMore()">${esc(W('Ещё', 'Дагы', 'More'))}</button>` : ''}`;
+    } else {
+      const mv = myVoiceObj();
+      body = (mv ? `<div class="voices" style="margin:.6rem 0">${row(mv, 0, 'my')}</div><p style="color:var(--muted)">${esc(W('Можно записать заново — старый голос заменится.', 'Кайра жазсаңыз болот.', 'You can re-record.'))}</p>` : '') +
+        `<p>${esc(W('Только ваш собственный голос. Чужие голоса (знакомых, артистов) клонировать нельзя.', 'Өз үнүңүз гана. Башкалардын үнүн клондоого болбойт.', 'Your own voice only.'))}</p>
+        <label style="display:flex;gap:.5rem;align-items:flex-start;margin:.6rem 0"><input type="checkbox" id="pkConsent"> <span>${esc(W('Это мой голос, я даю согласие на создание его цифровой копии для моих роликов в студии.', 'Бул менин үнүм, студиядагы роликтерим үчүн анын санариптик көчүрмөсүн түзүүгө макулмун.', 'This is my voice and I consent.'))}</span></label>
+        <p style="color:var(--muted);font-size:13px">${esc(W('Запишите 1–2 минуты спокойной речи в тишине или загрузите аудиофайл.', 'Тынч жерде 1–2 мүнөт сүйлөп жазыңыз же аудио файл жүктөңүз.', 'Record 1–2 minutes or upload a file.'))}</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn btn-sm" id="pkRec" onclick="liveRec()">● ${esc(W('Записать', 'Жазуу', 'Record'))}</button>
+        <label class="btn btn-sm">${esc(W('Загрузить файл', 'Файл жүктөө', 'Upload'))}<input type="file" accept="audio/*" id="pkFile" style="display:none" onchange="liveRecFile(this.files[0])"></label><span id="pkSt" style="align-self:center"></span></div>
+        <button class="btn btn-gold btn-sm" style="margin-top:.8rem" onclick="liveClone()">${esc(W('Создать мой голос', 'Менин үнүмдү түзүү', 'Create my voice'))}</button>`;
+    }
+    box.innerHTML = `<div class="panel" style="max-width:640px;margin:6vh auto;padding:1.2rem;position:relative">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(W('Голос', 'Үн', 'Voice'))}: ${esc(roleName(PK.role) === 'narrator' ? GROUPS.narrator : roleName(PK.role))}</b><button class="pl" onclick="document.getElementById('livePicker').remove()">✕</button></div>
+      <div class="seg" style="margin:.7rem 0">${tabs.map(([k, n]) => `<button class="${PK.tab === k ? 'on' : ''}" onclick="livePk('tab','${k}')">${esc(n)}</button>`).join('')}</div>
+      <div class="lnote" style="margin:0 0 .4rem">${esc(W('☆ — сделать голосом этого героя во всех сериях.', '☆ — бул каармандын бардык серияларындагы үнү.', '☆ — use for this hero in all episodes.'))}</div>${body}</div>`;
+  }
+  let rec = null, recBlob = null;
+  window.liveRec = async function () {
+    const b = document.getElementById('pkRec'), st = document.getElementById('pkSt');
+    if (rec && rec.state === 'recording') { rec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); const chunks = []; rec = new MediaRecorder(stream);
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.onstop = () => { stream.getTracks().forEach((x) => x.stop()); recBlob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); st.textContent = '✓ ' + Math.round((Date.now() - t0) / 1000) + ' ' + t('sec'); b.textContent = '● ' + W('Записать заново', 'Кайра жазуу', 'Re-record'); clearInterval(iv); };
+      const t0 = Date.now(); rec.start(); b.textContent = '■ ' + W('Стоп', 'Токтотуу', 'Stop');
+      const iv = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); st.textContent = s + ' / 120 ' + t('sec'); if (s >= 120) rec.stop(); }, 500);
+    } catch (e) { toast(W('Нет доступа к микрофону', 'Микрофонго уруксат жок', 'No microphone access')); }
+  };
+  window.liveRecFile = (f) => { if (f) { recBlob = f; document.getElementById('pkSt').textContent = '✓ ' + f.name; } };
+  window.liveClone = async function () {
+    if (!document.getElementById('pkConsent').checked) { toast(W('Отметьте согласие', 'Макулдукту белгилеңиз', 'Tick the consent box')); return; }
+    if (!recBlob) { toast(W('Сначала запишите или загрузите голос', 'Алгач үнүңүздү жазыңыз', 'Record first')); return; }
+    const fd = new FormData(); fd.append('consent', 'yes'); fd.append('files', recBlob, recBlob.name || 'my-voice.webm');
+    document.getElementById('pkSt').textContent = W('Создаём…', 'Түзүлүүдө…', 'Creating…');
+    try { const r = await api('/voices/clone', { body: fd }); LIVE.me.myVoice = r.myVoice; LIVE.pick[PK.role] = myVoiceObj(); toast(W('Ваш голос готов', 'Үнүңүз даяр', 'Your voice is ready')); drawPicker(); renderVoice(); }
+    catch (e) { document.getElementById('pkSt').textContent = ''; toast(W('Не получилось: ', 'Болгон жок: ', 'Failed: ') + e.message); }
+  };
+
+  /* ── админ: баланс BytePlus (API баланса у BytePlus нет — вписываем вручную после пополнения) ── */
+  function adminCard() {
+    if (!LIVE.me.admin || document.getElementById('bpCard')) return;
+    const b = LIVE.me.byteplus || {};
+    const host = document.querySelector('#v-balance .bal-grid > div'); if (!host) return;
+    host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="bpCard" style="margin-top:1rem"><div class="lbl" style="margin:0">BytePlus (${esc(W('только админ', 'админ гана', 'admin only'))})</div>
+      <div class="eq">${esc(W('Остаток', 'Калдык', 'Balance'))}: <b>$${b.balanceUsd != null ? Number(b.balanceUsd).toFixed(2) : '—'}</b> · ${esc(W('потрачено', 'коротулду', 'spent'))} $${Number(b.spentUsd || 0).toFixed(2)}. ${esc(W('Ниже $10 — сообщение в Telegram.', '$10дон аз болсо — Telegram билдирүү.', 'Below $10 — Telegram alert.'))}</div>
+      <div style="display:flex;gap:.5rem;margin-top:.6rem"><input id="bpUsd" type="number" step="0.01" min="0" placeholder="$" style="width:120px"><button class="btn btn-sm" onclick="liveSetBp()">${esc(W('Записать баланс', 'Балансты жазуу', 'Set balance'))}</button></div>
+      <div class="eq" style="margin-top:.4rem"><a href="${STUDIO_API}/selftest" target="_blank" rel="noopener">${esc(W('Результаты теста моделей', 'Моделдердин тести', 'Model test results'))}</a></div></div>`);
+  }
+  window.liveSetBp = async function () {
+    const usd = Number(document.getElementById('bpUsd').value);
+    try { await api('/admin/byteplus-balance', { body: { usd } }); LIVE.me = await api('/me'); document.getElementById('bpCard').remove(); adminCard(); toast('OK'); } catch (e) { toast(e.message); }
+  };
+})();
