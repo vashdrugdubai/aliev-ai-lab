@@ -955,11 +955,52 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${fmtDate(u.lastLoginAt)}</div></div>
     <div class="detail-row"><div class="dk">Согласие</div><div class="dv">${u.consentAt ? 'принято ' + fmtDate(u.consentAt) : '<span style="color:var(--muted)">ещё нет (спросим перед первым уроком)</span>'}</div></div>
     <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
+    <div class="detail-row" style="align-items:flex-start"><div class="dk">Студия</div><div class="dv" style="flex:1">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="studioBetaChk" ${u.studioBeta ? 'checked' : ''} onchange="toggleStudioBeta('${esc(u.id)}', this)" style="width:18px;height:18px"> Доступ к студии (бета)</label>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)">Кредиты: <b id="studioCredits" style="color:var(--text)">…</b></span>
+        <button class="btn btn-sm btn-cyan" onclick="openCredits('${esc(u.id)}')">Начислить кредиты</button></div>
+      <div id="studioMsg" style="font-size:11px;color:var(--muted);margin-top:4px"></div></div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Просмотрено ${viewedText(u)}</div><div class="dv" style="flex:1">${lessonsHtml}</div></div>`;
   $('detailBlock').textContent = u.status === 'blocked' ? 'Разблокировать' : 'Заблокировать';
   $('detailBlock').style.display = u.status === 'deleted' ? 'none' : '';
   $('detailDelete').textContent = u.status === 'deleted' ? 'Восстановить' : 'Удалить';
   openModal('modalStudentDetail');
+  loadStudioCredits(id);
+};
+
+// ── СТУДИЯ (бета): доступ и кредиты через сервер студии ──
+const STUDIO_URL = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+async function studioApi(path, body) {
+  const token = await auth.currentUser.getIdToken();
+  const r = await fetch(STUDIO_URL + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) } : { headers: { Authorization: 'Bearer ' + token } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.code = j.error; throw e; }
+  return j;
+}
+async function loadStudioCredits(uid) {
+  try { const j = await studioApi('/admin/credits?uid=' + encodeURIComponent(uid)); if (S.detailId === uid) $('studioCredits').textContent = j.credits ?? 0; }
+  catch (e) { if (S.detailId === uid) { $('studioCredits').textContent = '—'; $('studioMsg').textContent = 'Сервер студии не ответил: ' + e.message; } }
+}
+window.toggleStudioBeta = async function(uid, chk) {
+  const on = chk.checked; chk.disabled = true; $('studioMsg').textContent = 'Сохраняю…';
+  try {
+    await studioApi('/admin/beta', { uid, on });
+    const u = S.students.find(s => s.id === uid); if (u) u.studioBeta = on;
+    $('studioMsg').textContent = on ? 'Ученик может входить в студию своим логином курса.' : 'Доступ к студии закрыт.';
+    logActivity(`Студия (бета): ${on ? 'доступ открыт' : 'доступ закрыт'} — ${u?.email || uid}`);
+  } catch (e) { chk.checked = !on; $('studioMsg').textContent = 'Не получилось: ' + e.message; }
+  chk.disabled = false;
+};
+window.openCredits = async function(uid) {
+  const v = prompt('Сколько кредитов начислить? (минус — списать)', '100'); if (v === null) return;
+  const amount = parseInt(v, 10); if (!amount) { alert('Введите целое число, например 100 или -50'); return; }
+  const note = prompt('Комментарий (необязательно)', 'бета-тест') || '';
+  $('studioMsg').textContent = 'Начисляю…';
+  try {
+    const j = await studioApi('/admin/credits', { uid, amount, note });
+    $('studioCredits').textContent = j.credits; $('studioMsg').textContent = (amount > 0 ? 'Начислено ' : 'Списано ') + Math.abs(amount) + '.';
+    const u = S.students.find(s => s.id === uid); logActivity(`Студия: ${amount > 0 ? '+' : ''}${amount} кредитов — ${u?.email || uid}${note ? ' (' + note + ')' : ''}`);
+  } catch (e) { $('studioMsg').textContent = e.code === 'negative' ? 'Нельзя: баланс уйдёт в минус.' : 'Не получилось: ' + e.message; }
 };
 
 window.openChangePassword = function(id) {
