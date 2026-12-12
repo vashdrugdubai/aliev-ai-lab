@@ -2,6 +2,7 @@ name = "aliev-studio"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+preview_urls = false   # без лишних публичных адресов версий
 
 [vars]
 OPEN = "0"       # "1" — студия открыта всем; пока только админы (решение автора)
