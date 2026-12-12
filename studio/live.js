@@ -35,6 +35,7 @@
       LIVE.me = await api('/me'); STU_MK = LIVE.me.student ? LIVE.me.markup : null; setLiveModels(LIVE.me.models); if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
       LIVE.on = true;
       S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
+      if (LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.removeAttribute('data-i'); pr.textContent = W('Бета-доступ · ролики настоящие, кредиты начисляет администратор', 'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', 'Beta access · real videos, credits are added by the admin'); } }
       renderAll(); await loadLib(); adminCard();
       api('/voices/curated').then((j) => { LIVE.curated = j.voices || []; renderVoice(); }).catch(() => {});
     } catch (e) {
@@ -42,6 +43,8 @@
       console.log('studio api off:', e.message);
     }
   }
+  // бета-тестер (ученик с галочкой в админке): сервер отвечает на /me, а не 403 studio_closed
+  window.liveBetaCheck = async function () { try { const me = await api('/me'); return !!(me.beta || me.admin); } catch (e) { return false; } };
   const origShowApp = window.showApp;
   window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
 

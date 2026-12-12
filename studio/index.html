@@ -2002,12 +2002,13 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
     // Без popup/redirect-резолвера (он грузит iframe с firebaseapp.com, Safari его режет) и с localStorage на первом месте
     const auth = A.initializeAuth(app, { persistence: [A.browserLocalPersistence, A.inMemoryPersistence] });
     setStep(3);
-    A.onAuthStateChanged(auth, u => {
+    A.onAuthStateChanged(auth, async u => {
       try {
         if (!u) { settled = true; return showGate('gateLogin'); }
         setStep(4);
         const isAdmin = ADMIN_EMAILS.includes(String(u.email || '').toLowerCase());
-        if (!isAdmin) { settled = true; return showGate('gateSoon'); }
+        // не админ: пускаем только бета-тестера (галочка «Доступ к студии (бета)» в админке; проверяет сервер)
+        if (!isAdmin) { const beta = window.liveBetaCheck ? await window.liveBetaCheck() : false; if (!beta) { settled = true; return showGate('gateSoon'); } }
         setStep(5);
         showApp(u.email);
         settled = true;
