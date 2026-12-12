@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.8';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.9';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -533,13 +533,24 @@ async function faceTestTick(env, D) {
         f.seedream = { ok: true, key: ir.ok ? k : null, costUsd: 0.04 };
         try { f.cases.s2t = { status: 'queued', task: await faceCreate(env, FACE_PROMPTS.s2t, u) }; }
         catch (e) { f.cases.s2t = { status: 'rejected', error: e.message.slice(0, 300), realPerson: isRealPersonErr(e.message) }; }
-      } catch (e) { f.seedream = { ok: false, error: e.message.slice(0, 300) }; }
+      } catch (e) { f.seedream = { ok: false, error: e.message.slice(0, 300), at: new Date().toISOString() }; }
     }
     f.toonOk = f.cases.toon?.status === 'rejected' && f.cases.toon.realPerson ? false : undefined;
     await D.commit([upd('studio_meta/facetest', f)]);
     return;
   }
   const f = doc.data; let changed = false;
+  // Seedream не активирован в консоли Ark → пробуем снова раз в 5 минут, до 24 раз (отказ бесплатный)
+  if (f.seedream && !f.seedream.ok && /not activated/i.test(f.seedream.error || '') && (f.seedream.tries || 0) < 24 && Date.now() - (Date.parse(f.seedream.at || 0) || 0) > 300e3) {
+    const tries = (f.seedream.tries || 0) + 1;
+    try { const img = await toDataUrl(f.img || FACE_IMG); const u = await seedreamToon(env, img); const k = `selftest/face-s2t-${rand(6)}.jpg`; const ir = await fetch(u);
+      if (ir.ok) await env.MEDIA.put(k, await ir.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } });
+      f.seedream = { ok: true, key: ir.ok ? k : null, costUsd: 0.04, tries };
+      try { f.cases.s2t = { status: 'queued', task: await faceCreate(env, FACE_PROMPTS.s2t, u) }; }
+      catch (e) { f.cases.s2t = { status: 'rejected', error: e.message.slice(0, 300), realPerson: isRealPersonErr(e.message) }; }
+    } catch (e) { f.seedream = { ok: false, error: e.message.slice(0, 300), tries, at: new Date().toISOString() }; }
+    changed = true;
+  }
   for (const [c, r] of Object.entries(f.cases || {})) {
     if (r.status !== 'queued' && r.status !== 'running') continue;
     let t; try { t = await arkGet(env, r.task); } catch (e) { continue; }
@@ -553,6 +564,7 @@ async function faceTestTick(env, D) {
     } else if (t.status !== r.status) { f.cases[c].status = t.status; changed = true; }
   }
   if (changed) {
+    if (f.cases.s2t?.status === 'succeeded') f.s2tOk = true;
     const tc = f.cases.toon; if (tc?.status === 'succeeded') f.toonOk = true; else if ((tc?.status === 'failed' || tc?.status === 'rejected') && tc.realPerson) f.toonOk = false;
     await D.commit([upd('studio_meta/facetest', f)]);
   }
