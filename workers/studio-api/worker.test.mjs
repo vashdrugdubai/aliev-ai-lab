@@ -85,7 +85,7 @@ function reset(extra = {}) {
 const put = (k, data) => { store[k] = { data, updateTime: 't' + (++tick) }; };
 const cr = (uid) => store[`studio_users/${uid}`]?.data.credits;
 const IMG = 'data:image/jpeg;base64,' + Buffer.from('fakejpeg').toString('base64');
-const JOB = { model: 'mini', duration: 15, ratio: '9:16', prompt: 'A grandmother and a girl fly a kite in the mountains', images: [IMG] };
+const JOB = { model: 'mini', duration: 15, ratio: '9:16', prompt: 'A grandmother and a girl fly a kite in the mountains', images: [IMG], consent: true };
 
 let pass = 0, fail = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '—', e.message); } };
@@ -307,6 +307,16 @@ await t('примеры голосов: самотест первыми, ост�
   eq(S.chars, 135); eq(calls.xi.filter((c) => c.method === 'DELETE').length, 2);
   const n = calls.xi.length; await W.scheduled({}, env, {}); eq(calls.xi.length, n, 'второй раз не генерируем');
   const j = await (await W.fetch(req('/voices/curated', null, 'admin'), env)).json(); eq([j.voices[0].id, j.voices[0].top, j.voices[1].sKy], ['vF', 'f', '/m/samples/v1-ky.mp3']);
+});
+
+await t('фото людей: без галочки согласия → 400, кредиты не списаны; с галочкой → запись в studio_consents; админ без галочки — можно', async () => {
+  reset(); put('studio_users/u1', { credits: 500 });
+  const { consent, ...noC } = JOB;
+  const r = await W.fetch(req('/jobs', noC, 'user'), env); eq(r.status, 400); eq((await r.json()).error, 'consent_required'); eq(cr('u1'), 500); eq(calls.ark.length, 0);
+  const ok = await (await W.fetch(req('/jobs', JOB, 'user'), env)).json();
+  const c = store[`studio_consents/u1-${ok.group}`]?.data; eq([c?.kind, c?.photos, c?.uid], ['photo_person', 1, 'u1']);
+  const tx = await W.fetch(req('/jobs', { ...noC, images: [] }, 'user'), env); eq(tx.status, 200, 'без фото галочка не нужна');
+  put('studio_users/admin1', { credits: 0 }); const a = await W.fetch(req('/jobs', noC, 'admin'), env); eq(a.status, 200);
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

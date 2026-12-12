@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.9';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.10';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -769,6 +769,8 @@ export default {
         if (prompt.length < 10) return json(400, { error: 'empty_prompt' }, origin);
         const images = (Array.isArray(b.images) ? b.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 6e6).slice(0, 4);
         if (CATALOG[m].needsImage && !images.length) return json(400, { error: 'needs_photo' }, origin);
+        // фото людей: клиент подтверждает «человек на фото — я или он дал согласие» (админ — по желанию)
+        if (images.length && b.consent !== true && !me.admin) return json(400, { error: 'consent_required' }, origin);
         const act = (await D.list(`studio_users/${me.uid}/jobs`, '?pageSize=30&orderBy=createdAt%20desc')).filter((j) => ACTIVE.includes(j.data.status));
         if (act.length + parts > 4) return json(429, { error: 'too_many_active', active: act.length }, origin);
         // проверка до списания: запрещённое не уходит в BytePlus и не стоит клиенту ни кредита
@@ -790,6 +792,11 @@ export default {
         let left;
         try { left = await chargeAndCreate(D, me.uid, total, jobs, me.admin); }
         catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: total, credits: e.credits }, origin); throw e; }
+        // журнал согласий: кто, когда, к какому ролику подтвердил согласие людей на фото
+        if (images.length && b.consent === true) {
+          try { await D.commit([upd(`studio_consents/${me.uid}-${group}`, { uid: me.uid, email: me.email || '', kind: 'photo_person', group, tpl: String(b.tpl || ''), photos: images.length,
+            at: new Date(), ua: String(req.headers.get('User-Agent') || '').slice(0, 200) })]); } catch (e) {}
+        }
         // LTX / Hailuo / Kling берут фото только ссылкой (первый кадр) → кладём первое фото во временную папку R2
         let imageUrl = null;
         if (CATALOG[m].prov !== 'ark' && images.length) {
