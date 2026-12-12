@@ -29,7 +29,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-12.17';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.18';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -55,6 +55,7 @@ export const CATALOG = {
   fast2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-fast-260128', name: 'Seedance 2.0 Fast', mk: 1.5, rates: { '480p': 0.06, '720p': 0.12 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   seed2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-260128', name: 'Seedance 2.0', mk: 1.4, rates: { '480p': 0.07, '720p': 0.152, '1080p': 0.37, '4k': 0.78 }, cap: { '720p': { 10: 199 } }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   kling30:  { prov: 'kling', id: 'kling-3.0', name: 'Kling 3.0', mk: 1.5, rates: { '720p': 0.126, '1080p': 0.168, '4k': 0.42 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'first' },
+  kling30o: { prov: 'kling', id: 'kling-3.0-omni', name: 'Kling 3.0 Omni', mk: 1.5, rates: { '720p': 0.0784, '1080p': 0.098, '4k': 0.294 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'omni' },
   kling26:  { prov: 'kling', id: 'kling-2.6', name: 'Kling 2.6', mk: 1.5, rates: { '720p': 0.042, '1080p': 0.07 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dlist: [5, 10], audio: false, lips: false, ref: 'first' },
   hailuo23f:{ prov: 'minimax', id: 'MiniMax-Hailuo-2.3-Fast', name: 'Hailuo 2.3 Fast', mk: 1.5, rates: { '768p': 0.032, '1080p': 0.055 }, def: '768p', ratios: ['photo'], dlist: [6, 10], dmaxBy: { '1080p': 6 }, audio: false, lips: false, ref: 'first', needsImage: true },
   ltx23f:   { prov: 'ltx', id: 'ltx-2-3-fast', name: 'LTX-2.3 Fast', mk: 1.5, rates: { '720p': 0.03, '1080p': 0.06, '1440p': 0.12, '4k': 0.24 }, def: '720p', ratios: ['9:16', '16:9'], dlist: [6, 8, 10, 12, 14, 16, 18, 20], dmaxBy: { '1440p': 10, '4k': 10 }, audio: true, lips: false, ref: 'first' },
@@ -299,7 +300,7 @@ export function arkBody({ model, prompt, duration, ratio, res, images = [], audi
 const LTX = 'https://api.ltx.io', MMX = 'https://api.minimax.io', KLING = 'https://api-singapore.klingai.com';
 const LTX_SIZE = { '720p': ['1280x720', '720x1280'], '1080p': ['1920x1080', '1080x1920'], '1440p': ['2560x1440', '1440x2560'], '4k': ['3840x2160', '2160x3840'] };
 async function pjson(r, who) { const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { const e = new Error(`${who} ${r.status} ${(j.error?.message || j.message || t).toString().slice(0, 200)}`); e.ark = { code: j.error?.code || j.code, message: j.error?.message || j.message || t.slice(0, 200) }; throw e; } return j; }
-export async function provCreate(env, m, { prompt, duration, ratio, res, imageUrl, images = [], audio, lastFrame, draftTask }) {
+export async function provCreate(env, m, { prompt, duration, ratio, res, imageUrl, imageUrls = [], images = [], audio, lastFrame, draftTask }) {
   const M = CATALOG[m];
   if (M.prov === 'ark') return arkCreate(env, arkBody({ model: m, prompt, duration, ratio, res, images, audio, lastFrame, draftTask }));
   if (M.prov === 'ltx') {
@@ -314,6 +315,18 @@ export async function provCreate(env, m, { prompt, duration, ratio, res, imageUr
       body: JSON.stringify({ model: M.id, first_frame_image: imageUrl, prompt: prompt.slice(0, 2000), duration, resolution: resOf(m, res).toUpperCase() }) }), 'minimax');
     if (!j.task_id || (j.base_resp && j.base_resp.status_code)) { const e = new Error('minimax ' + (j.base_resp?.status_msg || 'no task')); e.ark = { code: j.base_resp?.status_code, message: j.base_resp?.status_msg }; throw e; }
     return String(j.task_id);
+  }
+  if (M.prov === 'kling' && M.ref === 'omni') {
+    // Kling 3.0 Omni (решение автора 12.12): фото — референс лица (refer_image), а не первый кадр → лицо переносится в мультяшный стиль шаблона.
+    // В промпте «Image N» → «@image_N» (так Omni ссылается на референсы). Док: POST /omni-video/kling-3.0-omni
+    const urls = (imageUrls && imageUrls.length ? imageUrls : imageUrl ? [imageUrl] : []).slice(0, 4);
+    const text = prompt.replace(/\bimage\s*(\d)\b/gi, '@image_$1').slice(0, 2500);
+    const contents = [{ type: 'prompt', text }, ...urls.map((url, i) => ({ type: 'refer_image', url, id: `image_${i + 1}` }))];
+    const settings = { resolution: resOf(m, res), duration, audio: M.audio && audio !== false ? 'native' : 'off', aspect_ratio: ratioOf(m, ratio), multi_shot: false };
+    const j = await pjson(await fetch(`${KLING}/omni-video/${M.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.KLING_API_KEY}` },
+      body: JSON.stringify({ contents, settings, options: { watermark_info: { enabled: false } } }) }), 'kling');
+    if (j.code && j.code !== 0 || !j.data?.id) { const e = new Error('kling ' + (j.message || 'no task')); e.ark = { code: j.code, message: j.message }; throw e; }
+    return j.data.id;
   }
   if (M.prov === 'kling') {
     const settings = { duration, resolution: resOf(m, res), audio: M.audio && audio !== false ? 'native' : 'off' };
@@ -511,7 +524,14 @@ const SELFTEST_TTS = { ky: 'Саламатсызбы! Бул ALIEV AI LAB сту
    Мультяшные шаблоны рабочие, если тест facetest (ниже) показал, что мультяшный стиль из фото проходит. */
 export const FACE_REAL_TPL = ['football', 'penalty', 'love90', 'friends90', 'vizitka', 'boxing', 'warrior', 'witchhunt', 'fantasy', 'witch', 'evil', 'puppets', 'legend', 'fashion', 'seatbelt', 'retro'];
 export const FACE_TOON_TPL = ['doctor', 'copydad', 'makeup', 'fish', 'slowdance', 'homeland', 'ghost'];
-export function tplSoonList(ft) { return ft?.toonOk === false ? [...FACE_REAL_TPL, ...FACE_TOON_TPL] : FACE_REAL_TPL; }
+// 7 «мультяшных» шаблонов (фото клиента → мультяшный герой) идут на Kling 3.0 Omni, как только есть KLING_API_KEY (решение автора 12.12 18:00).
+// Без ключа — «Скоро». Модель для них сервер ставит сам (клиент не может отправить их на Seedance).
+export const KLING_TPL = FACE_TOON_TPL, KLING_TPL_MODEL = 'kling30o';
+export function tplSoonList(ft, env) {
+  const soon = ft?.toonOk === false ? [...FACE_REAL_TPL, ...FACE_TOON_TPL] : [...FACE_REAL_TPL];
+  return env?.KLING_API_KEY ? soon.filter((t) => !KLING_TPL.includes(t)) : soon;
+}
+export const tplModelMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(KLING_TPL.map((t) => [t, KLING_TPL_MODEL])) : {});
 export const isRealPersonErr = (msg) => /real person|real human|InputImageSensitiveContentDetected\.PrivacyInformation|PrivacyInformation/i.test(String(msg || ''));
 const REAL_PERSON_RU = 'На фото реальный человек: модель пока не принимает такие фото. Кредиты возвращены.';
 
@@ -678,7 +698,8 @@ async function klingTestTick(env, D) {
       let prompt = '';
       try { const tp = await D.get(`studio_prompts/${tpl}`); prompt = String(tp?.data.prompt || '').replace(/\{(\w+)\}/g, (_, v) => (v === 'NAME' || v === 'HERO' ? 'Aibek' : '')).replace(/\s+/g, ' ').trim(); } catch (e) {}
       if (prompt.length < 10) prompt = 'The person from the photo comes to life: natural movement, smiles at the camera, cinematic light.';
-      try { k.cases[tpl] = { status: 'queued', img, task: await provCreate(env, 'kling30', { prompt, duration: 5, ratio: '9:16', res: '720p', imageUrl: img, audio: true }) }; }
+      const pm = KLING_TPL.includes(tpl) ? KLING_TPL_MODEL : 'kling30';   // мультяшный шаблон — Omni (фото как референс лица)
+      try { k.cases[tpl] = { status: 'queued', img, model: pm, task: await provCreate(env, pm, { prompt, duration: 5, ratio: '9:16', res: '720p', imageUrl: img, audio: true }) }; }
       catch (e) { k.cases[tpl] = { status: 'rejected', img, error: e.message.slice(0, 300) }; }
     }
     await D.commit([upd('studio_meta/klingtest', k)]);
@@ -687,11 +708,11 @@ async function klingTestTick(env, D) {
   const k = doc.data; let changed = false;
   for (const [tpl, r] of Object.entries(k.cases || {})) {
     if (r.status !== 'queued' && r.status !== 'running') continue;
-    let t; try { t = await provGet(env, 'kling30', r.task); } catch (e) { continue; }
+    let t; try { t = await provGet(env, r.model || 'kling30', r.task); } catch (e) { continue; }
     if (t.status === 'succeeded' && t.url) {
       const vr = await fetch(t.url); if (!vr.ok) continue;
       const key = `selftest/kling-${tpl}-${rand(6)}.mp4`; await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
-      const units = KLING_UNITS_PER_SEC * 5; k.cases[tpl] = { ...r, status: 'succeeded', key, units, costUsd: Math.round(units * KLING_USD_PER_UNIT * 1000) / 1000 }; changed = true;
+      const units = (r.model === KLING_TPL_MODEL ? 0.8 : KLING_UNITS_PER_SEC) * 5; k.cases[tpl] = { ...r, status: 'succeeded', key, units, costUsd: Math.round(units * KLING_USD_PER_UNIT * 1000) / 1000 }; changed = true;
     } else if (t.status === 'failed') { k.cases[tpl] = { ...r, status: 'failed', error: JSON.stringify(t.error || {}).slice(0, 300) }; changed = true; }
     else if (t.status !== r.status) { k.cases[tpl].status = t.status; changed = true; }
   }
@@ -878,7 +899,7 @@ export default {
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
-          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data) };   // шаблоны с реальными лицами — «Скоро»
+          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env), tplModel: tplModelMap(env) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = await D.get('studio_meta/byteplus'); out.byteplus = b ? { balanceUsd: b.data.balanceUsd, spentUsd: b.data.spentUsd || 0 } : null; }
         return json(200, out, origin);
       }
@@ -897,8 +918,9 @@ export default {
           if (!draft || draft.data.model !== 'draft25' || draft.data.status !== 'succeeded' || !draft.data.taskId) return json(400, { error: 'bad_draft' }, origin);
           Object.assign(b, { model: 'seed25', res: '720p', duration: draft.data.duration, parts: 1, ratio: draft.data.ratio, prompt: draft.data.prompt, title: draft.data.title, tpl: '', images: [] });
         }
-        if (b.tpl && !me.admin && tplSoonList((await D.get('studio_meta/facetest'))?.data).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);
-        const m = b.model; if (!CATALOG[m]) return json(400, { error: 'bad_model' }, origin);
+        if (b.tpl && !me.admin && tplSoonList((await D.get('studio_meta/facetest'))?.data, env).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);
+        const m = tplModelMap(env)[String(b.tpl || '')] || b.model;   // мультяшные шаблоны → Kling 3.0 Omni (если есть ключ)
+        if (m !== b.model && b.res && !CATALOG[m].rates[b.res]) b.res = CATALOG[m].def; if (!CATALOG[m]) return json(400, { error: 'bad_model' }, origin);
         if (!provKey(env, m)) return json(503, { error: 'provider_not_configured', prov: CATALOG[m].prov }, origin);
         const res = resOf(m, String(b.res || CATALOG[m].def)), ratio = ratioOf(m, String(b.ratio || '9:16'));
         if (b.res && res !== b.res) return json(400, { error: 'bad_res', allowed: Object.keys(CATALOG[m].rates) }, origin);
@@ -943,17 +965,20 @@ export default {
             at: new Date(), ua: String(req.headers.get('User-Agent') || '').slice(0, 200) })]); } catch (e) {}
         }
         // LTX / Hailuo / Kling берут фото только ссылкой (первый кадр) → кладём первое фото во временную папку R2
-        let imageUrl = null;
+        let imageUrl = null; const imageUrls = [];
         if (CATALOG[m].prov !== 'ark' && images.length) {
-          const mt = images[0].match(/^data:(image\/\w+);base64,(.*)$/); const key = `tmp/${newId('f')}.${mt[1].split('/')[1].replace('jpeg', 'jpg')}`;
-          await env.MEDIA.put(key, Uint8Array.from(atob(mt[2]), (c) => c.charCodeAt(0)), { httpMetadata: { contentType: mt[1] } });
-          imageUrl = `${new URL(req.url).origin}/m/${key}`;
+          for (const im of (CATALOG[m].ref === 'omni' ? images : images.slice(0, 1))) {   // Omni берёт все фото как референсы лиц
+            const mt = im.match(/^data:(image\/\w+);base64,(.*)$/); const key = `tmp/${newId('f')}.${mt[1].split('/')[1].replace('jpeg', 'jpg')}`;
+            await env.MEDIA.put(key, Uint8Array.from(atob(mt[2]), (c) => c.charCodeAt(0)), { httpMetadata: { contentType: mt[1] } });
+            imageUrls.push(`${new URL(req.url).origin}/m/${key}`);
+          }
+          imageUrl = imageUrls[0];
         }
         // отправляем модели; ошибка отправки → сразу возврат.
         // waitUntil: отправка доходит до конца, даже если клиент закрыл вкладку (иначе задача повиснет без taskId)
         const submitAll = async () => { for (const J of jobs) {
           try {
-            const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, audio: b.audio !== false, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null });
+            const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, imageUrls, audio: b.audio !== false, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null });
             const d = await D.get(jobPath(me.uid, J.id));
             await D.commit([upd(jobPath(me.uid, J.id), { taskId, status: 'queued' }, { merge: true, updateTime: d.updateTime })]);
             J.data.status = 'queued';

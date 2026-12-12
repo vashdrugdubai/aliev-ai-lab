@@ -333,16 +333,33 @@ await t('тест реального фото: фото удалено → но�
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Реальное фото/.test(html) || !/real person/.test(html)) throw new Error('нет на странице');
   env.SELFTEST = undefined;
 });
+await t('мультяшные шаблоны на Kling 3.0 Omni: без ключа «Скоро»; с ключом открыты, сервер сам ставит Omni, фото → refer_image, @image_1', async () => {
+  reset(); put('studio_users/u1', { credits: 3000 }); put('studio_meta/facetest', { toonOk: false, cases: {} }); put('studio_prompts/doctor', { prompt: 'Pixar cartoon. The girl from Image 1 plays doctor, {NAME} laughs.' });
+  let me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq([me.tplSoon.includes('doctor'), JSON.stringify(me.tplModel)], [true, '{}']);
+  eq((await W.fetch(req('/jobs', { ...JOB, tpl: 'doctor', model: 'seed2' }, 'user'), env)).status, 409);
+  reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 3000 }); put('studio_meta/facetest', { toonOk: false, cases: {} }); put('studio_prompts/doctor', { prompt: 'Pixar cartoon. The girl from Image 1 plays doctor, {NAME} laughs.' });
+  me = await (await W.fetch(req('/me', null, 'user'), env)).json();
+  eq([me.tplSoon.includes('doctor'), me.tplSoon.includes('boxing'), me.tplModel.doctor, me.models.includes('kling30o')], [false, true, 'kling30o', true]);
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'ko1' } }) : Response.json({ data: [{ status: 'processing' }] });
+  const j = await (await W.fetch(req('/jobs', { ...JOB, tpl: 'doctor', model: 'seed2', duration: 15, images: [IMG, IMG], vals: { NAME: 'Dad' } }, 'user'), env)).json();
+  const c = calls.prov[0]; eq(c.url, 'https://api-singapore.klingai.com/omni-video/kling-3.0-omni');
+  eq(c.body.contents[0].text, 'Pixar cartoon. The girl from @image_1 plays doctor, Dad laughs.');
+  const refs = c.body.contents.filter((x) => x.type === 'refer_image'); eq(refs.map((x) => x.id), ['image_1', 'image_2']);
+  if (!refs.every((x) => /^https:\/\/studio\.example\/m\/tmp\//.test(x.url))) throw new Error('refer_image не ссылка R2');
+  eq([c.body.settings.resolution, c.body.settings.duration, c.body.settings.audio, c.body.settings.aspect_ratio, c.body.settings.multi_shot], ['720p', 15, 'native', '9:16', false]);
+  eq(j.jobs[0].model || store[`studio_users/u1/jobs/${j.jobs[0].id}`].data.model, 'kling30o'); eq(j.charged, mod.videoPrice('kling30o', 15));
+  eq(calls.ark.filter((b) => /plays doctor/.test(b.content?.[0]?.text || '')).length, 0, 'на Seedance не ушло');
+});
 await t('проба Kling: 3 шаблона один раз, фото из превью первым кадром, ролики в R2, units на /selftest', async () => {
   reset({ KLING_API_KEY: 'k' }); put('studio_prompts/boxing', { prompt: '{NAME} boxes in the ring' });
   let n = 0; provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt' + (++n) } })
     : Response.json({ data: [{ status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
   await W.scheduled({}, env, {});
-  const posts = calls.prov.filter((c) => c.method === 'POST'); eq(posts.length, 3);
+  const posts = calls.prov.filter((c) => c.method === 'POST'); eq(posts.length, 3); eq(/omni-video\/kling-3\.0-omni$/.test(posts[2].url), true);
   eq(posts[0].body.contents[0].text, 'Aibek boxes in the ring'); eq(posts[0].body.contents[1].url, 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg');
   eq([posts[0].body.settings.audio, posts[0].body.options.watermark_info.enabled], ['native', false]);
   await W.scheduled({}, env, {}); const k = store['studio_meta/klingtest'].data;
-  eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 4.5], ['succeeded', 4.5]]);
+  eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 4.5], ['succeeded', 4]]);
   await W.scheduled({}, env, {}); eq(calls.prov.filter((c) => c.method === 'POST').length, 3, 'второй раз не запускаем');
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Проба Kling/.test(html) || !/4.5 units/.test(html)) throw new Error('нет на странице');
 });
