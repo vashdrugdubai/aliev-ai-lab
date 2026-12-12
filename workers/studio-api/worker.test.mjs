@@ -326,12 +326,10 @@ await t('тест мультяшных героев: кадры удалены �
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Мультяшные герои уроков/.test(html) || !/cartoon-papa-x/.test(html)) throw new Error('нет на странице');
   env.SELFTEST = undefined;
 });
-await t('тест реального фото: один запуск 2.0 5 с 720p 9:16; отказ «real person» с текстом на /selftest', async () => {
+await t('тест реального фото: фото удалено → новый запуск не стартует, старый результат виден на /selftest', async () => {
   reset(); env.SELFTEST = '1'; put('studio_meta/facetest', { cases: {} }); put('studio_meta/selftest', { models: {} });
-  arkReply = () => Response.json({ error: { code: 'InputImageSensitiveContentDetected.PrivacyInformation', message: 'input image may contain real person' } }, { status: 400 });
-  await W.scheduled({}, env, {}); const r = store['studio_meta/realtest'].data; eq([r.cases.film.status, r.cases.film.realPerson, r.cases.pixar.status], ['rejected', true, 'rejected']);
-  const b = calls.ark.find((x) => /waves his hand/.test(x.content[0].text)); eq(calls.ark.filter((x) => /waves his hand/.test(x.content[0].text)).length, 2); eq([b.model.includes('2-0') || !!b.model, b.duration, b.ratio, b.resolution], [true, 5, '9:16', '720p']);
-  await W.scheduled({}, env, {}); eq(calls.ark.filter((x) => /waves his hand/.test(x.content[0].text)).length, 2);
+  await W.scheduled({}, env, {}); eq(store['studio_meta/realtest'], undefined);
+  put('studio_meta/realtest', { cases: { film: { status: 'rejected', realPerson: true, error: 'may contain real person' } } });
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Реальное фото/.test(html) || !/real person/.test(html)) throw new Error('нет на странице');
   env.SELFTEST = undefined;
 });
