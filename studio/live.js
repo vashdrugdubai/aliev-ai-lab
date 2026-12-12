@@ -42,6 +42,8 @@
       console.log('studio api off:', e.message);
     }
   }
+  // бета-тестер (ученик с галочкой в админке): сервер отвечает на /me, а не 403 studio_closed
+  window.liveBetaCheck = async function () { try { const me = await api('/me'); return !!(me.beta || me.admin); } catch (e) { return false; } };
   const origShowApp = window.showApp;
   window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
 

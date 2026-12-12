@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.11';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.12';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -181,6 +181,22 @@ const upd = (path, fields, opts = {}) => ({ update: { name: docName(path), field
 const inc = (path, field, n) => ({ transform: { document: docName(path), fieldTransforms: [{ fieldPath: field, increment: { integerValue: String(n) } }] } });
 const del = (path) => ({ delete: docName(path) });
 
+export async function isBeta(D, uid) {
+  try { const s = await D.get(`students/${uid}`); return !!s && s.data.studioBeta === true && s.data.status !== 'blocked' && !s.data.blockReason; } catch (e) { return false; }
+}
+// Начисление кредитов админом (кнопка «Начислить кредиты»): +N или −N, с журналом studio_credit_log и историей у пользователя
+async function adminCredit(D, uid, amount, by, note) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const u = await D.get(`studio_users/${uid}`); const before = Number(u?.data.credits || 0), after = before + amount;
+    if (after < 0) { const e = new Error('negative'); e.code = 'negative'; e.credits = before; throw e; }
+    const id = newId('c');
+    const w = [u ? upd(`studio_users/${uid}`, { credits: after }, { merge: true, updateTime: u.updateTime }) : upd(`studio_users/${uid}`, { credits: after }, { mustNotExist: true }),
+      upd(`studio_users/${uid}/history/${id}`, { kind: 'admin_credit', credits: amount, note, by, at: new Date() }),
+      upd(`studio_credit_log/${id}`, { uid, amount, before, after, by, note, at: new Date() })];
+    try { await D.commit(w); return after; } catch (e) { if (e.status !== 400 && e.status !== 409) throw e; }
+  }
+  throw new Error('busy');
+}
 // Ученик курса = есть в базе кабинета (students/{uid}) и не заблокирован → наценка ×1.3
 async function isStudent(D, uid) {
   try { const s = await D.get(`students/${uid}`); return !!s && s.data.status !== 'blocked' && !s.data.blockReason; } catch (e) { return false; }
@@ -763,14 +779,15 @@ export default {
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     let me; try { me = await whoAmI((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
-    if (env.OPEN !== '1' && !me.admin) return json(403, { error: 'studio_closed' }, origin);
     try { await getDb(); } catch (e) { return json(500, { error: 'no_service_account' }, origin); }
+    // бета-тестер: админ ставит ученику students/{uid}.studioBeta = true → студия открыта ему, даже когда закрыта для остальных
+    if (env.OPEN !== '1' && !me.admin) { me.beta = await isBeta(D, me.uid); if (!me.beta) return json(403, { error: 'studio_closed' }, origin); }
     const student = !me.admin && await isStudent(D, me.uid);
 
     try {
       if (req.method === 'GET' && path === '/me') {
         const u = await D.get(`studio_users/${me.uid}`);
-        const out = { credits: Number(u?.data.credits || 0), admin: me.admin, student, markup: student ? STUDENT_MK : 1.5,
+        const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
           tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data) };   // шаблоны с реальными лицами — «Скоро»
@@ -945,6 +962,28 @@ export default {
         return json(200, { myVoice }, origin);
       }
 
+      // админка: галочка «Доступ к студии (бета)» и кнопка «Начислить кредиты»
+      if (req.method === 'POST' && path === '/admin/beta') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const b = await req.json(); const uid = String(b.uid || '').replace(/[^\w-]/g, '');
+        if (!uid || !(await D.get(`students/${uid}`))) return json(404, { error: 'no_student' }, origin);
+        const on = b.on === true;
+        await D.commit([upd(`students/${uid}`, { studioBeta: on, studioBetaAt: new Date(), studioBetaBy: me.email }, { merge: true })]);
+        return json(200, { ok: true, uid, studioBeta: on }, origin);
+      }
+      if (req.method === 'GET' && path === '/admin/credits') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const uid = String(url.searchParams.get('uid') || '').replace(/[^\w-]/g, '');
+        const u = await D.get(`studio_users/${uid}`); return json(200, { uid, credits: Number(u?.data.credits || 0) }, origin);
+      }
+      if (req.method === 'POST' && path === '/admin/credits') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const b = await req.json(); const uid = String(b.uid || '').replace(/[^\w-]/g, ''), amount = Math.round(Number(b.amount));
+        if (!uid) return json(400, { error: 'bad_uid' }, origin);
+        if (!amount || Math.abs(amount) > 100000) return json(400, { error: 'bad_amount' }, origin);
+        try { const credits = await adminCredit(D, uid, amount, me.email, String(b.note || '').slice(0, 200)); return json(200, { ok: true, uid, credits }, origin); }
+        catch (e) { if (e.code === 'negative') return json(400, { error: 'negative', credits: e.credits }, origin); throw e; }
+      }
       if (req.method === 'POST' && path === '/admin/byteplus-balance') {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
         const b = await req.json(); const usd = Number(b.usd);

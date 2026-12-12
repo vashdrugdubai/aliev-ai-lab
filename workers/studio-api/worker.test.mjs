@@ -333,5 +333,22 @@ await t('проба Kling: 3 шаблона один раз, фото из пр�
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Проба Kling/.test(html) || !/4.5 units/.test(html)) throw new Error('нет на странице');
 });
 
+await t('бета-тестер: студия закрыта, но ученику с studioBeta открыта; админ ставит галочку и начисляет кредиты; шаблоны с лицами «Скоро»', async () => {
+  reset({ OPEN: '0' }); put('students/u1', { status: 'active', name: 'Тест' }); put('studio_meta/facetest', { toonOk: false });
+  eq((await W.fetch(req('/me', null, 'user'), env)).status, 403, 'без галочки закрыто');
+  eq((await W.fetch(req('/admin/beta', { uid: 'u1', on: true }, 'user'), env)).status, 403, 'не админ не может');
+  eq((await W.fetch(req('/admin/beta', { uid: 'nobody', on: true }), env)).status, 404);
+  eq((await (await W.fetch(req('/admin/beta', { uid: 'u1', on: true }), env)).json()).studioBeta, true);
+  const me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq([me.beta, me.student, me.credits, me.tplSoon.includes('boxing')], [true, true, 0, true]);
+  eq((await W.fetch(req('/admin/credits', { uid: 'u1', amount: 500, note: 'бета' }, 'user'), env)).status, 403);
+  eq((await (await W.fetch(req('/admin/credits', { uid: 'u1', amount: 500, note: 'бета' }), env)).json()).credits, 500);
+  eq((await (await W.fetch(req('/admin/credits?uid=u1'), env)).json()).credits, 500);
+  eq((await W.fetch(req('/admin/credits', { uid: 'u1', amount: -600 }), env)).status, 400, 'в минус нельзя');
+  eq(Object.keys(store).filter((k) => k.startsWith('studio_credit_log/')).length, 1);
+  eq((await W.fetch(req('/jobs', { ...JOB, tpl: 'boxing' }, 'user'), env)).status, 409, 'лица — «Скоро»');
+  eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 200);
+  put('students/u1', { ...store['students/u1'].data, status: 'blocked' }); eq((await W.fetch(req('/me', null, 'user'), env)).status, 403, 'заблокированному закрыто');
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
