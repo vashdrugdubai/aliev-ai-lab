@@ -1315,6 +1315,7 @@
         <div class="cert-status ok">✓ Выдан${c.verified ? ' · работа проверена наставником' : ''}</div>
         <div class="muted">№ ${escH(d.certNo)} · страница проверки: <a href="${url}" target="_blank" style="color:#4ecdc4">${escH(url.replace(/^https?:\/\//, ''))}</a></div>
         <button class="cert-btn" id="certPdfBtn" onclick="downloadCert()">⬇ Скачать PDF</button>
+        <button class="cert-btn ghost" id="certPdfLightBtn" onclick="downloadCert('light')">🖨 PDF для печати (светлый)</button>
         <button class="cert-btn ghost" onclick="navigator.clipboard && navigator.clipboard.writeText('${url}').then(() => this.textContent = 'Ссылка скопирована ✓')">Скопировать ссылку для проверки</button>
         <div id="certPreview"></div></div>`;
       const pv = document.getElementById('certPreview');
@@ -1389,11 +1390,11 @@
     } catch (e) { err.textContent = 'Не удалось отправить. Попробуйте ещё раз или напишите администратору.'; btn.disabled = false; }
   };
 
-  window.downloadCert = async function () {
-    const b = document.getElementById('certPdfBtn'); b.disabled = true; b.textContent = 'Готовим PDF…';
-    try { await AALCert.pdf(document.getElementById('certPreview'), `ALIEV-AI-LAB-${window._currentUser.data.certNo}.pdf`); }
+  window.downloadCert = async function (theme) {
+    const b = document.getElementById(theme === 'light' ? 'certPdfLightBtn' : 'certPdfBtn'), t = b.textContent; b.disabled = true; b.textContent = 'Готовим PDF…';
+    try { await AALCert.pdf(document.getElementById('certPreview'), `ALIEV-AI-LAB-${window._currentUser.data.certNo}${theme === 'light' ? '-print' : ''}.pdf`, theme); }
     catch (e) { alert('Не удалось сделать PDF: ' + e.message); }
-    b.disabled = false; b.textContent = '⬇ Скачать PDF';
+    b.disabled = false; b.textContent = t;
   };
 
   const PROTECT_TEXT = 'Каждое видео помечено вашими личными данными. Запрещено записывать экран, скачивать и передавать уроки. Если копия появится в сети — мы найдём по метке, доступ будет закрыт навсегда без возврата денег. Нарушение авторских прав преследуется по закону.';
