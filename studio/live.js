@@ -45,6 +45,19 @@
   const origShowApp = window.showApp;
   window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
 
+  /* ── шаблоны с реальными лицами: «Скоро», пока BytePlus не принимает фото реальных людей (список с сервера /me.tplSoon) ── */
+  const tplSoon = (id) => LIVE.on && ((LIVE.me && LIVE.me.tplSoon) || []).includes(id);
+  const soonMsg = () => W('Скоро: шаблоны с реальными лицами временно недоступны. Мультяшные шаблоны работают.', 'Жакында: чыныгы жүздөр менен шаблондор убактылуу жеткиликсиз. Мультфильм шаблондору иштейт.', 'Soon: templates with real faces are temporarily unavailable. Cartoon templates work.');
+  const origVCard = window.vCard;
+  window.vCard = vCard = function (x) {
+    const h = origVCard(x); if (!x || !tplSoon(x.id)) return h;
+    return h.replace(`class="vt rv" onclick="useTpl('${x.id}')"`, `class="vt rv" style="opacity:.55" onclick="liveSoonTpl('${x.id}')"`)
+      .replace('<div class="bdg">', `<div class="bdg"><span class="ser">${esc(t('soon_b'))}</span>`);
+  };
+  window.liveSoonTpl = function (id) { if (LIVE.me && LIVE.me.admin) return useTpl(id); toast(soonMsg()); };   // админ может проверять
+  const origUseTpl = window.useTpl;
+  window.useTpl = useTpl = function (id, keep) { if (tplSoon(id) && !(LIVE.me && LIVE.me.admin)) { toast(soonMsg()); return; } return origUseTpl(id, keep); };
+
   /* ── «Мои ролики» из сервера ── */
   const ST = { succeeded: 'ready', failed: 'err' };
   function toLib(j) {

@@ -61,6 +61,8 @@ globalThis.fetch = async (url, opt = {}) => {
     if (opt.method === 'DELETE') return Response.json({ status: 'ok' });
     return new Response('?', { status: 500 }); }
   if (url.startsWith('https://cdn.example/')) return new Response(new Uint8Array([0, 0, 0, 1, 2, 3]));
+  if (url === 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg') return new Response(new Uint8Array([255, 216, 255]), { headers: { 'content-type': 'image/jpeg' } });
+  if (url === 'https://ark.ap-southeast.bytepluses.com/api/v3/images/generations') { (calls.seedream ||= []).push(JSON.parse(opt.body)); return Response.json({ data: [{ url: 'https://cdn.example/toon.jpg' }] }); }
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
   if (url.startsWith('https://api.telegram.org/')) { tg.push(JSON.parse(opt.body).text); return Response.json({ ok: true }); }
   return new Response('?', { status: 500 });
@@ -188,6 +190,32 @@ await t('админ (бесплатно): сбой отправки и failed о
   arkTask = () => ({ status: 'failed', error: { code: 'x', message: 'y' } });
   await W.scheduled({}, env, {}); eq(store['studio_users/admin1/jobs/jf'].data.status, 'failed'); eq(store['studio_users/admin1/jobs/jf'].data.refunded, 0); eq(cr('admin1'), 0);
 });
+await t('реальные лица: шаблон «Бокс» у клиента → 409 tpl_soon без списания; /me.tplSoon; мультяшный шаблон работает', async () => {
+  reset(); put('studio_users/u1', { credits: 500 });
+  const r = await W.fetch(req('/jobs', { ...JOB, tpl: 'boxing' }, 'user'), env); eq(r.status, 409); eq((await r.json()).error, 'tpl_soon'); eq(cr('u1'), 500); eq(calls.ark.length, 0);
+  const me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq(me.tplSoon.includes('boxing'), true); eq(me.tplSoon.includes('doctor'), false);
+  const r2 = await W.fetch(req('/jobs', { ...JOB, tpl: 'doctor' }, 'user'), env); eq(r2.status, 200);
+  put('studio_meta/facetest', { toonOk: false, cases: {} });
+  const me2 = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq(me2.tplSoon.includes('doctor'), true);
+  const r3 = await W.fetch(req('/jobs', { ...JOB, tpl: 'boxing' }, 'admin'), env); eq(r3.status, 200, 'админ может проверять');
+});
+await t('BytePlus «real person» → понятная причина клиенту и кредиты назад', async () => {
+  reset(); put('studio_users/u1', { credits: 500 }); arkReply = () => Response.json({ error: { code: 'InputImageSensitiveContentDetected.PrivacyInformation', message: 'The request failed because the input image may contain real person.' } }, { status: 400 });
+  const j = await (await W.fetch(req('/jobs', JOB, 'user'), env)).json(); eq(j.jobs[0].status, 'failed'); eq(/реальный человек/.test(j.jobs[0].error), true); eq(cr('u1'), 500);
+});
+await t('тест лиц: real отклонён (бесплатно), toon прошёл → мультяшные шаблоны рабочие; Seedream → видео', async () => {
+  reset(); env.SELFTEST = '1';
+  arkReply = () => /^Realistic cinematic/.test(calls.ark.at(-1).content[0].text) ? Response.json({ error: { code: 'InputImageSensitiveContentDetected.PrivacyInformation', message: 'input image may contain real person' } }, { status: 400 }) : okArk();
+  await mod.default.scheduled({}, env, {});
+  let f = store['studio_meta/facetest'].data;
+  eq([f.cases.real.status, f.cases.real.realPerson, f.cases.toon.status, f.cases.s2t.status, f.seedream.ok], ['rejected', true, 'queued', 'queued', true]);
+  const fc = calls.ark.filter((b) => b.duration === 4 && b.resolution === '480p'); eq(fc.length, 3); eq(fc[2].content[1].image_url.url, 'https://cdn.example/toon.jpg'); eq(calls.seedream[0].watermark, false);
+  arkTask = () => ({ status: 'succeeded', content: { video_url: 'https://cdn.example/f.mp4' }, usage: { completion_tokens: 40000 } });
+  await mod.default.scheduled({}, env, {});
+  f = store['studio_meta/facetest'].data; eq([f.cases.toon.status, f.toonOk], ['succeeded', true]);
+  const html = await (await W.fetch(req('/selftest'), env)).text(); eq(/Тест лиц/.test(html) && /работают/.test(html), true);
+  env.SELFTEST = undefined;
+});
 await t('POST /jobs: отправка в модель идёт через ctx.waitUntil (не обрывается, если клиент ушёл)', async () => {
   reset(); put('studio_users/u1', { credits: 500 }); const wu = [];
   const r = await W.fetch(req('/jobs', JOB, 'user'), env, { waitUntil: (p) => wu.push(p) }); eq(r.status, 200); eq(wu.length, 1); eq(calls.ark.length, 1);
@@ -207,8 +235,8 @@ await t('Draft: в BytePlus уходит 2.5 с draft=true и 480p; финал �
   eq(calls.claude.length, nClaude); eq(cr('u1'), 1000 - 209 - 439);
 });
 await t('шаблон автора: Haiku видит только поля клиента и фото, промпт автора уходит в BytePlus', async () => {
-  reset(); put('studio_users/u1', { credits: 1000 }); put('studio_prompts/football', { prompt: 'Two famous football stars congratulate {NAME} on birthday' });
-  await W.fetch(req('/jobs', { ...JOB, tpl: 'football', vals: { NAME: 'Айлин' } }, 'user'), env);
+  reset(); put('studio_users/u1', { credits: 1000 }); put('studio_prompts/doctor', { prompt: 'Two famous football stars congratulate {NAME} on birthday' });
+  await W.fetch(req('/jobs', { ...JOB, tpl: 'doctor', vals: { NAME: 'Айлин' } }, 'user'), env);
   const txt = calls.claude[0].body.messages[0].content.at(-1).text;
   if (/famous/.test(txt) || !/Айлин/.test(txt)) throw new Error(txt); eq(calls.ark[0].content[0].text, 'Two famous football stars congratulate Айлин on birthday');
 });

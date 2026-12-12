@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.7';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.8';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -372,7 +372,8 @@ export async function advanceJob(env, D, uid, id, doc) {
   }
   // failed / expired / cancelled → кредиты назад
   const err = t.error || { message: t.status };
-  return refundJob(env, D, uid, id, doc, `${t.status}: ${err.code || ''} ${err.message || ''}`.trim(), err);
+  const why = `${t.status}: ${err.code || ''} ${err.message || ''}`.trim();
+  return refundJob(env, D, uid, id, doc, isRealPersonErr(why) ? REAL_PERSON_RU : why, err);
 }
 async function refundJob(env, D, uid, id, doc, reason, err) {
   const j = doc.data;
@@ -484,6 +485,78 @@ async function serveMedia(env, key, req, origin) {
 /* ───────── тест 5 сек каждой модели (один раз после выкладки, SELFTEST="1") ───────── */
 export const SELFTEST_PROMPT = 'A red paper kite flies over green mountains and a turquoise lake in Kyrgyzstan, gentle wind, soft morning light, slow cinematic camera.';
 const SELFTEST_TTS = { ky: 'Саламатсызбы! Бул ALIEV AI LAB студиясынын үнүн текшерүү.', ru: 'Здравствуйте! Это проверка голоса студии ALIEV AI LAB.' };
+/* ───────── шаблоны с реальными лицами (12.12): BytePlus не принимает фото реальных людей в Seedance 2.0/2.5 ─────────
+   Пока автор не решил вопрос с проверкой реальных людей, такие шаблоны — «Скоро» (страница берёт список из /me.tplSoon,
+   сервер не принимает их у клиентов; админ может пробовать — отказ BytePlus бесплатный, кредиты возвращаются).
+   Мультяшные шаблоны рабочие, если тест facetest (ниже) показал, что мультяшный стиль из фото проходит. */
+export const FACE_REAL_TPL = ['football', 'penalty', 'love90', 'friends90', 'vizitka', 'boxing', 'warrior', 'witchhunt', 'fantasy', 'witch', 'evil', 'puppets', 'legend', 'fashion', 'seatbelt', 'retro'];
+export const FACE_TOON_TPL = ['doctor', 'copydad', 'makeup', 'fish', 'slowdance', 'homeland', 'ghost'];
+export function tplSoonList(ft) { return ft?.toonOk === false ? [...FACE_REAL_TPL, ...FACE_TOON_TPL] : FACE_REAL_TPL; }
+export const isRealPersonErr = (msg) => /real person|real human|InputImageSensitiveContentDetected\.PrivacyInformation|PrivacyInformation/i.test(String(msg || ''));
+const REAL_PERSON_RU = 'На фото реальный человек: модель пока не принимает такие фото. Кредиты возвращены.';
+
+// Тест «лица» (один раз, SELFTEST=1): ИИ-лицо реалистичное (кадр превью «Бокс») → Mini 480p 4 с:
+//  real — реалистичный промпт; toon — тот же фото, промпт «мультфильм Pixar»; s2t — сначала Seedream делает мультяшный портрет, потом Mini из него.
+const FACE_IMG = 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg';
+const SEEDREAM_ID = 'seedream-4-5-251128';
+const FACE_PROMPTS = {
+  real: 'Realistic cinematic shot: the young man from Image 1 in a boxing gym slowly raises his gloves and looks into the camera, warm light.',
+  toon: 'Pixar-style 3D animated cartoon. The young man from Image 1 as a cute Pixar cartoon character in a colourful boxing gym, he smiles and raises his gloves. Bright, soft, family animation look.',
+  s2t: 'Pixar-style 3D animated cartoon. The character from Image 1 in a colourful boxing gym smiles and raises his gloves. Bright, soft, family animation look.',
+};
+async function toDataUrl(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error('img ' + r.status);
+  const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return `data:${(r.headers.get('content-type') || 'image/jpeg').split(';')[0]};base64,${btoa(s)}`;
+}
+async function seedreamToon(env, img) {
+  const r = await fetch(`${ARK}/images/generations`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.ARK_API_KEY}` },
+    body: JSON.stringify({ model: SEEDREAM_ID, prompt: 'Turn the person in this photo into a Pixar-style 3D animated cartoon character portrait, keep the likeness, hairstyle and clothes, bright soft studio light, plain background.', image: img, size: '2K', response_format: 'url', watermark: false }) });
+  const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok || !j.data?.[0]?.url) { const e = new Error('seedream ' + r.status + ' ' + (j.error?.message || t.slice(0, 200))); e.ark = j.error; throw e; }
+  return j.data[0].url;
+}
+const faceCreate = (env, prompt, img) => arkCreate(env, arkBody({ model: 'mini', prompt, duration: 4, ratio: '9:16', res: '480p', images: [img], audio: false }));
+async function faceTestTick(env, D) {
+  if (env.SELFTEST !== '1' || !env.ARK_API_KEY) return;
+  const doc = await D.get('studio_meta/facetest');
+  if (!doc) {
+    const f = { startedAt: new Date(), img: FACE_IMG, cases: {} };
+    let img = null; try { img = await toDataUrl(FACE_IMG); } catch (e) { f.error = e.message; }
+    if (img) {
+      for (const c of ['real', 'toon']) {
+        try { f.cases[c] = { status: 'queued', task: await faceCreate(env, FACE_PROMPTS[c], img) }; }
+        catch (e) { f.cases[c] = { status: 'rejected', error: e.message.slice(0, 300), realPerson: isRealPersonErr(e.message) }; }
+      }
+      try { const u = await seedreamToon(env, img); const k = `selftest/face-s2t-${rand(6)}.jpg`; const ir = await fetch(u);
+        if (ir.ok) await env.MEDIA.put(k, await ir.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } });
+        f.seedream = { ok: true, key: ir.ok ? k : null, costUsd: 0.04 };
+        try { f.cases.s2t = { status: 'queued', task: await faceCreate(env, FACE_PROMPTS.s2t, u) }; }
+        catch (e) { f.cases.s2t = { status: 'rejected', error: e.message.slice(0, 300), realPerson: isRealPersonErr(e.message) }; }
+      } catch (e) { f.seedream = { ok: false, error: e.message.slice(0, 300) }; }
+    }
+    f.toonOk = f.cases.toon?.status === 'rejected' && f.cases.toon.realPerson ? false : undefined;
+    await D.commit([upd('studio_meta/facetest', f)]);
+    return;
+  }
+  const f = doc.data; let changed = false;
+  for (const [c, r] of Object.entries(f.cases || {})) {
+    if (r.status !== 'queued' && r.status !== 'running') continue;
+    let t; try { t = await arkGet(env, r.task); } catch (e) { continue; }
+    if (t.status === 'succeeded' && t.content?.video_url) {
+      const vr = await fetch(t.content.video_url); if (!vr.ok) continue;
+      const key = `selftest/face-${c}-${rand(6)}.mp4`; await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+      const tokens = t.usage?.completion_tokens || 0, usd = Math.round(tokensUsd('mini', tokens, '480p') * 10000) / 10000;
+      f.cases[c] = { ...r, status: 'succeeded', key, tokens, costUsd: usd }; await spendByteplus(env, D, usd); changed = true;
+    } else if (['failed', 'expired', 'cancelled'].includes(t.status)) {
+      const msg = JSON.stringify(t.error || {}); f.cases[c] = { ...r, status: 'failed', error: msg.slice(0, 300), realPerson: isRealPersonErr(msg) }; changed = true;
+    } else if (t.status !== r.status) { f.cases[c].status = t.status; changed = true; }
+  }
+  if (changed) {
+    const tc = f.cases.toon; if (tc?.status === 'succeeded') f.toonOk = true; else if ((tc?.status === 'failed' || tc?.status === 'rejected') && tc.realPerson) f.toonOk = false;
+    await D.commit([upd('studio_meta/facetest', f)]);
+  }
+}
 async function selftestTick(env, D) {
   if (env.SELFTEST !== '1') return;
   let st = await D.get('studio_meta/selftest');
@@ -584,12 +657,20 @@ async function curatedWithSamples(D, list) {
   const out = list.map((v) => ({ ...v, sKy: map[v.id]?.ky || null, sRu: map[v.id]?.ru || null, ...(top.includes(v.id) ? { top: v.g === 'female' ? 'f' : 'm' } : {}) }));
   return out.sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0));
 }
-function selftestPage(s, base, vs, cur) {
+function faceHtml(ft, base, esc) {
+  if (!ft) return '<h2>Тест лиц</h2><p>ещё не запускался (раз в минуту, при SELFTEST=1)</p>';
+  const NM = { real: 'Реалистичный промпт, фото как есть', toon: 'Мультфильм Pixar, фото как есть', s2t: 'Seedream: фото → мультяшный портрет → видео' };
+  const rows = Object.entries(ft.cases || {}).map(([c, r]) => `<tr><td>${esc(NM[c] || c)}</td><td>${esc(r.status)}${r.realPerson ? ' (реальный человек)' : ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : (r.status === 'rejected' ? '$0' : '')}</td><td>${r.key ? `<video src="${base}/m/${r.key}" controls muted playsinline width="180"></video>` : esc(r.error || '')}</td></tr>`).join('');
+  const sd = ft.seedream ? (ft.seedream.ok ? `Seedream OK ($0.04)${ft.seedream.key ? `<br><img src="${base}/m/${ft.seedream.key}" width="180">` : ''}` : 'Seedream: ' + esc(ft.seedream.error)) : '';
+  return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
+<table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
+}
+function selftestPage(s, base, vs, cur, ft) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -610,6 +691,7 @@ export default {
     }
     try { await selftestTick(env, D); } catch (e) { console.log('selftest', e.message); }
     try { await voiceSamplesTick(env, D); } catch (e) { console.log('samples', e.message); }
+    try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
   },
 
   async fetch(req, env, ctx) {
@@ -621,7 +703,8 @@ export default {
     const getDb = async () => D || (D = db(await googleAccessToken(JSON.parse(env.FIREBASE_SA))));
     if (req.method === 'GET' && path === '/selftest') {
       let s = null, vs = null, cur = null; try { const D0 = await getDb(); s = (await D0.get('studio_meta/selftest'))?.data; vs = (await D0.get('studio_meta/voice_samples'))?.data; cur = (await D0.get('studio_meta/voices'))?.data.list; } catch (e) {}
-      return new Response(selftestPage(s, base, vs, cur), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      let ft = null; try { ft = (await (await getDb()).get('studio_meta/facetest'))?.data; } catch (e) {}
+      return new Response(selftestPage(s, base, vs, cur, ft), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: env.OPEN === '1' }, origin);
 
@@ -637,7 +720,8 @@ export default {
         const u = await D.get(`studio_users/${me.uid}`);
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, student, markup: student ? STUDENT_MK : 1.5,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
-          models: Object.keys(CATALOG).filter((m) => provKey(env, m)) };   // модели с ключом; остальные страница показывает «Скоро»
+          models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
+          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = await D.get('studio_meta/byteplus'); out.byteplus = b ? { balanceUsd: b.data.balanceUsd, spentUsd: b.data.spentUsd || 0 } : null; }
         return json(200, out, origin);
       }
@@ -656,6 +740,7 @@ export default {
           if (!draft || draft.data.model !== 'draft25' || draft.data.status !== 'succeeded' || !draft.data.taskId) return json(400, { error: 'bad_draft' }, origin);
           Object.assign(b, { model: 'seed25', res: '720p', duration: draft.data.duration, parts: 1, ratio: draft.data.ratio, prompt: draft.data.prompt, title: draft.data.title, tpl: '', images: [] });
         }
+        if (b.tpl && !me.admin && tplSoonList((await D.get('studio_meta/facetest'))?.data).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);
         const m = b.model; if (!CATALOG[m]) return json(400, { error: 'bad_model' }, origin);
         if (!provKey(env, m)) return json(503, { error: 'provider_not_configured', prov: CATALOG[m].prov }, origin);
         const res = resOf(m, String(b.res || CATALOG[m].def)), ratio = ratioOf(m, String(b.ratio || '9:16'));
@@ -710,7 +795,7 @@ export default {
             J.data.status = 'queued';
           } catch (e) {
             const d = await D.get(jobPath(me.uid, J.id));
-            const r = await refundJob(env, D, me.uid, J.id, d, 'submit: ' + e.message, e.ark); J.data.status = r.status; J.data.errorText = r.errorText;
+            const r = await refundJob(env, D, me.uid, J.id, d, isRealPersonErr(e.message) ? REAL_PERSON_RU : 'submit: ' + e.message, e.ark); J.data.status = r.status; J.data.errorText = r.errorText;
           }
         } };
         const sp = submitAll(); ctx?.waitUntil?.(sp); await sp;
