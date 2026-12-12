@@ -1,0 +1,51 @@
+# Автодеплой сервера студии aliev-studio (Cloudflare Worker).
+# Запускается при пуше в ветку, если менялась папка workers/studio-api,
+# или вручную (Actions → «Деплой сервера студии» → Run workflow).
+# Сначала тесты; если хоть один упал — деплоя нет.
+# Секреты Worker (ключи API) не трогаются: они хранятся в Cloudflare.
+name: Деплой сервера студии
+
+on:
+  push:
+    branches: [claude/project-thread-o8nr8a]
+    paths: ['workers/studio-api/**', '.github/workflows/studio-api-deploy.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: studio-api-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: workers/studio-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Тесты
+        run: node worker.test.mjs
+      - name: wrangler deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/studio-api
+          command: deploy
+      - name: Проверка версии (/health)
+        run: |
+          want=$(grep -o "CODE_VER = '[^']*'" worker.js | cut -d"'" -f2)
+          for i in 1 2 3 4 5 6; do
+            got=$(curl -fsS https://aliev-studio.aliev-ai-lab.workers.dev/health | grep -o '"ver":"[^"]*"' | cut -d'"' -f4 || true)
+            echo "ожидаем $want, сервер: $got"
+            [ "$got" = "$want" ] && exit 0
+            sleep 10
+          done
+          echo "::warning::/health не показал новую версию $want"
