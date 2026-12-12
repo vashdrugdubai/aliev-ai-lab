@@ -37,6 +37,26 @@
   // ── Предпросмотр урока админом: student.html?preview=<id урока>&plan=<basic|mentor|group> ──
   const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
   const PREVIEW = new URLSearchParams(location.search).get('preview');
+  // Встроенные браузеры приложений: вход в них не сохраняется отдельно от Safari/Chrome → не пускаем
+  const INAPP_UA = navigator.userAgent || '';
+  const INAPP_NAME = /Instagram/i.test(INAPP_UA) ? 'Instagram' : /FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(INAPP_UA) ? 'Facebook' : /musical_ly|BytedanceWebview|TikTok|ByteLocale/i.test(INAPP_UA) ? 'TikTok' : /WhatsApp/i.test(INAPP_UA) ? 'WhatsApp' : /Telegram/i.test(INAPP_UA) ? 'Telegram' : /Snapchat/i.test(INAPP_UA) ? 'Snapchat' : /Line\//i.test(INAPP_UA) ? 'LINE' : /; wv\)/.test(INAPP_UA) ? 'приложения' : '';
+  const IN_APP = !!INAPP_NAME && !new URLSearchParams(location.search).has('inapp_ok');
+  window.copyCourseLink = async function () {
+    const url = location.origin + location.pathname, b = document.getElementById('inappCopy');
+    try { await navigator.clipboard.writeText(url); b.textContent = 'Ссылка скопирована ✓ Вставьте её в Safari или Chrome'; }
+    catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); b.textContent = 'Ссылка скопирована ✓'; } catch (e2) { b.textContent = 'Скопируйте ссылку ниже'; } t.remove(); }
+  };
+  if (IN_APP) {
+    const go = () => {
+      document.getElementById('inappName').textContent = INAPP_NAME === 'приложения' ? 'приложения' : INAPP_NAME;
+      const url = location.origin + location.pathname;
+      document.getElementById('inappUrl').textContent = url;
+      if (/Android/i.test(INAPP_UA)) { const c = document.getElementById('inappChrome'); c.style.display = 'block'; c.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; }
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('inappPage').classList.add('active');
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  }
   window._preview = null;
   async function startPreview(user) {
     const fb = window._fb;
@@ -82,11 +102,50 @@
       sub.innerHTML = (reason ? 'Причина: <b style="color:#ddd">' + String(reason).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</b><br>' : '') + 'Свяжитесь с администратором.';
     } else {
       t.textContent = 'Курс открыт на другом устройстве';
-      sub.innerHTML = 'Один аккаунт работает только на одном устройстве.<br>Напишите администратору — он сбросит устройство.';
+      sub.innerHTML = 'Курс уже открыт на другом устройстве или браузере.<br>Откройте в том же браузере или напишите в поддержку.';
+    }
+    // Смена устройства самим учеником: раз в 30 дней
+    const box = document.getElementById('newDevBox'), wait = document.getElementById('newDevWait');
+    box.style.display = 'none'; wait.style.display = 'none';
+    if (kind === 'device' && window._pendingDevice) {
+      const last = window._pendingDevice.data.deviceSelfChangedAt;
+      const lastMs = last && last.toMillis ? last.toMillis() : 0;
+      const next = lastMs + 30 * 864e5;
+      if (!lastMs || Date.now() > next) {
+        box.style.display = '';
+        document.getElementById('newDevNote').textContent = 'Купили новый телефон или ноутбук? Подтвердите, и курс будет открываться здесь. На прежнем устройстве вход закроется. Самостоятельно — раз в 30 дней.';
+      } else {
+        wait.style.display = '';
+        wait.textContent = 'Сменить устройство самостоятельно можно снова с ' + new Date(next).toLocaleDateString('ru-RU') + '. Раньше — через поддержку.';
+      }
     }
     showPage('blockedPage');
   }
   window.showBlocked = showBlocked;
+
+  window.claimNewDevice = async function () {
+    const pd = window._pendingDevice; if (!pd) return;
+    if (!confirm('Курс будет открываться на этом устройстве, а на прежнем вход закроется.\nСамостоятельно сменить устройство можно раз в 30 дней. Продолжить?')) return;
+    const btn = document.getElementById('newDevBtn'); btn.disabled = true; btn.textContent = 'Сохраняю…';
+    const ref = doc(db, 'students', pd.user.uid);
+    try {
+      await updateDoc(ref, { deviceId: getDeviceId(), deviceInfo: describeDevice(), deviceBoundAt: serverTimestamp(), deviceSelfChangedAt: serverTimestamp() });
+      const fresh = (await getDoc(ref)).data();
+      window._pendingDevice = null;
+      window._currentUser = { uid: pd.user.uid, email: pd.user.email, data: fresh };
+      window._freshLogin = true;
+      await claimSession(pd.user);
+      loadDashboard(pd.user.email, fresh);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Это моё новое устройство';
+      document.getElementById('newDevNote').textContent = 'Не получилось сменить устройство. Напишите в поддержку.';
+    }
+  };
+  window.backToLogin = async function () {
+    window._pendingDevice = null;
+    try { if (auth.currentUser) await signOut(auth); } catch (e) {}
+    showPage('loginPage');
+  };
 
   // Что за устройство: для карточки ученика в админке
   function describeDevice() {
@@ -100,6 +159,7 @@
 
   // ── Логин ──
   window.doLogin = async function() {
+    if (IN_APP) { showPage('inappPage'); return; }
     let email = document.getElementById('loginEmail').value.trim().toLowerCase();
     if (email && !email.includes('@')) email += '@' + LOGIN_DOMAIN; // можно ввести только имя
     const pass  = document.getElementById('loginPass').value;
@@ -169,9 +229,10 @@
     if (!data.deviceId) {
       await updateDoc(ref, { deviceId, deviceInfo: describeDevice(), deviceBoundAt: serverTimestamp() });
     } else if (data.deviceId !== deviceId) {
-      await signOut(auth);
+      // Не выходим сразу: ученик может подтвердить «Это моё новое устройство»
       window._loginInProgress = false;
       document.getElementById('btn-login-text').textContent = 'Войти';
+      window._pendingDevice = { user, data };
       showBlocked('device');
       return;
     }
@@ -237,6 +298,7 @@
   onAuthStateChanged(auth, async (user) => {
     // Пропускаем если идёт процесс входа — handleDeviceCheck сам всё сделает
     if (window._loginInProgress) return;
+    if (IN_APP) { if (user) await signOut(auth); return; }
     if (user && PREVIEW && ADMIN_EMAILS.includes(user.email)) { startPreview(user); return; }
     if (user) {
       const deviceId = getDeviceId();
@@ -255,15 +317,39 @@
           window._currentUser = { uid: user.uid, email: user.email, data };
           await claimSession(user);
           loadDashboard(user.email, data);
+        } else if (data.deviceId) {
+          window._pendingDevice = { user, data };
+          showBlocked('device');
         } else {
           await signOut(auth);
-          if (data.deviceId) showBlocked('device'); else showPage('loginPage');
+          showPage('loginPage');
         }
       }
     }
   });
 
+  // ── Студия: бета-тестерам открывается сразу (тот же вход), остальным — «Скоро» ──
+  const STUDIO_URL = 'studio/';
+  const STUDIO_API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  window.openStudio = async function () {
+    const d = window._currentUser?.data;
+    if (d && d.studioBeta) { location.href = STUDIO_URL; return; }
+    const m = document.getElementById('studioSoon'), t = document.getElementById('studioSoonText');
+    t.textContent = 'Скоро откроется для учеников. Мы сообщим, когда можно будет создавать ролики.';
+    m.classList.add('open');
+    try {
+      const r = await fetch(STUDIO_API + '/public/status'); const j = r.ok ? await r.json() : {};
+      if (j.openDate) t.textContent = 'Скоро откроется для учеников — ' + new Date(j.openDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '. Мы сообщим, когда можно будет создавать ролики.';
+    } catch (e) {}
+  };
+  function updateStudioCard(data) {
+    const go = document.getElementById('studioCardGo'); if (!go) return;
+    go.textContent = data.studioBeta ? 'Открыть студию →' : 'Скоро откроется';
+    if (data.studioBeta) document.getElementById('studioCardSub').textContent = 'У вас бета-доступ: генерация видео, озвучка героев и монтаж, вход тем же логином.';
+  }
+
   function loadDashboard(email, data) {
+    updateStudioCard(data);
     document.getElementById('userEmail').textContent = email;
     const wmEl = document.getElementById('userEmailWm');
     if (wmEl) wmEl.textContent = email;
@@ -601,6 +687,47 @@
     color: #fff;
   }
 
+  .lesson-warn { font-size: 11.5px; line-height: 1.5; color: #b9a24a; border: 1px solid rgba(246,201,14,.25); background: rgba(246,201,14,.05); border-radius: 8px; padding: 7px 11px; margin-bottom: 10px; }
+  .lesson-warn .lw-short { display: none; }
+  .lesson-pager { display: none; }
+
+  /* ── КАБИНЕТ НА ТЕЛЕФОНЕ ── */
+  @media (max-width: 767px) {
+    #coursePage.active { min-height: 100vh; }
+    .course-nav { padding: .7rem 1rem; padding-top: max(.7rem, env(safe-area-inset-top)); position: sticky; top: 0; z-index: 20; background: #000; }
+    .course-nav .dash-logo { font-size: 12px; }
+    .course-body { flex-direction: column; overflow: visible; }
+    .course-main { order: 1; padding: 0 0 1rem; overflow: visible; display: flex; flex-direction: column; }
+    .course-main > * { margin-left: 1rem; margin-right: 1rem; }
+    .course-main > .lesson-video { order: -1; margin: 0 0 .9rem; border-radius: 0; border-left: 0; border-right: 0; width: 100%; }
+    .lesson-tag { font-size: 10px; margin-bottom: .35rem; color: #5a6a70; }
+    .lesson-title { font-size: 1.15rem; line-height: 1.35; margin-bottom: .7rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: normal; }
+    .lesson-warn { padding: 6px 10px; cursor: pointer; }
+    .lesson-warn .lw-short { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lesson-warn .lw-short u { color: #8a7a3a; text-underline-offset: 2px; }
+    .lesson-warn .lw-full { display: none; }
+    .lesson-warn.open .lw-short { display: none; }
+    .lesson-warn.open .lw-full { display: block; }
+    .lesson-body { max-width: none; font-size: 14px; }
+    .btn-next { display: none !important; }
+    .lesson-pager { display: flex; gap: .5rem; margin-top: 1.2rem; }
+    .lesson-pager button { flex: 1; background: rgba(78,205,196,.1); border: 1px solid rgba(78,205,196,.35); color: #c8d8e0; border-radius: 10px; padding: 12px 6px; font-size: 13px; font-family: inherit; }
+    .lesson-pager .pg-all { flex: 0 0 auto; padding: 12px 12px; background: transparent; color: #8aa; border-color: #222; }
+    .lesson-pager button:disabled { opacity: .3; }
+    .course-sidebar { order: 2; width: 100%; border-right: 0; border-top: 1px solid #111; padding: 1.2rem 0 calc(1.5rem + env(safe-area-inset-bottom)); overflow: visible; }
+    .sidebar-item { padding: .9rem 1rem; font-size: 14px; color: #888; }
+    .sidebar-item.active { color: #fff; border-left-color: #4ecdc4; background: rgba(78,205,196,.08); }
+    .sidebar-title { padding: 0 1rem; }
+    #watermark-grid { opacity: 0.02; }
+    .video-wm { color: rgba(255,255,255,0.09); font-size: 11px; }
+  }
+  /* Полный экран там, где браузер не умеет (iPhone): видео на весь экран, в портрете поворачиваем */
+  .lesson-video.fake-fs { position: fixed !important; inset: 0; z-index: 10000; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: #000; aspect-ratio: auto; width: 100vw !important; height: 100vh; height: 100dvh; }
+  @media (orientation: portrait) {
+    .lesson-video.fake-fs { inset: auto; top: 50%; left: 50%; width: 100vh !important; width: 100dvh !important; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+  }
+  body.fs-lock { overflow: hidden; }
+
   /* ── WELCOME SCREEN ── */
   #welcomePage {
     position: relative;
@@ -694,6 +821,19 @@
   .blocked-sub { font-size: 13px; color: #555; line-height: 1.7; margin-bottom: 2rem; }
   .blocked-wa { display: inline-flex; align-items: center; gap: 8px; background: #1a1a1a; color: #fff; text-decoration: none; padding: 12px 22px; border-radius: 8px; font-size: 13px; font-weight: 500; }
   .blocked-wa:hover { background: #222; }
+  .blocked-sub { color: #8a8a8a; }
+  .newdev-btn { display: inline-block; margin-bottom: 1rem; background: rgba(78,205,196,.14); border: 1px solid rgba(78,205,196,.5); color: #4ecdc4; border-radius: 8px; padding: 12px 22px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .newdev-note { font-size: 12px; color: #666; margin: -0.4rem 0 1.4rem; line-height: 1.6; }
+  /* Встроенный браузер (Instagram, Facebook, TikTok…) */
+  #inappPage { align-items: center; justify-content: center; background: #000; text-align: center; padding: 2rem 1.4rem; }
+  .inapp-box { max-width: 420px; color: #ddd; }
+  .inapp-box h2 { font-weight: 400; font-size: 1.35rem; margin: 0 0 .8rem; color: #fff; }
+  .inapp-box p { font-size: 14px; color: #9a9a9a; line-height: 1.7; margin: 0 0 1.4rem; }
+  .inapp-steps { text-align: left; background: #0d1114; border: 1px solid #1f2a2e; border-radius: 12px; padding: 1rem 1.2rem; font-size: 14px; line-height: 1.9; margin-bottom: 1.4rem; color: #cfd8da; }
+  .inapp-steps b { color: #4ecdc4; font-weight: 500; }
+  .inapp-btn { display: block; width: 100%; background: #4ecdc4; color: #031012; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; margin-bottom: .7rem; text-decoration: none; }
+  .inapp-btn.ghost { background: transparent; color: #4ecdc4; border: 1px solid rgba(78,205,196,.5); font-weight: 500; }
+  .inapp-url { font-size: 12px; color: #555; word-break: break-all; margin-top: .6rem; }
 
   /* ══════════════════════════════════
      FUTURISTIC DASHBOARD
@@ -715,6 +855,31 @@
   .fu-user-email { font-size: 12px; color: #3a5a68; }
   .fu-logout-btn { font-size: 12px; color: #4a6a78; background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: color 0.2s; }
   .fu-logout-btn:hover { color: #c0dce4; }
+  .fu-studio-btn { background: linear-gradient(135deg, #4ecdc4, #2a9d95); color: #031012; border: none; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; box-shadow: 0 0 18px rgba(78,205,196,.25); }
+  .fu-studio-btn.sm { padding: 6px 12px; font-size: 12px; }
+  .dash-studio-wrap { padding: 2rem 2.5rem 0; background: #03090c; }
+  .dash-studio-card { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 1.2rem; cursor: pointer; padding: 1.3rem 1.5rem; border-radius: 16px; border: 1px solid rgba(78,205,196,.35); background: radial-gradient(ellipse at 0% 0%, rgba(78,205,196,.16), rgba(10,22,32,.9) 60%); }
+  .dsc-ico { font-size: 2rem; }
+  .dsc-txt { flex: 1; }
+  .dsc-t { color: #fff; font-size: 1.05rem; margin-bottom: .25rem; }
+  .dsc-s { color: #8aa8b5; font-size: 13px; line-height: 1.55; }
+  .dsc-go { color: #4ecdc4; font-size: 14px; white-space: nowrap; }
+  .course-main > .studio-lesson-btn { align-self: flex-start; }
+  @media (max-width: 767px) { .course-main > .studio-lesson-btn { margin: 0 1rem 1rem; } }
+  .studio-lesson-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 1rem; background: rgba(78,205,196,.14); border: 1px solid rgba(78,205,196,.5); color: #4ecdc4; border-radius: 10px; padding: 11px 18px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  #studioSoon { display: none; position: fixed; inset: 0; z-index: 10001; background: rgba(0,0,0,.8); align-items: center; justify-content: center; padding: 20px; }
+  #studioSoon.open { display: flex; }
+  #studioSoon .ss-box { max-width: 400px; background: #0b1216; border: 1px solid rgba(78,205,196,.35); border-radius: 16px; padding: 1.8rem 1.6rem; text-align: center; color: #cfd8da; }
+  #studioSoon .ss-box h3 { font-weight: 400; color: #fff; margin: .6rem 0 .5rem; font-size: 1.2rem; }
+  #studioSoon .ss-box p { font-size: 14px; color: #8aa; line-height: 1.6; margin: 0 0 1.2rem; }
+  #studioSoon button { background: rgba(78,205,196,.14); border: 1px solid rgba(78,205,196,.5); color: #4ecdc4; border-radius: 10px; padding: 10px 22px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  @media (max-width: 600px) {
+    .fu-user-email { display: none; }
+    .fu-nav-right { gap: .8rem; }
+    .dash-studio-wrap { padding: 1.4rem 1.2rem 0; }
+    .dash-studio-card { flex-wrap: wrap; padding: 1.1rem; gap: .8rem; }
+    .dsc-go { width: 100%; text-align: center; padding: 10px; border: 1px solid rgba(78,205,196,.4); border-radius: 10px; }
+  }
 
   /* Hero */
   .dash-hero-section {
@@ -917,17 +1082,36 @@
   </div>
 </div>
 
+<!-- ═══ ВСТРОЕННЫЙ БРАУЗЕР ═══ -->
+<div class="page" id="inappPage">
+  <div class="inapp-box">
+    <div style="font-size:2.4rem;margin-bottom:1rem">🧭</div>
+    <h2>Откройте курс в Safari или Chrome</h2>
+    <p>Вы открыли ссылку внутри <span id="inappName">приложения</span>. Во встроенном браузере курс не сохраняет вход, поэтому потом с Safari или Chrome появится «вход с другого устройства».</p>
+    <div class="inapp-steps">
+      1. Нажмите <b>⋯</b> или <b>⋮</b> в углу экрана<br>
+      2. Выберите <b>«Открыть в браузере»</b> (или «Открыть в Safari / Chrome»)<br>
+      3. Войдите там своим логином
+    </div>
+    <a class="inapp-btn" id="inappChrome" style="display:none" href="#">Открыть в Chrome</a>
+    <button class="inapp-btn" id="inappCopy" onclick="copyCourseLink()">Скопировать ссылку</button>
+    <div class="inapp-url" id="inappUrl"></div>
+  </div>
+</div>
+
 <!-- ═══ DEVICE BLOCKED PAGE ═══ -->
 <div class="page" id="blockedPage">
   <div class="blocked-box">
     <div class="blocked-icon">🔒</div>
     <div class="blocked-title" id="blockedTitle">Курс открыт на другом устройстве</div>
-    <div class="blocked-sub" id="blockedSub">Один аккаунт работает только на одном устройстве.<br>Напишите администратору — он сбросит устройство.</div>
+    <div class="blocked-sub" id="blockedSub">Курс уже открыт на другом устройстве или браузере. Откройте в том же браузере или напишите в поддержку.</div>
+    <div id="newDevBox" style="display:none"><button class="newdev-btn" id="newDevBtn" onclick="claimNewDevice()">Это моё новое устройство</button><div class="newdev-note" id="newDevNote"></div></div>
+    <div class="newdev-note" id="newDevWait" style="display:none"></div>
     <a class="blocked-wa" href="https://wa.me/971589300286" target="_blank">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="#25d366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
       Написать администратору
     </a>
-    <div style="margin-top:1.2rem"><a href="#" onclick="showPage('loginPage');return false;" style="color:#555;font-size:12px">← Ко входу</a></div>
+    <div style="margin-top:1.2rem"><a href="#" onclick="backToLogin();return false;" style="color:#777;font-size:12px">← Ко входу</a></div>
   </div>
 </div>
 
@@ -957,6 +1141,7 @@
       <span class="fu-logo-text">Aliev&nbsp;&nbsp;AI&nbsp;&nbsp;Lab</span>
     </div>
     <div class="fu-nav-right">
+      <button class="fu-studio-btn" onclick="openStudio()">🎬 Студия</button>
       <span id="userEmail" class="fu-user-email"></span>
       <button class="fu-logout-btn" onclick="doLogout()">Выйти</button>
     </div>
@@ -1050,6 +1235,16 @@
   </div>
 
   <!-- Modules -->
+  <!-- Студия -->
+  <section class="dash-studio-wrap">
+    <div class="dash-studio-card" onclick="openStudio()">
+      <div class="dsc-ico">🎬</div>
+      <div class="dsc-txt"><div class="dsc-t">Создавайте ролики в студии ALIEV AI Studio</div>
+        <div class="dsc-s" id="studioCardSub">Генерация видео, озвучка героев и монтаж — в одном месте, с тем же логином.</div></div>
+      <div class="dsc-go" id="studioCardGo">Открыть студию →</div>
+    </div>
+  </section>
+
   <section class="dash-modules-section">
     <div class="dash-modules-inner">
       <div class="dash-section-header">
@@ -1123,11 +1318,17 @@
 </div>
 
 <!-- ═══ COURSE PAGE ═══ -->
+<div id="studioSoon" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="ss-box"><div style="font-size:2rem">🎬</div><h3>ALIEV AI Studio</h3>
+    <p id="studioSoonText">Скоро откроется для учеников. Мы сообщим, когда можно будет создавать ролики.</p>
+    <button onclick="document.getElementById('studioSoon').classList.remove('open')">Понятно</button></div>
+</div>
+
 <div class="page" id="coursePage">
   <nav class="course-nav">
     <button class="btn-back" onclick="showPage('dashboardPage')">← Назад</button>
     <div class="dash-logo">ALIEV AI LAB</div>
-    <div style="width:80px"></div>
+    <button class="fu-studio-btn sm" onclick="openStudio()">🎬 Студия</button>
   </nav>
   <div class="course-body">
     <div class="course-sidebar" id="courseSidebar">
@@ -1136,7 +1337,7 @@
     <div class="course-main">
       <div class="lesson-tag" id="lessonTag"></div>
       <div class="lesson-title" id="lessonTitle">Загрузка…</div>
-      <div style="font-size:11.5px;line-height:1.5;color:#b9a24a;border:1px solid rgba(246,201,14,.25);background:rgba(246,201,14,.05);border-radius:8px;padding:7px 11px;margin-bottom:10px">⚠️ Видео помечено вашими личными данными. Запись экрана, скачивание и передача уроков запрещены.</div>
+      <div class="lesson-warn" id="lessonWarn" onclick="this.classList.toggle('open')"><span class="lw-short">⚠ Запись экрана и передача уроков запрещены <u>подробнее</u></span><span class="lw-full">⚠️ Видео помечено вашими личными данными. Запись экрана, скачивание и передача уроков запрещены.</span></div>
       <div class="lesson-video" id="lessonVideo"></div>
       <div class="lesson-body" id="lessonBody"></div>
       <div id="lessonExtras"></div>
@@ -1146,6 +1347,11 @@
         <a id="homeworkBtn" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.4);border-radius:8px;padding:8px 16px;">Отправить задание →</a>
       </div>
       <button class="btn-next" style="display:none"></button>
+      <div class="lesson-pager" id="lessonPager">
+        <button id="pagerPrev" onclick="pagerGo(-1)">← Предыдущий</button>
+        <button class="pg-all" onclick="document.getElementById('courseSidebar').scrollIntoView({behavior:'smooth'})">Все уроки</button>
+        <button id="pagerNext" onclick="pagerGo(1)">Следующий →</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1324,6 +1530,8 @@
   }
   window.openCourse = openCourse;
 
+  window.pagerGo = (d) => { const i = (window._lessonIdx || 0) + d; if (window._lessons && window._lessons[i]) setLesson(i); };
+
   // ── Бледный водяной знак с email поверх плеера, медленно меняет позицию ──
   function addVideoWatermark(box) {
     const email = window._currentUser?.email || '';
@@ -1336,8 +1544,13 @@
     fs.title = 'Во весь экран';
     fs.textContent = '⛶';
     fs.onclick = () => {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else (box.requestFullscreen || box.webkitRequestFullscreen).call(box);
+      if (box.classList.contains('fake-fs')) { box.classList.remove('fake-fs'); document.body.classList.remove('fs-lock'); fs.textContent = '⛶'; return; }
+      if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      const req = box.requestFullscreen || box.webkitRequestFullscreen;
+      const iphone = /iPhone|iPod/.test(navigator.userAgent);
+      if (req && !iphone) { try { const r = req.call(box); if (r && r.catch) r.catch(() => fakeFs()); } catch (e) { fakeFs(); } }
+      else fakeFs();
+      function fakeFs() { box.classList.add('fake-fs'); document.body.classList.add('fs-lock'); fs.textContent = '✕'; try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
     };
     box.appendChild(fs);
     const move = () => {
@@ -1465,8 +1678,22 @@
       box.innerHTML = '<div style="color:#3a5a68;font-size:13px;position:relative;z-index:2">Видео скоро появится</div>';
     }
 
+    document.getElementById('lessonWarn')?.classList.remove('open');
+    // «Сделать в студии» под видео — уроки про генерацию, пока только для беты
+    document.getElementById('studioLessonBtn')?.remove();
+    if (window._currentUser?.data?.studioBeta && (l.studio === true || (l.studio !== false && /генерац|seedance|dreamina|elevenlabs|озвуч|нейросет|kling|сцен[ауы] в/i.test((l.title || '') + ' ' + (l.description || ''))))) {
+      const sb = document.createElement('button');
+      sb.id = 'studioLessonBtn'; sb.className = 'studio-lesson-btn'; sb.textContent = '🎬 Сделать в студии';
+      sb.onclick = openStudio;
+      box.insertAdjacentElement('afterend', sb);
+    }
+
     document.querySelectorAll('#courseSidebar .sidebar-item').forEach((el, i) => el.classList.toggle('active', i === idx));
     document.querySelector('.course-main').scrollTo({ top: 0, behavior: 'smooth' });
+    window._lessonIdx = idx;
+    document.getElementById('pagerPrev').disabled = !list[idx - 1];
+    document.getElementById('pagerNext').disabled = !list[idx + 1];
+    if (window.innerWidth < 768) window.scrollTo({ top: 0, behavior: 'smooth' });
     const nextBtn = document.querySelector('.btn-next');
     if (list[idx + 1]) {
       nextBtn.style.display = 'inline-block';
