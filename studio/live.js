@@ -136,16 +136,20 @@
     const btns = document.querySelectorAll('[onclick^="startGen"]'); btns.forEach((b) => (b.disabled = true));
     try {
       const imgs = (await Promise.all([...S.photos, ...(S.custom ? S.refs : [])].slice(0, 4).map((u) => shrink(u)))).filter(Boolean);
+      // фото людей → нужна галочка «это я или человек дал согласие»
+      const face = !!imgs.length;
+      if (face && !($('faceOkBox') || {}).checked) { toast(t('face_ok')); const fo = $('faceOk'); if (fo) { fo.classList.remove('hidden'); fo.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
       const vals = Object.entries(S.vals || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('; ');
       const prompt = S.custom && S.prompt ? S.prompt : idea + (vals ? ' (' + vals + ')' : '');
       const title = X ? tr(X.n) + (S.vals.NAME || S.vals.HERO ? ' — ' + (S.vals.NAME || S.vals.HERO) : '') : idea.split(/[.:!?,—]/)[0].slice(0, 42);
-      const body = { model: m.id, duration: c.len, parts: c.parts, res: resOf(m.id, S.res), ratio: S.ratio, prompt, title, images: imgs, audio: true,
+      const body = { model: m.id, duration: c.len, parts: c.parts, res: resOf(m.id, S.res), ratio: S.ratio, prompt, title, images: imgs, audio: true, ...(face ? { consent: true } : {}),
         ...(S.tpl && !S.custom ? { tpl: S.tpl, vals: S.vals } : {}) };
       let r;
       try { r = await api('/jobs', { body }); }
       catch (e) {
         if (e.data && e.data.error === 'blocked') { showBlocked(e.data); return; }
         if (e.status === 402) { toast(t('toast_low')); go('balance'); return; }
+        if (e.data && e.data.error === 'consent_required') { toast(t('face_ok')); return; }
         if (e.status === 429) { toast(W('Уже идут 4 ролика — дождитесь готовых.', '4 ролик даярдалып жатат — күтө туруңуз.', '4 videos already in progress.')); return; }
         toast(W('Ошибка сервера: ', 'Сервер катасы: ', 'Server error: ') + e.message); return;
       }

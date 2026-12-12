@@ -666,6 +666,7 @@ body.cvprint #cvPrint .sd{min-height:297mm}@page{size:A4;margin:0}body.cvprint{b
             <div class="photos" id="photos"></div>
             <input type="file" id="file" accept="image/*" class="hidden">
             <div class="hint" data-i="photo_hint">Лицо крупно, хороший свет. Загружайте только себя или людей, которые дали согласие. Фото детей — только своих.</div>
+            <label id="faceOk" class="hidden" style="display:flex;gap:.5rem;align-items:flex-start;margin-top:.6rem;font-size:13px;cursor:pointer"><input type="checkbox" id="faceOkBox" style="margin-top:2px"> <span data-i="face_ok">Человек на фото — это я или он дал согласие (за ребёнка — я его родитель).</span></label>
           </div>
           <div id="customBox" class="custom hidden"></div>
 
@@ -881,6 +882,7 @@ ru:{
   hero_s:'Выберите шаблон, добавьте фото и имена — сценарий, сцены, голос и музыку студия сделает сама. Без подписки, оплата MBank.',
   l_idea:'Опишите идею', idea_ph:'Например: моя дочка Айлин летит на ракете на день рождения к бабушке, все звёзды поздравляют её…',
   improve:'Улучшить с ИИ', l_photo:'Фото героев', opt:'— по желанию, до 3', add_photo:'Добавить фото', hero_n:'Герой',
+  face_ok:'Человек на фото — это я или он дал согласие (за ребёнка — я его родитель).',
   photo_hint:'Лицо крупно, хороший свет. Загружайте только себя или людей, которые дали согласие. Фото детей — только своих.',
   l_fmt:'Формат', l_len:'Длина', l_ar:'Кадр', ar_v:'Reels', ar_h:'YouTube', l_model:'Модель', g_fast:'Быстро и дёшево', g_prem:'Премиум',
   s_fmt:'Формат', s_len:'Длина', s_model:'Модель', s_inc:'Включено', s_inc_v:'сценарий, голос, музыка, субтитры', s_total:'Итого',
@@ -921,6 +923,7 @@ ky:{
   hero_s:'Шаблон тандап, сүрөт жана аттарды кошуңуз — сценарий, сахналар, үн жана музыканы студия өзү жасайт. Жазылуусуз, MBank менен төлөө.',
   l_idea:'Идеяңызды жазыңыз', idea_ph:'Мисалы: кызым Айлин туулган күнүндө чоң апасына ракета менен учуп барат, бардык жылдыздар аны куттуктайт…',
   improve:'ИИ менен жакшыртуу', l_photo:'Каармандардын сүрөтү', opt:'— каалаганча, 3кө чейин', add_photo:'Сүрөт кошуу', hero_n:'Каарман',
+  face_ok:'Сүрөттөгү адам — мен, же ал макулдук берген (бала үчүн — мен анын ата-энесимин).',
   photo_hint:'Жүз ири, жарык жакшы болсун. Өзүңүздүн же макулдугун берген адамдардын гана сүрөтүн жүктөңүз. Балдардын сүрөтү — өз балдарыңыздыкы гана.',
   l_fmt:'Формат', l_len:'Узундугу', l_ar:'Кадр', ar_v:'Reels', ar_h:'YouTube', l_model:'Модель', g_fast:'Тез жана арзан', g_prem:'Премиум',
   s_fmt:'Формат', s_len:'Узундугу', s_model:'Модель', s_inc:'Кошулган', s_inc_v:'сценарий, үн, музыка, субтитр', s_total:'Жалпы',
@@ -961,6 +964,7 @@ en:{
   hero_s:'Pick a template, add photos and names — the studio makes the script, scenes, voice and music.',
   l_idea:'Describe your idea', idea_ph:'For example: my daughter Aylin flies a rocket to her grandma’s on her birthday, and all the stars congratulate her…',
   improve:'Improve with AI', l_photo:'Character photos', opt:'— optional, up to 3', add_photo:'Add photo', hero_n:'Character',
+  face_ok:'The person in the photo is me, or they gave consent (for a child — I am the parent).',
   photo_hint:'Face close up, good light. Upload only yourself or people who gave consent. Photos of children — only your own.',
   l_fmt:'Format', l_len:'Length', l_ar:'Frame', ar_v:'Reels', ar_h:'YouTube', l_model:'Model', g_fast:'Fast & cheap', g_prem:'Premium',
   s_fmt:'Format', s_len:'Length', s_model:'Model', s_inc:'Included', s_inc_v:'script, voice, music, subtitles', s_total:'Total',
@@ -1458,7 +1462,15 @@ function renderPhotos(){
            : `<div class="slot" onclick="S.refTarget=0;$('file').click()"><span class="plus">+</span>${ph ? `<span style="color:#dfeaf0">${esc(who)}</span><span style="font-size:10px;color:${ph.opt?'var(--dim)':'var(--gold)'}">${esc(sub)}</span>` : (i===S.photos.length?esc(t('add_photo')):'')}</div>`;
   }
   $('photos').innerHTML = h;
+  faceOkShow();
 }
+// галочка согласия: видна, когда загружено хоть одно фото (герои или свои референсы)
+function faceOkShow(){
+  const el = $('faceOk'); if (!el) return;
+  const any = S.photos.length > 0 || (S.custom && (S.refs || []).length > 0);
+  el.classList.toggle('hidden', !any); if (!any) $('faceOkBox').checked = false;
+}
+const _renderCustomBase = renderCustom; renderCustom = function(){ _renderCustomBase(); faceOkShow(); };
 function renderFormats(){
   $('formats').innerHTML = FORMATS.map(f => `<button class="fmt ${S.fmt===f.id?'on':''}" onclick="S.fmt='${f.id}';renderFormats();renderSummary()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${f.ic}</svg><b>${esc(tr(f.n))}</b><span>${esc(tr(f.d))}</span></button>`).join('');
 }
