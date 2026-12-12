@@ -1,0 +1,162 @@
+// Тесты Worker студии (aliev-studio). Google, Firestore, BytePlus, ElevenLabs, Claude и R2 подменены.
+// Проверяем деньги: списание, возврат, бесплатно для админа, ×1.3 для учеников, проверка Haiku до списания, баланс BytePlus.
+// Запуск: node worker.test.mjs
+import { generateKeyPairSync } from 'node:crypto';
+const mod = await import(new URL('./worker.js', import.meta.url));
+const W = mod.default;
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const SA = JSON.stringify({ client_email: 'sa@x.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' });
+
+const TOKENS = {
+  admin: { localId: 'admin1', email: 'vashdrugdubai@gmail.com', emailVerified: true },
+  user: { localId: 'u1', email: 'client@example.com', emailVerified: true },
+  stu: { localId: 's1', email: 'aigerim@alievacademy.com', emailVerified: false },
+};
+
+/* ── поддельный Firestore ── */
+let store, tick, calls, arkReply, arkTask, claudeReply, r2, tg;
+const P = 'projects/aliev-ai-lab/databases/(default)/documents/';
+const vOut = (v) => v === null || v === undefined ? { nullValue: null } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+  : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'object' && !Array.isArray(v) ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([a, b]) => [a, vOut(b)])) } } : { stringValue: String(v) };
+const vIn = (v) => v.integerValue !== undefined ? Number(v.integerValue) : v.doubleValue ?? v.booleanValue ?? v.timestampValue ?? v.stringValue
+  ?? (v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([a, b]) => [a, vIn(b)])) : null);
+const docOut = (k, d) => ({ name: P + k, fields: Object.fromEntries(Object.entries(d.data).map(([a, b]) => [a, vOut(b)])), updateTime: d.updateTime });
+function fsFetch(url, opt) {
+  const u = new URL(url); const rest = decodeURIComponent(u.pathname).split('/documents')[1] || '';
+  if (opt.method === 'POST' && u.pathname.endsWith(':commit')) {
+    const writes = JSON.parse(opt.body).writes;
+    for (const w of writes) {
+      if (w.currentDocument?.updateTime) { const d = store[w.update.name.slice(P.length)]; if (!d || d.updateTime !== w.currentDocument.updateTime) return new Response('precondition', { status: 400 }); }
+      if (w.currentDocument?.exists === false && store[w.update.name.slice(P.length)]) return new Response('exists', { status: 409 });
+    }
+    for (const w of writes) {
+      if (w.update) { const k = w.update.name.slice(P.length); const old = store[k]?.data || {}; const nu = Object.fromEntries(Object.entries(w.update.fields).map(([a, b]) => [a, vIn(b)]));
+        store[k] = { data: w.updateMask ? { ...old, ...nu } : nu, updateTime: 't' + (++tick) }; }
+      if (w.transform) { const k = w.transform.document.slice(P.length); const d = store[k] || { data: {} };
+        for (const ft of w.transform.fieldTransforms) d.data[ft.fieldPath] = (d.data[ft.fieldPath] || 0) + Number(ft.increment.integerValue);
+        store[k] = { data: d.data, updateTime: 't' + (++tick) }; }
+      if (w.delete) delete store[w.delete.slice(P.length)];
+    }
+    return Response.json({ writeResults: [] });
+  }
+  const key = rest.replace(/^\//, '');
+  if (store[key]) return Response.json(docOut(key, store[key]));
+  const kids = Object.keys(store).filter((k) => k.startsWith(key + '/') && !k.slice(key.length + 1).includes('/'));
+  if (kids.length) return Response.json({ documents: kids.map((k) => docOut(k, store[k])) });
+  return new Response('{}', { status: 404 });
+}
+globalThis.fetch = async (url, opt = {}) => {
+  url = String(url);
+  if (url.includes('/accounts:lookup?key=')) { const t = JSON.parse(opt.body).idToken; return TOKENS[t] ? Response.json({ users: [TOKENS[t]] }) : Response.json({}, { status: 400 }); }
+  if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'AT' });
+  if (url.startsWith('https://firestore.googleapis.com/')) return fsFetch(url, opt);
+  if (url.startsWith('https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks')) {
+    if (opt.method === 'POST') { calls.ark.push(JSON.parse(opt.body)); return arkReply(); }
+    return Response.json(arkTask(url.split('/').pop()));
+  }
+  if (url.startsWith('https://cdn.example/')) return new Response(new Uint8Array([0, 0, 0, 1, 2, 3]));
+  if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
+  if (url.startsWith('https://api.telegram.org/')) { tg.push(JSON.parse(opt.body).text); return Response.json({ ok: true }); }
+  return new Response('?', { status: 500 });
+};
+const okArk = () => Response.json({ id: 'cgt-' + (calls.ark.length) });
+const verdict = (v, usage = { input_tokens: 5000, output_tokens: 200 }) => () => Response.json({ stop_reason: 'end_turn', usage, content: [{ type: 'text', text: JSON.stringify(v) }] });
+const PASS = verdict({ ok: true, code: 'none', reason_ru: '', reason_ky: '' });
+const BLOCK = verdict({ ok: false, code: 'celebrity', reason_ru: 'На фото узнаваемая знаменитость.', reason_ky: 'Сүрөттө атактуу адам.' });
+const R2 = () => { const m = new Map(); return { m, async put(k, v, o) { m.set(k, { v, o }); }, async get(k) { const x = m.get(k); return x ? { body: x.v, size: 6, httpMetadata: x.o.httpMetadata } : null; }, async delete(k) { m.delete(k); } }; };
+
+const O = 'https://vashdrugdubai.github.io';
+const req = (path, body, token = 'admin', method = body ? 'POST' : 'GET') => new Request('https://studio.example' + path, {
+  method, headers: { Origin: O, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+let env;
+function reset(extra = {}) {
+  store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; arkReply = okArk; claudeReply = PASS; r2 = R2();
+  arkTask = () => ({ status: 'running' });
+  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', ...extra };
+}
+const put = (k, data) => { store[k] = { data, updateTime: 't' + (++tick) }; };
+const cr = (uid) => store[`studio_users/${uid}`]?.data.credits;
+const IMG = 'data:image/jpeg;base64,' + Buffer.from('fakejpeg').toString('base64');
+const JOB = { model: 'mini', duration: 15, ratio: '9:16', prompt: 'A grandmother and a girl fly a kite in the mountains', images: [IMG] };
+
+let pass = 0, fail = 0;
+const t = async (name, fn) => { try { await fn(); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '—', e.message); } };
+const eq = (a, b, m = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m} ждали ${JSON.stringify(b)}, получили ${JSON.stringify(a)}`); };
+
+await t('цены по формуле (Mini 15=169, Fast 259, 2.0 319, 2.5 439, 2.5×30=869, ученик 2.0 15=279)', () => {
+  eq([mod.videoPrice('mini', 15), mod.videoPrice('fast2', 15), mod.videoPrice('seed2', 15), mod.videoPrice('seed25', 15), mod.videoPrice('seed25', 30), mod.videoPrice('seed2', 15, true)], [169, 259, 319, 439, 869, 279]);
+});
+await t('студия закрыта: не-админ при OPEN=0 → 403', async () => {
+  reset({ OPEN: '0' }); const r = await W.fetch(req('/me', null, 'user'), env); eq(r.status, 403);
+});
+await t('клиент: списание 169 за Mini 15 сек, задача ушла в BytePlus', async () => {
+  reset(); put('studio_users/u1', { credits: 500 });
+  const r = await W.fetch(req('/jobs', JOB, 'user'), env); const j = await r.json();
+  eq(r.status, 200); eq(j.charged, 169); eq(cr('u1'), 331); eq(calls.ark.length, 1); eq(j.jobs[0].status, 'queued');
+  eq(calls.ark[0].model, 'dreamina-seedance-2-0-mini-260615'); eq(calls.ark[0].duration, 15); eq(calls.ark[0].ratio, '9:16');
+});
+await t('ученик курса: ×1.3 (2.0 15 сек = 279)', async () => {
+  reset(); put('studio_users/s1', { credits: 1000 }); put('students/s1', { status: 'active' });
+  const r = await W.fetch(req('/jobs', { ...JOB, model: 'seed2' }, 'stu'), env); eq((await r.json()).charged, 279); eq(cr('s1'), 721);
+});
+await t('админ: бесплатно, кредиты не трогаем', async () => {
+  reset(); put('studio_users/admin1', { credits: 50 });
+  const j = await (await W.fetch(req('/jobs', JOB, 'admin'), env)).json(); eq(j.charged, 0); eq(cr('admin1'), 50); eq(calls.ark.length, 1);
+});
+await t('мало кредитов → 402, в BytePlus ничего не ушло', async () => {
+  reset(); put('studio_users/u1', { credits: 100 });
+  const r = await W.fetch(req('/jobs', JOB, 'user'), env); eq(r.status, 402); eq(calls.ark.length, 0); eq(cr('u1'), 100);
+});
+await t('Haiku: запрос с фото и промптом, модель claude-haiku-5-5, JSON-схема', async () => {
+  reset(); put('studio_users/u1', { credits: 500 }); await W.fetch(req('/jobs', JOB, 'user'), env);
+  const c = calls.claude[0]; eq(c.body.model, 'claude-haiku-5-5'); eq(c.headers['x-api-key'], 'sk');
+  eq(c.body.messages[0].content[0].type, 'image'); eq(c.body.messages[0].content[0].source.media_type, 'image/jpeg');
+  eq(c.body.output_config.format.type, 'json_schema');
+});
+await t('блокировка: кредиты не списаны, в BytePlus не ушло, причина клиенту', async () => {
+  reset(); put('studio_users/u1', { credits: 500 }); claudeReply = BLOCK;
+  const r = await W.fetch(req('/jobs', JOB, 'user'), env); const j = await r.json();
+  eq(r.status, 422); eq(j.code, 'celebrity'); eq(j.reason, 'На фото узнаваемая знаменитость.'); eq(j.charged, 0); eq(j.warning, undefined);
+  eq(cr('u1'), 500); eq(calls.ark.length, 0); eq(store['studio_users/u1'].data.blockStreak, 1);
+  eq(Object.keys(store).filter((k) => k.startsWith('studio_blocks/')).length, 1);
+});
+await t('3 блокировки подряд → предупреждение с правилами; пропуск сбрасывает счёт', async () => {
+  reset(); put('studio_users/u1', { credits: 500 }); claudeReply = BLOCK;
+  for (let i = 0; i < 2; i++) await W.fetch(req('/jobs', JOB, 'user'), env);
+  const j = await (await W.fetch(req('/jobs', JOB, 'user'), env)).json(); eq(j.streak, 3); eq(j.warning, true); if (!/знаменитост/.test(j.rules)) throw new Error('нет правил');
+  claudeReply = PASS; const ok = await W.fetch(req('/jobs', JOB, 'user'), env); eq(ok.status, 200); eq(store['studio_users/u1'].data.blockStreak, 0); eq(cr('u1'), 331);
+});
+await t('отказ модели (refusal) = блокировка', async () => {
+  reset(); put('studio_users/u1', { credits: 500 }); claudeReply = () => Response.json({ stop_reason: 'refusal', usage: { input_tokens: 10, output_tokens: 0 }, content: [] });
+  const r = await W.fetch(req('/jobs', JOB, 'user'), env); eq(r.status, 422); eq(cr('u1'), 500);
+});
+await t('Claude недоступен → не мешаем клиенту (задача уходит)', async () => {
+  reset(); put('studio_users/u1', { credits: 500 }); claudeReply = () => Response.json({ error: { message: 'overloaded' } }, { status: 529 });
+  const r = await W.fetch(req('/jobs', JOB, 'user'), env); eq(r.status, 200); eq(calls.ark.length, 1);
+});
+await t('BytePlus отклонил при отправке (модерация) → кредиты назад сразу', async () => {
+  reset(); put('studio_users/u1', { credits: 500 }); arkReply = () => Response.json({ error: { code: 'InputTextSensitiveContentDetected', message: 'sensitive' } }, { status: 400 });
+  const j = await (await W.fetch(req('/jobs', JOB, 'user'), env)).json(); eq(j.jobs[0].status, 'failed'); eq(cr('u1'), 500);
+});
+await t('cron: готово → ролик в R2, реальная стоимость, баланс BytePlus, оповещение < $10 один раз', async () => {
+  reset(); put('studio_users/u1', { credits: 500 }); put('studio_meta/byteplus', { balanceUsd: 10.5, spentUsd: 0 });
+  const j = await (await W.fetch(req('/jobs', JOB, 'user'), env)).json();
+  arkTask = () => ({ status: 'succeeded', content: { video_url: 'https://cdn.example/v.mp4' }, usage: { completion_tokens: 324000 } });
+  await W.scheduled({}, env, {});
+  const d = store[`studio_users/u1/jobs/${j.jobs[0].id}`].data; eq(d.status, 'succeeded'); eq(d.costUsd, 1.14); eq(r2.m.has(d.videoKey), true);
+  eq(store['studio_meta/byteplus'].data.balanceUsd, 9.36); eq(tg.length, 1); eq(store[`studio_active/${j.jobs[0].id}`], undefined); eq(cr('u1'), 331);
+  await W.scheduled({}, env, {}); eq(tg.length, 1);
+});
+await t('cron: BytePlus failed (модерация результата) → кредиты назад', async () => {
+  reset(); put('studio_users/u1', { credits: 500 });
+  const j = await (await W.fetch(req('/jobs', JOB, 'user'), env)).json(); eq(cr('u1'), 331);
+  arkTask = () => ({ status: 'failed', error: { code: 'OutputVideoSensitiveContentDetected', message: 'sensitive' } });
+  await W.scheduled({}, env, {}); eq(cr('u1'), 500); eq(store[`studio_users/u1/jobs/${j.jobs[0].id}`].data.status, 'failed');
+  await W.scheduled({}, env, {}); eq(cr('u1'), 500, 'второй возврат');
+});
+await t('/health показывает ключи без значений', async () => {
+  reset(); const j = await (await W.fetch(new Request('https://studio.example/health'), env)).json(); eq([j.ark, j.eleven, j.claude], [true, true, true]);
+});
+
+console.log(`\n${pass} прошло, ${fail} упало`);
+process.exit(fail ? 1 : 0);

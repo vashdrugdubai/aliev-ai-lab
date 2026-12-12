@@ -1,0 +1,17 @@
+name = "aliev-studio"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+OPEN = "0"       # "1" — студия открыта всем; пока только админы (решение автора)
+SELFTEST = "1"   # "1" — один раз прогнать тест: каждая модель 5 сек + 2 голоса KY/RU; результат на /selftest
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "aliev-studio-media"
+
+[triggers]
+crons = ["* * * * *"]
+
+# Секреты (НЕ здесь, а командой wrangler secret put): FIREBASE_SA, ARK_API_KEY, ELEVEN_API_KEY, ANTHROPIC_API_KEY, TG_BOT_TOKEN, TG_CHAT_ID
