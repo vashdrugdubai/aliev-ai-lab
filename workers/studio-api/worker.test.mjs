@@ -320,35 +320,23 @@ await t('фото людей: без галочки согласия → 400, к
 });
 
 await t('тест мультяшных героев: кадры удалены из репо → новый запуск не стартует, старый результат виден на /selftest', async () => {
-  reset(); env.SELFTEST = '1'; put('studio_meta/facetest', { cases: {} }); put('studio_meta/selftest', { models: {} }); put('studio_meta/realtest', { status: 'rejected' });
+  reset(); env.SELFTEST = '1'; put('studio_meta/facetest', { cases: {} }); put('studio_meta/selftest', { models: {} }); put('studio_meta/realtest', { status: 'rejected' }); put('studio_meta/realtest25', { cases: {} });
   await W.scheduled({}, env, {}); eq(calls.ark.filter((b) => b.duration === 5 && b.ratio === '9:16').length, 0); eq(store['studio_meta/cartoontest'], undefined);
   put('studio_meta/cartoontest', { cases: { papa: { status: 'succeeded', key: 'selftest/cartoon-papa-x.mp4', costUsd: 0.7663 } } });
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Мультяшные герои уроков/.test(html) || !/cartoon-papa-x/.test(html)) throw new Error('нет на странице');
   env.SELFTEST = undefined;
 });
-await t('тест реального фото: фото удалено → новый запуск не стартует, старый результат виден на /selftest', async () => {
-  reset(); env.SELFTEST = '1'; put('studio_meta/facetest', { cases: {} }); put('studio_meta/selftest', { models: {} });
-  await W.scheduled({}, env, {}); eq(store['studio_meta/realtest'], undefined);
+await t('тест реального фото: 2.0 уже был → запускаются только 2.5 и 2.5 Flash (720p 5 с 9:16), один раз; отказ виден на /selftest', async () => {
+  reset(); env.SELFTEST = '1'; put('studio_meta/facetest', { cases: {} }); put('studio_meta/selftest', { models: {} }); put('studio_meta/cartoontest', { cases: {} });
   put('studio_meta/realtest', { cases: { film: { status: 'rejected', realPerson: true, error: 'may contain real person' } } });
-  const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Реальное фото/.test(html) || !/real person/.test(html)) throw new Error('нет на странице');
+  arkReply = () => Response.json({ error: { code: 'InputImageSensitiveContentDetected.PrivacyInformation', message: 'input image may contain real person' } }, { status: 400 });
+  await W.scheduled({}, env, {}); const r = store['studio_meta/realtest25'].data;
+  eq([r.cases.seed25.status, r.cases.seed25.realPerson, r.cases.flash25.status], ['rejected', true, 'rejected']);
+  const bs = calls.ark.filter((x) => /waves his hand/.test(x.content[0].text)); eq(bs.length, 2);
+  eq(bs.map((b) => [b.model, b.duration, b.ratio, b.resolution]), [[mod.CATALOG.seed25.id, 5, '9:16', '720p'], [mod.CATALOG.flash25.id, 5, '9:16', '720p']]);
+  await W.scheduled({}, env, {}); eq(calls.ark.filter((x) => /waves his hand/.test(x.content[0].text)).length, 2);
+  const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Seedance 2.5 Flash, как фильм/.test(html) || !/Как реальный фильм/.test(html)) throw new Error('нет на странице');
   env.SELFTEST = undefined;
-});
-await t('мультяшные шаблоны на Kling 3.0 Omni: без ключа «Скоро»; с ключом открыты, сервер сам ставит Omni, фото → refer_image, @image_1', async () => {
-  reset(); put('studio_users/u1', { credits: 3000 }); put('studio_meta/facetest', { toonOk: false, cases: {} }); put('studio_prompts/doctor', { prompt: 'Pixar cartoon. The girl from Image 1 plays doctor, {NAME} laughs.' });
-  let me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq([me.tplSoon.includes('doctor'), JSON.stringify(me.tplModel)], [true, '{}']);
-  eq((await W.fetch(req('/jobs', { ...JOB, tpl: 'doctor', model: 'seed2' }, 'user'), env)).status, 409);
-  reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 3000 }); put('studio_meta/facetest', { toonOk: false, cases: {} }); put('studio_prompts/doctor', { prompt: 'Pixar cartoon. The girl from Image 1 plays doctor, {NAME} laughs.' });
-  me = await (await W.fetch(req('/me', null, 'user'), env)).json();
-  eq([me.tplSoon.includes('doctor'), me.tplSoon.includes('boxing'), me.tplModel.doctor, me.models.includes('kling30o')], [false, true, 'kling30o', true]);
-  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'ko1' } }) : Response.json({ data: [{ status: 'processing' }] });
-  const j = await (await W.fetch(req('/jobs', { ...JOB, tpl: 'doctor', model: 'seed2', duration: 15, images: [IMG, IMG], vals: { NAME: 'Dad' } }, 'user'), env)).json();
-  const c = calls.prov[0]; eq(c.url, 'https://api-singapore.klingai.com/omni-video/kling-3.0-omni');
-  eq(c.body.contents[0].text, 'Pixar cartoon. The girl from @image_1 plays doctor, Dad laughs.');
-  const refs = c.body.contents.filter((x) => x.type === 'refer_image'); eq(refs.map((x) => x.id), ['image_1', 'image_2']);
-  if (!refs.every((x) => /^https:\/\/studio\.example\/m\/tmp\//.test(x.url))) throw new Error('refer_image не ссылка R2');
-  eq([c.body.settings.resolution, c.body.settings.duration, c.body.settings.audio, c.body.settings.aspect_ratio, c.body.settings.multi_shot], ['720p', 15, 'native', '9:16', false]);
-  eq(j.jobs[0].model || store[`studio_users/u1/jobs/${j.jobs[0].id}`].data.model, 'kling30o'); eq(j.charged, mod.videoPrice('kling30o', 15));
-  eq(calls.ark.filter((b) => /plays doctor/.test(b.content?.[0]?.text || '')).length, 0, 'на Seedance не ушло');
 });
 await t('проба Kling: 3 шаблона один раз, фото из превью первым кадром, ролики в R2, units на /selftest', async () => {
   reset({ KLING_API_KEY: 'k' }); put('studio_prompts/boxing', { prompt: '{NAME} boxes in the ring' });

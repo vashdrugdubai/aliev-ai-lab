@@ -28,8 +28,8 @@
 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
-const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-12.18';   // видно на /health — так проверяем, что задеплоена свежая версия
+import { REAL_PHOTO } from './photo-test.js';
+const CODE_VER = '2026-12-12.19';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -645,21 +645,28 @@ async function cartoonTestTick(env, D) {
   if (changed) await D.commit([upd('studio_meta/cartoontest', c)]);
 }
 // Тест реального фото (автор 12.12 17:52, человек дал согласие): Seedance 2.0, 5 сек, 720p, 9:16. Один раз, два промпта: Pixar и «как реальный фильм».
+const FILM_PROMPT = 'Realistic cinematic film shot. The man from Image 1 waves his hand and smiles at the camera, warm natural light, shallow depth of field.';
 const REAL_TEST = {
-  film: { name: 'Как реальный фильм', prompt: 'Realistic cinematic film shot. The man from Image 1 waves his hand and smiles at the camera, warm natural light, shallow depth of field.' },
+  film: { name: 'Как реальный фильм', prompt: FILM_PROMPT },
   pixar: { name: 'Стиль Pixar', prompt: 'Pixar-style 3D animated cartoon. The character from Image 1 waves his hand and smiles.' },
+  seed25: { name: 'Seedance 2.5, как фильм', prompt: FILM_PROMPT, model: 'seed25' },
+  flash25: { name: 'Seedance 2.5 Flash, как фильм', prompt: FILM_PROMPT, model: 'flash25' },
 };
+const REAL_TEST_DOC = { 'studio_meta/realtest': ['film', 'pixar'], 'studio_meta/realtest25': ['seed25', 'flash25'] };
 async function realTestTick(env, D) {
   if (env.SELFTEST !== '1' || !env.ARK_API_KEY) return;
-  const doc = await D.get('studio_meta/realtest');
+  for (const [path, keys] of Object.entries(REAL_TEST_DOC)) await realTestOne(env, D, path, keys);
+}
+async function realTestOne(env, D, path, keys) {
+  const doc = await D.get(path);
   if (!doc) {
     if (!REAL_PHOTO) return;
     const r = { startedAt: new Date(), cases: {} };
-    for (const [k, v] of Object.entries(REAL_TEST)) {
-      try { r.cases[k] = { status: 'queued', task: await arkCreate(env, arkBody({ model: 'seed2', prompt: v.prompt, duration: 5, ratio: '9:16', res: '720p', images: [REAL_PHOTO], audio: false })) }; }
+    for (const k of keys) { const v = REAL_TEST[k], vm = v.model || 'seed2';
+      try { r.cases[k] = { status: 'queued', model: vm, task: await arkCreate(env, arkBody({ model: vm, prompt: v.prompt, duration: 5, ratio: '9:16', res: '720p', images: [REAL_PHOTO], audio: false })) }; }
       catch (e) { r.cases[k] = { status: 'rejected', error: e.message.slice(0, 400), realPerson: isRealPersonErr(e.message) }; }
     }
-    await D.commit([upd('studio_meta/realtest', r)]); return;
+    await D.commit([upd(path, r)]); return;
   }
   const r = doc.data; let changed = false;
   for (const [k, c] of Object.entries(r.cases || {})) {
@@ -668,17 +675,17 @@ async function realTestTick(env, D) {
     if (t.status === 'succeeded' && t.content?.video_url) {
       const vr = await fetch(t.content.video_url); if (!vr.ok) continue;
       const key = `selftest/real-${k}-${rand(6)}.mp4`; await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
-      const tokens = t.usage?.completion_tokens || 0, usd = Math.round(tokensUsd('seed2', tokens, '720p') * 10000) / 10000;
+      const tokens = t.usage?.completion_tokens || 0, usd = Math.round(tokensUsd(c.model || 'seed2', tokens, '720p') * 10000) / 10000;
       r.cases[k] = { ...c, status: 'succeeded', key, tokens, costUsd: usd }; await spendByteplus(env, D, usd); changed = true;
     } else if (['failed', 'expired', 'cancelled'].includes(t.status)) { const msg = JSON.stringify(t.error || {}); r.cases[k] = { ...c, status: 'failed', error: msg.slice(0, 400), realPerson: isRealPersonErr(msg) }; changed = true; }
     else if (t.status !== c.status) { r.cases[k].status = t.status; changed = true; }
   }
-  if (changed) await D.commit([upd('studio_meta/realtest', r)]);
+  if (changed) await D.commit([upd(path, r)]);
 }
 function realHtml(rt, base, esc) {
   if (!rt) return '';
   const rows = Object.entries(rt.cases || {}).map(([k, c]) => `<tr><td>${esc(REAL_TEST[k]?.name || k)}</td><td>${esc(c.status)}${c.realPerson ? ' (реальный человек)' : ''}</td><td>${c.costUsd !== undefined ? '$' + c.costUsd : (c.status === 'rejected' ? '$0' : '')}</td><td>${c.key ? `<a href="${base}/m/${c.key}">mp4</a><br><video src="${base}/m/${c.key}" controls muted playsinline width="180"></video>` : esc(c.error || '')}</td></tr>`).join('');
-  return `<h2>Реальное фото (Seedance 2.0, 720p, 5 сек, 9:16)</h2><table><tr><th>Промпт</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table>`;
+  return `<h2>Реальное фото (Seedance, 720p, 5 сек, 9:16)</h2><table><tr><th>Промпт</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table>`;
 }
 function cartoonHtml(ct, base, esc) {
   if (!ct) return '<h2>Мультяшные герои уроков</h2><p>ещё не запускался</p>';
@@ -880,7 +887,7 @@ export default {
       let ft = null; try { ft = (await (await getDb()).get('studio_meta/facetest'))?.data; } catch (e) {}
       let kt = null; try { kt = (await (await getDb()).get('studio_meta/klingtest'))?.data; } catch (e) {}
       let ct = null; try { ct = (await (await getDb()).get('studio_meta/cartoontest'))?.data; } catch (e) {}
-      let rt = null; try { rt = (await (await getDb()).get('studio_meta/realtest'))?.data; } catch (e) {}
+      let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: env.OPEN === '1' }, origin);
