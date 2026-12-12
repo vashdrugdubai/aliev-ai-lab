@@ -181,6 +181,13 @@ await t('задача с taskId: 15 мин в работе у BytePlus → НЕ 
   arkTask = () => ({ status: 'failed', error: { code: 'InternalServiceError', message: 'x' } });
   await W.scheduled({}, env, {}); eq(store['studio_users/u1/jobs/jrun'].data.status, 'failed'); eq(cr('u1'), 500);
 });
+await t('админ (бесплатно): сбой отправки и failed от BytePlus → баланс НЕ растёт', async () => {
+  reset(); put('studio_users/admin1', { credits: 0 }); arkReply = () => Response.json({ error: { code: 'InputImageSensitiveContentDetected', message: 'real person' } }, { status: 400 });
+  const j = await (await W.fetch(req('/jobs', JOB, 'admin'), env)).json(); eq(j.jobs[0].status, 'failed'); eq(cr('admin1'), 0);
+  put('studio_users/admin1/jobs/jf', { uid: 'admin1', status: 'running', taskId: 'cgt-5', credits: 169, free: true, model: 'flash25', createdAt: new Date().toISOString() }); put('studio_active/jf', { uid: 'admin1' });
+  arkTask = () => ({ status: 'failed', error: { code: 'x', message: 'y' } });
+  await W.scheduled({}, env, {}); eq(store['studio_users/admin1/jobs/jf'].data.status, 'failed'); eq(store['studio_users/admin1/jobs/jf'].data.refunded, 0); eq(cr('admin1'), 0);
+});
 await t('POST /jobs: отправка в модель идёт через ctx.waitUntil (не обрывается, если клиент ушёл)', async () => {
   reset(); put('studio_users/u1', { credits: 500 }); const wu = [];
   const r = await W.fetch(req('/jobs', JOB, 'user'), env, { waitUntil: (p) => wu.push(p) }); eq(r.status, 200); eq(wu.length, 1); eq(calls.ark.length, 1);

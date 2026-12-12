@@ -52,7 +52,7 @@
     const title = j.title || (X ? tr(X.n) : 'Seedance');
     return { id: j.id, group: j.group, t: { ru: title, ky: title, en: title }, tpl: X ? j.tpl : 'copydad', fmt: X ? X.fmt : 'cinema', len: j.duration,
       parts: j.parts, part: j.part, ar: j.ratio === '9:16' ? 'v' : 'h', m: j.model, p: j.credits, st: ST[j.status] || 'work',
-      when: whenOf(j.createdAt), video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd };
+      when: whenOf(j.createdAt), video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd, own: !X };
   }
   function whenOf(ts) { const d = (Date.now() - Date.parse(ts)) / 864e5; return d < 0.05 ? 'min_ago' : d < 1 ? 'today' : 'yest'; }
   async function loadLib() {
@@ -65,7 +65,11 @@
     // настоящий кадр вместо рисунка + «2/2» для серий
     const list = S.lib.filter((v) => S.filter === 'all' || v.st === S.filter);
     document.querySelectorAll('#lib .vid').forEach((el, i) => { const v = list[i]; if (!v) return;
-      if (v.video) { const th = el.querySelector('.th'); const vid = document.createElement('video');
+      const th = el.querySelector('.th');
+      // обложка шаблона только у роликов из шаблона; у своего промпта и у готовых роликов — не показываем чужую картинку
+      if (v.video || v.own) th.querySelectorAll('.po,.art').forEach((n) => n.remove());
+      if (!v.video && v.own) th.insertAdjacentHTML('afterbegin', '<div style="position:absolute;inset:0;background:linear-gradient(160deg,#1b2b3d,#0b1622)"></div>');
+      if (v.video) { const vid = document.createElement('video'); if (v.frame) vid.poster = v.frame;
         vid.src = v.video + '#t=0.5'; vid.muted = true; vid.playsInline = true; vid.preload = 'metadata';
         vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover'; th.prepend(vid); }
       if (v.parts > 1) { const b = el.querySelector('.bd b'); if (b) b.textContent += ` · ${v.part}/${v.parts}`; }

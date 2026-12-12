@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.6';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.7';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -376,9 +376,10 @@ export async function advanceJob(env, D, uid, id, doc) {
 }
 async function refundJob(env, D, uid, id, doc, reason, err) {
   const j = doc.data;
-  const w = [upd(jobPath(uid, id), { status: 'failed', errorText: String(reason).slice(0, 300), refunded: j.credits || 0, doneAt: new Date() }, { merge: true, updateTime: doc.updateTime }),
+  const back = j.free ? 0 : Number(j.credits || 0);   // бесплатная задача (админ) ничего не списывала → ничего не возвращаем
+  const w = [upd(jobPath(uid, id), { status: 'failed', errorText: String(reason).slice(0, 300), refunded: back, doneAt: new Date() }, { merge: true, updateTime: doc.updateTime }),
     del(`studio_active/${id}`)];
-  if (j.credits > 0) w.push(inc(`studio_users/${uid}`, 'credits', j.credits),
+  if (back > 0) w.push(inc(`studio_users/${uid}`, 'credits', j.credits),
     upd(`studio_users/${uid}/history/${id}-refund`, { kind: 'refund', credits: j.credits, job: id, at: new Date() }));
   try { await D.commit(w); } catch (e) { return j; }
   if (isBalanceError(err)) await notify(env, `BytePlus отказал из-за баланса: ${reason}`);
