@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
+    }
+    function studentDoc() {
+      return get(/databases/$(database)/documents/students/$(request.auth.uid));
+    }
+    function isActiveStudent() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/students/$(request.auth.uid))
+        && !(studentDoc().data.get('status', 'active') in ['blocked', 'deleted']);
+    }
+
+    // Ученики: профиль ученика создаёт, меняет и удаляет только админ (через админку). unlockedModules,
+    // plan, status, name, email ставит только админ. Удаление в админке = status 'deleted'.
+    // Сам ученик пишет только служебное: устройство, сессию, где остановился, время входа, просмотренные уроки,
+    // согласие. Причину блокировки (blockReason) ставит только админ; ученик её видит при входе. Одно устройство: deviceId ученик может записать только один раз
+    // (когда его ещё нет); изменить или удалить его не может — сбрасывает только админ.
+    match /students/{uid} {
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if isAdmin();
+      allow delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && changed().hasOnly(['deviceId', 'deviceInfo', 'deviceBoundAt', 'sessionId', 'lastModule', 'lastLesson', 'lastLessonIdx', 'lastLoginAt', 'viewedLessons', 'consentAt', 'deviceSelfChangedAt'])
+            && (!changed().hasAny(['deviceId'])
+                || (request.resource.data.deviceId is string
+                    && request.resource.data.deviceId.size() <= 64
+                    && (resource.data.get('deviceId', null) == null
+                        // Смена устройства самим учеником: не чаще раза в 30 дней, с отметкой времени
+                        || (changed().hasAll(['deviceSelfChangedAt'])
+                            && (resource.data.get('deviceSelfChangedAt', null) == null
+                                || request.time > resource.data.deviceSelfChangedAt + duration.value(30, 'd'))))))
+            && (!changed().hasAny(['deviceSelfChangedAt'])
+                || (changed().hasAll(['deviceId', 'deviceInfo', 'deviceBoundAt'])
+                    && request.resource.data.deviceSelfChangedAt == request.time))
+            && (!changed().hasAny(['sessionId'])
+                || (request.resource.data.sessionId is string
+                    && request.resource.data.sessionId.size() <= 64))
+            // Что за устройство и когда привязано: пишется только вместе с первой привязкой
+            && (!changed().hasAny(['deviceInfo', 'deviceBoundAt'])
+                || (changed().hasAll(['deviceId', 'deviceInfo', 'deviceBoundAt'])
+                    && request.resource.data.deviceInfo is string
+                    && request.resource.data.deviceInfo.size() <= 100
+                    && request.resource.data.deviceBoundAt == request.time))
+            && (!changed().hasAny(['lastLoginAt']) || request.resource.data.lastLoginAt == request.time)
+            // Согласие с правилами защиты уроков: один раз, время — серверное
+            && (!changed().hasAny(['consentAt'])
+                || (resource.data.get('consentAt', null) == null && request.resource.data.consentAt == request.time))
+            && (!changed().hasAny(['viewedLessons'])
+                || (request.resource.data.viewedLessons is list
+                    && request.resource.data.viewedLessons.size() <= 200)));
+    }
+
+    // Уроки (videoId Bunny): только вошедший активный ученик, принявший правила защиты уроков,
+    // только открытые ему модули и не скрытые уроки.
+    // Запрос ученика обязан содержать where('hidden', '==', false).
+    match /lessons/{id} {
+      allow read: if isAdmin()
+        || (isActiveStudent()
+            && studentDoc().data.get('consentAt', null) != null
+            && resource.data.hidden == false
+            && resource.data.module <= studentDoc().data.get('unlockedModules', 0));
+      allow write: if isAdmin();
+    }
+
+    // Пароли учеников (видит и меняет только админ). Ученик свой документ здесь не читает.
+    match /credentials/{uid} { allow read, write: if isAdmin(); }
+
+    // Служебные коллекции админки
+    match /modules/{id}  { allow read, write: if isAdmin(); }
+    // Тарифы и цены: читает кто угодно (сайт показывает их всем), меняет только админ.
+    match /plans/{id}    { allow read: if true; allow write: if isAdmin(); }
+    match /activity/{id} { allow read, write: if isAdmin(); }
+  }
+}
