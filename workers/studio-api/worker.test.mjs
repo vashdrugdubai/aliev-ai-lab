@@ -154,6 +154,20 @@ await t('cron: BytePlus failed (модерация результата) → к�
   await W.scheduled({}, env, {}); eq(cr('u1'), 500); eq(store[`studio_users/u1/jobs/${j.jobs[0].id}`].data.status, 'failed');
   await W.scheduled({}, env, {}); eq(cr('u1'), 500, 'второй возврат');
 });
+await t('2.5 Flash 15 сек = 299, Draft 480p 15 сек = 209 (ученик 279/189)', () => {
+  eq([mod.videoPrice('flash25', 15), mod.videoPrice('draft25', 15), mod.videoPrice('flash25', 15, true), mod.videoPrice('draft25', 15, true)], [299, 209, 279, 189]);
+});
+await t('Draft: в BytePlus уходит 2.5 с draft=true и 480p; финал из черновика — draft_task, 2.5 720p, без повторной проверки', async () => {
+  reset(); put('studio_users/u1', { credits: 1000 });
+  const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'draft25' }, 'user'), env)).json();
+  eq(calls.ark[0].draft, true); eq(calls.ark[0].resolution, '480p'); eq(calls.ark[0].model, 'dreamina-seedance-2-5-260628'); eq(j.charged, 209);
+  arkTask = () => ({ status: 'succeeded', content: { video_url: 'https://cdn.example/d.mp4' }, usage: { completion_tokens: 144000 } });
+  await W.scheduled({}, env, {});
+  const nClaude = calls.claude.length;
+  const f = await (await W.fetch(req('/jobs', { fromDraft: j.jobs[0].id }, 'user'), env)).json();
+  eq(f.charged, 439); eq(calls.ark[1].content[0].type, 'draft_task'); eq(calls.ark[1].content[0].draft_task.id, 'cgt-1'); eq(calls.ark[1].resolution, '720p');
+  eq(calls.claude.length, nClaude); eq(cr('u1'), 1000 - 209 - 439);
+});
 await t('/health показывает ключи без значений', async () => {
   reset(); const j = await (await W.fetch(new Request('https://studio.example/health'), env)).json(); eq([j.ark, j.eleven, j.claude], [true, true, true]);
 });

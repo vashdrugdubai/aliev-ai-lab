@@ -38,13 +38,15 @@ const XI = 'https://api.elevenlabs.io';
    BytePlus ModelArk, 720p, проверено 12.12.2026 (docs.byteplus.com/docs/en/modelark/model-pricing.md):
    5 сек 16:9 без видео-референса: Mini $0.38, Fast $0.60, 2.0 $0.76, 2.5 $1.156. 5 сек 720p 24 fps = 108 000 токенов.
    Отсюда цена токена; реальную стоимость задачи считаем по usage.completion_tokens из ответа BytePlus. */
+// usd5 — цена 5 сек 16:9 по прайсу BytePlus (12.12.2026); perM — $ за 1 млн токенов (по ним BytePlus реально списывает)
 export const MODELS = {
-  mini:   { id: 'dreamina-seedance-2-0-mini-260615', name: 'Seedance 2.0 Mini', usd5: 0.38,  max: 15, mk: 1.5 },
-  fast2:  { id: 'dreamina-seedance-2-0-fast-260128', name: 'Seedance 2.0 Fast', usd5: 0.60,  max: 15, mk: 1.5 },
-  seed2:  { id: 'dreamina-seedance-2-0-260128',      name: 'Seedance 2.0',      usd5: 0.76,  max: 15, mk: 1.5 },
-  seed25: { id: 'dreamina-seedance-2-5-260628',      name: 'Seedance 2.5',      usd5: 1.156, max: 30, mk: 1.4 },
+  mini:    { id: 'dreamina-seedance-2-0-mini-260615',  name: 'Seedance 2.0 Mini',       usd5: 0.38,  perM: 0.38 / 0.108,  max: 15, mk: 1.5, res: '720p' },
+  fast2:   { id: 'dreamina-seedance-2-0-fast-260128',  name: 'Seedance 2.0 Fast',       usd5: 0.60,  perM: 0.60 / 0.108,  max: 15, mk: 1.5, res: '720p' },
+  seed2:   { id: 'dreamina-seedance-2-0-260128',       name: 'Seedance 2.0',            usd5: 0.76,  perM: 0.76 / 0.108,  max: 15, mk: 1.5, res: '720p' },
+  flash25: { id: 'dreamina-seedance-2-5-flash-261115', name: 'Seedance 2.5 Flash',      usd5: 0.756, perM: 7.0,           max: 30, mk: 1.4, res: '720p' },
+  draft25: { id: 'dreamina-seedance-2-5-260628',       name: 'Seedance 2.5 Draft 480p', usd5: 0.514, perM: 1.156 / 0.108, max: 30, mk: 1.4, res: '480p', draft: true },
+  seed25:  { id: 'dreamina-seedance-2-5-260628',       name: 'Seedance 2.5',            usd5: 1.156, perM: 1.156 / 0.108, max: 30, mk: 1.4, res: '720p' },
 };
-const TOKENS_5S = 108000;
 export const USD_RATE = 87.5, FIX = 0.11, STUDENT_MK = 1.3, MIN_LEN = 4;
 export const XI_USD_PER_CHAR = 0.00008;  // $0.08 / 1000 символов (eleven_v4/v3), elevenlabs.io/pricing/api, 12.12.2026
 export const XI_MODEL = 'eleven_v4';
@@ -58,7 +60,7 @@ export function voicePrice(chars, student) {
   if (!chars) return 0;
   return Math.max(9, round9((chars * XI_USD_PER_CHAR + 0.01) * USD_RATE * (student ? STUDENT_MK : 1.5)));
 }
-export const tokensUsd = (m, tokens) => tokens * MODELS[m].usd5 / TOKENS_5S;
+export const tokensUsd = (m, tokens) => tokens * MODELS[m].perM / 1e6;
 
 /* ───────── ответы ───────── */
 function cors(origin) {
@@ -232,17 +234,19 @@ async function arkGet(env, id) {
   if (!r.ok) throw new Error('ark get ' + r.status);
   return r.json();
 }
-export function arkBody({ model, prompt, duration, ratio, images = [], audio = true, lastFrame = false }) {
+export function arkBody({ model, prompt, duration, ratio, images = [], audio = true, lastFrame = false, draftTask = null }) {
+  // финал из черновика 2.5: модель сама берёт сцену, движение и настройки черновика (ModelArk: content type draft_task)
+  if (draftTask) return { model: MODELS[model].id, content: [{ type: 'draft_task', draft_task: { id: draftTask } }], resolution: '720p', watermark: false, return_last_frame: lastFrame };
   const content = [{ type: 'text', text: prompt }];
   images.slice(0, 9).forEach((u) => content.push({ type: 'image_url', role: 'reference_image', image_url: { url: u } }));
-  return { model: MODELS[model].id, content, resolution: '720p', ratio: ratio === '9:16' ? '9:16' : ratio === '1:1' ? '1:1' : '16:9',
+  return { model: MODELS[model].id, content, resolution: MODELS[model].res, ...(MODELS[model].draft ? { draft: true } : {}), ratio: ratio === '9:16' ? '9:16' : ratio === '1:1' ? '1:1' : '16:9',
     duration, generate_audio: audio !== false, watermark: false, return_last_frame: lastFrame };
 }
 
 /* ───────── задачи ───────── */
 const ACTIVE = ['queued', 'running', 'submitted'];
 const jobPath = (uid, id) => `studio_users/${uid}/jobs/${id}`;
-const pubJob = (j, id) => ({ id, group: j.group, part: j.part, parts: j.parts, model: j.model, duration: j.duration, ratio: j.ratio,
+const pubJob = (j, id) => ({ id, kind: j.kind || 'video', audio: j.audioKey ? '/m/' + j.audioKey : null, group: j.group, part: j.part, parts: j.parts, model: j.model, duration: j.duration, ratio: j.ratio,
   title: j.title, tpl: j.tpl, status: j.status, credits: j.credits, createdAt: j.createdAt, video: j.videoKey ? '/m/' + j.videoKey : null,
   lastFrame: j.frameKey ? '/m/' + j.frameKey : null, error: j.status === 'failed' ? (j.errorText || 'error') : null,
   ...(j.costUsd !== undefined ? { costUsd: j.costUsd, tokens: j.tokens } : {}) });
@@ -488,8 +492,15 @@ export default {
       if (req.method === 'POST' && path === '/jobs') {
         if (!env.ARK_API_KEY) return json(503, { error: 'ark_not_configured' }, origin);
         const b = await req.json();
+        // «Сделать финал» из готового черновика 2.5 Draft 480p → Seedance 2.5 720p той же длины
+        let draft = null;
+        if (b.fromDraft) {
+          draft = await D.get(jobPath(me.uid, String(b.fromDraft).replace(/[^\w-]/g, '')));
+          if (!draft || draft.data.model !== 'draft25' || draft.data.status !== 'succeeded' || !draft.data.taskId) return json(400, { error: 'bad_draft' }, origin);
+          Object.assign(b, { model: 'seed25', duration: draft.data.duration, parts: 1, ratio: draft.data.ratio, prompt: draft.data.prompt, title: draft.data.title, tpl: '', images: [] });
+        }
         const m = b.model; if (!MODELS[m]) return json(400, { error: 'bad_model' }, origin);
-        const parts = Math.min(Math.max(1, Number(b.parts) || 1), 4);
+        const parts = draft ? 1 : Math.min(Math.max(1, Number(b.parts) || 1), 4);
         const dur = Math.round(Number(b.duration));
         if (!(dur >= MIN_LEN && dur <= MODELS[m].max)) return json(400, { error: 'bad_duration', max: MODELS[m].max }, origin);
         let prompt = String(b.prompt || '').trim().slice(0, 2500);
@@ -501,7 +512,7 @@ export default {
         const act = (await D.list(`studio_users/${me.uid}/jobs`, '?pageSize=30&orderBy=createdAt%20desc')).filter((j) => ACTIVE.includes(j.data.status));
         if (act.length + parts > 4) return json(429, { error: 'too_many_active', active: act.length }, origin);
         // проверка до списания: запрещённое не уходит в BytePlus и не стоит клиенту ни кредита
-        const mv = await moderate(env, prompt, images);
+        const mv = draft ? { ok: true, code: 'none', usd: 0 } : await moderate(env, prompt, images);   // черновик уже прошёл проверку
         const u0 = await D.get(`studio_users/${me.uid}`), streak = Number(u0?.data.blockStreak || 0);
         if (!mv.ok) {
           const n = streak + 1;
@@ -514,7 +525,7 @@ export default {
         const each = videoPrice(m, dur, student), total = each * parts;
         const group = newId('g'), title = String(b.title || '').slice(0, 80), ratio = b.ratio === '9:16' ? '9:16' : '16:9';
         const jobs = Array.from({ length: parts }, (_, i) => ({ id: newId('j'), data: { uid: me.uid, group, part: i + 1, parts, model: m, duration: dur, ratio,
-          title, tpl: String(b.tpl || ''), status: 'submitted', credits: each, free: me.admin, createdAt: new Date(),
+          title, tpl: String(b.tpl || ''), ...(draft ? { fromDraft: draft.id } : {}), status: 'submitted', credits: each, free: me.admin, createdAt: new Date(),
           prompt: (parts > 1 ? `Part ${i + 1} of ${parts}${i ? ', continuing the same story and the same characters' : ''}. ` : '') + prompt } }));
         let left;
         try { left = await chargeAndCreate(D, me.uid, total, jobs, me.admin); }
@@ -522,7 +533,7 @@ export default {
         // отправляем в BytePlus; ошибка отправки → сразу возврат
         for (const J of jobs) {
           try {
-            const taskId = await arkCreate(env, arkBody({ model: m, prompt: J.data.prompt, duration: dur, ratio, images, audio: b.audio !== false, lastFrame: parts > 1 }));
+            const taskId = await arkCreate(env, arkBody({ model: m, prompt: J.data.prompt, duration: dur, ratio, images, audio: b.audio !== false, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null }));
             const d = await D.get(jobPath(me.uid, J.id));
             await D.commit([upd(jobPath(me.uid, J.id), { taskId, status: 'queued' }, { merge: true, updateTime: d.updateTime })]);
             J.data.status = 'queued';
