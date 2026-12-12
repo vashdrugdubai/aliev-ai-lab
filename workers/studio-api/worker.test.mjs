@@ -84,8 +84,8 @@ let pass = 0, fail = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '—', e.message); } };
 const eq = (a, b, m = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m} ждали ${JSON.stringify(b)}, получили ${JSON.stringify(a)}`); };
 
-await t('цены по формуле (Mini 15=169, Fast 259, 2.0 319, 2.5 439, 2.5×30=869, ученик 2.0 15=279)', () => {
-  eq([mod.videoPrice('mini', 15), mod.videoPrice('fast2', 15), mod.videoPrice('seed2', 15), mod.videoPrice('seed25', 15), mod.videoPrice('seed25', 30), mod.videoPrice('seed2', 15, true)], [169, 259, 319, 439, 869, 279]);
+await t('цены по формуле (Mini 15=169, Fast 259, 2.0 299 (×1,4 с 12.12), 2.5 439, 2.5×30=869, ученик 2.0 15=279)', () => {
+  eq([mod.videoPrice('mini', 15), mod.videoPrice('fast2', 15), mod.videoPrice('seed2', 15), mod.videoPrice('seed25', 15), mod.videoPrice('seed25', 30), mod.videoPrice('seed2', 15, true)], [169, 259, 299, 439, 869, 279]);
 });
 await t('студия закрыта: не-админ при OPEN=0 → 403', async () => {
   reset({ OPEN: '0' }); const r = await W.fetch(req('/me', null, 'user'), env); eq(r.status, 403);
@@ -180,7 +180,7 @@ await t('/health показывает ключи без значений', async
 });
 
 await t('качество и формат: 2.0 1080p 15 сек дороже 720p; 9:16 и 16:9 почти одна цена; Flash без 1080p', () => {
-  eq(mod.videoPrice('seed2', 15, false, '720p', '9:16'), 319); eq(mod.videoPrice('seed2', 15, false, '1080p', '9:16'), 749);
+  eq(mod.videoPrice('seed2', 15, false, '720p', '9:16'), 299); eq(mod.videoPrice('seed2', 15, false, '1080p', '9:16'), 699);
   eq(mod.resOf('flash25', '1080p'), '720p'); eq(mod.durOk('kling26', '720p', 7), false); eq(mod.durOk('ltx23f', '4k', 12), false); eq(mod.maxDur('hailuo23f', '1080p'), 6);
 });
 await t('POST /jobs: 1080p и 1:1 уходят в BytePlus, цена по качеству; Flash 1080p → 400 bad_res', async () => {
