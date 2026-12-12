@@ -319,5 +319,19 @@ await t('фото людей: без галочки согласия → 400, к
   put('studio_users/admin1', { credits: 0 }); const a = await W.fetch(req('/jobs', noC, 'admin'), env); eq(a.status, 200);
 });
 
+await t('проба Kling: 3 шаблона один раз, фото из превью первым кадром, ролики в R2, units на /selftest', async () => {
+  reset({ KLING_API_KEY: 'k' }); put('studio_prompts/boxing', { prompt: '{NAME} boxes in the ring' });
+  let n = 0; provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt' + (++n) } })
+    : Response.json({ data: [{ status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
+  await W.scheduled({}, env, {});
+  const posts = calls.prov.filter((c) => c.method === 'POST'); eq(posts.length, 3);
+  eq(posts[0].body.contents[0].text, 'Aibek boxes in the ring'); eq(posts[0].body.contents[1].url, 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg');
+  eq([posts[0].body.settings.audio, posts[0].body.options.watermark_info.enabled], ['native', false]);
+  await W.scheduled({}, env, {}); const k = store['studio_meta/klingtest'].data;
+  eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 4.5], ['succeeded', 4.5]]);
+  await W.scheduled({}, env, {}); eq(calls.prov.filter((c) => c.method === 'POST').length, 3, 'второй раз не запускаем');
+  const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Проба Kling/.test(html) || !/4.5 units/.test(html)) throw new Error('нет на странице');
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

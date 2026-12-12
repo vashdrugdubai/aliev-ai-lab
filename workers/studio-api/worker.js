@@ -26,7 +26,7 @@
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
-const CODE_VER = '2026-12-12.10';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-12.11';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -298,8 +298,9 @@ export async function provCreate(env, m, { prompt, duration, ratio, res, imageUr
   }
   if (M.prov === 'kling') {
     const settings = { duration, resolution: resOf(m, res), audio: M.audio && audio !== false ? 'native' : 'off' };
-    const body = imageUrl ? { contents: [{ type: 'prompt', text: prompt.slice(0, 2500) }, { type: 'first_frame', url: imageUrl }], settings }
-      : { prompt: prompt.slice(0, 2500), settings: { ...settings, aspect_ratio: ratioOf(m, ratio) } };
+    const options = { watermark_info: { enabled: false } };
+    const body = imageUrl ? { contents: [{ type: 'prompt', text: prompt.slice(0, 2500) }, { type: 'first_frame', url: imageUrl }], settings, options }
+      : { prompt: prompt.slice(0, 2500), settings: { ...settings, aspect_ratio: ratioOf(m, ratio) }, options };
     const j = await pjson(await fetch(`${KLING}/${imageUrl ? 'image-to-video' : 'text-to-video'}/${M.id}`, { method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.KLING_API_KEY}` }, body: JSON.stringify(body) }), 'kling');
     if (j.code && j.code !== 0 || !j.data?.id) { const e = new Error('kling ' + (j.message || 'no task')); e.ark = { code: j.code, message: j.message }; throw e; }
@@ -569,6 +570,43 @@ async function faceTestTick(env, D) {
     await D.commit([upd('studio_meta/facetest', f)]);
   }
 }
+// Проба Kling (по просьбе автора 12.12): 3 шаблона с лицами, Kling 3.0, 5 сек, 720p, 9:16, со звуком. Один раз, как только есть KLING_API_KEY.
+export const KLING_TEST_TPL = ['boxing', 'fashion', 'copydad'];
+const KLING_UNITS_PER_SEC = 0.9, KLING_USD_PER_UNIT = 0.098;   // Kling 3.0 со звуком 720p, пакет Advanced Trial
+async function klingTestTick(env, D) {
+  if (!env.KLING_API_KEY) return;
+  const doc = await D.get('studio_meta/klingtest');
+  if (!doc) {
+    const k = { startedAt: new Date(), model: 'kling30', cases: {} };
+    for (const tpl of KLING_TEST_TPL) {
+      const img = `https://vashdrugdubai.github.io/aliev-ai-lab/previews/${tpl}.jpg`;
+      let prompt = '';
+      try { const tp = await D.get(`studio_prompts/${tpl}`); prompt = String(tp?.data.prompt || '').replace(/\{(\w+)\}/g, (_, v) => (v === 'NAME' || v === 'HERO' ? 'Aibek' : '')).replace(/\s+/g, ' ').trim(); } catch (e) {}
+      if (prompt.length < 10) prompt = 'The person from the photo comes to life: natural movement, smiles at the camera, cinematic light.';
+      try { k.cases[tpl] = { status: 'queued', img, task: await provCreate(env, 'kling30', { prompt, duration: 5, ratio: '9:16', res: '720p', imageUrl: img, audio: true }) }; }
+      catch (e) { k.cases[tpl] = { status: 'rejected', img, error: e.message.slice(0, 300) }; }
+    }
+    await D.commit([upd('studio_meta/klingtest', k)]);
+    return;
+  }
+  const k = doc.data; let changed = false;
+  for (const [tpl, r] of Object.entries(k.cases || {})) {
+    if (r.status !== 'queued' && r.status !== 'running') continue;
+    let t; try { t = await provGet(env, 'kling30', r.task); } catch (e) { continue; }
+    if (t.status === 'succeeded' && t.url) {
+      const vr = await fetch(t.url); if (!vr.ok) continue;
+      const key = `selftest/kling-${tpl}-${rand(6)}.mp4`; await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+      const units = KLING_UNITS_PER_SEC * 5; k.cases[tpl] = { ...r, status: 'succeeded', key, units, costUsd: Math.round(units * KLING_USD_PER_UNIT * 1000) / 1000 }; changed = true;
+    } else if (t.status === 'failed') { k.cases[tpl] = { ...r, status: 'failed', error: JSON.stringify(t.error || {}).slice(0, 300) }; changed = true; }
+    else if (t.status !== r.status) { k.cases[tpl].status = t.status; changed = true; }
+  }
+  if (changed) await D.commit([upd('studio_meta/klingtest', k)]);
+}
+function klingHtml(kt, base, esc) {
+  if (!kt) return '<h2>Проба Kling</h2><p>ждём ключ KLING_API_KEY</p>';
+  const rows = Object.entries(kt.cases || {}).map(([tpl, r]) => `<tr><td>${esc(tpl)}<br><img src="${esc(r.img)}" width="90"></td><td>${esc(r.status)}</td><td>${r.units ? r.units + ' units ≈ $' + r.costUsd : (r.status === 'rejected' || r.status === 'failed' ? '0' : '')}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="200"></video>` : esc(r.error || '')}</td></tr>`).join('');
+  return `<h2>Проба Kling 3.0 (5 сек, 720p, 9:16, со звуком)</h2><p>Начата: ${esc(kt.startedAt)}. Фото — кадр из превью шаблона.</p><table><tr><th>Шаблон</th><th>Статус</th><th>Списано</th><th>Ролик</th></tr>${rows}</table>`;
+}
 async function selftestTick(env, D) {
   if (env.SELFTEST !== '1') return;
   let st = await D.get('studio_meta/selftest');
@@ -677,12 +715,12 @@ function faceHtml(ft, base, esc) {
   return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
 <table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
 }
-function selftestPage(s, base, vs, cur, ft) {
+function selftestPage(s, base, vs, cur, ft, kt) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${klingHtml(kt, base, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -704,6 +742,7 @@ export default {
     try { await selftestTick(env, D); } catch (e) { console.log('selftest', e.message); }
     try { await voiceSamplesTick(env, D); } catch (e) { console.log('samples', e.message); }
     try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
+    try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
   },
 
   async fetch(req, env, ctx) {
@@ -716,7 +755,8 @@ export default {
     if (req.method === 'GET' && path === '/selftest') {
       let s = null, vs = null, cur = null; try { const D0 = await getDb(); s = (await D0.get('studio_meta/selftest'))?.data; vs = (await D0.get('studio_meta/voice_samples'))?.data; cur = (await D0.get('studio_meta/voices'))?.data.list; } catch (e) {}
       let ft = null; try { ft = (await (await getDb()).get('studio_meta/facetest'))?.data; } catch (e) {}
-      return new Response(selftestPage(s, base, vs, cur, ft), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      let kt = null; try { kt = (await (await getDb()).get('studio_meta/klingtest'))?.data; } catch (e) {}
+      return new Response(selftestPage(s, base, vs, cur, ft, kt), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: env.OPEN === '1' }, origin);
 
