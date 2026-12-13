@@ -417,6 +417,7 @@ const CVX_CSS = `
 .cvx{width:794px;min-height:1123px;box-sizing:border-box;position:relative;overflow:hidden;font:13px/1.5 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2530;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .cvx *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}.cvx h1,.cvx h2,.cvx h3,.cvx h4,.cvx p{margin:0}.cvx ul{margin:4px 0 0 17px;padding:0}.cvx li{margin:2px 0}
 .cvx img.ph,.cvx .ph{object-fit:cover;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}.cvx .sil svg{width:78%;height:78%;margin-top:22%}.cvx .bc{display:block;width:100%;height:46px}
+.cvx .wm{position:absolute;inset:0;z-index:60;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='240'%3E%3Ctext x='180' y='130' text-anchor='middle' transform='rotate(-30 180 120)' font-family='Arial' font-size='26' font-weight='700' fill='%23888' fill-opacity='.30'%3E%D0%9E%D0%91%D0%A0%D0%90%D0%97%D0%95%D0%A6 · ALIEV STUDIO%3C/text%3E%3C/svg%3E") repeat}
 .cvx .rw{display:flex;justify-content:space-between;gap:12px}.cvx .rw span{white-space:nowrap}
 /* 1 neon */
 .s-neon{background:#0a0f1f;color:#c9d6f0;padding:40px 38px}.s-neon .hd{display:flex;gap:28px;align-items:center;margin-bottom:26px}
@@ -649,11 +650,23 @@ const CVX_UI_CSS = `
 .cvx-card b{display:block;font-size:13px;margin:.45rem .2rem .1rem}.cvx-card small{color:var(--muted);font-size:11.5px;margin:0 .2rem}
 .cvx-grp{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}.cvx-grp i{font-style:normal;opacity:.55;font-size:.85em}.cvx-card{position:relative}.cvx-uae{display:inline-block;margin:.1rem .2rem .25rem;color:var(--gold,#e6c36a);border:1px solid rgba(230,195,106,.45);border-radius:20px;padding:0 .5rem;font-size:11px}.cvx-strip{display:flex;gap:.45rem;overflow-x:auto;padding:.2rem 0 .7rem;scrollbar-width:thin}.cvx-strip .cvx-card{flex:0 0 74px;padding:.25rem}.cvx-strip .cvx-card b{font-size:10.5px;margin:.25rem 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cvx-step{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan2);margin:1.4rem 0 .2rem}.cvx-bar{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.6rem}.cvx-bar b{font-size:15px}
+.cvx-pr{position:absolute;top:.85rem;right:.85rem;z-index:2;font-size:10.5px;font-weight:700;padding:.1rem .45rem;border-radius:20px;background:rgba(0,0,0,.72);color:#fff}.cvx-pr.fr{background:#1f9d55}.cvx-pr.ok{background:#2a6df4}.cvx-strip .cvx-pr{top:.3rem;right:.3rem;font-size:9px;padding:0 .3rem}
+.cvx-more{margin-top:1rem;padding:1.2rem 1.3rem}.cvx-x label{display:block;margin:.9rem 0 .35rem;font-size:13px;color:var(--muted)}.cvx-x input,.cvx-x textarea{display:block;width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#f5f5f7;border-radius:12px;padding:.7rem .9rem;font:inherit;font-size:14px;line-height:1.55;outline:none}.cvx-x input:focus,.cvx-x textarea:focus{border-color:var(--cyan)}.cvx-more .btn{font-size:14px}.cvx-more .cv-acts{flex-wrap:wrap}.cvx-x{margin-top:.7rem}.cvx-x textarea{min-height:140px;width:100%}.cvx-let textarea{min-height:300px;width:100%;font:14px/1.55 inherit}
 .cvx-imp textarea{min-height:190px}.cvx-file{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.6rem 0}.cvx-busy{opacity:.6;pointer-events:none}
 @media (max-width:1100px){.cvx-gal{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:900px){.cvx-grp{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.cvx-grp button{white-space:nowrap;flex:none}.cvx-gal{grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}.cv-wrap .cv-prev{order:-1}}
 @media (max-width:560px){.cvx-gal{grid-template-columns:repeat(2,minmax(0,1fr))}.cvx-card b{font-size:12px}}
 `;
+
+/* ───── цены и оплата (сервер /cv/prices; админ меняет в Профиле) ───── */
+let CVX_PR = { parse: 9, improve: 29, letter: 29, tailor: 49, pdf: 49 }, CVX_UN = [], CVX_ADM = false, CVX_PRT = 0;
+const cvxFree = (s) => s.tags.includes('classic');   // классические стили — бесплатно (решение автора 13.12)
+const cvxPaid = (s) => !cvxFree(s) && !CVX_ADM && !CVX_UN.includes(s.id);   // платный и ещё не оплачен → водяной знак
+const cvxPrTag = (s) => cvxFree(s) ? `<span class="cvx-pr fr">${esc(CVX_W('Бесплатно','Акысыз','Free'))}</span>` : !cvxPaid(s) ? `<span class="cvx-pr ok">✓</span>` : `<span class="cvx-pr">${CVX_PR.pdf} ${esc(t('cr'))}</span>`;
+async function cvxPrices(force){
+  if (!(window.LIVE && LIVE.on && LIVE.api) || (!force && Date.now() - CVX_PRT < 60000)) return;
+  try { const j = await LIVE.api('/cv/prices'); CVX_PR = Object.assign(CVX_PR, j.prices || {}); CVX_UN = j.unlocked || []; CVX_ADM = !!j.admin; CVX_PRT = Date.now(); if (S.view === 'cv') cvxDraw(); } catch (e) {}
+}
 
 /* ───── состояние и интерфейс ───── */
 function cvxInit(){
@@ -682,11 +695,11 @@ function renderCV(){
   if (!$('cvTop')) return; cvxInit();
   if (S.cv._demo && S.cv.lang !== S.lang && !S.cv._touched) S.cv = Object.assign(cvNew(S.lang), { tpl: S.cv.tpl, photo: S.cv.photo });
   const vz = TEMPLATES.find((z) => z.id === 'vizitka');
-  $('cvTop').innerHTML = [['build','📄','cv_c1',CVX_W('35 стилей: от классики до «посадочного талона». Заполните форму или вставьте старое резюме — ИИ разберёт сам. PDF бесплатно.','35 стиль: классикадан «отургузуу талонуна» чейин. Форманы толтуруңуз же эски резюмени коюңуз — ИИ өзү ажыратат. PDF акысыз.','35 styles, from classic to a boarding pass. Fill in the form or paste your old CV and AI sorts it out. PDF is free.'),'PDF ' + t('cv_free')],
+  $('cvTop').innerHTML = [['build','📄','cv_c1',CVX_W('35 стилей: от классики до «посадочного талона». Заполните форму или вставьте старое резюме — ИИ разберёт сам. Классические стили — бесплатно.','35 стиль: классикадан «отургузуу талонуна» чейин. Форманы толтуруңуз же эски резюмени коюңуз — ИИ өзү ажыратат. Классикалык стилдер — акысыз.','35 styles, from classic to a boarding pass. Fill in the form or paste your old CV and AI sorts it out. Classic styles are free.'),CVX_W('Классика бесплатно','Классика акысыз','Classic is free')],
     ['photo','📸','cv_c2',t('cv_c2d'),t('from_cr',{n:CVP.photo(2)})],
     ['video','🎬','cv_c3',t('cv_c3d'),vz ? t('from_cr',{n:fromPrice(vz)}) : '']].map(([tb,ic,a,b,pr]) =>
     `<div class="cv-card rv in ${S.cvTab===tb?'on':''}" data-tb="${tb}" onclick="${tb==='video'?"useTpl('vizitka')":`cvTab('${tb}')`}"><span class="ic">${ic}</span><b>${esc(t(a))}</b><small>${esc(b)}</small><em>${esc(pr)}</em></div>`).join('');
-  cvxDraw(); cvPhotoUI(); cvTab(S.cvTab);
+  cvxDraw(); cvPhotoUI(); cvTab(S.cvTab); cvxPrices();
 }
 function cvxDraw(){
   const box = $('cvApp'); if (!box) return;
@@ -694,18 +707,19 @@ function cvxDraw(){
     const grp = S.cvGrp, list = CVX_STYLES.filter((s) => grp === 'all' || s.tags.includes(grp));
     box.innerHTML = `<div class="cvx-step">1 · ${esc(CVX_W('Выберите стиль','Стилди тандаңыз','Choose a style'))}</div>
       <div class="cvx-grp seg">${[['all',[`Все ${CVX_STYLES.length}`,`Баары ${CVX_STYLES.length}`,`All ${CVX_STYLES.length}`]],...CVX_CATS].map(([k,l]) => `<button class="${grp===k?'on':''}" onclick="S.cvGrp='${k}';cvxDraw()">${esc(CVX_W(...l))} <i>${k==='all'?'':CVX_STYLES.filter((x)=>x.tags.includes(k)).length}</i></button>`).join('')}</div>
-      <div class="cvx-gal">${list.map((s) => `<div class="cvx-card ${S.cv.tpl===s.id?'on':''}" onclick="cvxPick('${s.id}')"><div class="cvx-th" data-th="${s.id}"></div><b>${s.no}. ${esc(cvxName(s))}</b>${s.tags.includes('uae')?`<span class="cvx-uae">🇦🇪 ${esc(CVX_W('Подходит для ОАЭ','БАЭ үчүн ылайыктуу','Good for the UAE'))}</span>`:''}<small>${esc(s.tags.filter((x)=>x!=='uae').map((x)=>CVX_W(...CVX_CATS.find((c)=>c[0]===x)[1])).join(' · '))}</small></div>`).join('')}</div>`;
+      <div class="cvx-gal">${list.map((s) => `<div class="cvx-card ${S.cv.tpl===s.id?'on':''}" onclick="cvxPick('${s.id}')">${cvxPrTag(s)}<div class="cvx-th" data-th="${s.id}"></div><b>${s.no}. ${esc(cvxName(s))}</b>${s.tags.includes('uae')?`<span class="cvx-uae">🇦🇪 ${esc(CVX_W('Подходит для ОАЭ','БАЭ үчүн ылайыктуу','Good for the UAE'))}</span>`:''}<small>${esc(s.tags.filter((x)=>x!=='uae').map((x)=>CVX_W(...CVX_CATS.find((c)=>c[0]===x)[1])).join(' · '))}</small></div>`).join('')}</div>`;
     cvxThumbs(box); return;
   }
   const s = cvxStyle(S.cv.tpl);
   box.innerHTML = `<div class="cvx-bar"><button class="cv-add" style="margin:0" onclick="S.cvStep='pick';cvxDraw();scrollTo({top:0,behavior:'smooth'})">‹ ${esc(CVX_W('Все стили','Бардык стилдер','All styles'))}</button>
       <b>${s.no}. ${esc(cvxName(s))}</b></div>
     <div class="cv-wrap"><div class="panel cv-form" id="cvForm"></div>
-      <div class="cv-prev"><div class="cvx-strip" id="cvxStrip">${CVX_STYLES.map((x) => `<div class="cvx-card ${x.id===s.id?'on':''}" onclick="cvxPick('${x.id}')" title="${esc(cvxName(x))}"><div class="cvx-th" data-th="${x.id}"></div><b>${x.no}. ${esc(cvxName(x))}</b></div>`).join('')}</div>
+      <div class="cv-prev"><div class="cvx-strip" id="cvxStrip">${CVX_STYLES.map((x) => `<div class="cvx-card ${x.id===s.id?'on':''}" onclick="cvxPick('${x.id}')" title="${esc(cvxName(x))}">${cvxPrTag(x)}<div class="cvx-th" data-th="${x.id}"></div><b>${x.no}. ${esc(cvxName(x))}</b></div>`).join('')}</div>
         <div class="sheet-box" id="sheetBox"><div id="cvSheet"></div></div>
-        <div class="cv-acts"><button class="btn" onclick="cvImprove()">✦ ${esc(CVX_W('Улучшить и перевести с ИИ','ИИ менен жакшыртуу жана которуу','Polish & translate with AI'))} — ${CVP.improve} ${esc(t('cr'))}</button><button class="btn btn-main" onclick="cvPdf()">↓ ${esc(t('cv_pdf'))}</button></div>
-        <div class="lnote">${esc(t('cv_pdf_n'))} ${esc(CVX_W('В окне печати выберите «Сохранить как PDF».','Басып чыгаруу терезесинде «PDF катары сактоо» тандаңыз.','In the print window choose “Save as PDF”.'))}</div></div></div>`;
-  cvForm(); cvRender(); cvxThumbs($('cvxStrip'));
+        <div class="cv-acts"><button class="btn" id="cvxImpB" onclick="cvImprove()">✦ ${esc(CVX_W('Улучшить и перевести с ИИ','ИИ менен жакшыртуу жана которуу','Polish & translate with AI'))} — ${cvxCr(CVX_PR.improve)}</button><button class="btn btn-main" id="cvxPdfB" onclick="cvxDownload()">↓ ${esc(t('cv_pdf'))}${cvxPaid(s) ? ' — ' + CVX_PR.pdf + ' ' + esc(t('cr')) : ''}</button></div>
+        <div class="lnote">${cvxFree(s) ? esc(CVX_W('Классический стиль — PDF бесплатно.','Классикалык стиль — PDF акысыз.','Classic style — the PDF is free.')) : cvxPaid(s) ? esc(CVX_W(`Просмотр бесплатно. Оплата ${CVX_PR.pdf} кр. открывает этот стиль навсегда — водяной знак уйдёт, скачивать можно сколько угодно.`,`Көрүү акысыз. ${CVX_PR.pdf} кр. төлөсөңүз, бул стиль түбөлүккө ачылат — суу белгиси кетет, каалагандай жүктөй аласыз.`,`Preview is free. Paying ${CVX_PR.pdf} cr. unlocks this style forever: no watermark, download as often as you like.`)) : esc(CVX_W('Стиль открыт — скачивайте сколько угодно.','Стиль ачык — каалагандай жүктөңүз.','Style unlocked — download as often as you like.'))} ${esc(CVX_W('В окне печати выберите «Сохранить как PDF». На iPhone: «Поделиться» → «Сохранить в Файлы».','Басып чыгаруу терезесинде «PDF катары сактоо» тандаңыз. iPhone’до: «Бөлүшүү» → «Файлдарга сактоо».','In the print window choose “Save as PDF”. On iPhone: Share → Save to Files.'))}</div>
+        <div class="panel cvx-more" id="cvxMore"></div></div></div>`;
+  cvForm(); cvRender(); cvxMore(); cvxThumbs($('cvxStrip'));
   const on = $('cvxStrip').querySelector('.on'); if (on) $('cvxStrip').scrollLeft = on.offsetLeft - 80;
 }
 function cvxThumbs(root){ requestAnimationFrame(() => root.querySelectorAll('[data-th]').forEach((el) => {
@@ -725,7 +739,7 @@ function cvForm(){
       <textarea id="cvxPaste" placeholder="${esc(CVX_W('Например: Иванова Анна, бухгалтер, 2018–2024 ОсОО «…»','Мисалы: Асанова Айпери, бухгалтер, 2018–2024 «…» ЖЧК','e.g. Anna Ivanova, accountant, 2018–2024 … LLC'))}">${esc(S.cvPaste||'')}</textarea>
       <div class="cvx-file"><label class="cv-add" style="margin:0">📎 ${esc(CVX_W('Загрузить PDF или фото','PDF же сүрөт жүктөө','Upload PDF or photo'))}<input type="file" accept="application/pdf,image/*,.txt" hidden onchange="cvxFile(this)"></label><span id="cvxFn" class="lnote" style="margin:0">${esc(S.cvFile?S.cvFile.name:'')}</span></div>
       <div class="cv-warn">${esc(t('cv_warn'))}</div>
-      <div class="cv-acts"><button class="btn btn-main" id="cvxParseB" onclick="cvxParse()">✦ ${esc(CVX_W('Разобрать с ИИ','ИИ менен ажыратуу','Sort out with AI'))} — ${CVP.improve} ${esc(t('cr'))}</button></div></div>`;
+      <div class="cv-acts"><button class="btn btn-main" id="cvxParseB" onclick="cvxParse()">✦ ${esc(CVX_W('Разобрать с ИИ','ИИ менен ажыратуу','Sort out with AI'))} — ${cvxCr(CVX_PR.parse)}</button></div></div>`;
     return;
   }
   box.innerHTML = head + `<div class="vo-row" style="margin:.4rem 0 0"><button class="cv-add" style="margin:0 0 0 auto" onclick="cvClear()">${esc(t('cv_clear'))}</button></div>
@@ -766,7 +780,7 @@ function cvxFile(inp){ const f = inp.files && inp.files[0]; if (!f) return;
   cvFile(inp, (u) => { const done = (d) => { S.cvFile = { name: f.name, data: d }; $('cvxFn').textContent = '✓ ' + f.name; };
     if (/^data:image\//.test(u)) cvxShrink(u, 1800, done); else done(u); }); }
 function cvRender(){
-  const sh = $('cvSheet'); if (!sh || !S.cv) return; cvxMount(sh, S.cv, S.cv.tpl); cvxSave(); cvScale();
+  const sh = $('cvSheet'); if (!sh || !S.cv) return; const x = cvxMount(sh, S.cv, S.cv.tpl); if (cvxPaid(cvxStyle(S.cv.tpl))) x.insertAdjacentHTML('beforeend', '<div class="wm"></div>'); cvxSave(); cvScale();
   clearTimeout(cvRender.tt); cvRender.tt = setTimeout(() => { const st = $('cvxStrip'); if (st && S.cvStep === 'edit') cvxThumbs(st); }, 900);
 }
 function cvScale(){ const b = $('sheetBox'), sh = $('cvSheet'); if (!b || !sh || !b.offsetWidth) return; const k = b.offsetWidth / 794;
@@ -779,9 +793,9 @@ async function cvxAI(mode, payload, btn){
   const b = btn && $(btn); if (b) b.classList.add('cvx-busy'); toast(CVX_W('ИИ работает… 10–30 сек','ИИ иштеп жатат… 10–30 сек','AI is working… 10–30 sec'));
   try { const j = await LIVE.api('/cv/ai', { body: { mode, lang: S.cv.lang, ...payload } });
     if (typeof j.credits === 'number') { S.bal = j.credits; if (LIVE.me) LIVE.me.credits = j.credits; renderBal(); }
-    return j.cv || null;
+    return j;
   } catch (e) {
-    toast(e.message === 'low_balance' ? CVX_W('Не хватает кредитов — пополните баланс','Кредит жетпейт — балансты толуктаңыз','Not enough credits — top up') : e.message === 'empty' ? CVX_W('Вставьте текст или загрузите файл','Текст коюңуз же файл жүктөңүз','Paste text or upload a file') : CVX_W('ИИ не ответил, кредиты вернулись. Попробуйте ещё раз','ИИ жооп берген жок, кредиттер кайтты. Дагы аракет кылыңыз','AI did not answer, credits returned. Try again'));
+    toast(e.message === 'low_balance' ? CVX_W('Не хватает кредитов — пополните баланс','Кредит жетпейт — балансты толуктаңыз','Not enough credits — top up') : e.message === 'no_vacancy' ? CVX_W('Вставьте текст вакансии','Вакансиянын текстин коюңуз','Paste the vacancy text') : e.message === 'empty' ? CVX_W('Вставьте текст или загрузите файл','Текст коюңуз же файл жүктөңүз','Paste text or upload a file') : CVX_W('ИИ не ответил, кредиты вернулись. Попробуйте ещё раз','ИИ жооп берген жок, кредиттер кайтты. Дагы аракет кылыңыз','AI did not answer, credits returned. Try again'));
     return null;
   } finally { if (b) b.classList.remove('cvx-busy'); }
 }
@@ -794,12 +808,11 @@ function cvxApply(r){ const keep = { tpl: S.cv.tpl, lang: S.cv.lang, photo: S.cv
 async function cvxParse(){
   const text = ($('cvxPaste') && $('cvxPaste').value || '').trim();
   if (!text && !S.cvFile) { toast(CVX_W('Вставьте текст или загрузите файл','Текст коюңуз же файл жүктөңүз','Paste text or upload a file')); return; }
-  const r = await cvxAI('parse', { text: text.slice(0, 20000), file: S.cvFile ? S.cvFile.data : undefined }, 'cvxParseB'); if (!r) return;
-  cvxApply(r); S.cvMode = 'form'; S.cvPaste = ''; S.cvFile = null; cvForm(); cvRender();
+  const r = await cvxAI('parse', { text: text.slice(0, 20000), file: S.cvFile ? S.cvFile.data : undefined }, 'cvxParseB'); if (!r || !r.cv) return;
+  cvxApply(r.cv); S.cvMode = 'form'; S.cvPaste = ''; S.cvFile = null; cvForm(); cvRender();
   toast(CVX_W('Готово! Проверьте поля — ИИ мог ошибиться','Даяр! Талааларды текшериңиз — ИИ жаңылышы мүмкүн','Done! Check the fields — AI can make mistakes')); }
 async function cvImprove(){
-  const c = S.cv, cv = { name:c.name, title:c.title, email:c.email, phone:c.phone, city:c.city, link:c.link, about:c.about, skills:c.skills, ach:c.ach, exp:c.exp, edu:c.edu, langs:c.langs };
-  const r = await cvxAI('improve', { cv }); if (!r) return; cvxApply(r); cvForm(); cvRender();
+  const r = await cvxAI('improve', { cv: cvxData() }, 'cvxImpB'); if (!r || !r.cv) return; S.cvBak = JSON.parse(JSON.stringify(S.cv)); cvxApply(r.cv); cvForm(); cvRender(); cvxMore();
   toast(CVX_W('Текст улучшен. Проверьте цифры и названия','Текст жакшыртылды. Сандарды жана аталыштарды текшериңиз','Text polished. Check numbers and names')); }
 function cvPdfPrep(){ let box = $('cvPrint'); if (!box) { box = document.createElement('div'); box.id = 'cvPrint'; document.body.appendChild(box); }
   box.innerHTML = '<div id="cvSheetP"></div>'; cvxMount($('cvSheetP'), S.cv, S.cv.tpl);
@@ -808,3 +821,56 @@ function cvPdfPrep(){ let box = $('cvPrint'); if (!box) { box = document.createE
 function cvPdf(){ cvPdfPrep(); const old = document.title; document.title = 'CV — ' + (S.cv.name || 'resume');
   const go = () => setTimeout(() => { window.print(); setTimeout(() => { document.body.classList.remove('cvprint'); document.body.style.removeProperty('background'); document.title = old; }, 400); }, 80);
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go); }
+
+/* ── 13.12 монетизация: оплата PDF платного стиля, сопроводительное письмо, резюме под вакансию ── */
+function cvxCr(n){ return CVX_ADM ? esc(CVX_W('бесплатно (админ)','акысыз (админ)','free (admin)')) : n + ' ' + esc(t('cr')); }
+function cvxData(){ const c = S.cv; return { name:c.name, title:c.title, email:c.email, phone:c.phone, city:c.city, link:c.link, about:c.about, skills:c.skills, ach:c.ach, exp:c.exp, edu:c.edu, langs:c.langs }; }
+async function cvxDownload(){
+  const s = cvxStyle(S.cv.tpl);
+  if (!cvxPaid(s)) { cvPdf(); return; }
+  if (!(window.LIVE && LIVE.on && LIVE.api)) { toast(CVX_W('Оплата работает после входа в студию','Төлөм студияга киргенден кийин иштейт','Payment works after you sign in')); return; }
+  const b = $('cvxPdfB'); if (b) b.classList.add('cvx-busy');
+  try { const j = await LIVE.api('/cv/unlock', { body: { style: s.id } });
+    if (typeof j.credits === 'number') { S.bal = j.credits; if (LIVE.me) LIVE.me.credits = j.credits; renderBal(); }
+    if (!CVX_UN.includes(s.id)) CVX_UN.push(s.id);
+    toast(j.charged ? CVX_W(`Стиль открыт: −${j.charged} кр.`,`Стиль ачылды: −${j.charged} кр.`,`Style unlocked: −${j.charged} cr.`) : CVX_W('Стиль уже открыт','Стиль мурунтан ачык','Style already unlocked'));
+    cvxDraw(); cvPdf();
+  } catch (e) { toast(e.message === 'low_balance' ? CVX_W('Не хватает кредитов — пополните баланс','Кредит жетпейт — балансты толуктаңыз','Not enough credits — top up') : CVX_W('Не получилось, кредиты не списаны. Попробуйте ещё раз','Болгон жок, кредит алынган жок. Дагы аракет кылыңыз','Failed, no credits taken. Try again')); }
+  finally { if (b) b.classList.remove('cvx-busy'); }
+}
+function cvxMore(){
+  const box = $('cvxMore'); if (!box) return; const x = S.cvExtra || '';
+  const vac = `<textarea id="cvxVac" placeholder="${esc(CVX_W('Вставьте текст вакансии: должность, компания, требования','Вакансиянын текстин коюңуз: кызмат, компания, талаптар','Paste the vacancy: job title, company, requirements'))}" oninput="S.cvVac=this.value">${esc(S.cvVac||'')}</textarea>`;
+  box.innerHTML = `<div class="lbl" style="margin:0">${esc(CVX_W('Ещё для отклика','Ыргытуу үчүн дагы','More for your application'))}</div>
+    <div class="cv-acts" style="margin-top:.5rem"><button class="btn ${x==='letter'?'btn-main':''}" onclick="S.cvExtra=S.cvExtra==='letter'?'':'letter';cvxMore()">✉ ${esc(CVX_W('Сопроводительное письмо','Коштомо кат','Cover letter'))} — ${cvxCr(CVX_PR.letter)}</button>
+      <button class="btn ${x==='tailor'?'btn-main':''}" onclick="S.cvExtra=S.cvExtra==='tailor'?'':'tailor';cvxMore()">🎯 ${esc(CVX_W('Резюме под вакансию','Вакансияга ылайык резюме','CV for a vacancy'))} — ${cvxCr(CVX_PR.tailor)}</button>
+      ${S.cvBak ? `<button class="cv-add" style="margin:0" onclick="S.cv=S.cvBak;S.cvBak=null;cvxSave();cvForm();cvRender();cvxMore()">↶ ${esc(CVX_W('Вернуть как было','Мурункудай кылуу','Undo AI changes'))}</button>` : ''}</div>
+    ${x === 'letter' ? `<div class="cvx-x"><div class="lnote" style="margin:0 0 .5rem">${esc(CVX_W('ИИ напишет письмо по вашему резюме. Вакансию можно не вставлять, но с ней письмо точнее.','ИИ резюмеңиз боюнча кат жазат. Вакансияны койбосоңуз да болот, бирок аны менен кат так болот.','AI writes the letter from your CV. The vacancy is optional, but it makes the letter sharper.'))}</div>${vac}
+      <div class="cv-acts"><button class="btn btn-main" id="cvxLetB" onclick="cvxLetter()">✦ ${esc(CVX_W('Написать письмо','Кат жазуу','Write the letter'))} — ${cvxCr(CVX_PR.letter)}</button></div>
+      ${S.cvLetter ? `<div class="cvx-let"><label>${esc(CVX_W('Тема письма','Каттын темасы','Subject'))}</label><input value="${esc(S.cvLetter.subject)}" oninput="S.cvLetter.subject=this.value"><label>${esc(CVX_W('Текст — можно править','Текст — оңдосо болот','Text — you can edit it'))}</label><textarea oninput="S.cvLetter.body=this.value">${esc(S.cvLetter.body)}</textarea>
+        <div class="cv-acts"><button class="btn" onclick="cvxLetCopy()">⧉ ${esc(CVX_W('Копировать','Көчүрүү','Copy'))}</button><button class="btn btn-main" onclick="cvxLetPdf()">↓ ${esc(CVX_W('Письмо в PDF','Кат PDF','Letter as PDF'))}</button></div></div>` : ''}</div>` : ''}
+    ${x === 'tailor' ? `<div class="cvx-x"><div class="lnote" style="margin:0 0 .5rem">${esc(CVX_W('ИИ перестроит резюме под вакансию: заголовок, «о себе», нужный опыт и навыки — вперёд. Ничего не выдумывает. Можно вернуть как было.','ИИ резюмени вакансияга ылайыктайт: аталыш, «өзүм жөнүндө», керектүү тажрыйба жана көндүмдөр — алдыга. Эч нерсе ойлоп чыгарбайт. Мурункудай кайтарса болот.','AI reshapes the CV for the vacancy: title, summary, the relevant experience and skills first. It invents nothing. You can undo.'))}</div>${vac}
+      <div class="cv-acts"><button class="btn btn-main" id="cvxTaiB" onclick="cvxTailor()">🎯 ${esc(CVX_W('Подогнать резюме','Резюмени ылайыктоо','Tailor my CV'))} — ${cvxCr(CVX_PR.tailor)}</button></div></div>` : ''}`;
+}
+async function cvxLetter(){
+  const r = await cvxAI('letter', { cv: cvxData(), vacancy: (S.cvVac || '').slice(0, 15000) }, 'cvxLetB'); if (!r || !r.letter) return;
+  S.cvLetter = { subject: String(r.letter.subject || ''), body: String(r.letter.body || '') }; cvxMore();
+  toast(CVX_W('Письмо готово. Проверьте и поправьте','Кат даяр. Текшерип, оңдоңуз','Letter ready. Check and edit it')); }
+async function cvxTailor(){
+  if (!(S.cvVac || '').trim()) { toast(CVX_W('Вставьте текст вакансии','Вакансиянын текстин коюңуз','Paste the vacancy text')); return; }
+  const r = await cvxAI('tailor', { cv: cvxData(), vacancy: S.cvVac.slice(0, 15000) }, 'cvxTaiB'); if (!r || !r.cv) return;
+  S.cvBak = JSON.parse(JSON.stringify(S.cv)); cvxApply(r.cv); S.cvExtra = ''; cvForm(); cvRender(); cvxMore();
+  toast(CVX_W('Резюме подогнано под вакансию. Проверьте','Резюме вакансияга ылайыкталды. Текшериңиз','CV tailored to the vacancy. Check it')); }
+function cvxLetCopy(){ const L = S.cvLetter; if (!L) return; const tx = (L.subject ? L.subject + '\n\n' : '') + L.body;
+  (navigator.clipboard ? navigator.clipboard.writeText(tx) : Promise.reject()).then(() => toast(CVX_W('Скопировано','Көчүрүлдү','Copied')), () => toast(CVX_W('Выделите текст и скопируйте','Текстти белгилеп көчүрүңүз','Select the text and copy'))); }
+const CVX_LET_CSS = `.cvx{padding:70px 78px;font:14.5px/1.65 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}.lt-h{border-bottom:2px solid #1d2530;padding-bottom:16px;margin-bottom:34px}.lt-h h1{font:800 28px/1.15 Montserrat,Inter,sans-serif;letter-spacing:-.01em}.lt-h p{color:#5b6675;margin-top:6px;font-size:13px}.lt-d{color:#5b6675;font-size:13px;margin-bottom:22px}.lt-s{font-weight:700;margin-bottom:18px}.lt-b p{margin:0 0 14px;white-space:pre-line}`;
+function cvxLetHtml(){ const c = S.cv, L = S.cvLetter || { subject: '', body: '' };
+  const ct = [c.phone, c.email, c.city, c.link].filter(Boolean).map(cvxE).join(' · ');
+  const d = new Date().toLocaleDateString({ ky: 'ky-KG', en: 'en-GB' }[c.lang] || 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `<style>${CVX_LET_CSS}</style><div class="cvx"><div class="lt-h"><h1>${cvxE(c.name)}</h1><p>${cvxE(c.title)}${ct ? ' · ' + ct : ''}</p></div><div class="lt-d">${cvxE(d)}</div>${L.subject ? `<div class="lt-s">${cvxE(L.subject)}</div>` : ''}<div class="lt-b">${String(L.body).split(/\n{2,}/).map((p) => `<p>${cvxE(p.trim())}</p>`).join('')}</div></div>`; }
+function cvxLetPdf(){ if (!S.cvLetter) return; let box = $('cvPrint'); if (!box) { box = document.createElement('div'); box.id = 'cvPrint'; document.body.appendChild(box); }
+  box.innerHTML = '<div id="cvSheetP"></div>'; const h = $('cvSheetP'); const root = h.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>${CVX_CSS}</style>` + cvxLetHtml();
+  document.body.style.setProperty('background', '#fff', 'important'); document.body.classList.add('cvprint');
+  const old = document.title; document.title = (S.cvLetter.subject || 'Cover letter') + ' — ' + (S.cv.name || '');
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => { window.print(); setTimeout(() => { document.body.classList.remove('cvprint'); document.body.style.removeProperty('background'); document.title = old; }, 400); }, 80)); }

@@ -40,7 +40,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-13.28';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-13.29';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -305,6 +305,14 @@ export async function photoIsReal(env, images = []) {
    13.12: раздел «Резюме» на 25 стилях. Цена 9 кр. (как «улучшить текст»), админу бесплатно, при сбое — возврат.
    Ничего не выдумываем; паспорт, ИНН/ПИН, номера документов, дату рождения, семейное положение — выбрасываем. */
 export const CV_PRICE = 9, CV_MODEL = 'claude-haiku-5-5';
+// 13.12 монетизация (решение автора): цены меняет админ в Профиле → studio_meta/cvprices. Классические стили бесплатно,
+// остальные — pdf кр. за стиль (оплата открывает этот стиль на аккаунте навсегда), админу всё бесплатно.
+export const CV_PRICES_DEF = { parse: 9, improve: 29, letter: 29, tailor: 49, pdf: 49 };
+export async function cvPrices(D) {
+  const p = { ...CV_PRICES_DEF }; let d = null; try { d = await D.get('studio_meta/cvprices'); } catch (e) {}
+  for (const k of Object.keys(p)) { const v = Number(d?.data[k]); if (Number.isInteger(v) && v >= 0 && v <= 10000) p[k] = v; }
+  return p;
+}
 const CV_LANG = { ru: 'Russian', ky: 'Kyrgyz (Cyrillic)', en: 'English' };
 const S_ = { type: 'string' };
 export const CV_SCHEMA = { type: 'object', additionalProperties: false,
@@ -314,7 +322,7 @@ export const CV_SCHEMA = { type: 'object', additionalProperties: false,
     edu: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['place', 'deg', 'years'], properties: { place: S_, deg: S_, years: S_ } } },
     langs: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'lvl'], properties: { name: S_, lvl: S_ } } } } };
 const cvSystem = (mode, lang) => `You turn CVs into clean structured data for a CV builder. Write every value in ${CV_LANG[lang] || 'Russian'} (translate if the source is in another language; keep company names, e-mails, phones and links as they are).
-${mode === 'parse' ? 'Extract the CV from the text/file the user gives.' : 'Polish the CV JSON the user gives: clear, confident, concise wording, strong action verbs, fix grammar and spelling.'}
+${mode === 'parse' ? 'Extract the CV from the text/file the user gives.' : mode === 'tailor' ? 'Adapt the CV JSON to the job vacancy the user gives: title close to the vacancy (only if honest), about aimed at this job, most relevant experience and achievements first, skills that match the vacancy first, wording that mirrors the vacancy keywords. Remove nothing true that matters, but shorten what is irrelevant.' : 'Polish the CV JSON the user gives: clear, confident, concise wording, strong action verbs, fix grammar and spelling.'}
 Rules:
 - Never invent facts, numbers, employers, dates or degrees. If something is missing, leave it empty.
 - Drop passport and ID numbers, tax IDs (ИНН/ПИН), date of birth, marital status, religion, health and similar private data.
@@ -323,16 +331,24 @@ Rules:
 - exp: newest first; years like "2022 — now" in the CV language (сейчас / азыр / now); desc: 2–4 achievements separated by "; ", lowercase start, no trailing period.
 - skills: comma-separated, max 8, short. ach: up to 4 key results, one per line, starting with the number when there is one (e.g. "+25 % sales in a year").
 - langs: language name and level (native / fluent / B2 …) in the CV language.`;
-export async function cvAI(env, mode, lang, { text = '', file = '', cv = null } = {}) {
+export const CV_LETTER_SCHEMA = { type: 'object', additionalProperties: false, required: ['subject', 'body'], properties: { subject: S_, body: S_ } };
+const cvLetterSystem = (lang) => `You write a cover letter for a job application in ${CV_LANG[lang] || 'Russian'}, from the CV JSON (and the vacancy, if given).
+Rules:
+- Never invent facts, numbers, employers or skills that are not in the CV. Use the strongest real numbers from the CV.
+- 150–250 words, 3–4 short paragraphs separated by a blank line: greeting; why this job/company; 2–3 concrete results from the CV that fit; closing with readiness for an interview, then a sign-off with the candidate's name and phone/e-mail on separate lines.
+- If the vacancy names the company or contact person, use them; otherwise a neutral greeting.
+- subject: short e-mail subject like "Application: <job title> — <name>" in the letter language.
+- Plain text only, no markdown.`;
+export async function cvAI(env, mode, lang, { text = '', file = '', cv = null, vacancy = '' } = {}) {
   const content = [];
   const m = /^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,(.+)$/.exec(file || '');
   if (m) content.push(m[1] === 'application/pdf' ? { type: 'document', source: { type: 'base64', media_type: m[1], data: m[2] } } : { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } });
-  if (mode === 'improve') content.push({ type: 'text', text: 'CV JSON:\n' + JSON.stringify(cv).slice(0, 30000) });
+  if (mode !== 'parse') content.push({ type: 'text', text: 'CV JSON:\n' + JSON.stringify(cv).slice(0, 30000) + (vacancy ? '\n\nVacancy:\n<vacancy>\n' + vacancy.slice(0, 15000) + '\n</vacancy>' : '') });
   else content.push({ type: 'text', text: text ? 'CV text:\n<cv>\n' + text.slice(0, 20000) + '\n</cv>' : 'The CV is in the attached file.' });
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21' },
-    body: JSON.stringify({ model: CV_MODEL, max_tokens: 6000, system: cvSystem(mode, lang),
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: CV_SCHEMA } }, messages: [{ role: 'user', content }] }) });
+    body: JSON.stringify({ model: CV_MODEL, max_tokens: 6000, system: mode === 'letter' ? cvLetterSystem(lang) : cvSystem(mode, lang),
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: mode === 'letter' ? CV_LETTER_SCHEMA : CV_SCHEMA } }, messages: [{ role: 'user', content }] }) });
   const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'http ' + r.status);
   if (j.stop_reason === 'refusal') throw new Error('refusal');
   const usd = (j.usage?.input_tokens || 0) * HAIKU_USD_IN + (j.usage?.output_tokens || 0) * HAIKU_USD_OUT;
@@ -1267,22 +1283,49 @@ export default {
         if (!tplDrawnOnly(env).includes(String(b.tpl || ''))) return json(200, { real: false, checked: false }, origin);
         const pr = await photoIsReal(env, im); return json(200, { real: pr.real, checked: !pr.skipped, reason: pr.real ? REAL_PHOTO_RU : '', reasonKy: pr.real ? REAL_PHOTO_KY : '' }, origin);
       }
-      // раздел «Резюме»: mode=parse (текст или файл PDF/фото старого резюме) | improve (улучшить и перевести на lang). 9 кр.
+      // раздел «Резюме». Цены — studio_meta/cvprices (админ меняет в Профиле); оплаченные стили — studio_users/{uid}/cvx/{style}
+      if (req.method === 'GET' && path === '/cv/prices') {
+        const un = (await D.list(`studio_users/${me.uid}/cvx`, '?pageSize=100')).map((d) => d.id);
+        return json(200, { prices: await cvPrices(D), unlocked: un, admin: me.admin }, origin);
+      }
+      if (path === '/admin/cv-prices') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        if (req.method === 'POST') {
+          const b = await req.json(); const p = {};
+          for (const k of Object.keys(CV_PRICES_DEF)) { const v = Number(b[k]); if (b[k] !== undefined) { if (!Number.isInteger(v) || v < 0 || v > 10000) return json(400, { error: 'bad_price', field: k }, origin); p[k] = v; } }
+          await D.commit([upd('studio_meta/cvprices', { ...p, setBy: me.email || me.uid, setAt: new Date() }, { merge: true })]);
+        }
+        return json(200, { prices: await cvPrices(D), def: CV_PRICES_DEF }, origin);
+      }
+      // скачать PDF платного стиля: списываем цену один раз, стиль открыт на аккаунте навсегда (повторное скачивание бесплатно)
+      if (req.method === 'POST' && path === '/cv/unlock') {
+        const b = await req.json(); const st = String(b.style || '');
+        if (!/^[a-z0-9]{2,12}$/.test(st)) return json(400, { error: 'bad_style' }, origin);
+        if (me.admin || await D.get(`studio_users/${me.uid}/cvx/${st}`)) return json(200, { ok: true, charged: 0 }, origin);
+        const price = (await cvPrices(D)).pdf, id = newId('cv');
+        let left;
+        try { left = await chargeAndCreate(D, me.uid, price, [{ id, data: { uid: me.uid, group: id, kind: 'cv', mode: 'pdf', style: st, status: 'succeeded', credits: price, free: false, createdAt: new Date() } }], false); }
+        catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: price, credits: e.credits }, origin); throw e; }
+        await D.commit([upd(`studio_users/${me.uid}/cvx/${st}`, { at: new Date(), credits: price, job: id }), del(`studio_active/${id}`)]);
+        return json(200, { ok: true, charged: price, credits: left }, origin);
+      }
+      // ИИ: parse (текст или файл PDF/фото старого резюме) | improve (улучшить и перевести) | letter (сопроводительное письмо) | tailor (под вакансию)
       if (req.method === 'POST' && path === '/cv/ai') {
         if (!env.ANTHROPIC_API_KEY) return json(503, { error: 'claude_not_configured' }, origin);
-        const b = await req.json(); const mode = b.mode === 'improve' ? 'improve' : 'parse', lang = ['ky', 'ru', 'en'].includes(b.lang) ? b.lang : 'ru';
+        const b = await req.json(); const mode = ['improve', 'letter', 'tailor'].includes(b.mode) ? b.mode : 'parse', lang = ['ky', 'ru', 'en'].includes(b.lang) ? b.lang : 'ru';
         const text = String(b.text || '').trim().slice(0, 20000), file = typeof b.file === 'string' && b.file.length < 12e6 ? b.file : '';
-        const cv = mode === 'improve' && b.cv && typeof b.cv === 'object' ? b.cv : null;
-        if (mode === 'parse' ? !text && !file : !cv) return json(400, { error: 'empty' }, origin);
-        const id = newId('cv'), price = CV_PRICE;
+        const vacancy = String(b.vacancy || '').trim().slice(0, 15000);
+        const cv = mode !== 'parse' && b.cv && typeof b.cv === 'object' ? b.cv : null;
+        if (mode === 'parse' ? !text && !file : !cv || (mode === 'tailor' && !vacancy)) return json(400, { error: mode === 'tailor' && cv ? 'no_vacancy' : 'empty' }, origin);
+        const id = newId('cv'), price = (await cvPrices(D))[mode];
         let left;
-        try { left = await chargeAndCreate(D, me.uid, price, [{ id, data: { uid: me.uid, group: id, kind: 'cv', status: 'submitted', credits: price, free: me.admin, createdAt: new Date() } }], me.admin); }
+        try { left = await chargeAndCreate(D, me.uid, price, [{ id, data: { uid: me.uid, group: id, kind: 'cv', mode, status: 'submitted', credits: price, free: me.admin, createdAt: new Date() } }], me.admin || price === 0); }
         catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: price, credits: e.credits }, origin); throw e; }
         try {
-          const r = await cvAI(env, mode, lang, { text, file, cv });
+          const r = await cvAI(env, mode, lang, { text, file, cv, vacancy });
           const d = await D.get(jobPath(me.uid, id));
           await D.commit([upd(jobPath(me.uid, id), { status: 'succeeded', mode, costUsd: Math.round(r.usd * 10000) / 10000 }, { merge: true, updateTime: d.updateTime }), del(`studio_active/${id}`)]);
-          return json(200, { cv: r.cv, charged: me.admin ? 0 : price, credits: left, ...(me.admin ? { costUsd: r.usd } : {}) }, origin);
+          return json(200, { ...(mode === 'letter' ? { letter: r.cv } : { cv: r.cv }), charged: me.admin ? 0 : price, credits: left, ...(me.admin ? { costUsd: r.usd } : {}) }, origin);
         } catch (e) {
           const d = await D.get(jobPath(me.uid, id)); await refundJob(env, D, me.uid, id, d, 'cv: ' + e.message);
           return json(502, { error: 'cv_failed', detail: String(e.message).slice(0, 200) }, origin);

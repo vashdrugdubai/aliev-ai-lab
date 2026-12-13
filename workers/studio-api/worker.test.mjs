@@ -481,11 +481,38 @@ await t('Резюме /cv/ai: 9 кр., разбор PDF уходит в Claude �
   const body = calls.claude.at(-1).body; eq(body.messages[0].content[0].type, 'document'); eq(/Kyrgyz/.test(body.system), true);
   eq((await W.fetch(req('/cv/ai', { mode: 'parse', lang: 'ru' }, 'user'), env)).status, 400, 'пусто → 400 без списания'); eq(cr('u1'), 11);
   claudeReply = () => Response.json({ error: { message: 'overloaded' } }, { status: 529 });
-  eq((await W.fetch(req('/cv/ai', { mode: 'improve', lang: 'en', cv: CVR }, 'user'), env)).status, 502); eq(cr('u1'), 11, 'сбой Claude → кредиты вернулись');
+  put('studio_users/u1', { credits: 40 }); eq((await W.fetch(req('/cv/ai', { mode: 'improve', lang: 'en', cv: CVR }, 'user'), env)).status, 502); eq(cr('u1'), 40, 'сбой Claude → кредиты вернулись');
   put('studio_users/u1', { credits: 5 }); eq((await W.fetch(req('/cv/ai', { mode: 'parse', text: 'Анна' }, 'user'), env)).status, 402);
   reset(); put('studio_users/admin1', { credits: 0 });
   claudeReply = () => Response.json({ stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 }, content: [{ type: 'text', text: JSON.stringify(CVR) }] });
   const a = await (await W.fetch(req('/cv/ai', { mode: 'parse', text: 'Анна, бухгалтер' }, 'admin'), env)).json(); eq([a.charged, a.cv.title], [0, 'Бухгалтер']);
+});
+await t('Резюме: цены в настройках, письмо 29, под вакансию 49, PDF стиля 49 один раз, админу бесплатно', async () => {
+  const CVR = { name: 'Анна', title: 'Бухгалтер', email: '', phone: '', city: '', link: '', about: '', skills: '', ach: '', exp: [], edu: [], langs: [] };
+  reset(); put('studio_users/u1', { credits: 200 });
+  let p = await (await W.fetch(req('/cv/prices', undefined, 'user'), env)).json();
+  eq([p.prices.parse, p.prices.improve, p.prices.letter, p.prices.tailor, p.prices.pdf, p.unlocked.length], [9, 29, 29, 49, 49, 0]);
+  eq((await W.fetch(req('/admin/cv-prices', { pdf: 39 }, 'user'), env)).status, 403, 'цены меняет только админ');
+  eq((await W.fetch(req('/admin/cv-prices', { pdf: -5 }, 'admin'), env)).status, 400);
+  const a = await (await W.fetch(req('/admin/cv-prices', { pdf: 39, letter: 25 }, 'admin'), env)).json(); eq([a.prices.pdf, a.prices.letter, a.prices.tailor], [39, 25, 49]);
+  // PDF платного стиля: 39 кр. один раз, повторно бесплатно
+  let r = await (await W.fetch(req('/cv/unlock', { style: 'fru' }, 'user'), env)).json(); eq([r.charged, cr('u1')], [39, 161]);
+  r = await (await W.fetch(req('/cv/unlock', { style: 'fru' }, 'user'), env)).json(); eq([r.charged, cr('u1')], [0, 161]);
+  p = await (await W.fetch(req('/cv/prices', undefined, 'user'), env)).json(); eq(p.unlocked, ['fru']);
+  // письмо: своя схема, вакансия уходит в запрос
+  claudeReply = () => Response.json({ stop_reason: 'end_turn', usage: { input_tokens: 100, output_tokens: 100 }, content: [{ type: 'text', text: JSON.stringify({ subject: 'Отклик', body: 'Здравствуйте' }) }] });
+  r = await (await W.fetch(req('/cv/ai', { mode: 'letter', lang: 'ru', cv: CVR, vacancy: 'Бухгалтер в Dubai' }, 'user'), env)).json();
+  eq([r.letter.subject, r.charged, cr('u1')], ['Отклик', 25, 136]);
+  let body = calls.claude.at(-1).body; eq(body.output_config.format.schema.required, ['subject', 'body']); eq(/Dubai/.test(body.messages[0].content[0].text), true);
+  // под вакансию: без текста вакансии — 400 без списания; с ним — 49
+  eq((await W.fetch(req('/cv/ai', { mode: 'tailor', cv: CVR }, 'user'), env)).status, 400); eq(cr('u1'), 136);
+  claudeReply = () => Response.json({ stop_reason: 'end_turn', usage: { input_tokens: 100, output_tokens: 100 }, content: [{ type: 'text', text: JSON.stringify(CVR) }] });
+  r = await (await W.fetch(req('/cv/ai', { mode: 'tailor', cv: CVR, vacancy: 'Главный бухгалтер' }, 'user'), env)).json(); eq([r.charged, cr('u1')], [49, 87]);
+  eq(/vacancy/i.test(calls.claude.at(-1).body.system), true);
+  // админ: всё бесплатно
+  put('studio_users/admin1', { credits: 0 });
+  r = await (await W.fetch(req('/cv/unlock', { style: 'neon' }, 'admin'), env)).json(); eq(r.charged, 0);
+  r = await (await W.fetch(req('/cv/ai', { mode: 'tailor', cv: CVR, vacancy: 'x' }, 'admin'), env)).json(); eq(r.charged, 0);
 });
 await t('Telegram: без TG_CHAT_ID чат находится сам по /start (getUpdates), подтверждение и оповещения идут туда', async () => {
   reset({ TG_CHAT_ID: undefined, OPEN: '0' });
