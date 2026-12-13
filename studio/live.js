@@ -37,7 +37,8 @@
       LIVE.on = true;
       S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
       if (!LIVE.me.admin && !LIVE.me.beta) document.querySelector('.proto')?.remove();   // студия открыта клиентам — плашка «Прототип» не нужна
-      if (LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.removeAttribute('data-i'); pr.textContent = W('Бета-доступ · ролики настоящие, кредиты начисляет администратор', 'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', 'Beta access · real videos, credits are added by the admin'); } }
+      if (LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_beta'; pr.textContent = t('proto_beta'); } }   // через data-i — меняется вместе с языком
+      if (LIVE.me.name) S.name = LIVE.me.name;
       renderAll(); $('lib').innerHTML = '<div class="skel vid"></div>'.repeat(4);   // скелетоны, пока грузятся ролики
       await loadLib(); adminCard();
       api('/voices/curated').then((j) => { LIVE.curated = j.voices || []; renderVoice(); }).catch(() => {});
@@ -360,7 +361,7 @@
   function adminCard() {
     if (!LIVE.me.admin || document.getElementById('bpCard')) return;
     const b = LIVE.me.byteplus || {};
-    const host = document.querySelector('#v-balance .bal-grid > div'); if (!host) return;
+    const host = document.getElementById('profAdmin'); if (!host) return;
     host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="bpCard" style="margin-top:1rem"><div class="lbl" style="margin:0">BytePlus (${esc(W('только админ', 'админ гана', 'admin only'))})</div>
       <div class="eq">${esc(W('Остаток', 'Калдык', 'Balance'))}: <b>$${b.balanceUsd != null ? Number(b.balanceUsd).toFixed(2) : '—'}</b> · ${esc(W('потрачено', 'коротулду', 'spent'))} $${Number(b.spentUsd || 0).toFixed(2)}. ${esc(W('Ниже $10 — сообщение в Telegram.', '$10дон аз болсо — Telegram билдирүү.', 'Below $10 — Telegram alert.'))}</div>
       <div style="display:flex;gap:.5rem;margin-top:.6rem"><input id="bpUsd" type="number" step="0.01" min="0" placeholder="$" style="width:120px"><button class="btn btn-sm" onclick="liveSetBp()">${esc(W('Записать баланс', 'Балансты жазуу', 'Set balance'))}</button></div>
@@ -414,16 +415,18 @@
     if (!LIVE.me.admin) return;
     let j, c; try { [j, c] = await Promise.all([api('/admin/payments?status=' + payView), payCfg()]); } catch (e) { return; }
     document.getElementById('apCard')?.remove();
-    const host = document.querySelector('#v-balance .bal-grid > div'); if (!host) return;
     const row = (o) => `<div class="eq" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap"><b>${num(o.amount)} сом</b> → ${num(o.credits)} кр. · ${esc(o.email || o.uid)} · <b>${esc(o.code || '')}</b> · ${esc(String(o.createdAt || '').slice(0, 16).replace('T', ' '))}
       ${o.status === 'pending' ? `<button class="btn btn-sm btn-gold" onclick="livePay('confirm','${o.order}')">✓ ${esc(W('Оплата пришла', 'Төлөм келди', 'Paid'))}</button><button class="btn btn-sm" onclick="livePay('decline','${o.order}')">✗ ${esc(W('Не пришла', 'Келген жок', 'Not paid'))}</button>` : ''}
       ${o.status === 'paid' ? `<button class="btn btn-sm" onclick="livePay('refund','${o.order}')">↺ ${esc(W('Вернул деньги', 'Акчаны кайтардым', 'Refunded'))}</button>` : ''}</div>`;
-    host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="apCard" style="margin-top:1rem"><div class="lbl" style="margin:0">${esc(W('Заявки MBank (только админ)', 'MBank өтүнмөлөрү (админ гана)', 'MBank requests (admin only)'))}</div>
+    document.getElementById('apSet')?.remove();
+    const host = document.getElementById('profAdmin'); if (!host) return;
+    host.insertAdjacentHTML('afterbegin', `<div class="panel bal-card" id="apCard"><div class="lbl" style="margin:0">${esc(W('Заявки MBank', 'MBank өтүнмөлөрү', 'MBank requests'))} · ${esc(W('только админ', 'админ гана', 'admin only'))}</div>
       <div class="eq"><a href="#" onclick="livePayView('pending');return false">${esc(W('ждут', 'күтүүдө', 'waiting'))}</a> · <a href="#" onclick="livePayView('paid');return false">${esc(W('оплачены', 'төлөндү', 'paid'))}</a> · <a href="#" onclick="livePayView('all');return false">${esc(W('все', 'баары', 'all'))}</a></div>
-      ${j.list.length ? j.list.map(row).join('') : `<div class="eq">${esc(W('Пусто', 'Бош', 'Empty'))}</div>`}
-      <div class="lbl" style="margin:.8rem 0 0">${esc(W('Реквизиты MBank для клиентов', 'Кардарлар үчүн MBank реквизиттери', 'MBank details for customers'))}</div>
-      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem"><input id="mbTo" placeholder="${esc(W('Получатель', 'Алуучу', 'Recipient'))}" value="${esc(c.mbank.to)}" style="width:150px"><input id="mbAcc" placeholder="${esc(W('Номер / счёт', 'Номер / эсеп', 'Number / account'))}" value="${esc(c.mbank.acc)}" style="width:150px">
-      <label class="btn btn-sm">${esc(c.mbank.qr ? W('Заменить QR', 'QR алмаштыруу', 'Replace QR') : W('Загрузить QR', 'QR жүктөө', 'Upload QR'))}<input id="mbQr" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn btn-sm" onclick="liveMbank()">${esc(W('Сохранить', 'Сактоо', 'Save'))}</button></div></div>`);
+      ${j.list.length ? j.list.map(row).join('') : `<div class="eq">${esc(W('Пусто', 'Бош', 'Empty'))}</div>`}</div>
+      <div class="panel bal-card" id="apSet"><div class="lbl" style="margin:0">⚙ ${esc(W('Настройки оплаты', 'Төлөм жөндөөлөрү', 'Payment settings'))} · MBank</div>
+      <div class="eq">${esc(W('QR и реквизиты, которые видит клиент при пополнении.', 'Кардар толуктоодо көргөн QR жана реквизиттер.', 'QR and details the customer sees when topping up.'))} QR: <b>${c.mbank.qr ? '✓' : '—'}</b></div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem"><input id="mbTo" placeholder="${esc(W('Получатель', 'Алуучу', 'Recipient'))}" value="${esc(c.mbank.to)}" style="width:170px"><input id="mbAcc" placeholder="${esc(W('Номер / счёт', 'Номер / эсеп', 'Number / account'))}" value="${esc(c.mbank.acc)}" style="width:170px">
+      <label class="btn btn-sm">${esc(c.mbank.qr ? W('Заменить QR', 'QR алмаштыруу', 'Replace QR') : W('Загрузить QR', 'QR жүктөө', 'Upload QR'))}<input id="mbQr" type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="this.parentNode.firstChild.textContent='✓ '+this.files[0].name"></label><button class="btn btn-sm btn-gold" onclick="liveMbank()">${esc(W('Сохранить', 'Сактоо', 'Save'))}</button></div></div>`);
   }
   window.livePayView = (v) => { payView = v; adminPays(); };
   window.livePay = async function (act, order) {
@@ -435,6 +438,19 @@
     const f = document.getElementById('mbQr').files[0];
     const image = f ? await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }) : undefined;
     try { await api('/admin/mbank', { body: { to: document.getElementById('mbTo').value, acc: document.getElementById('mbAcc').value, image } }); PAYCFG = null; toast('OK'); adminPays(); } catch (e) { toast(e.message); }
+  };
+  /* ── Профиль: история пополнений (сервер /me/history) + заявки в ожидании (/pay/my) ── */
+  window.liveProfile = async function () {
+    if (!LIVE.on) return;
+    if (LIVE.me.admin) adminPays();   // свежие заявки при каждом открытии Профиля
+    const box = document.getElementById('profHist'); if (!box) return;
+    let h = { list: [] }, p = { list: [] };
+    try { [h, p] = await Promise.all([api('/me/history'), payLive() ? api('/pay/my') : Promise.resolve({ list: [] })]); } catch (e) { return; }
+    const d = (x) => String(x || '').slice(0, 10).split('-').reverse().join('.');
+    const rows = [
+      ...p.list.filter((o) => o.status === 'pending').map((o) => `<div class="eq"><span>⏳ ${d(o.createdAt)} · MBank ${num(o.amount)} сом · ${esc(W('ждёт проверки', 'текшерүүнү күтүүдө', 'waiting'))}</span><em>+${num(o.credits)} ${esc(t('cr'))}</em></div>`),
+      ...h.list.map((x) => `<div class="eq"><span>${d(x.at)} · ${x.kind === 'topup' ? 'MBank' + (x.amount ? ' ' + num(x.amount) + ' сом' : '') : esc(W('начислено админом', 'админ берди', 'added by admin'))}</span><em>+${num(x.credits)} ${esc(t('cr'))}</em></div>`)];
+    box.innerHTML = rows.length ? rows.join('') : `<div class="eq">${esc(t('prof_none'))}</div>`;
   };
   const origAdminCard = adminCard;
   adminCard = function () { origAdminCard(); adminPays(); payList(); };
