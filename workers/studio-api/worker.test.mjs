@@ -196,7 +196,7 @@ await t('реальные лица: шаблон «Бокс» у клиента 
   const me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq(me.tplSoon.includes('boxing'), true); eq(me.tplSoon.includes('doctor'), false);
   const r2 = await W.fetch(req('/jobs', { ...JOB, tpl: 'doctor' }, 'user'), env); eq(r2.status, 200);
   put('studio_meta/facetest', { toonOk: false, cases: {} });
-  const me2 = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq(me2.tplSoon.includes('doctor'), true);
+  const me2 = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq(me2.tplSoon.includes('doctor'), false, 'мультяшные открыты (нарисованный герой)'); eq(me2.tplDrawn.includes('doctor'), true);
   const r3 = await W.fetch(req('/jobs', { ...JOB, tpl: 'boxing' }, 'admin'), env); eq(r3.status, 200, 'админ может проверять');
 });
 await t('BytePlus «real person» → понятная причина клиенту и кредиты назад', async () => {

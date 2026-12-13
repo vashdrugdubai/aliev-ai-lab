@@ -299,6 +299,14 @@ a{color:inherit}
 .vt .tx b{font-size:14.5px;font-weight:500;color:#fff;display:block;line-height:1.3;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .vt .tx .pr{display:flex;align-items:center;justify-content:space-between;margin-top:.45rem;font-size:12px;color:#cfe3ea}
 .vt .tx .pr em{font-style:normal;color:var(--gold);font-weight:600}
+.vt .tx .mdl{display:inline-flex;align-items:center;gap:.3rem;margin-top:.4rem;font-size:10.5px;color:#e6f4f7;background:rgba(6,13,20,.62);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:2px 8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vt .tx .mdl i{font-style:normal;color:var(--cyan2);font-size:8px}
+.tplcta{margin:.2rem 0 .9rem}
+.tplcta .mline{font-size:12.5px;color:#cfe3ea;margin-bottom:.55rem}
+.tplcta .mline b{color:#fff;font-weight:600}.tplcta .mline em{font-style:normal;color:var(--gold);font-weight:600}
+.tplcta .btn{width:100%;max-width:440px;justify-content:center;font-size:15px;padding:.9rem 1.1rem;line-height:1.3;text-align:center}
+.tplcta .btn[disabled]{opacity:.5;cursor:not-allowed;filter:grayscale(.6)}
+.tplcta small{display:block;font-size:11.5px;color:var(--dim);margin-top:.4rem}
 .vt .tx .go{font-size:11px;color:var(--cyan2);opacity:0;transition:.2s}
 .vt:hover .tx .go{opacity:1}
 .nofound{grid-column:1/-1;text-align:center;color:var(--muted);padding:3rem 0;font-size:14px}
@@ -953,7 +961,7 @@ ru:{
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
   c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
   cap_mini:'быстро и дёшево', cap_fast2:'быстро', cap_seed2:'мультфильмы', cap_seed25:'реализм, кино', cap_flash25:'лучшее цена/качество', cap_draft25:'черновик, дёшево', cap_kling30:'губы и речь', cap_kling30o:'ваше лицо в мультике', cap_kling26:'без речи, дёшево', cap_hailuo23f:'из фото, самый дешёвый', cap_ltx23f:'трейлеры, дёшево', l_q:'Качество', avail_on:'Доступно на {m}', rec_tpl:'рекомендуем', cmp_b:'Сравнить', cmp_lbl:'Сравнение моделей', cmp_t:'Один промпт — шесть моделей', cmp_page:'Открыть отдельной страницей', cmp_pick:'Выбрать эту модель', cmp_prompt:'Ролики по 5 сек, 720p, сделаны в студии по одному промпту:', save_hint:'Этот шаблон отлично получается на модели «{m}» — сэкономите <b>{n} кр.</b> Нажмите, чтобы выбрать.', len_max:'На этой модели: {l} сек', ar_photo:'Формат как у фото', est_4k:'Цена 4K примерная — уточним по первому ролику', needs_photo:'Hailuo делает видео из фото — добавьте фото', len_set:'Эта модель делает {l} сек — длина изменена', first_frame:'Фото станет первым кадром (лицо может немного отличаться)', soon_models:'Скоро', all_tpl:'Все шаблоны', custom_b:'Свой промпт', custom_t:'Свой промпт для продвинутых', custom_s:'Промпт собран автоматически из шаблона и ваших полей. Можно править текст и добавить свои референсы — студия отправит его в модель как есть.', refs:'Свои референсы', photos_roles:'Фото по ролям', required:'обязательно', proto_prompt:'Прототип: полный промпт автора будет загружаться с сервера.', ref_add:'Референс',
-  optional:'по желанию', soon:'скоро', soon_b:'Скоро', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
+  optional:'по желанию', soon:'скоро', soon_b:'Скоро', cta_photo:'Загрузите своё фото и создайте по этому шаблону', cta_drawn:'Загрузите картинку героя и создайте по этому шаблону', cta_drawn_n:'Сейчас подходит только нарисованный персонаж. Реальные фото — скоро.', cta_soon:'Скоро', cta_soon_n:'Шаблоны с реальными лицами скоро откроются.', cta_go:'Создать по этому шаблону', m_on:'Модель', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
 },
 ky:{
@@ -994,7 +1002,7 @@ ky:{
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
   c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
   cap_mini:'тез жана арзан', cap_fast2:'тез', cap_seed2:'мультфильмдер', cap_seed25:'реализм, кино', cap_flash25:'баа/сапат эң жакшы', cap_draft25:'черновик, арзан', cap_kling30:'эрин жана сүйлөө', cap_kling30o:'сиздин жүзүңүз мультфильмде', cap_kling26:'сүйлөөсүз, арзан', cap_hailuo23f:'сүрөттөн, эң арзан', cap_ltx23f:'трейлерлер, арзан', l_q:'Сапаты', avail_on:'{m} моделинде бар', rec_tpl:'сунуштайбыз', cmp_b:'Салыштыруу', cmp_lbl:'Моделдерди салыштыруу', cmp_t:'Бир промпт — алты модель', cmp_page:'Өзүнчө баракта ачуу', cmp_pick:'Ушул моделди тандоо', cmp_prompt:'5 сек, 720p роликтер студияда бир промпт менен жасалды:', save_hint:'Бул шаблон «{m}» моделинде абдан жакшы чыгат — <b>{n} кр.</b> үнөмдөйсүз. Тандоо үчүн басыңыз.', len_max:'Бул моделде: {l} сек', ar_photo:'Формат сүрөттөй', est_4k:'4K баасы болжолдуу — биринчи ролик менен тактайбыз', needs_photo:'Hailuo сүрөттөн видео жасайт — сүрөт кошуңуз', len_set:'Бул модель {l} сек жасайт — узундугу өзгөрдү', first_frame:'Сүрөт биринчи кадр болот (жүз бир аз башкача болушу мүмкүн)', soon_models:'Жакында', all_tpl:'Бардык шаблондор', custom_b:'Өз промптуңуз', custom_t:'Тажрыйбалуулар үчүн өз промпт', custom_s:'Промпт шаблондон жана сиздин талаалардан автоматтык түрдө түзүлдү. Текстти оңдоп, өз референстериңизди кошсоңуз болот — студия аны моделге ошол бойдон жөнөтөт.', refs:'Өз референстериңиз', photos_roles:'Ролдор боюнча сүрөттөр', required:'милдеттүү', proto_prompt:'Прототип: автордун толук промпту серверден жүктөлөт.', ref_add:'Референс',
-  optional:'каалоо боюнча', soon:'жакында', soon_b:'Жакында', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
+  optional:'каалоо боюнча', soon:'жакында', soon_b:'Жакында', cta_photo:'Өз сүрөтүңүздү жүктөп, ушул шаблон менен түзүңүз', cta_drawn:'Каармандын сүрөтүн жүктөп, ушул шаблон менен түзүңүз', cta_drawn_n:'Азырынча тартылган каарман гана туура келет. Чыныгы сүрөттөр — жакында.', cta_soon:'Жакында', cta_soon_n:'Чыныгы жүздөр менен шаблондор жакында ачылат.', cta_go:'Ушул шаблон менен түзүү', m_on:'Модель', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
   min_ago:'азыр эле', today:'Бүгүн', yest:'Кечээ',
 },
 en:{
@@ -1035,7 +1043,7 @@ en:{
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
   c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', no_fields:'This template has no fields — just add photos if you like.',
   cap_mini:'fast & cheap', cap_fast2:'fast', cap_seed2:'cartoons', cap_seed25:'realism, cinema', cap_flash25:'best value', cap_draft25:'draft, cheap', cap_kling30:'lips & speech', cap_kling30o:'your face in a cartoon', cap_kling26:'no speech, cheap', cap_hailuo23f:'from a photo, cheapest', cap_ltx23f:'trailers, cheap', l_q:'Quality', avail_on:'Available on {m}', rec_tpl:'recommended', cmp_b:'Compare', cmp_lbl:'Model comparison', cmp_t:'One prompt — six models', cmp_page:'Open as a page', cmp_pick:'Choose this model', cmp_prompt:'5-sec 720p clips made in the studio from one prompt:', save_hint:'This template turns out great on «{m}» — you save <b>{n} cr.</b> Tap to switch.', len_max:'On this model: {l} sec', ar_photo:'Format follows the photo', est_4k:'4K price is an estimate — we will confirm with the first video', needs_photo:'Hailuo makes video from a photo — add a photo', len_set:'This model makes {l} sec — length changed', first_frame:'The photo becomes the first frame (the face may differ slightly)', soon_models:'Coming soon', all_tpl:'All templates', custom_b:'Custom prompt', custom_t:'Custom prompt for advanced users', custom_s:'The prompt is built automatically from the template and your fields. You can edit the text and add your own references — the studio sends it to the model as is.', refs:'Your references', photos_roles:'Photos by role', required:'required', proto_prompt:'Prototype: the author’s full prompt will be loaded from the server.', ref_add:'Reference',
-  optional:'optional', soon:'soon', soon_b:'Soon', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
+  optional:'optional', soon:'soon', soon_b:'Soon', cta_photo:'Upload your photo and create with this template', cta_drawn:'Upload a picture of your hero and create with this template', cta_drawn_n:'Only a drawn character works for now. Real photos are coming soon.', cta_soon:'Coming soon', cta_soon_n:'Templates with real faces will open soon.', cta_go:'Create with this template', m_on:'Model', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
   min_ago:'just now', today:'Today', yest:'Yesterday',
 }};
 
@@ -1475,7 +1483,7 @@ function renderTplBox(){
     <div class="tplhead"><div class="pv">${art(x.id)}${x.video?`<video src="${x.video}" poster="${x.poster}" muted loop autoplay playsinline></video>`:'<span class="pbar"><i></i></span>'}</div>
       <div><b style="font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:400;color:#fff;line-height:1.15;display:block">${esc(tr(x.n))}</b>
         <p>${esc(tr(x.idea))}</p>
-        <div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div>${exHtml(x.id)}</div></div>
+        ${tplCta(x)}<div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div>${exHtml(x.id)}</div></div>
     ${x.fields.length ? `<div class="fields">${x.fields.map(fieldHtml).join('')}</div>` : `<div class="mnote">${esc(t('no_fields'))}</div>`}`;
   renderCustom();
 }
@@ -1611,11 +1619,31 @@ function renderSummary(){
 const tplModel = (x) => model(usable(x.rec) ? x.rec : 'flash25'); // главная модель по умолчанию — 2.5 Flash (решение автора 12.12)
 const tplOne = (x) => x.parts > 1 && IS25(tplModel(x).id); // 2×15 на 2.5 — одним куском 30 сек
 function fromPrice(x){ const m = tplModel(x); return tplOne(x) ? price(m, x.len * x.parts) : price(m, x.len) * (x.parts || 1); }
+// плашка модели: «Мультфильм · Seedance 2.0», для Kling — «Kling 3.0»
+const cardMdl = m => CATALOG[m.id] && CATALOG[m.id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : mName(m);
+// какие шаблоны «Скоро» и где пока только нарисованный герой: в живой студии — с сервера (/me), в просмотре — как сейчас на сервере
+const FACE_REAL = ['football','penalty','love90','friends90','vizitka','boxing','warrior','witchhunt','fantasy','witch','evil','puppets','legend','fashion','seatbelt','retro'];
+const FACE_TOON = ['doctor','copydad','makeup','fish','slowdance','homeland','ghost'];
+const liveMe = () => window.LIVE && LIVE.on && LIVE.me;
+const tplSoonP = id => liveMe() ? (LIVE.me.tplSoon || []).includes(id) : FACE_REAL.includes(id);
+const tplDrawnP = id => liveMe() ? (LIVE.me.tplDrawn || []).includes(id) : FACE_TOON.includes(id) && tplModel(TEMPLATES.find(z => z.id === id)).id !== 'kling30o';
+function tplCta(x){
+  const m = tplModel(x), soon = tplSoonP(x.id), photo = x.photos && x.photos.length, drawn = tplDrawnP(x.id);
+  const lbl = soon ? t('cta_soon') : !photo ? t('cta_go') : drawn ? t('cta_drawn') : t('cta_photo');
+  const note = soon ? t('cta_soon_n') : drawn && photo ? t('cta_drawn_n') : '';
+  return `<div class="tplcta"><div class="mline">${esc(t('m_on'))}: <b>${esc(cardMdl(m))}</b> · ${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</div>
+    <button class="btn btn-gold" ${soon?'disabled':''} onclick="tplCtaGo()">${soon?'🔒 ':''}${esc(lbl)}</button>${note?`<small>${esc(note)}</small>`:''}</div>`;
+}
+function tplCtaGo(){
+  const x = TEMPLATES.find(z => z.id === S.tpl); if (!x || tplSoonP(x.id)) return;
+  if (x.photos && x.photos.length) { $('photos').scrollIntoView({behavior:'smooth', block:'center'}); if (!S.photos.length) { S.refTarget = 0; $('file').click(); } }
+  else ($('tplBox').nextElementSibling || $('tplBox')).scrollIntoView({behavior:'smooth', block:'start'});
+}
 function vCard(x){
   return `<div class="vt rv" onclick="useTpl('${x.id}')">
     <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" muted loop playsinline preload="none"></video>`:''}</div>
     <div class="bdg">${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
-    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div></div></div>`;
+    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplModel(x)))}</span></div></div>`;
 }
 function tplMatch(x, q){
   if (!q) return true;

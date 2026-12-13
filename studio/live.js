@@ -56,12 +56,12 @@
   const origVCard = window.vCard;
   window.vCard = vCard = function (x) {
     const h = origVCard(x); if (!x || !tplSoon(x.id)) return h;
-    return h.replace(`class="vt rv" onclick="useTpl('${x.id}')"`, `class="vt rv" style="opacity:.55" onclick="liveSoonTpl('${x.id}')"`)
+    return h.replace(`class="vt rv" onclick="useTpl('${x.id}')"`, `class="vt rv" style="opacity:.7" onclick="useTpl('${x.id}')"`)   // страница открывается: видна модель, кнопка «Скоро» неактивна
       .replace('<div class="bdg">', `<div class="bdg"><span class="ser">${esc(t('soon_b'))}</span>`);
   };
   window.liveSoonTpl = function (id) { if (LIVE.me && LIVE.me.admin) return useTpl(id); toast(soonMsg()); };   // админ может проверять
   const origUseTpl = window.useTpl;
-  window.useTpl = useTpl = function (id, keep) { if (tplSoon(id) && !(LIVE.me && LIVE.me.admin)) { toast(soonMsg()); return; } return origUseTpl(id, keep); };
+  window.useTpl = useTpl = function (id, keep) { return origUseTpl(id, keep); };   // 13.12: шаблон «Скоро» тоже открывается (модель + неактивная кнопка); запуск закрыт ниже и на сервере (409)
 
   /* ── «Мои ролики» из сервера ── */
   const ST = { succeeded: 'ready', failed: 'err' };
@@ -131,6 +131,7 @@
   /* ── генерация ── */
   const origStart = window.startGen, origCancel = window.cancelGen;
   window.startGen = startGen = async function () {
+    if (S.tpl && tplSoon(S.tpl) && !(LIVE.me && LIVE.me.admin)) { toast(soonMsg()); return; }
     if (!LIVE.on) return origStart();
     const idea = $('idea').value.trim();
     if (!idea && !S.custom) { toast(t('toast_empty')); $('idea').focus(); return; }

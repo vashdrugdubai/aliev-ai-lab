@@ -38,7 +38,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-13.21';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-13.22';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -568,10 +568,11 @@ export const FACE_TOON_TPL = ['doctor', 'copydad', 'makeup', 'fish', 'slowdance'
 // 7 «мультяшных» шаблонов (фото клиента → мультяшный герой) идут на Kling 3.0 Omni, как только есть KLING_API_KEY (решение автора 12.12 18:00).
 // Без ключа — «Скоро». Модель для них сервер ставит сам (клиент не может отправить их на Seedance).
 export const KLING_TPL = FACE_TOON_TPL, KLING_TPL_MODEL = 'kling30o';
-export function tplSoonList(ft, env) {
-  const soon = ft?.toonOk === false ? [...FACE_REAL_TPL, ...FACE_TOON_TPL] : [...FACE_REAL_TPL];
-  return env?.KLING_API_KEY ? soon.filter((t) => !KLING_TPL.includes(t)) : soon;
-}
+// 13.12 решение автора: 7 мультяшных шаблонов открыты уже сейчас — на Seedance 2.0 с нарисованным героем
+// (BytePlus пропускает нарисованных, реальное фото отклоняет бесплатно и кредиты возвращаются). С ключом Kling — Kling 3.0 Omni и любое фото.
+// «Скоро» — только 16 шаблонов с реальными лицами.
+export function tplSoonList(ft, env) { return [...FACE_REAL_TPL]; }
+export const tplDrawnOnly = (env) => (env?.KLING_API_KEY ? [] : [...FACE_TOON_TPL]);
 export const tplModelMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(KLING_TPL.map((t) => [t, KLING_TPL_MODEL])) : {});
 export const isRealPersonErr = (msg) => /real person|real human|InputImageSensitiveContentDetected\.PrivacyInformation|PrivacyInformation/i.test(String(msg || ''));
 const REAL_PERSON_RU = 'На фото реальный человек: модель пока не принимает такие фото. Кредиты возвращены.';
@@ -948,7 +949,7 @@ export default {
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
-          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env), tplModel: tplModelMap(env) };   // шаблоны с реальными лицами — «Скоро»
+          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env), tplModel: tplModelMap(env), tplDrawn: tplDrawnOnly(env) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = await D.get('studio_meta/byteplus'); out.byteplus = b ? { balanceUsd: b.data.balanceUsd, spentUsd: b.data.spentUsd || 0 } : null; }
         return json(200, out, origin);
       }
