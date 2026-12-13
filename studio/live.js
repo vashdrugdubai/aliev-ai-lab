@@ -371,11 +371,14 @@
     try { await api('/admin/byteplus-balance', { body: { usd } }); LIVE.me = await api('/me'); document.getElementById('bpCard').remove(); adminCard(); toast('OK'); } catch (e) { toast(e.message); }
   };
   /* ── оплата кредитов MBank через сервер студии: заявка «Я оплатил» → админ проверяет поступление → кредиты ── */
+  // Оплата MBank для клиентов включается в день открытия студии ученикам (решение автора): PAY_ON = true. Админ видит её уже сейчас (загрузка QR, проверка).
+  const PAY_ON = false;
+  const payLive = () => LIVE.on && (PAY_ON || LIVE.me.admin);
   let PAYCFG = null;
   const payCfg = async () => PAYCFG || (PAYCFG = await api('/pay/config'));
   const origOpenPay = window.openPay;
   window.openPay = openPay = function (i) {
-    origOpenPay(i); if (!LIVE.on) return;
+    origOpenPay(i); if (!payLive()) return;
     if (!LIVE.me.admin) $('fpTest').classList.add('hidden');
     payCfg().then(async (c) => {
       const p = c.packs[PACK_IDS[i]]; if (p) $('pmTitle').textContent = t('pm_title', { k: num(p.credits) });
@@ -387,7 +390,7 @@
   };
   const origPayDone = window.payDone;
   window.payDone = payDone = async function () {
-    if (!LIVE.on) return origPayDone();
+    if (!payLive()) return origPayDone();
     try {
       const o = await api('/pay/manual', { body: { pack: PACK_IDS[payPack] } }); closePay();
       toast(W(`Заявка принята: ${num(o.amount)} сом → ${num(o.credits)} кр. Кредиты придут после проверки оплаты.`, `Өтүнмө кабыл алынды: ${num(o.amount)} сом → ${num(o.credits)} кр. Кредиттер төлөм текшерилгенден кийин келет.`, `Request received: ${num(o.amount)} som → ${num(o.credits)} cr. Credits arrive after the payment is checked.`));
@@ -396,6 +399,7 @@
   };
   const PST = { pending: ['⏳', 'ждёт проверки', 'текшерүүнү күтүүдө', 'waiting'], paid: ['✓', 'зачислено', 'түштү', 'credited'], declined: ['✗', 'оплата не найдена', 'төлөм табылган жок', 'payment not found'], refunded: ['↺', 'деньги возвращены', 'акча кайтарылды', 'refunded'] };
   async function payList() {
+    if (!payLive()) return;
     let j; try { j = await api('/pay/my'); } catch (e) { return; }
     document.getElementById('myPays')?.remove(); if (!j.list.length) return;
     const host = document.querySelector('#v-balance .bal-grid > div'); if (!host) return;
