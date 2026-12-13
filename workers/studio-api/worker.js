@@ -40,7 +40,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-13.26';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-13.27';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -299,6 +299,44 @@ export async function photoIsReal(env, images = []) {
     const v = JSON.parse((j.content || []).find((c) => c.type === 'text')?.text || '{}');
     return { real: v.real_person === true, usd };
   } catch (e) { console.log('photoIsReal fail', e.message); return { real: false, usd: 0, skipped: true }; }
+}
+
+/* ───────── резюме: разбор старого резюме и улучшение/перевод (Claude Haiku) ─────────
+   13.12: раздел «Резюме» на 25 стилях. Цена 9 кр. (как «улучшить текст»), админу бесплатно, при сбое — возврат.
+   Ничего не выдумываем; паспорт, ИНН/ПИН, номера документов, дату рождения, семейное положение — выбрасываем. */
+export const CV_PRICE = 9, CV_MODEL = 'claude-haiku-5-5';
+const CV_LANG = { ru: 'Russian', ky: 'Kyrgyz (Cyrillic)', en: 'English' };
+const S_ = { type: 'string' };
+export const CV_SCHEMA = { type: 'object', additionalProperties: false,
+  required: ['name', 'title', 'email', 'phone', 'city', 'link', 'about', 'skills', 'ach', 'exp', 'edu', 'langs'],
+  properties: { name: S_, title: S_, email: S_, phone: S_, city: S_, link: S_, about: S_, skills: S_, ach: S_,
+    exp: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['role', 'comp', 'years', 'desc'], properties: { role: S_, comp: S_, years: S_, desc: S_ } } },
+    edu: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['place', 'deg', 'years'], properties: { place: S_, deg: S_, years: S_ } } },
+    langs: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'lvl'], properties: { name: S_, lvl: S_ } } } } };
+const cvSystem = (mode, lang) => `You turn CVs into clean structured data for a CV builder. Write every value in ${CV_LANG[lang] || 'Russian'} (translate if the source is in another language; keep company names, e-mails, phones and links as they are).
+${mode === 'parse' ? 'Extract the CV from the text/file the user gives.' : 'Polish the CV JSON the user gives: clear, confident, concise wording, strong action verbs, fix grammar and spelling.'}
+Rules:
+- Never invent facts, numbers, employers, dates or degrees. If something is missing, leave it empty.
+- Drop passport and ID numbers, tax IDs (ИНН/ПИН), date of birth, marital status, religion, health and similar private data.
+- name: full name; title: current or target job title; city: city (and country if given); link: one LinkedIn/portfolio/site link.
+- about: 1–3 sentences, first person without "I" at the start where natural for the language.
+- exp: newest first; years like "2022 — now" in the CV language (сейчас / азыр / now); desc: 2–4 achievements separated by "; ", lowercase start, no trailing period.
+- skills: comma-separated, max 8, short. ach: up to 4 key results, one per line, starting with the number when there is one (e.g. "+25 % sales in a year").
+- langs: language name and level (native / fluent / B2 …) in the CV language.`;
+export async function cvAI(env, mode, lang, { text = '', file = '', cv = null } = {}) {
+  const content = [];
+  const m = /^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,(.+)$/.exec(file || '');
+  if (m) content.push(m[1] === 'application/pdf' ? { type: 'document', source: { type: 'base64', media_type: m[1], data: m[2] } } : { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } });
+  if (mode === 'improve') content.push({ type: 'text', text: 'CV JSON:\n' + JSON.stringify(cv).slice(0, 30000) });
+  else content.push({ type: 'text', text: text ? 'CV text:\n<cv>\n' + text.slice(0, 20000) + '\n</cv>' : 'The CV is in the attached file.' });
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21' },
+    body: JSON.stringify({ model: CV_MODEL, max_tokens: 6000, system: cvSystem(mode, lang),
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: CV_SCHEMA } }, messages: [{ role: 'user', content }] }) });
+  const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'http ' + r.status);
+  if (j.stop_reason === 'refusal') throw new Error('refusal');
+  const usd = (j.usage?.input_tokens || 0) * HAIKU_USD_IN + (j.usage?.output_tokens || 0) * HAIKU_USD_OUT;
+  return { cv: JSON.parse((j.content || []).find((c) => c.type === 'text')?.text || '{}'), usd };
 }
 
 /* ───────── оповещения ───────── */
@@ -1228,6 +1266,27 @@ export default {
         if (!im.length) return json(400, { error: 'bad_image' }, origin);
         if (!tplDrawnOnly(env).includes(String(b.tpl || ''))) return json(200, { real: false, checked: false }, origin);
         const pr = await photoIsReal(env, im); return json(200, { real: pr.real, checked: !pr.skipped, reason: pr.real ? REAL_PHOTO_RU : '', reasonKy: pr.real ? REAL_PHOTO_KY : '' }, origin);
+      }
+      // раздел «Резюме»: mode=parse (текст или файл PDF/фото старого резюме) | improve (улучшить и перевести на lang). 9 кр.
+      if (req.method === 'POST' && path === '/cv/ai') {
+        if (!env.ANTHROPIC_API_KEY) return json(503, { error: 'claude_not_configured' }, origin);
+        const b = await req.json(); const mode = b.mode === 'improve' ? 'improve' : 'parse', lang = ['ky', 'ru', 'en'].includes(b.lang) ? b.lang : 'ru';
+        const text = String(b.text || '').trim().slice(0, 20000), file = typeof b.file === 'string' && b.file.length < 12e6 ? b.file : '';
+        const cv = mode === 'improve' && b.cv && typeof b.cv === 'object' ? b.cv : null;
+        if (mode === 'parse' ? !text && !file : !cv) return json(400, { error: 'empty' }, origin);
+        const id = newId('cv'), price = CV_PRICE;
+        let left;
+        try { left = await chargeAndCreate(D, me.uid, price, [{ id, data: { uid: me.uid, group: id, kind: 'cv', status: 'submitted', credits: price, free: me.admin, createdAt: new Date() } }], me.admin); }
+        catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: price, credits: e.credits }, origin); throw e; }
+        try {
+          const r = await cvAI(env, mode, lang, { text, file, cv });
+          const d = await D.get(jobPath(me.uid, id));
+          await D.commit([upd(jobPath(me.uid, id), { status: 'succeeded', mode, costUsd: Math.round(r.usd * 10000) / 10000 }, { merge: true, updateTime: d.updateTime }), del(`studio_active/${id}`)]);
+          return json(200, { cv: r.cv, charged: me.admin ? 0 : price, credits: left, ...(me.admin ? { costUsd: r.usd } : {}) }, origin);
+        } catch (e) {
+          const d = await D.get(jobPath(me.uid, id)); await refundJob(env, D, me.uid, id, d, 'cv: ' + e.message);
+          return json(502, { error: 'cv_failed', detail: String(e.message).slice(0, 200) }, origin);
+        }
       }
       /* ── счётчики шаблонов и витрина ── */
       if (req.method === 'POST' && path === '/stats/tpl-view') {

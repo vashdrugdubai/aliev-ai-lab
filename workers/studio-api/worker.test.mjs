@@ -472,6 +472,21 @@ await t('Профиль: /me отдаёт имя из кабинета, /me/hist
   eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).name, 'Айбек');
   const h = await (await W.fetch(req('/me/history', null, 'user'), env)).json(); eq(h.list.map((x) => x.kind), ['admin_credit', 'topup']);
 });
+await t('Резюме /cv/ai: 9 кр., разбор PDF уходит в Claude документом, сбой → возврат, админу бесплатно', async () => {
+  const CVR = { name: 'Анна', title: 'Бухгалтер', email: '', phone: '', city: 'Бишкек', link: '', about: 'x', skills: 'Excel', ach: '', exp: [{ role: 'Бухгалтер', comp: 'ОсОО «А»', years: '2020 — сейчас', desc: 'вела учёт' }], edu: [], langs: [] };
+  reset(); put('studio_users/u1', { credits: 20 });
+  claudeReply = () => Response.json({ stop_reason: 'end_turn', usage: { input_tokens: 3000, output_tokens: 800 }, content: [{ type: 'text', text: JSON.stringify(CVR) }] });
+  const r = await W.fetch(req('/cv/ai', { mode: 'parse', lang: 'ky', file: 'data:application/pdf;base64,JVBERi0=' }, 'user'), env); eq(r.status, 200);
+  const j = await r.json(); eq([j.cv.name, j.charged, j.credits, cr('u1')], ['Анна', 9, 11, 11]);
+  const body = calls.claude.at(-1).body; eq(body.messages[0].content[0].type, 'document'); eq(/Kyrgyz/.test(body.system), true);
+  eq((await W.fetch(req('/cv/ai', { mode: 'parse', lang: 'ru' }, 'user'), env)).status, 400, 'пусто → 400 без списания'); eq(cr('u1'), 11);
+  claudeReply = () => Response.json({ error: { message: 'overloaded' } }, { status: 529 });
+  eq((await W.fetch(req('/cv/ai', { mode: 'improve', lang: 'en', cv: CVR }, 'user'), env)).status, 502); eq(cr('u1'), 11, 'сбой Claude → кредиты вернулись');
+  put('studio_users/u1', { credits: 5 }); eq((await W.fetch(req('/cv/ai', { mode: 'parse', text: 'Анна' }, 'user'), env)).status, 402);
+  reset(); put('studio_users/admin1', { credits: 0 });
+  claudeReply = () => Response.json({ stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 }, content: [{ type: 'text', text: JSON.stringify(CVR) }] });
+  const a = await (await W.fetch(req('/cv/ai', { mode: 'parse', text: 'Анна, бухгалтер' }, 'admin'), env)).json(); eq([a.charged, a.cv.title], [0, 'Бухгалтер']);
+});
 await t('Telegram: без TG_CHAT_ID чат находится сам по /start (getUpdates), подтверждение и оповещения идут туда', async () => {
   reset({ TG_CHAT_ID: undefined, OPEN: '0' });
   await W.scheduled({}, env, {}); eq(store['studio_meta/tg'], undefined); eq(tg.length, 0);

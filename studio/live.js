@@ -76,7 +76,7 @@
   }
   function whenOf(ts) { const d = (Date.now() - Date.parse(ts)) / 864e5; return d < 0.05 ? 'min_ago' : d < 1 ? 'today' : 'yest'; }
   async function loadLib() {
-    try { const j = await api('/jobs'); S.bal = j.credits; S.lib = (j.jobs || []).filter((x) => x.kind !== 'tts').map(toLib); renderLib(); renderBal(); renderBalance(); renderSummary(); } catch (e) {}
+    try { const j = await api('/jobs'); S.bal = j.credits; S.lib = (j.jobs || []).filter((x) => x.kind !== 'tts' && x.kind !== 'cv').map(toLib); renderLib(); renderBal(); renderBalance(); renderSummary(); } catch (e) {}
   }
   const origRenderLib = window.renderLib;
   window.renderLib = renderLib = function () {

@@ -1,0 +1,636 @@
+/* ───── Резюме: 25 стилей (коллекция автора: 5 особых, 10 классических, 10 креативных) ─────
+   Клиент выбирает стиль → заполняет форму (или вставляет старое резюме, ИИ разбирает) → PDF через печать браузера (бесплатно).
+   ИИ (разбор и улучшение/перевод) — на сервере aliev-studio, POST /cv/ai, 9 кр. Без входа (?preview) ИИ недоступен.
+   Паспорт, ИНН/ПИН, номера документов и дату рождения не спрашиваем. В примерах — выдуманные данные.
+   Файл подключается ДО основного скрипта index.html: здесь только объявления, S/t/esc берутся во время вызова. */
+
+const CVX_FONTS = 'https://fonts.googleapis.com/css2?family=Oswald:wght@300;500;700&family=Playfair+Display:wght@500;700;900&family=JetBrains+Mono:wght@400;700&family=Press+Start+2P&family=Caveat:wght@500;700&family=Russo+One&family=Montserrat:wght@400;600;800;900&display=swap';
+const CVX_W = (ru, ky, en) => ({ ru, ky, en })[(typeof S !== 'undefined' && S.lang) || 'ru'] || ru;
+const CVX_LS = 'studio_cv_v2';
+
+/* подписи внутри резюме — на языке резюме (c.lang), не интерфейса */
+const CVL = {
+  ru: { about:'О себе', profile:'Профиль', exp:'Опыт работы', edu:'Образование', langs:'Языки', skills:'Навыки', contacts:'Контакты', ach:'Достижения', now:'сейчас',
+    yrs:'лет опыта', yrsS:'лет', jobs:'места работы', career:'Карьерный путь', timeline:'Хронология', key:'Ключевые результаты', summary:'Кратко', details:'Личные данные',
+    city:'Город', avail:'Готовность', availV:'готов(а) выйти через 2 недели', expertise:'Экспертиза', work:'Опыт', study:'Учёба', contact:'Контакты', sel:'Ключевое', who:'КТО ТАКОЙ ', whoE:'?',
+    hello:'Привет, я', cta:'Давайте работать вместе!', worked:'Где я работал(а)', superp:'Суперсилы', learn:'Учёба', sayhi:'Напишите мне', hire:'Нанять', msg:'Написать',
+    bp:'ПОСАДОЧНЫЙ ТАЛОН · КЛАСС «КАРЬЕРА»', crew:'ЭКИПАЖ', pass:'ПАССАЖИР', dest:'НАПРАВЛЕНИЕ', from:'ОТКУДА', to:'КУДА', since:'С', seat:'МЕСТО', cls:'КЛАСС', stop:'ОСТАНОВКА', status:'СТАТУС', done:'ПРОЙДЕНО', fly:'В ПОЛЁТЕ', bag:'БАГАЖ',
+    mag:'КАРЬЕРА', issue:'ВЫПУСК', hiring:'СПЕЦВЫПУСК: НАЙМ', free:'БЕСПЛАТНО ДЛЯ HR', also:'ТАКЖЕ В НОМЕРЕ',
+    red:'Красная линия — карьера', blue:'Синяя линия — учёба', green:'Зелёная линия — навыки', here:'ВЫ ЗДЕСЬ',
+    online:'в сети · отвечает быстро', today:'СЕГОДНЯ', q1:'Здравствуйте! Расскажите о себе', q2:'Где работаете сейчас?', q3:'А до этого?', q4:'Ваши сильные стороны?', q5:'Какие языки знаете?', q6:'Где учились?', q7:'Отлично! Как с вами связаться?',
+    quests:'ПРОЙДЕННЫЕ КВЕСТЫ', unlocked:'ДОСТИЖЕНИЯ ОТКРЫТЫ', inv:'ИНВЕНТАРЬ', party:'ПРИГЛАСИТЬ В КОМАНДУ', lvl:'УРОВЕНЬ', klass:'КЛАСС', server:'СЕРВЕР', start:'НАЖМИ СТАРТ',
+    poster:'ЛЕТ КАРЬЕРЫ НА ЭКРАНЕ', starring:'В ГЛАВНОЙ РОЛИ', as:'—', avNow:'ОТКРЫТ(А) К ПРЕДЛОЖЕНИЯМ',
+    store:'*** МАГАЗИН КАРЬЕРЫ ***', date:'ДАТА', cashier:'КАССИР: ОТДЕЛ КАДРОВ', order:'ЗАКАЗ', total:'ИТОГО ОПЫТА', notice:'ВЫХОД НА РАБОТУ', noticeV:'2 НЕДЕЛИ', thanks:'СПАСИБО ЗА НАЙМ!', noret:'ВОЗВРАТ НЕ ПОТРЕБУЕТСЯ' },
+  ky: { about:'Өзүм жөнүндө', profile:'Профиль', exp:'Иш тажрыйбасы', edu:'Билими', langs:'Тилдер', skills:'Көндүмдөр', contacts:'Байланыш', ach:'Жетишкендиктер', now:'азыр',
+    yrs:'жыл тажрыйба', yrsS:'жыл', jobs:'иш орду', career:'Карьера жолу', timeline:'Хронология', key:'Негизги жыйынтыктар', summary:'Кыскача', details:'Жеке маалымат',
+    city:'Шаар', avail:'Даярдык', availV:'2 жумада ишке чыгууга даяр', expertise:'Тажрыйба тармагы', work:'Иш', study:'Окуу', contact:'Байланыш', sel:'Негизгилер', who:'', whoE:' ДЕГЕН КИМ?',
+    hello:'Салам, мен', cta:'Келиңиз, чогуу иштейли!', worked:'Кайда иштедим', superp:'Супер күчтөрүм', learn:'Окуу', sayhi:'Жазыңыз', hire:'Ишке алуу', msg:'Жазуу',
+    bp:'ОТУРГУЗУУ ТАЛОНУ · «КАРЬЕРА» КЛАССЫ', crew:'ЭКИПАЖ', pass:'ЖҮРГҮНЧҮ', dest:'БАГЫТ', from:'КАЙДАН', to:'КАЙДА', since:'БАШТАП', seat:'ОРУН', cls:'КЛАСС', stop:'АЯЛДАМА', status:'АБАЛЫ', done:'ӨТТҮ', fly:'УЧУУДА', bag:'ЖҮК',
+    mag:'КАРЬЕРА', issue:'ЧЫГАРЫЛЫШ', hiring:'АТАЙЫН ЧЫГАРЫЛЫШ: ИШКЕ АЛУУ', free:'HR ҮЧҮН АКЫСЫЗ', also:'БУЛ САНДА',
+    red:'Кызыл линия — карьера', blue:'Көк линия — окуу', green:'Жашыл линия — көндүмдөр', here:'СИЗ БУЛ ЖЕРДЕ',
+    online:'тармакта · тез жооп берет', today:'БҮГҮН', q1:'Саламатсызбы! Өзүңүз жөнүндө айтып бериңизчи', q2:'Азыр кайда иштейсиз?', q3:'Ага чейинчи?', q4:'Күчтүү жактарыңыз?', q5:'Кайсы тилдерди билесиз?', q6:'Кайда окугансыз?', q7:'Сонун! Сиз менен кантип байланышса болот?',
+    quests:'ӨТКӨН КВЕСТТЕР', unlocked:'АЧЫЛГАН ЖЕТИШКЕНДИКТЕР', inv:'ИНВЕНТАРЬ', party:'КОМАНДАГА ЧАКЫРУУ', lvl:'ДЕҢГЭЭЛ', klass:'КЛАСС', server:'СЕРВЕР', start:'СТАРТТЫ БАС',
+    poster:'ЖЫЛ ЭКРАНДАГЫ КАРЬЕРА', starring:'БАШКЫ РОЛДО', as:'—', avNow:'СУНУШТАРГА АЧЫК',
+    store:'*** КАРЬЕРА ДҮКӨНҮ ***', date:'КҮНҮ', cashier:'КАССИР: КАДРЛАР БӨЛҮМҮ', order:'БУЙРУТМА', total:'ЖАЛПЫ ТАЖРЫЙБА', notice:'ИШКЕ ЧЫГУУ', noticeV:'2 ЖУМА', thanks:'ИШКЕ АЛГАНЫҢЫЗГА РАХМАТ!', noret:'КАЙТАРУУ КЕРЕК БОЛБОЙТ' },
+  en: { about:'About me', profile:'Profile', exp:'Experience', edu:'Education', langs:'Languages', skills:'Skills', contacts:'Contact', ach:'Achievements', now:'now',
+    yrs:'years of experience', yrsS:'yrs', jobs:'jobs', career:'Career journey', timeline:'Timeline', key:'Key achievements', summary:'Executive summary', details:'Personal details',
+    city:'Location', avail:'Availability', availV:'2 weeks notice', expertise:'Expertise', work:'Work', study:'Study', contact:'Contact', sel:'Highlights', who:'WHO IS ', whoE:'?',
+    hello:'Hi, I’m', cta:'Let’s work together!', worked:'Where I’ve worked', superp:'Superpowers', learn:'Learning', sayhi:'Say hello', hire:'Hire me', msg:'Message',
+    bp:'BOARDING PASS · CAREER CLASS', crew:'CREW', pass:'PASSENGER', dest:'DESTINATION', from:'FROM', to:'TO', since:'SINCE', seat:'SEAT', cls:'CLASS', stop:'STOP', status:'STATUS', done:'COMPLETED', fly:'IN FLIGHT', bag:'BAGGAGE',
+    mag:'CAREER', issue:'ISSUE', hiring:'THE HIRING EDITION', free:'FREE TO HIRE', also:'ALSO INSIDE',
+    red:'Red line — career', blue:'Blue line — education', green:'Green line — skills', here:'YOU ARE HERE',
+    online:'online · usually replies instantly', today:'TODAY', q1:'Hi! Tell me about yourself', q2:'Where do you work now?', q3:'And before that?', q4:'What are your strongest skills?', q5:'Languages?', q6:'Where did you study?', q7:'Great! How can we reach you?',
+    quests:'QUESTS COMPLETED', unlocked:'ACHIEVEMENTS UNLOCKED', inv:'INVENTORY', party:'PARTY INVITE', lvl:'LEVEL', klass:'CLASS', server:'SERVER', start:'PRESS START',
+    poster:'YEARS OF CAREER ON SCREEN', starring:'STARRING', as:'AS', avNow:'NOW AVAILABLE',
+    store:'*** CAREER STORE ***', date:'DATE', cashier:'CASHIER: HR TEAM', order:'ORDER', total:'TOTAL EXPERIENCE', notice:'NOTICE PERIOD', noticeV:'2 WEEKS', thanks:'THANK YOU FOR HIRING!', noret:'NO RETURNS NEEDED' } };
+
+/* выдуманный пример: один человек на трёх языках */
+const CVX_DEMO = {
+  ru:{name:'Айгерим Токтогулова', title:'Менеджер по продажам', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/aigerim',
+    about:'9 лет в продажах и работе с клиентами. Нахожу общий язык с людьми и довожу сделки до конца.',
+    exp:[{role:'Менеджер по продажам', comp:'ОсОО «Тоо Трейд»', years:'2022 — сейчас', desc:'вела 40 ключевых клиентов; подняла продажи на 25 % за год; обучила 3 новых сотрудников'},
+         {role:'Специалист колл-центра', comp:'Банк «Ала-Тоо»', years:'2019 — 2022', desc:'отвечала на 80 обращений в день; лучший сотрудник квартала'},
+         {role:'Продавец-консультант', comp:'ТЦ «Дордой Плаза»', years:'2017 — 2019', desc:'консультировала покупателей; вела учёт товара'}],
+    edu:[{place:'КНУ им. Ж. Баласагына', deg:'Экономика', years:'2015 — 2019'}],
+    langs:[{name:'Кыргызский', lvl:'родной'},{name:'Русский', lvl:'свободно'},{name:'Английский', lvl:'B2'}],
+    skills:'Переговоры, CRM, Excel, Презентации, Работа с возражениями', ach:'+25 % продаж за год\n40 ключевых клиентов\n3 обученных сотрудника'},
+  ky:{name:'Айгерим Токтогулова', title:'Сатуу боюнча менеджер', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/aigerim',
+    about:'Сатууда жана кардарлар менен иштөөдө 9 жыл. Адамдар менен тил табышып, келишимди аягына чейин жеткирем.',
+    exp:[{role:'Сатуу боюнча менеджер', comp:'«Тоо Трейд» ЖЧК', years:'2022 — азыр', desc:'40 негизги кардарды алып бардым; сатууну бир жылда 25 %га көтөрдүм; 3 жаңы кызматкерди үйрөттүм'},
+         {role:'Колл-борбор адиси', comp:'«Ала-Тоо» банкы', years:'2019 — 2022', desc:'күнүнө 80 кайрылууга жооп бердим; чейректин мыкты кызматкери'},
+         {role:'Сатуучу-консультант', comp:'«Дордой Плаза» соода борбору', years:'2017 — 2019', desc:'сатып алуучуларга кеңеш бердим; товардын эсебин жүргүздүм'}],
+    edu:[{place:'Ж. Баласагын атындагы КУУ', deg:'Экономика', years:'2015 — 2019'}],
+    langs:[{name:'Кыргызча', lvl:'эне тил'},{name:'Орусча', lvl:'эркин'},{name:'Англисче', lvl:'B2'}],
+    skills:'Сүйлөшүүлөр, CRM, Excel, Презентациялар, Каршылыктар менен иштөө', ach:'+25 % сатуу бир жылда\n40 негизги кардар\n3 үйрөтүлгөн кызматкер'},
+  en:{name:'Aigerim Toktogulova', title:'Sales Manager', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Bishkek', link:'linkedin.com/in/aigerim',
+    about:'9 years in sales and customer service. I build trust with clients and take every deal to the finish line.',
+    exp:[{role:'Sales Manager', comp:'Too Trade LLC', years:'2022 — now', desc:'managed 40 key accounts; grew sales 25% in a year; trained 3 new hires'},
+         {role:'Call Centre Specialist', comp:'Ala-Too Bank', years:'2019 — 2022', desc:'handled 80 requests a day; employee of the quarter'},
+         {role:'Sales Assistant', comp:'Dordoi Plaza Mall', years:'2017 — 2019', desc:'advised customers; kept stock records'}],
+    edu:[{place:'Kyrgyz National University', deg:'Economics', years:'2015 — 2019'}],
+    langs:[{name:'Kyrgyz', lvl:'native'},{name:'Russian', lvl:'fluent'},{name:'English', lvl:'B2'}],
+    skills:'Negotiation, CRM, Excel, Presentations, Handling objections', ach:'+25% sales in a year\n40 key accounts\n3 new hires trained'} };
+
+/* ── помощники для шаблонов ── */
+const cvxE = (s) => esc(s == null ? '' : s);
+const cvxBul = (d) => (d || '').split(/[;\n•]+/).map((x) => x.trim()).filter(Boolean);
+const cvxCap = (x) => x ? x.charAt(0).toUpperCase() + x.slice(1) : x;
+const CVX_SIL = '<svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><circle cx="50" cy="37" r="19"/><path d="M12 100c3-25 19-37 38-37s35 12 38 37z"/></svg>';
+function cvxModel(c){
+  const exp = (c.exp || []).filter((x) => x.role || x.comp || x.desc), edu = (c.edu || []).filter((x) => x.place || x.deg),
+    langs = (c.langs || []).filter((x) => x.name);
+  const def = [92, 86, 80, 74, 68, 62, 58, 54, 50, 46];
+  const skills = (c.skills || '').split(/[,\n]+/).map((x) => x.trim()).filter(Boolean).map((s, i) => {
+    const m = /^(.*?)[\s:–-]+(\d{1,3})\s*%?$/.exec(s); return m ? { n: m[1].trim(), v: Math.min(100, +m[2]) } : { n: s, v: def[i % def.length] }; });
+  const lvlP = (l) => { l = (l || '').toLowerCase();
+    return /родн|эне|native|mother/.test(l) ? 100 : /свобод|эркин|fluent|c1|c2/.test(l) ? 90 : /b2|хорош|жакшы|good|upper/.test(l) ? 75 : /b1|средн|орто|intermed/.test(l) ? 60 : /a1|a2|базов|баштал|basic|начал|elementary/.test(l) ? 40 : 70; };
+  langs.forEach((x) => { x.p = lvlP(x.lvl); });
+  const ach = (c.ach || '').split(/\n|;/).map((x) => x.trim()).filter(Boolean);
+  const ys = exp.map((x) => (String(x.years).match(/(19|20)\d\d/g) || []).map(Number)).flat();
+  const yrs = ys.length ? Math.max(1, new Date().getFullYear() - Math.min(...ys)) : 0;
+  const parts = (c.name || '').trim().split(/\s+/).filter(Boolean);
+  const ini = parts.slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+  const ct = [c.city, c.phone, c.email, c.link].filter(Boolean);
+  const stat = (a) => { const m = /^([+\-−~]?\s?\d[\d\s.,]*\s?(%|\+|x|×|k|K)?)\s*(.*)$/.exec(a); return m ? { big: m[1].trim(), txt: m[3] } : { big: '★', txt: a }; };
+  return { c, exp, edu, langs, skills, ach, yrs, ini, ct, stat, first: parts[0] || '', last: parts.slice(1).join(' '), H: CVL[c.lang] || CVL.ru };
+}
+const cvxPh = (m, cls = 'ph', sil) => m.c.photo ? `<img class="${cls}" src="${m.c.photo}" alt="">` : sil ? `<div class="${cls} sil">${CVX_SIL}</div>` : `<div class="${cls} ini">${cvxE(m.ini)}</div>`;
+const cvxUl = (d, cls = '') => { const b = cvxBul(d); return b.length ? `<ul class="${cls}">${b.map((x) => `<li>${cvxE(cvxCap(x))}</li>`).join('')}</ul>` : ''; };
+const cvxBar = (s) => { let h = 0; for (const ch of String(s || 'cv')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; let x = '', px = 0;
+  for (let i = 0; i < 46; i++) { h = (h * 1103515245 + 12345) >>> 0; const w = 1 + (h >> 8) % 3, g = 1 + (h >> 12) % 3; x += `<rect x="${px}" y="0" width="${w}" height="40"/>`; px += w + g; }
+  return `<svg class="bc" viewBox="0 0 ${px} 40" preserveAspectRatio="none" fill="currentColor">${x}</svg>`; };
+const cvxCode = (s) => { const w = String(s || '').replace(/[«»"'“”.,]/g, ' ').replace(/(^|\s)(ОсОО|ООО|ТОО|ЖЧК|LLC|Ltd|Inc|ТЦ|ТРЦ|СБ|Банк|банкы)(?=\s|$)/gi, ' ').split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length)[0] || '—'; return w.slice(0, 3).toUpperCase(); };
+const cvxNow = (y) => /now|сейчас|азыр|present|н\.в\./i.test(y || '');
+
+/* ── 25 стилей: id, группа, название, отрисовка ── */
+const CVX_STYLES = [
+/* ОСОБЫЕ 1–5 */
+{ id:'neon', g:'sp', n:['Неон','Неон','Neon tech'], r(m){ const {c,H}=m; return `
+  <div class="hd">${cvxPh(m,'ph',1)}<div><h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)}</div><p>${cvxE(c.about)}</p>
+  <div class="tags">${m.skills.slice(0,5).map(s=>`<span>${cvxE(s.n)}</span>`).join('')}</div></div></div>
+  <div class="g2"><div class="bx"><h2>${cvxE(H.about)}</h2><p>${cvxE(m.ach.join(' · ')||c.about)}</p></div>
+  <div class="bx"><h2 class="pk">${cvxE(H.contacts)}</h2>${m.ct.map(x=>`<div class="ln">${cvxE(x)}</div>`).join('')}</div></div>
+  <div class="bx"><h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><b>${cvxE(x.role)}</b> — <i>${cvxE(x.comp)}</i><div class="mt">${cvxE(x.years)}</div>${cvxUl(x.desc)}</div>`).join('')}</div>
+  <div class="g2"><div class="bx"><h2>${cvxE(H.skills)}</h2>${m.skills.slice(0,6).map(s=>`<div class="sk"><span>${cvxE(s.n)}</span><i><u style="width:${s.v}%"></u></i></div>`).join('')}</div>
+  <div class="bx"><h2 class="pk">${cvxE(H.edu)}</h2>${m.edu.map(x=>`<div class="it"><b>${cvxE(x.deg)}</b><div class="mt">${cvxE(x.place)} · ${cvxE(x.years)}</div></div>`).join('')}
+  <h2 class="pk" style="margin-top:22px">${cvxE(H.langs)}</h2><p>${m.langs.map(l=>cvxE(l.name)+(l.lvl?' ('+cvxE(l.lvl)+')':'')).join(' · ')}</p></div></div>`; } },
+{ id:'info', g:'sp', n:['Инфографика','Инфографика','Infographic'], r(m){ const {c,H}=m; const tl=[...m.exp.slice().reverse().map(x=>({y:x.years,t:x.role,s:x.comp,k:'a'})),...m.edu.map(x=>({y:x.years,t:x.deg,s:x.place,k:'b'}))].sort((a,b)=>(String(a.y).match(/\d{4}/)||[0])[0]-(String(b.y).match(/\d{4}/)||[0])[0]);
+  const ring=(p,i)=>{const C=2*Math.PI*34, col=['#e8675c','#3a9d8f','#e8675c','#3a9d8f'][i%4]; return `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="#e9ecea" stroke-width="9"/><circle cx="40" cy="40" r="34" fill="none" stroke="${col}" stroke-width="9" stroke-dasharray="${C*p/100} ${C}" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" fill="${col}">${p}%</text></svg>`;};
+  return `<div class="hd"><div class="rg">${cvxPh(m,'ph',1)}</div><div><h1>${cvxE(m.first)}<br>${cvxE(m.last)}</h1><div class="tt">${cvxE(c.title)}</div><div class="ct">${m.ct.map(cvxE).join(' · ')}</div></div></div>
+  <h2>${cvxE(H.profile)}</h2><p>${cvxE(c.about)}</p>
+  <h2>${cvxE(H.timeline)}</h2><div class="tl">${tl.map((x,i)=>`<div class="tp ${i%2?'dn':'up'} ${x.k}"><b>${cvxE(x.y)}</b><span>${cvxE(x.t)}</span><small>${cvxE(x.s)}</small></div>`).join('')}</div>
+  <div class="g2"><div><h2>${cvxE(H.skills)}</h2>${m.skills.slice(0,6).map(s=>`<div class="bar"><i style="width:${s.v}%">${cvxE(s.n)}</i></div>`).join('')}</div>
+  <div><h2>${cvxE(H.langs)}</h2><div class="rings">${m.langs.slice(0,3).map((l,i)=>`<div>${ring(l.p,i)}<small>${cvxE(l.name)}</small></div>`).join('')}</div></div></div>
+  ${m.ach.length?`<h2>${cvxE(H.ach)}</h2><div class="dots">${m.ach.slice(0,4).map((a,i)=>`<div class="d${i%3}"><b>${cvxE(m.stat(a).big)}</b><span>${cvxE(m.stat(a).txt)}</span></div>`).join('')}</div>`:''}`; } },
+{ id:'edit', g:'sp', n:['Журнальный разворот','Журнал барагы','Editorial'], r(m){ const {c,H}=m; const ab=c.about||''; return `
+  <div class="top"><div class="tg">“${cvxE(ab.split(/[.!?]/)[0])}”</div><div class="sk"><b>${cvxE(H.skills)}</b>${m.skills.slice(0,4).map(s=>cvxE(s.n)).join(' · ')}</div><div class="yr">${cvxE(c.title)}${m.yrs?`<br>${m.yrs} ${cvxE(H.yrsS)}`:''}</div></div>
+  <h1>${cvxE(H.who)}${cvxE((c.name||'').toUpperCase())}${cvxE(H.whoE)}</h1><div class="tt">${cvxE(c.title)} · ${cvxE(c.city)}</div>
+  <div class="g"><div><div class="pb">${cvxPh(m,'ph',1)}</div><div class="cols"><p><span class="dc">${cvxE(ab.charAt(0))}</span>${cvxE(ab.slice(1))}</p>${m.exp[0]?`<p>${cvxE(cvxBul(m.exp[0].desc).map(cvxCap).join('. '))}.</p>`:''}</div></div>
+  <div><div class="pd"><h3>${cvxE(H.details)}</h3>${[c.city,c.email,c.phone,c.link,m.langs.map(l=>l.name).join(', ')].filter(Boolean).map((x,i)=>`<div><b>${i+1}</b>${cvxE(x)}</div>`).join('')}</div>
+  ${m.ach[0]?`<div class="qt">“${cvxE(m.ach[0])}”</div>`:''}
+  <div class="pd"><h3>${cvxE(H.exp)}</h3>${m.exp.map(x=>`<div class="ex"><b>${cvxE((String(x.years).match(/\d{4}/)||[''])[0])}</b><span>${cvxE(x.role)} — ${cvxE(x.comp)}</span></div>`).join('')}</div>
+  <div class="pd"><h3>${cvxE(H.edu)}</h3>${m.edu.map(x=>`<div class="ex"><b>${cvxE((String(x.years).match(/\d{4}/g)||['']).pop())}</b><span>${cvxE(x.deg)} — ${cvxE(x.place)}</span></div>`).join('')}</div></div></div>
+  ${m.ach.length?`<div class="res">${m.ach.slice(0,3).map((a,i)=>`<div><h4>0${i+1} ${cvxE(m.stat(a).big)}</h4><p>${cvxE(m.stat(a).txt||a)}</p></div>`).join('')}</div>`:''}`; } },
+{ id:'navy', g:'sp', n:['Синий и золото','Көк жана алтын','Navy & gold'], r(m){ const {c,H}=m; return `
+  <aside>${cvxPh(m)}<h3>${cvxE(H.contacts)}</h3>${m.ct.map(x=>`<p>${cvxE(x)}</p>`).join('')}
+  <h3>${cvxE(H.skills)}</h3>${m.skills.slice(0,6).map(s=>`<div class="ks">${cvxE(s.n)}<i><u style="width:${s.v}%"></u></i></div>`).join('')}
+  <h3>${cvxE(H.langs)}</h3>${m.langs.map(l=>`<p>${cvxE(l.name)}${l.lvl?` <span>· ${cvxE(l.lvl)}</span>`:''}</p>`).join('')}</aside>
+  <main><h1>${cvxE(m.first)}<br>${cvxE(m.last)}</h1><div class="tt">${cvxE(c.title)}</div><div class="rule"></div><p class="lead">${cvxE(c.about)}</p>
+  ${m.ach.length?`<h2>${cvxE(H.ach)}</h2>${cvxUl(m.ach.join(';'))}`:''}
+  <h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><div class="rw"><b>${cvxE(x.role)}</b><span>${cvxE(x.years)}</span></div><div class="cm">${cvxE(x.comp)}</div>${cvxUl(x.desc)}</div>`).join('')}
+  <h2>${cvxE(H.edu)}</h2>${m.edu.map(x=>`<div class="it"><div class="rw"><b>${cvxE(x.deg)}</b><span>${cvxE(x.years)}</span></div><div class="cm">${cvxE(x.place)}</div></div>`).join('')}</main>`; } },
+{ id:'mini', g:'sp', n:['Минимализм','Минимализм','Minimal'], r(m){ const {c,H}=m; return `
+  <header>${c.photo?cvxPh(m):''}<h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)}</div></header>
+  <div class="g"><div><h2>${cvxE(H.contacts)}</h2>${m.ct.map(x=>`<p>${cvxE(x)}</p>`).join('')}
+  <h2>${cvxE(H.edu)}</h2>${m.edu.map(x=>`<p><b>${cvxE(x.deg)}</b><br>${cvxE(x.place)} · ${cvxE(x.years)}</p>`).join('')}
+  <h2>${cvxE(H.expertise)}</h2>${m.skills.map(s=>`<p class="ck">✓ ${cvxE(s.n)}</p>`).join('')}
+  <h2>${cvxE(H.langs)}</h2>${m.langs.map(l=>`<p>${cvxE(l.name)} — ${cvxE(l.lvl)}</p>`).join('')}</div>
+  <div><h2>${cvxE(H.profile)}</h2><p>${cvxE(c.about)}</p><h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><div class="rw"><b>${cvxE(x.role)}</b><span>${cvxE(x.years)}</span></div><div class="cm">${cvxE(x.comp)}</div>${cvxUl(x.desc)}</div>`).join('')}
+  ${m.ach.length?`<h2>${cvxE(H.ach)}</h2>${cvxUl(m.ach.join(';'))}`:''}</div></div>`; } },
+/* КЛАССИЧЕСКИЕ 6–15 */
+{ id:'ats', g:'cl', n:['Для ATS-роботов','ATS-роботтор үчүн','ATS-friendly'], r(m){ const {c,H}=m; const s=(h,b)=>b?`<h2>${cvxE(h)}</h2>${b}`:''; return `
+  <h1>${cvxE(c.name)}</h1><div class="ct">${cvxE(c.title)}${m.ct.length?' | '+m.ct.map(cvxE).join(' | '):''}</div>
+  ${s(H.summary,c.about?`<p>${cvxE(c.about)}</p>`:'')}
+  ${s(H.exp,m.exp.map(x=>`<div class="it"><div class="rw"><b>${cvxE(x.role)}, ${cvxE(x.comp)}</b><span>${cvxE(x.years)}</span></div>${cvxUl(x.desc)}</div>`).join(''))}
+  ${s(H.edu,m.edu.map(x=>`<div class="rw"><span><b>${cvxE(x.deg)}</b> — ${cvxE(x.place)}</span><span>${cvxE(x.years)}</span></div>`).join(''))}
+  ${s(H.skills,m.skills.length?`<p>${m.skills.map(x=>cvxE(x.n)).join(', ')}</p>`:'')}
+  ${s(H.langs,m.langs.length?`<p>${m.langs.map(l=>cvxE(l.name)+(l.lvl?' ('+cvxE(l.lvl)+')':'')).join(', ')}</p>`:'')}
+  ${s(H.ach,m.ach.length?`<p>${m.ach.map(cvxE).join('; ')}</p>`:'')}`; } },
+{ id:'exec', g:'cl', n:['Руководитель','Жетекчи','Executive'], r(m){ const {c,H}=m; return `
+  <header><h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)}</div><div class="ct">${m.ct.map(cvxE).join('<i></i>')}</div></header>
+  <div class="bd"><h2>${cvxE(H.summary)}</h2><p>${cvxE(c.about)}</p>
+  ${m.ach.length?`<h2>${cvxE(H.key)}</h2><div class="kpi">${m.ach.slice(0,4).map(a=>`<div><b>${cvxE(m.stat(a).big)}</b><small>${cvxE(m.stat(a).txt)}</small></div>`).join('')}</div>`:''}
+  <h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><div class="rw"><b>${cvxE(x.role)}</b><span>${cvxE(x.years)}</span></div><div class="cm">${cvxE(x.comp)}</div>${cvxUl(x.desc)}</div>`).join('')}
+  <h2>${cvxE(H.edu)}</h2>${m.edu.map(x=>`<p><b>${cvxE(x.deg)}</b> — ${cvxE(x.place)}, ${cvxE(x.years)}</p>`).join('')}
+  <h2>${cvxE(H.skills)} · ${cvxE(H.langs)}</h2><p>${m.skills.map(s=>cvxE(s.n)).join(' · ')}</p><p>${m.langs.map(l=>cvxE(l.name)+' — '+cvxE(l.lvl)).join(' · ')}</p></div>`; } },
+{ id:'corp', g:'cl', n:['Корпоративный','Корпоративдик','Corporate'], r(m){ const {c,H}=m; return `
+  <aside>${cvxPh(m,'ph',1)}<h3>${cvxE(H.contacts)}</h3>${m.ct.map(x=>`<p>${cvxE(x)}</p>`).join('')}
+  <h3>${cvxE(H.skills)}</h3><div class="chips">${m.skills.map(s=>`<span>${cvxE(s.n)}</span>`).join('')}</div>
+  <h3>${cvxE(H.langs)}</h3>${m.langs.map(l=>`<p>${cvxE(l.name)} — ${cvxE(l.lvl)}</p>`).join('')}
+  ${m.ach.length?`<h3>${cvxE(H.ach)}</h3>${m.ach.map(a=>`<p>${cvxE(a)}</p>`).join('')}`:''}</aside>
+  <main><h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)}</div><h2>${cvxE(H.profile)}</h2><p>${cvxE(c.about)}</p>
+  <h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><div class="rw"><b>${cvxE(x.role)}</b><span>${cvxE(x.years)}</span></div><div class="cm">${cvxE(x.comp)}</div>${cvxUl(x.desc)}</div>`).join('')}
+  <h2>${cvxE(H.edu)}</h2>${m.edu.map(x=>`<p><b>${cvxE(x.deg)}</b><br>${cvxE(x.place)} · ${cvxE(x.years)}</p>`).join('')}</main>`; } },
+{ id:'accent', g:'cl', n:['Современный акцент','Заманбап акцент','Modern accent'], r(m){ const {c,H}=m; return `
+  <header><div><h1>${cvxE(m.first)}<br><em>${cvxE(m.last)}</em></h1><div class="tt">${cvxE(c.title)}</div></div><div class="ct">${m.ct.map(x=>`<div>${cvxE(x)}</div>`).join('')}</div></header>
+  <div class="g"><div><h2>${cvxE(H.about)}</h2><p>${cvxE(c.about)}</p><h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><b>${cvxE(x.role)}</b><div class="cm">${cvxE(x.comp)} · ${cvxE(x.years)}</div>${cvxUl(x.desc)}</div>`).join('')}</div>
+  <div><h2>${cvxE(H.skills)}</h2><div class="pills">${m.skills.map(s=>`<span>${cvxE(s.n)}</span>`).join('')}</div>
+  <h2>${cvxE(H.edu)}</h2>${m.edu.map(x=>`<p><b>${cvxE(x.deg)}</b><br>${cvxE(x.place)} · ${cvxE(x.years)}</p>`).join('')}
+  <h2>${cvxE(H.langs)}</h2><p>${m.langs.map(l=>cvxE(l.name)).join(' · ')}</p>${m.ach.length?`<h2>${cvxE(H.ach)}</h2>${m.ach.map(a=>`<p>${cvxE(a)}</p>`).join('')}`:''}</div></div>`; } },
+{ id:'tline', g:'cl', n:['Хронология','Хронология','Timeline'], r(m){ const {c,H}=m; const it=[...m.exp.map(x=>({y:x.years,a:x.role,b:x.comp,d:x.desc})),...m.edu.map(x=>({y:x.years,a:x.deg,b:x.place,d:''}))]; return `
+  <header>${cvxPh(m,'ph',1)}<div><h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)}</div><div class="ct">${m.ct.map(cvxE).join(' · ')}</div></div></header>
+  <p class="lead">${cvxE(c.about)}</p><h2>${cvxE(H.career)}</h2>
+  <div class="tl">${it.map(x=>`<div class="r"><b>${cvxE((String(x.y).match(/\d{4}/)||[x.y])[0])}</b><div><h4>${cvxE(x.a)}</h4><small>${cvxE(x.b)} · ${cvxE(x.y)}</small>${cvxUl(x.d)}</div></div>`).join('')}</div>
+  <div class="g2"><div><h2>${cvxE(H.skills)}</h2><p>${m.skills.map(s=>cvxE(s.n)).join(' · ')}</p></div><div><h2>${cvxE(H.langs)}</h2><p>${m.langs.map(l=>cvxE(l.name)+' — '+cvxE(l.lvl)).join(' · ')}</p></div></div>`; } },
+{ id:'compact', g:'cl', n:['Компактный','Компакттуу','Compact one-page'], r(m){ const {c,H}=m; return `
+  <header><div><h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)}</div></div><div class="ct">${m.ct.map(x=>`<div>${cvxE(x)}</div>`).join('')}</div></header>
+  <div class="g"><div><h2>${cvxE(H.profile)}</h2><p>${cvxE(c.about)}</p><h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><b>${cvxE(x.role)}</b><div class="cm">${cvxE(x.comp)} · ${cvxE(x.years)}</div>${cvxUl(x.desc)}</div>`).join('')}
+  <h2>${cvxE(H.edu)}</h2>${m.edu.map(x=>`<div class="it"><b>${cvxE(x.deg)}</b><div class="cm">${cvxE(x.place)} · ${cvxE(x.years)}</div></div>`).join('')}</div>
+  <div><h2>${cvxE(H.skills)}</h2>${cvxUl(m.skills.map(s=>s.n).join(';'))}${m.ach.length?`<h2>${cvxE(H.ach)}</h2>${cvxUl(m.ach.join(';'))}`:''}<h2>${cvxE(H.langs)}</h2>${cvxUl(m.langs.map(l=>l.name+' — '+l.lvl).join(';'))}</div></div>`; } },
+{ id:'folio', g:'cl', n:['Портфолио','Портфолио','Portfolio'], r(m){ const {c,H}=m; const tiles=[...m.ach,...m.exp.map(x=>x.role+' · '+x.years),...m.skills.map(s=>s.n)].slice(0,6); return `
+  <header>${cvxPh(m,'ph',1)}<div><h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)}</div><div class="ct">${m.ct.map(cvxE).join(' · ')}</div></div></header>
+  <p class="lead">${cvxE(c.about)}</p><h2>${cvxE(H.sel)}</h2><div class="tiles">${tiles.map((x,i)=>`<div class="t${i}"><span>${cvxE(x)}</span></div>`).join('')}</div>
+  <div class="g"><div><h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><b>${cvxE(x.role)}</b><div class="cm">${cvxE(x.comp)} · ${cvxE(x.years)}</div>${cvxUl(x.desc)}</div>`).join('')}</div>
+  <div><h2>${cvxE(H.edu)}</h2>${m.edu.map(x=>`<p><b>${cvxE(x.deg)}</b><br>${cvxE(x.place)}</p>`).join('')}<h2>${cvxE(H.langs)}</h2><p>${m.langs.map(l=>cvxE(l.name)).join(' · ')}</p></div></div>`; } },
+{ id:'bold', g:'cl', n:['Крупный шрифт','Ири шрифт','Bold type'], r(m){ const {c,H}=m; return `
+  <h1>${cvxE(m.first)}<br><em>${cvxE(m.last)}</em></h1><div class="rule"></div><div class="tt">${cvxE(c.title)}</div><p class="lead">${cvxE(c.about)}</p>
+  <div class="g"><div><h2>${cvxE(H.work)}</h2>${m.exp.map(x=>`<div class="it"><b>${cvxE(x.role)}</b><div class="cm">${cvxE(x.comp)} · ${cvxE(x.years)}</div>${cvxUl(x.desc)}</div>`).join('')}</div>
+  <div><h2>${cvxE(H.skills)}</h2><p>${m.skills.map(s=>cvxE(s.n)).join(' · ')}</p><h2>${cvxE(H.study)}</h2>${m.edu.map(x=>`<p>${cvxE(x.deg)} — ${cvxE(x.place)}, ${cvxE(x.years)}</p>`).join('')}
+  <h2>${cvxE(H.contact)}</h2>${m.ct.map(x=>`<p>${cvxE(x)}</p>`).join('')}<p>${m.langs.map(l=>cvxE(l.name)).join(' · ')}</p></div></div>`; } },
+{ id:'pastel', g:'cl', n:['Пастель','Пастель','Pastel soft'], r(m){ const {c,H}=m; return `
+  <header>${cvxPh(m,'ph',1)}<h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)}</div><div class="ct">${m.ct.map(cvxE).join(' · ')}</div></header>
+  <div class="cd"><h2>${cvxE(H.about)}</h2><p>${cvxE(c.about)}</p></div>
+  <div class="g"><div class="cd"><h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><b>${cvxE(x.role)}</b><div class="cm">${cvxE(x.comp)} · ${cvxE(x.years)}</div>${cvxUl(x.desc)}</div>`).join('')}</div>
+  <div class="cd"><h2>${cvxE(H.skills)}</h2>${m.skills.map(s=>`<p>♡ ${cvxE(s.n)}</p>`).join('')}${m.ach.length?`<h2>${cvxE(H.ach)}</h2>${m.ach.map(a=>`<p>✦ ${cvxE(a)}</p>`).join('')}`:''}</div>
+  <div class="cd"><h2>${cvxE(H.edu)}</h2>${m.edu.map(x=>`<p><b>${cvxE(x.deg)}</b><br>${cvxE(x.place)} · ${cvxE(x.years)}</p>`).join('')}</div>
+  <div class="cd"><h2>${cvxE(H.langs)}</h2><p>${m.langs.map(l=>cvxE(l.name)+' — '+cvxE(l.lvl)).join('<br>')}</p></div></div>`; } },
+{ id:'gulf', g:'cl', n:['Деловой Дубай','Дубай стили','Gulf professional'], r(m){ const {c,H}=m; const d=[[H.city,c.city],[H.avail,H.availV]]; return `
+  <aside>${cvxPh(m,'ph',1)}<h3>${cvxE(H.details)}</h3>${d.filter(x=>x[1]).map(([a,b])=>`<small>${cvxE(a)}</small><p>${cvxE(b)}</p>`).join('')}
+  <h3>${cvxE(H.contacts)}</h3>${[c.phone,c.email,c.link].filter(Boolean).map(x=>`<p>${cvxE(x)}</p>`).join('')}
+  <h3>${cvxE(H.langs)}</h3>${m.langs.map(l=>`<p>${cvxE(l.name)} (${cvxE(l.lvl)})</p>`).join('')}</aside>
+  <main><h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)}</div><h2>${cvxE(H.profile)}</h2><p>${cvxE(c.about)}</p>
+  <h2>${cvxE(H.exp)}</h2>${m.exp.map(x=>`<div class="it"><div class="rw"><b>${cvxE(x.role)}</b><span>${cvxE(x.years)}</span></div><div class="cm">${cvxE(x.comp)}</div>${cvxUl(x.desc)}</div>`).join('')}
+  <h2>${cvxE(H.edu)}</h2>${m.edu.map(x=>`<p><b>${cvxE(x.deg)}</b><br>${cvxE(x.place)} · ${cvxE(x.years)}</p>`).join('')}
+  <h2>${cvxE(H.skills)}</h2><p>${m.skills.map(s=>cvxE(s.n)).join(' · ')}</p></main>`; } },
+/* КРЕАТИВНЫЕ 16–25 */
+{ id:'ticket', g:'cr', n:['Посадочный талон','Отургузуу талону','Boarding pass'], r(m){ const {c,H}=m; const ex=m.exp, last=ex[ex.length-1]||{}, y0=(String(last.years).match(/\d{4}/)||[''])[0]; return `
+  <div class="tk"><div class="th"><span>${cvxE(H.bp)}</span><span>✈ ${cvxE(H.crew)}</span></div><div class="tb"><div class="tm">
+  <small>${cvxE(H.pass)}</small><h1>${cvxE((c.name||'').toUpperCase())}</h1><small>${cvxE(H.dest)}</small><b>${cvxE((c.title||'').toUpperCase())}</b>
+  <div class="rt"><span>${cvxE(cvxCode(last.comp))}</span><i></i><span>${cvxE(cvxCode(c.city))}</span></div>
+  <div class="fx"><div><small>${cvxE(H.from)}</small><b>${cvxE(last.comp||'—')}</b></div><div><small>${cvxE(H.to)}</small><b>${cvxE(c.city||'—')}</b></div><div><small>${cvxE(H.since)}</small><b>${cvxE(y0)}</b></div></div></div>
+  <div class="ts"><small>${cvxE(H.seat)}</small><b class="big">1A</b><small>${cvxE(H.cls)}</small><b>${m.yrs?m.yrs+' '+cvxE(H.yrsS).toUpperCase():'—'}</b>${cvxBar(c.name)}</div></div></div>
+  ${ex.map((x,i)=>`<div class="st"><div><small>${cvxE(H.stop)} ${i+1} · ${cvxE(x.years)}</small><h3>${cvxE(x.role)}</h3><p><b>${cvxE(x.comp)}</b> — ${cvxE(cvxBul(x.desc).join(', '))}</p></div>
+  <div class="ss"><small>${cvxE(H.status)}</small><b class="${cvxNow(x.years)?'fl':'ok'}">${cvxNow(x.years)?'✈ '+cvxE(H.fly):'✓ '+cvxE(H.done)}</b><small>${cvxE(H.bag)}</small><p>${m.skills.slice(i,i+3).map(s=>cvxE(s.n)).join(' · ')}</p></div></div>`).join('')}
+  <div class="st ft"><div><small>${cvxE(H.contacts)} · ${cvxE(H.langs)} · ${cvxE(H.edu)}</small><p>${m.ct.map(cvxE).join(' · ')}</p><p>${m.langs.map(l=>cvxE(l.name)).join(', ')} · ${m.edu.map(x=>cvxE(x.deg+', '+x.place)).join('; ')}</p></div></div>`; } },
+{ id:'insta', g:'cr', n:['Instagram-профиль','Instagram-профиль','Instagram profile'], r(m){ const {c,H}=m; const handle=(c.link&&/instagram|linkedin|github/.test(c.link)?c.link.split('/').pop():(c.name||'me').toLowerCase().replace(/\s+/g,'.')); const ic=['💼','⭐','🎯','💬','🎓','🌍'];
+  const tiles=[...m.exp.map(x=>[x.years,x.role,x.comp]),...m.ach.map(a=>[m.stat(a).big,m.stat(a).txt||a,'']),[H.skills,m.skills.slice(0,3).map(s=>s.n).join(' · '),''],[H.langs,m.langs.map(l=>l.name).join(' · '),''],...m.edu.map(x=>[H.edu,x.deg,x.place])].slice(0,9); return `
+  <div class="hd">${cvxPh(m,'ph',1)}<div><h1>${cvxE(handle)}</h1><div class="nums"><div><b>${m.yrs||'—'}</b><small>${cvxE(H.yrsS)}</small></div><div><b>${m.exp.length}</b><small>${cvxE(H.jobs)}</small></div><div><b>${m.langs.length}</b><small>${cvxE(H.langs)}</small></div></div>
+  <p><b>${cvxE(c.name)}</b> · ${cvxE(c.title)}<br>${cvxE(c.about)}<br>📍 ${cvxE(c.city)}</p></div></div>
+  <div class="btns"><span class="b1">${cvxE(H.hire)}</span><span>${cvxE(H.msg)}</span><span>${cvxE(c.email||c.phone)}</span></div>
+  <div class="hl">${m.skills.slice(0,6).map((s,i)=>`<div><i>${ic[i]}</i><small>${cvxE(s.n)}</small></div>`).join('')}</div>
+  <div class="grid">${tiles.map((x,i)=>`<div class="g${i}"><b>${cvxE(x[0])}</b><span>${cvxE(x[1])}</span><small>${cvxE(x[2])}</small></div>`).join('')}</div>`; } },
+{ id:'mag', g:'cr', n:['Обложка журнала','Журналдын мукабасы','Magazine cover'], r(m){ const {c,H}=m; const lines=[...m.ach.map(a=>[m.stat(a).big,m.stat(a).txt]),...m.exp.slice(0,3).map(x=>[x.role,x.comp+' · '+x.years])].slice(0,4); return `
+  <h1>${cvxE(H.mag)}</h1><div class="bar"><span>${cvxE(H.issue)} № 12 · ${new Date().getFullYear()}</span><span>${cvxE(H.hiring)}</span><span>${cvxE(H.free)}</span></div>
+  <h2><mark>${cvxE((c.name||'').toUpperCase())}</mark> — ${cvxE(c.title)}${c.city?', '+cvxE(c.city):''}</h2>
+  ${m.yrs?`<div class="stk">${m.yrs}+<br><small>${cvxE(H.yrs)}</small></div>`:''}
+  <div class="cl">${lines.map(([a,b])=>`<h3>${cvxE(a)}</h3><p>${cvxE(b)}</p>`).join('')}
+  <h3 class="al">${cvxE(H.also)}</h3><p>${m.skills.slice(0,4).map(s=>cvxE(s.n)).join(' · ')}<br>${m.langs.map(l=>cvxE(l.name)).join(', ')} · ${cvxE(c.email)}</p></div>
+  <div class="hero">${cvxPh(m,'ph',1)}</div>`; } },
+{ id:'metro', g:'cr', n:['Схема метро','Метро картасы','Metro map'], r(m){ const {c,H}=m;
+  const along=(pts,n)=>{ const seg=[];let L=0; for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);L+=d;} return Array.from({length:n},(_,k)=>{let t=n===1?0:L*k/(n-1),i=0;while(i<seg.length-1&&t>seg[i]){t-=seg[i];i++;}const f=seg[i]?t/seg[i]:0;return [pts[i][0]+(pts[i+1][0]-pts[i][0])*f,pts[i][1]+(pts[i+1][1]-pts[i][1])*f];}); };
+  const R=[[40,70],[330,70],[400,140],[400,250],[460,310],[690,310]], B=[[40,560],[330,560],[400,490],[400,370],[460,310]], G=[[150,190],[150,420],[220,490],[690,490]];
+  const pl=(p,col)=>`<polyline points="${p.map(x=>x.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const ex=m.exp.slice().reverse().slice(0,6), rs=along(R,Math.max(ex.length,1)), ed=m.edu.slice(0,3), bs=along(B,Math.max(ed.length,1)), sk=m.skills.slice(0,5), gs=along(G,Math.max(sk.length,1));
+  const st=(p,t,s,dy,anc='start')=>`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="#fff" stroke="#111" stroke-width="4"/><text x="${p[0]+(anc==='end'?-14:14)}" y="${p[1]+dy}" text-anchor="${anc}" class="sn">${cvxE(t)}</text>${s?`<text x="${p[0]+(anc==='end'?-14:14)}" y="${p[1]+dy+15}" text-anchor="${anc}" class="ss">${cvxE(s)}</text>`:''}`;
+  const lp=rs[rs.length-1]; return `
+  <h1>${cvxE(c.name)}</h1><div class="tt">${cvxE(c.title)} · ${m.ct.map(cvxE).join(' · ')}</div>
+  <svg class="map" viewBox="0 0 730 610">${pl(G,'#22a45a')}${pl(B,'#2563eb')}${pl(R,'#e0262b')}
+  ${ex.map((x,i)=>st(rs[i],(String(x.years).match(/\d{4}/)||[''])[0]+' · '+x.role,x.comp,i%2?24:-24,rs[i][0]>560?'end':'start')).join('')}
+  ${ed.map((x,i)=>st(bs[i],x.deg,x.place,-22)).join('')}${sk.map((s,i)=>st(gs[i],s.n,'',i%2?28:-18,gs[i][0]>600?'end':'start')).join('')}
+  ${ex.length?`<rect x="${lp[0]-112}" y="${lp[1]-62}" width="104" height="24" rx="4" fill="#111"/><text x="${lp[0]-60}" y="${lp[1]-45}" text-anchor="middle" class="yh">${cvxE(H.here)}</text>`:''}</svg>
+  <p class="lead">${cvxE(c.about)}</p>
+  <div class="lg"><div class="r"><b>${cvxE(H.red)}</b><span>${ex.length?cvxE(ex[0].role)+' → '+cvxE(ex[ex.length-1].role):''}${m.yrs?' · '+m.yrs+' '+cvxE(H.yrsS):''}</span></div>
+  <div class="b"><b>${cvxE(H.blue)}</b><span>${m.edu.map(x=>cvxE(x.deg)).join(', ')}</span></div><div class="g"><b>${cvxE(H.green)}</b><span>${m.skills.map(s=>cvxE(s.n)).join(', ')}</span></div></div>
+  <div class="ln">${cvxE(H.langs)}: ${m.langs.map(l=>cvxE(l.name)+' ('+cvxE(l.lvl)+')').join(' · ')}</div>`; } },
+{ id:'chat', g:'cr', n:['Чат WhatsApp','WhatsApp чаты','WhatsApp chat'], r(m){ const {c,H}=m; let tm=9*60+12; const T=()=>{tm+=3;return String(Math.floor(tm/60)).padStart(2,'0')+':'+String(tm%60).padStart(2,'0');};
+  const q=(x)=>`<div class="q">${cvxE(x)}<small>${T()} ✓✓</small></div>`, a=(x)=>`<div class="a">${x}<small>${T()}</small></div>`; const e0=m.exp[0], rest=m.exp.slice(1); return `
+  <header>${cvxPh(m,'ph',1)}<div><b>${cvxE(c.name)} — ${cvxE(c.title)}</b><small>${cvxE(H.online)}</small></div></header>
+  <div class="body"><div class="day">${cvxE(H.today)}</div>${q(H.q1)}${a(cvxE(c.about))}
+  ${e0?q(H.q2)+a(`<b>${cvxE(e0.role)}</b> — ${cvxE(e0.comp)} (${cvxE(e0.years)}). ${cvxE(cvxBul(e0.desc).map(cvxCap).join('. '))}.`):''}
+  ${rest.length?q(H.q3)+a(rest.map(x=>`<b>${cvxE(x.role)}</b> — ${cvxE(x.comp)} (${cvxE(x.years)})`).join('<br>')):''}
+  ${m.skills.length?q(H.q4)+a(m.skills.map(s=>'✅ '+cvxE(s.n)).join('<br>')+(m.ach.length?'<br>'+m.ach.map(x=>'🏆 '+cvxE(x)).join('<br>'):'')):''}
+  ${m.langs.length?q(H.q5)+a(m.langs.map(l=>cvxE(l.name)+' ('+cvxE(l.lvl)+')').join(', ')+' 🌍'):''}
+  ${m.edu.length?q(H.q6)+a(m.edu.map(x=>'🎓 '+cvxE(x.deg)+' — '+cvxE(x.place)+', '+cvxE(x.years)).join('<br>')):''}
+  ${q(H.q7)}${a([c.phone&&'📞 '+cvxE(c.phone),c.email&&'✉️ '+cvxE(c.email),c.link&&'🔗 '+cvxE(c.link),c.city&&'📍 '+cvxE(c.city)].filter(Boolean).join('<br>'))}</div>`; } },
+{ id:'term', g:'cr', n:['Терминал','Терминал','Terminal'], r(m){ const {c,H}=m; const p='<span class="p">$</span> '; const slug=(c.name||'me').split(/\s+/)[0].toLowerCase(); return `
+  <div class="bar"><i></i><i></i><i></i><span>~/cv — bash</span></div><div class="sc">
+  <p>${p}whoami</p><h1>${cvxE((c.name||'').toUpperCase())}</h1><p class="g">${cvxE(c.title)} · ${cvxE(c.city)}</p>
+  <p>${p}cat about.txt</p><p>${cvxE(c.about)}</p>
+  <p>${p}git log --career</p>${m.exp.map(x=>`<p><span class="y">commit ${cvxE(x.years)}</span> <span class="o">${cvxE(x.role)} @ ${cvxE(x.comp)}</span></p>${cvxBul(x.desc).map(d=>`<p class="d">+ ${cvxE(cvxCap(d))}</p>`).join('')}`).join('')}
+  ${m.ach.length?`<p>${p}cat achievements.log</p>${m.ach.map(a=>`<p class="d">★ ${cvxE(a)}</p>`).join('')}`:''}
+  <p>${p}ls skills/</p><p class="g">${m.skills.map(s=>cvxE(s.n.replace(/\s+/g,'_'))).join('&nbsp;&nbsp; ')}</p>
+  <p>${p}cat education.txt</p>${m.edu.map(x=>`<p>${cvxE(x.deg)} — ${cvxE(x.place)}, ${cvxE(x.years)}</p>`).join('')}
+  <p>${p}echo $LANG</p><p>${m.langs.map(l=>cvxE(l.name)+' ('+cvxE(l.lvl)+')').join(' · ')}</p>
+  <p>${p}./contact --now</p><p class="y">${m.ct.map(cvxE).join(' · ')}</p><p>${p}hire --candidate ${cvxE(slug)} <span class="cur"></span></p></div>`; } },
+{ id:'game', g:'cr', n:['Игровой персонаж','Оюн каарманы','Game character'], r(m){ const {c,H}=m; const col=['#f97316','#22c55e','#3b82f6','#ec4899','#14b8a6','#eab308']; const ic=['⚔️','🛡️','🧪','🗝️','📜','💎']; return `
+  <div class="fr"><h1>${cvxE((c.name||'').toUpperCase())}</h1><div class="cl">${cvxE(H.klass)}: ${cvxE(c.title)} · ${cvxE(H.lvl)} ${m.yrs||1} · ${cvxE(c.city)} ${cvxE(H.server)}</div>
+  <div class="top">${cvxPh(m,'av',1)}<div class="stats">${m.skills.slice(0,6).map((s,i)=>`<div><span>${cvxE(s.n.toUpperCase())}</span><b>${s.v}</b><i><u style="width:${s.v}%;background:${col[i]}"></u></i></div>`).join('')}</div></div>
+  <h2>▸ ${cvxE(H.quests)}</h2>${m.exp.map(x=>`<div class="q"><span>${cvxE(x.role)} — ${cvxE(x.comp)}</span><b>${cvxE(x.years)}</b></div>`).join('')}
+  ${m.ach.length?`<h2>▸ ${cvxE(H.unlocked)}</h2><div class="q ach">${m.ach.map(a=>'🏆 '+cvxE(a)).join(' &nbsp; ')}</div>`:''}
+  <h2>▸ ${cvxE(H.inv)}</h2><div class="inv">${[...m.edu.map(x=>x.deg),...m.langs.map(l=>l.name)].slice(0,6).map((x,i)=>`<div><i>${ic[i]}</i><small>${cvxE(x)}</small></div>`).join('')}</div>
+  <h2>▸ ${cvxE(H.party)}</h2><div class="q"><span>${m.ct.map(cvxE).join(' · ')}</span><b class="ps">${cvxE(H.start)}</b></div></div>`; } },
+{ id:'poster', g:'cr', n:['Киноафиша','Кино афиша','Movie poster'], r(m){ const {c,H}=m; const qs=m.ach.slice(0,2); return `
+  <div class="tag">${m.yrs?m.yrs+' ':''}${cvxE(H.poster)}</div><div class="glow">${cvxPh(m,'ph',1)}</div>
+  <div class="qs">${qs[0]?`<div>“${cvxE(qs[0])}”</div>`:''}<div class="st">★★★★★</div>${qs[1]?`<div>“${cvxE(qs[1])}”</div>`:''}</div>
+  <h1>${cvxE((c.name||'').toUpperCase())}</h1><div class="tt">${cvxE(c.title)}</div>
+  <div class="cr">${cvxE(H.starring)} <b>${cvxE((c.name||'').toUpperCase())}</b> ${m.exp.map(x=>`${cvxE(H.as)} ${cvxE(x.role.toUpperCase())} · ${cvxE(x.comp.toUpperCase())} (${cvxE(x.years)})`).join(' · ')} · ${m.skills.map(s=>cvxE(s.n.toUpperCase())).join(' · ')} · ${m.edu.map(x=>cvxE((x.deg+' — '+x.place).toUpperCase())).join(' · ')} · ${m.langs.map(l=>cvxE(l.name.toUpperCase())).join(' · ')} · <b>${cvxE(H.avNow)}</b><br><b>${m.ct.map(x=>cvxE(x.toUpperCase())).join(' · ')}</b></div>`; } },
+{ id:'receipt', g:'cr', n:['Чек','Чек','Receipt'], r(m){ const {c,H}=m; const row=(a,b)=>`<div class="rw"><span>${a}</span><span>${b}</span></div>`; return `
+  <div class="rc"><div class="c">${cvxE(H.store)}</div><h1>${cvxE((c.name||'').toUpperCase())}</h1><div class="c">${cvxE(c.title)}<br>${[c.city,c.phone].filter(Boolean).map(cvxE).join(' · ')}<br>${cvxE(c.email)}</div>
+  <hr>${row(cvxE(H.date)+': '+new Date().getFullYear(),cvxE(H.cashier))}${row(cvxE(H.order)+': #CV-'+String(m.exp.length).padStart(4,'0'),'')}<hr>
+  <b>${cvxE(H.exp.toUpperCase())}</b>${m.exp.map(x=>row(cvxE(x.role)+' · '+cvxE(x.comp),cvxE(x.years))+cvxBul(x.desc).map(d=>row('  '+cvxE(cvxCap(d)),'✓')).join('')).join('')}
+  ${m.ach.length?`<hr><b>${cvxE(H.ach.toUpperCase())}</b>${m.ach.map(a=>row(cvxE(a),'★')).join('')}`:''}
+  <hr><b>${cvxE(H.skills.toUpperCase())}</b>${m.skills.map(s=>row(cvxE(s.n),'x1')).join('')}
+  <hr>${m.edu.map(x=>row(cvxE(H.edu.toUpperCase()),cvxE(x.deg))).join('')}${row(cvxE(H.langs.toUpperCase()),m.langs.map(l=>cvxE(l.name.slice(0,2).toUpperCase())).join(' · '))}
+  <hr class="d">${row('<b>'+cvxE(H.total)+'</b>','<b>'+(m.yrs||'—')+' '+cvxE(H.yrsS).toUpperCase()+'</b>')}${row(cvxE(H.notice),cvxE(H.noticeV))}
+  ${cvxBar(c.email||c.name)}<div class="c">${cvxE(H.thanks)}<br>${cvxE(H.noret)} ☺</div></div>`; } },
+{ id:'stick', g:'cr', n:['Стикеры','Стикерлер','Sticker board'], r(m){ const {c,H}=m; return `
+  <h1>${cvxE(H.hello)} ${cvxE(m.first)}!</h1><div class="tt">${cvxE(c.title)} ♡ ${cvxE(c.city)}</div>
+  <div class="pol">${cvxPh(m,'ph',1)}<span>${cvxE(m.first)} ✿</span></div>
+  <div class="n y"><h3>${cvxE(H.about)}</h3><p>${cvxE(c.about)}</p></div>
+  <div class="n g"><h3>${cvxE(H.worked)}</h3>${m.exp.map(x=>`<p><b>${cvxE(x.role)}</b> — ${cvxE(x.comp)} (${cvxE(x.years)})</p>`).join('')}</div>
+  <div class="n b"><h3>${cvxE(H.superp)} ✨</h3>${m.skills.map(s=>`<p>✎ ${cvxE(s.n)}</p>`).join('')}</div>
+  <div class="n p"><h3>${cvxE(H.learn)}</h3>${m.edu.map(x=>`<p>${cvxE(x.deg)} — ${cvxE(x.place)}</p>`).join('')}${m.ach.map(a=>`<p>★ ${cvxE(a)}</p>`).join('')}</div>
+  <div class="n w"><h3>${cvxE(H.sayhi)}!</h3>${m.ct.map(x=>`<p>${cvxE(x)}</p>`).join('')}<p>🗣 ${m.langs.map(l=>cvxE(l.name)).join(' · ')}</p></div>
+  <div class="cta">★ ${cvxE(H.cta)} ★</div>`; } },
+];
+CVX_STYLES.forEach((s, i) => { s.no = i + 1; });
+
+/* ── CSS всех стилей (лист 794×1123 = A4 при 96 dpi) ── */
+const CVX_CSS = `
+.cvx{width:794px;min-height:1123px;box-sizing:border-box;position:relative;overflow:hidden;font:13px/1.5 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2530;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cvx *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}.cvx h1,.cvx h2,.cvx h3,.cvx h4,.cvx p{margin:0}.cvx ul{margin:4px 0 0 17px;padding:0}.cvx li{margin:2px 0}
+.cvx img.ph,.cvx .ph{object-fit:cover;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}.cvx .sil svg{width:78%;height:78%;margin-top:22%}.cvx .bc{display:block;width:100%;height:46px}
+.cvx .rw{display:flex;justify-content:space-between;gap:12px}.cvx .rw span{white-space:nowrap}
+/* 1 neon */
+.s-neon{background:#0a0f1f;color:#c9d6f0;padding:40px 38px}.s-neon .hd{display:flex;gap:28px;align-items:center;margin-bottom:26px}
+.s-neon .ph{width:150px;height:150px;border-radius:50%;border:3px solid #22d3ee;box-shadow:0 0 24px #22d3ee,inset 0 0 18px rgba(34,211,238,.4);color:#22d3ee;background:#0d1730}
+.s-neon h1{font:400 40px/1.05 "Russo One",sans-serif;color:#e8fbff;text-shadow:0 0 14px #22d3ee;text-transform:uppercase}.s-neon .tt{font:400 15px "Russo One";letter-spacing:.18em;color:#22d3ee;text-transform:uppercase;margin:6px 0 10px}
+.s-neon .tags span{display:inline-block;border:1px solid #f0abfc;color:#f5d0fe;border-radius:20px;padding:2px 11px;margin:8px 6px 0 0;font-size:11.5px;box-shadow:0 0 8px rgba(240,171,252,.4)}
+.s-neon .bx{border:1px solid rgba(34,211,238,.35);border-radius:14px;padding:16px 18px;margin-bottom:16px;background:rgba(13,23,48,.7)}.s-neon .g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.s-neon .g2 .bx{margin-bottom:16px}
+.s-neon h2{font:400 14px "Russo One";letter-spacing:.2em;color:#22d3ee;text-transform:uppercase;margin-bottom:10px;text-shadow:0 0 8px #22d3ee}.s-neon h2.pk{color:#f0abfc;text-shadow:0 0 8px #f0abfc}
+.s-neon .it{margin-bottom:10px}.s-neon .it b{color:#fff}.s-neon .it i{color:#f5d0fe;font-style:normal}.s-neon .mt{font-size:11.5px;color:#7dd3fc}.s-neon .ln{margin-bottom:3px}
+.s-neon .sk{margin-bottom:8px}.s-neon .sk span{font-size:12px}.s-neon .sk i{display:block;height:6px;border-radius:4px;background:#1e293b;margin-top:3px}.s-neon .sk u{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#22d3ee,#f0abfc);box-shadow:0 0 8px #22d3ee}
+/* 2 infographic */
+.s-info{padding:44px 48px;color:#333}.s-info .hd{display:flex;gap:30px;align-items:center}.s-info .rg{width:170px;height:170px;border-radius:50%;padding:12px;background:conic-gradient(#3a9d8f 0 55%,#e8675c 55% 100%);flex:none}
+.s-info .ph{width:146px;height:146px;border-radius:50%;background:#e9ecea;color:#9aa;border:5px solid #fff}.s-info h1{font:300 44px/1.05 Oswald,sans-serif;color:#222;text-transform:uppercase}
+.s-info .tt{font:500 14px Oswald;letter-spacing:.22em;color:#3a9d8f;text-transform:uppercase;margin:8px 0}.s-info .ct{font-size:12px;color:#777}
+.s-info h2{font:500 15px Oswald;letter-spacing:.12em;text-transform:uppercase;margin:26px 0 10px;color:#222;border-bottom:2px solid #eee;padding-bottom:4px}
+.s-info .tl{position:relative;display:flex;justify-content:space-between;height:150px;margin:4px 0}.s-info .tl:before{content:"";position:absolute;left:0;right:0;top:74px;height:3px;background:#e8675c}
+.s-info .tp{position:relative;flex:1;padding:0 4px;font-size:11px;text-align:center}.s-info .tp.up{align-self:flex-start}.s-info .tp.dn{align-self:flex-end}
+.s-info .tp b{display:inline-block;color:#fff;background:#3a9d8f;padding:2px 7px;border-radius:3px;font-size:10.5px}.s-info .tp.b b{background:#e8675c}.s-info .tp span{display:block;font-weight:600;margin-top:3px;line-height:1.2}.s-info .tp small{color:#888;display:block;line-height:1.2}
+.s-info .g2{display:grid;grid-template-columns:1.2fr 1fr;gap:34px}.s-info .bar{background:#f3f4f3;margin-bottom:7px}.s-info .bar i{display:block;background:#e8675c;color:#fff;font:500 11px/22px Oswald;letter-spacing:.06em;text-transform:uppercase;padding-left:10px;font-style:normal;white-space:nowrap}
+.s-info .rings{display:flex;gap:14px}.s-info .rings div{text-align:center;width:96px}.s-info .rings svg{width:92px;height:92px}.s-info .rings text{font:700 15px Oswald}.s-info .rings small{display:block;font-size:11px;color:#666}
+.s-info .dots{display:flex;gap:18px}.s-info .dots div{width:150px;height:150px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:14px}.s-info .dots b{font:700 26px Oswald}.s-info .dots span{font-size:11px;line-height:1.25}
+.s-info .d0{background:#3a9d8f}.s-info .d1{background:#e8675c}.s-info .d2{background:#2f6f66}
+/* 3 editorial */
+.s-edit{background:#efe9e1;padding:38px 44px;color:#222}.s-edit .top{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:20px;font-size:12px;border-bottom:1px solid #222;padding-bottom:12px}
+.s-edit .tg{font:italic 500 17px/1.25 "Playfair Display",serif}.s-edit .sk b{display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase}.s-edit .yr{font:700 16px/1.2 "Playfair Display";color:#d9534f;text-align:right}
+.s-edit h1{font:900 46px/1 "Playfair Display",serif;margin:22px 0 6px;letter-spacing:-.01em}.s-edit .tt{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#555;margin-bottom:20px}
+.s-edit .g{display:grid;grid-template-columns:1.25fr 1fr;gap:26px}.s-edit .pb{background:#d9534f;height:260px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.s-edit .pb .ph{width:100%;height:100%;color:#f1b0ad}.s-edit .pb .sil svg{width:70%;height:90%;margin-top:30%}
+.s-edit .cols{column-count:2;column-gap:18px;margin-top:16px;font-size:12.5px;text-align:justify}.s-edit .cols p{margin-bottom:8px}.s-edit .dc{float:left;font:900 46px/.85 "Playfair Display";color:#d9534f;margin:4px 6px 0 0}
+.s-edit .pd{border:1.5px solid #222;padding:10px 14px;margin-bottom:14px}.s-edit h3{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;margin-bottom:6px}
+.s-edit .pd>div{display:flex;gap:12px;border-top:1px solid #bbb;padding:5px 0;font-size:12px}.s-edit .pd>div b{font:700 15px "Playfair Display";min-width:16px}.s-edit .ex b{color:#d9534f!important;min-width:44px!important}
+.s-edit .qt{font:italic 500 17px/1.3 "Playfair Display";border-left:3px solid #d9534f;padding:4px 12px;margin-bottom:14px}
+.s-edit .res{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;border-top:2px solid #222;margin-top:22px;padding-top:12px}.s-edit .res h4{font:900 22px "Playfair Display"}.s-edit .res p{font-size:12px}
+/* 4 navy & gold */
+.s-navy{display:grid;grid-template-columns:250px 1fr;background:#f7f5f0}.s-navy aside{background:#2f3a56;color:#d9dfea;padding:44px 26px;min-height:1123px}
+.s-navy .ph{width:130px;height:130px;border-radius:50%;margin:0 auto 26px;background:#45506c;color:#fff;font:500 40px "Playfair Display";border:2px solid #c8a45d}
+.s-navy h3{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#fff;margin:24px 0 10px}.s-navy aside p{font-size:12px;margin-bottom:4px}.s-navy aside p span{color:#c8a45d}
+.s-navy .ks{font-size:12px;margin-bottom:9px}.s-navy .ks i{display:block;height:3px;background:#45506c;margin-top:4px}.s-navy .ks u{display:block;height:100%;background:#c8a45d}
+.s-navy main{padding:54px 46px}.s-navy h1{font:500 46px/1.02 "Playfair Display",serif;color:#2f3a56}.s-navy .tt{font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:#7a7f8c;margin-top:12px}
+.s-navy .rule{width:60px;height:3px;background:#c8a45d;margin:20px 0}.s-navy .lead{color:#444}.s-navy h2{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#2f3a56;margin:26px 0 10px;border-bottom:1px solid #ddd;padding-bottom:5px}
+.s-navy .it{margin-bottom:12px}.s-navy .it b{font:700 15px "Playfair Display";color:#2f3a56}.s-navy .cm{color:#8a7346;font-size:12px}.s-navy .rw span{font-size:12px;color:#777}
+/* 5 minimal */
+.s-mini{padding:60px 56px;color:#222}.s-mini header{text-align:center;margin-bottom:36px}.s-mini .ph{width:96px;height:96px;border-radius:50%;margin:0 auto 14px}
+.s-mini h1{font:500 40px Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase}.s-mini .tt{font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:#888;margin-top:8px}
+.s-mini .g{display:grid;grid-template-columns:230px 1fr;gap:44px;border-top:1px solid #222;padding-top:26px}.s-mini h2{font:500 13px Oswald;letter-spacing:.24em;text-transform:uppercase;margin:0 0 10px}
+.s-mini p{font-size:12.5px;margin-bottom:6px;color:#444}.s-mini .g>div>h2:not(:first-child){margin-top:26px}.s-mini .ck{margin-bottom:3px}.s-mini .it{margin-bottom:14px}.s-mini .it b{font-size:13px;text-transform:uppercase;letter-spacing:.04em}.s-mini .cm{color:#888;font-size:12px}
+/* 6 ats */
+.s-ats{padding:50px 56px;font-family:Arial,Helvetica,sans-serif;color:#111}.s-ats h1{font-size:26px;font-weight:700}.s-ats .ct{font-size:12px;margin:4px 0 6px}
+.s-ats h2{font-size:13px;font-weight:700;text-transform:uppercase;border-bottom:1.5px solid #111;margin:18px 0 8px;padding-bottom:2px}.s-ats .it{margin-bottom:10px}.s-ats p{font-size:12.5px}
+/* 7 executive */
+.s-exec header{background:#161616;color:#fff;padding:46px 52px 34px}.s-exec h1{font:700 40px "Playfair Display",serif;letter-spacing:.02em}.s-exec .tt{letter-spacing:.38em;text-transform:uppercase;font-size:12px;margin:10px 0 14px;color:#cfcfcf}
+.s-exec .ct{font-size:11.5px;color:#aaa;display:flex;flex-wrap:wrap;gap:6px 18px}.s-exec .ct i{display:none}.s-exec .bd{padding:30px 52px 40px}
+.s-exec h2{font-size:12px;letter-spacing:.3em;text-transform:uppercase;border-left:3px solid #161616;padding-left:10px;margin:22px 0 10px}.s-exec .kpi{display:flex;gap:14px}.s-exec .kpi div{flex:1;border:1.5px solid #161616;padding:14px;text-align:center}
+.s-exec .kpi b{display:block;font:700 26px "Playfair Display"}.s-exec .kpi small{font-size:10.5px;color:#666;line-height:1.25;display:block}.s-exec .it{margin-bottom:12px}.s-exec .cm{font-size:12px;color:#666}
+/* 8 corporate */
+.s-corp{display:grid;grid-template-columns:240px 1fr}.s-corp aside{background:#eef1f5;padding:44px 24px;min-height:1123px}.s-corp .ph{width:140px;height:140px;border-radius:50%;margin:0 auto 24px;background:#d3d9e2;color:#9aa6b6}
+.s-corp h3{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#1f4f8f;margin:22px 0 8px}.s-corp aside p{font-size:12px;margin-bottom:4px}
+.s-corp .chips span{display:inline-block;background:#dbe6f6;color:#1f4f8f;border-radius:4px;padding:2px 8px;margin:0 5px 5px 0;font-size:11.5px}.s-corp main{padding:52px 42px}
+.s-corp h1{font:700 34px Montserrat,sans-serif;color:#1f4f8f}.s-corp .tt{color:#3b82c4;font-weight:600;font-size:15px;margin:4px 0 6px}.s-corp h2{font-size:12.5px;letter-spacing:.22em;text-transform:uppercase;margin:24px 0 10px;color:#1f2937}
+.s-corp .it{margin-bottom:12px}.s-corp .it b{color:#1f4f8f}.s-corp .cm{font-size:12px;color:#3b82c4}.s-corp .rw span{font-size:12px;color:#1f4f8f}
+/* 9 modern accent */
+.s-accent{padding:52px 50px}.s-accent header{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #f26b1d;padding-bottom:22px}.s-accent h1{font:800 46px/1 Montserrat,sans-serif;text-transform:uppercase;color:#141414}
+.s-accent h1 em{font-style:normal;color:#f26b1d}.s-accent .tt{font-size:15px;color:#444;margin-top:12px}.s-accent .ct{text-align:right;font-size:12px;color:#555}
+.s-accent .g{display:grid;grid-template-columns:1.45fr 1fr;gap:38px;margin-top:22px}.s-accent h2{font:700 15px Montserrat;margin:20px 0 10px;display:flex;align-items:center;gap:8px}.s-accent h2:before{content:"";width:10px;height:10px;background:#f26b1d;border-radius:2px}
+.s-accent .it{margin-bottom:12px}.s-accent .cm{color:#f26b1d;font-size:12px}.s-accent .pills span{display:inline-block;border:1.5px solid #f26b1d;color:#c2410c;border-radius:20px;padding:2px 10px;margin:0 6px 7px 0;font-size:11.5px}.s-accent p{font-size:12.5px;margin-bottom:6px}
+/* 10 timeline */
+.s-tline{padding:48px 50px}.s-tline header{display:flex;gap:24px;align-items:center}.s-tline .ph{width:120px;height:120px;border-radius:50%;border:5px solid #6d3fd1;background:#ede7fb;color:#b9a7ec}
+.s-tline h1{font:900 40px Montserrat,sans-serif;color:#5a2bc0;text-transform:uppercase}.s-tline .tt{color:#6d3fd1;font-weight:600;font-size:15px}.s-tline .ct{font-size:12px;color:#777}.s-tline .lead{margin:20px 0 6px}
+.s-tline h2{font:800 14px Montserrat;letter-spacing:.24em;text-transform:uppercase;margin:24px 0 12px}.s-tline .r{display:grid;grid-template-columns:70px 1fr;gap:18px;padding-bottom:14px;border-left:2px solid #d9cdf6;margin-left:60px;padding-left:20px;position:relative}
+.s-tline .r>b{position:absolute;left:-80px;color:#6d3fd1;font:800 16px Montserrat}.s-tline .r:before{content:"";position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:50%;background:#6d3fd1}.s-tline .r>div{grid-column:1/-1}
+.s-tline h4{font-size:14px;color:#2b1a59}.s-tline small{color:#888}.s-tline .g2{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+/* 11 compact */
+.s-compact{padding:36px 40px}.s-compact header{background:#0f766e;color:#fff;border-radius:10px;padding:24px 28px;display:flex;justify-content:space-between;gap:20px}
+.s-compact h1{font:800 34px Montserrat,sans-serif;text-transform:uppercase}.s-compact .tt{opacity:.9}.s-compact .ct{text-align:right;font-size:12px}.s-compact .g{display:grid;grid-template-columns:1.4fr 1fr;gap:32px;margin-top:10px}
+.s-compact h2{font:800 13px Montserrat;letter-spacing:.2em;text-transform:uppercase;color:#0f766e;margin:18px 0 8px;border-bottom:1.5px solid #ccebe7;padding-bottom:3px}.s-compact .it{margin-bottom:10px}.s-compact .cm{color:#0f766e;font-size:12px}
+/* 12 portfolio */
+.s-folio{padding:46px 48px}.s-folio header{display:flex;gap:24px;align-items:center}.s-folio .ph{width:110px;height:110px;border-radius:50%;background:#fde2ea;color:#f9a8c0}
+.s-folio h1{font:800 34px Montserrat,sans-serif}.s-folio .tt{color:#e11d74;font-weight:600}.s-folio .ct{font-size:12px;color:#777}.s-folio .lead{margin:18px 0}.s-folio h2{font:800 14px Montserrat;margin:18px 0 10px}
+.s-folio .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.s-folio .tiles div{height:120px;border-radius:10px;display:flex;align-items:flex-end;padding:12px;color:#fff;font-weight:600;font-size:12.5px;line-height:1.25}
+.s-folio .t0{background:linear-gradient(135deg,#fb7185,#e11d74)}.s-folio .t1{background:linear-gradient(135deg,#60a5fa,#4f46e5)}.s-folio .t2{background:linear-gradient(135deg,#4ade80,#16a34a)}.s-folio .t3{background:linear-gradient(135deg,#a78bfa,#7c3aed)}.s-folio .t4{background:linear-gradient(135deg,#fb923c,#ea580c)}.s-folio .t5{background:linear-gradient(135deg,#f472b6,#a855f7)}
+.s-folio .g{display:grid;grid-template-columns:1.5fr 1fr;gap:32px}.s-folio .it{margin-bottom:10px}.s-folio .cm{color:#e11d74;font-size:12px}
+/* 13 bold type */
+.s-bold{padding:50px 52px}.s-bold h1{font:900 82px/.92 Montserrat,sans-serif;text-transform:uppercase;letter-spacing:-.02em;color:#111}.s-bold h1 em{font-style:normal;color:#2563eb}
+.s-bold .rule{height:4px;background:#111;margin:20px 0 12px}.s-bold .tt{font-size:14px;letter-spacing:.36em;text-transform:uppercase;font-weight:600}.s-bold .lead{font-size:15px;margin:18px 0 10px}
+.s-bold .g{display:grid;grid-template-columns:1fr 1fr;gap:40px}.s-bold h2{font:900 34px Montserrat;text-transform:uppercase;margin:20px 0 8px}.s-bold .it{margin-bottom:12px}.s-bold .cm{color:#2563eb;font-size:12px}.s-bold p{margin-bottom:4px}
+/* 14 pastel */
+.s-pastel{background:#fdf4f6;padding:44px 46px}.s-pastel header{text-align:center}.s-pastel .ph{width:120px;height:120px;border-radius:50%;margin:0 auto 12px;background:#fbd5e0;color:#f3a6bd;border:5px solid #fff;box-shadow:0 6px 20px rgba(240,150,180,.3)}
+.s-pastel h1{font:500 38px "Playfair Display",serif;color:#a8476a}.s-pastel .tt{letter-spacing:.3em;text-transform:uppercase;font-size:11.5px;color:#a88;margin:6px 0}.s-pastel .ct{font-size:11.5px;color:#999}
+.s-pastel .cd{background:#fff;border-radius:16px;padding:16px 20px;margin-top:16px;box-shadow:0 4px 18px rgba(200,140,170,.12)}.s-pastel .g{display:grid;grid-template-columns:1.2fr 1fr;gap:0 16px}
+.s-pastel h2{font:500 17px "Playfair Display";color:#a8476a;margin-bottom:8px}.s-pastel .it{margin-bottom:10px}.s-pastel .cm{font-size:12px;color:#c07}.s-pastel p{font-size:12.5px;margin-bottom:4px}
+/* 15 gulf */
+.s-gulf{display:grid;grid-template-columns:230px 1fr}.s-gulf aside{background:#1f4a3a;color:#d9e8e0;padding:44px 24px;min-height:1123px}.s-gulf .ph{width:140px;height:160px;border-radius:8px;margin:0 auto 22px;background:#2c5e4b;color:#6f9a87}
+.s-gulf h3{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#d8b25a;margin:22px 0 8px}.s-gulf small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#d8b25a}.s-gulf aside p{font-size:12px;margin-bottom:6px}
+.s-gulf main{padding:50px 42px}.s-gulf h1{font:800 36px Montserrat,sans-serif;color:#1f4a3a;text-transform:uppercase}.s-gulf .tt{color:#b88a2c;letter-spacing:.3em;text-transform:uppercase;font-size:12px;font-weight:600;margin-top:6px}
+.s-gulf h2{font:800 13px Montserrat;letter-spacing:.2em;text-transform:uppercase;color:#1f4a3a;margin:24px 0 8px}.s-gulf .it{margin-bottom:12px}.s-gulf .cm{color:#b88a2c;font-size:12px}.s-gulf li::marker{color:#d8b25a}
+/* 16 boarding pass */
+.s-ticket{background:#e8f0fb;padding:40px 44px;color:#0f172a}.s-ticket .tk{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 6px 18px rgba(30,64,175,.12);margin-bottom:18px}
+.s-ticket .th{background:#1d4ed8;color:#fff;display:flex;justify-content:space-between;padding:11px 22px;font-size:11px;font-weight:700;letter-spacing:.18em}.s-ticket .tb{display:grid;grid-template-columns:1fr 190px}
+.s-ticket .tm{padding:18px 22px}.s-ticket .ts{border-left:2px dashed #cbd5e1;padding:18px 20px}.s-ticket small{display:block;font-size:9px;letter-spacing:.2em;color:#64748b;text-transform:uppercase;margin-top:6px}
+.s-ticket h1{font:800 26px Montserrat,sans-serif;margin-bottom:4px}.s-ticket .big{font:800 26px Montserrat}.s-ticket .rt{display:flex;align-items:center;gap:14px;margin:12px 0 6px;font:800 34px Montserrat;color:#1d4ed8}.s-ticket .rt i{flex:1;border-top:2px dotted #1d4ed8}
+.s-ticket .fx{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.s-ticket .fx b{font-size:12.5px}.s-ticket .bc{margin-top:14px;color:#0f172a}
+.s-ticket .st{background:#fff;border-radius:14px;padding:16px 22px;display:grid;grid-template-columns:1fr 190px;gap:16px;margin-bottom:14px}.s-ticket .st h3{font-size:16px;margin:2px 0}.s-ticket .st p{font-size:12px}
+.s-ticket .ss{border-left:2px dashed #cbd5e1;padding-left:16px}.s-ticket .ok{color:#16a34a;font-size:12px}.s-ticket .fl{color:#1d4ed8;font-size:12px}.s-ticket .ft{grid-template-columns:1fr}
+/* 17 instagram */
+.s-insta{padding:40px 60px;background:#fafafa}.s-insta .hd{display:flex;gap:34px;align-items:center}.s-insta .ph{width:140px;height:140px;border-radius:50%;border:4px solid #fff;outline:3px solid #e1306c;background:#eee;color:#bbb}
+.s-insta h1{font-size:22px;font-weight:600}.s-insta .nums{display:flex;gap:30px;margin:8px 0}.s-insta .nums b{display:block;font-size:18px}.s-insta .nums small{color:#777;font-size:11.5px}.s-insta .hd p{font-size:12.5px}
+.s-insta .btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:20px 0}.s-insta .btns span{background:#efefef;border-radius:8px;text-align:center;padding:7px;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.s-insta .btns .b1{background:#0095f6;color:#fff}
+.s-insta .hl{display:flex;gap:18px;margin-bottom:18px;border-bottom:1px solid #ddd;padding-bottom:16px}.s-insta .hl div{width:70px;text-align:center}.s-insta .hl i{display:flex;width:60px;height:60px;border-radius:50%;border:2px solid #ddd;align-items:center;justify-content:center;font-size:24px;font-style:normal;margin:0 auto 4px;background:#fff}.s-insta .hl small{font-size:10.5px;line-height:1.2;display:block}
+.s-insta .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.s-insta .grid div{aspect-ratio:1;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;color:#fff;font-size:11.5px;line-height:1.25}.s-insta .grid b{font-size:14px}.s-insta .grid small{opacity:.85}
+.s-insta .g0{background:linear-gradient(160deg,#f472b6,#be185d)}.s-insta .g1{background:linear-gradient(160deg,#a78bfa,#6d28d9)}.s-insta .g2{background:linear-gradient(160deg,#60a5fa,#1d4ed8)}.s-insta .g3{background:linear-gradient(160deg,#34d399,#047857)}.s-insta .g4{background:linear-gradient(160deg,#fbbf24,#b45309)}.s-insta .g5{background:linear-gradient(160deg,#fb7185,#be123c)}.s-insta .g6{background:linear-gradient(160deg,#38bdf8,#0369a1)}.s-insta .g7{background:linear-gradient(160deg,#c084fc,#7e22ce)}.s-insta .g8{background:linear-gradient(160deg,#4ade80,#15803d)}
+/* 18 magazine */
+.s-mag{background:linear-gradient(170deg,#ffb347 0%,#ffcc33 45%,#ff8a1f 100%);padding:34px 40px;color:#111}.s-mag h1{font:700 150px/0.9 Oswald,sans-serif;color:#c81e1e;letter-spacing:-.01em}
+.s-mag .bar{display:flex;justify-content:space-between;border-top:2px solid #111;border-bottom:2px solid #111;padding:4px 0;font:500 11px Oswald;letter-spacing:.14em;margin:8px 0 18px}
+.s-mag h2{font:900 34px/1.12 "Playfair Display",serif;max-width:560px;position:relative;z-index:2}.s-mag mark{background:#111;color:#fff;padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.s-mag .stk{position:absolute;right:46px;top:300px;width:130px;height:130px;border-radius:50%;background:#ffe600;border:3px solid #111;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 30px/1 Oswald;transform:rotate(-12deg);text-align:center;z-index:3}.s-mag .stk small{font-size:12px;line-height:1.1;padding:0 12px}
+.s-mag .cl{position:relative;z-index:2;max-width:360px;margin-top:22px}.s-mag h3{font:700 22px Oswald;color:#c81e1e;text-transform:uppercase;margin-top:12px}.s-mag .cl p{font-size:12px;font-weight:600}.s-mag .al{color:#111}
+.s-mag .hero{position:absolute;right:-30px;bottom:-10px;width:430px;height:560px;z-index:1}.s-mag .hero .ph{width:100%;height:100%;color:#a3430f;border-radius:200px 200px 0 0}.s-mag .hero .sil svg{width:100%;height:100%;margin:0}
+/* 19 metro */
+.s-metro{padding:44px 40px}.s-metro h1{font:800 32px Montserrat,sans-serif;text-transform:uppercase}.s-metro .tt{font-size:12.5px;color:#555}.s-metro .map{width:100%;height:auto;margin:10px 0}
+.s-metro .sn{font:700 12.5px Inter,sans-serif;fill:#111}.s-metro .ss{font:400 11px Inter;fill:#777}.s-metro .yh{font:700 11px Inter;fill:#fff;letter-spacing:.08em}.s-metro .lead{font-size:13px;margin-bottom:14px}
+.s-metro .lg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.s-metro .lg div{border-left:5px solid;padding-left:10px;font-size:11.5px}.s-metro .lg b{display:block;font-size:12px}.s-metro .lg .r{border-color:#e0262b}.s-metro .lg .b{border-color:#2563eb}.s-metro .lg .g{border-color:#22a45a}.s-metro .ln{font-size:12px;margin-top:14px;color:#444}
+/* 20 chat */
+.s-chat{background:#ece5dd}.s-chat header{background:#075e54;color:#fff;display:flex;gap:14px;align-items:center;padding:16px 26px}.s-chat .ph{width:52px;height:52px;border-radius:50%;background:#cfd8dc;color:#90a4ae}.s-chat header b{font-size:16px;display:block}.s-chat header small{opacity:.8;font-size:11.5px}
+.s-chat .body{padding:18px 34px 30px;display:flex;flex-direction:column}.s-chat .day{align-self:center;background:#e1f3fb;color:#555;font-size:11px;padding:3px 12px;border-radius:8px;margin-bottom:10px}
+.s-chat .q,.s-chat .a{max-width:72%;padding:9px 12px 6px;border-radius:10px;margin:5px 0;font-size:13px;box-shadow:0 1px 1px rgba(0,0,0,.12)}.s-chat .q{align-self:flex-end;background:#dcf8c6}.s-chat .a{align-self:flex-start;background:#fff}
+.s-chat small{display:block;text-align:right;font-size:10px;color:#8a9a8a;margin-top:2px}
+/* 21 terminal */
+.s-term{background:#0b0f0c;color:#c8f7c5;font:13px/1.65 "JetBrains Mono",ui-monospace,monospace;padding:28px}.s-term .bar{display:flex;gap:7px;align-items:center;background:#1a1f1b;border-radius:8px 8px 0 0;padding:9px 12px;color:#7a8a7c;font-size:11px}
+.s-term .bar i{width:11px;height:11px;border-radius:50%;background:#ff5f56}.s-term .bar i:nth-child(2){background:#ffbd2e}.s-term .bar i:nth-child(3){background:#27c93f}.s-term .bar span{margin-left:8px}
+.s-term .sc{border:1px solid #1f2a21;border-top:0;padding:18px 22px;min-height:1000px}.s-term p{margin:0}.s-term .p{color:#4ade80}.s-term h1{font:700 20px "JetBrains Mono";color:#fff}.s-term .g{color:#4ade80}.s-term .y{color:#facc15}.s-term .o{color:#fb923c}.s-term .d{color:#a3e3a0;padding-left:16px}
+.s-term .sc>p:has(.p){margin-top:12px}.s-term .cur{display:inline-block;width:9px;height:16px;background:#4ade80;vertical-align:-3px}
+/* 22 game */
+.s-game{background:#1e1036;padding:34px;color:#e9e3ff}.s-game .fr{border:4px solid #f5b80b;border-radius:10px;padding:22px 24px;min-height:1050px;box-shadow:0 0 0 4px #1e1036,0 0 0 7px #8b5cf6}
+.s-game h1{font:400 24px "Press Start 2P",monospace;color:#f5b80b;line-height:1.3}.s-game .cl{font:400 9px/1.6 "Press Start 2P";color:#c4b5fd;margin:8px 0 16px}
+.s-game .top{display:grid;grid-template-columns:170px 1fr;gap:20px}.s-game .av{width:170px;height:200px;border:3px solid #8b5cf6;border-radius:6px;background:#2e1a55;color:#8b5cf6}
+.s-game .stats div{display:grid;grid-template-columns:1fr 40px;font:400 9px "Press Start 2P";margin-bottom:9px}.s-game .stats b{text-align:right;color:#f5b80b;font-weight:400}.s-game .stats i{grid-column:1/-1;height:8px;background:#3b2470;margin-top:5px}.s-game .stats u{display:block;height:100%}
+.s-game h2{font:400 11px "Press Start 2P";color:#f5b80b;margin:20px 0 10px}.s-game .q{display:flex;justify-content:space-between;gap:12px;border:2px solid #4c2f8f;background:#2a1650;padding:10px 12px;margin-bottom:7px;font-size:12.5px}.s-game .q b{color:#f5b80b;font:400 9px "Press Start 2P";white-space:nowrap;align-self:center}
+.s-game .ach{display:block}.s-game .inv{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.s-game .inv div{border:2px solid #4c2f8f;background:#2a1650;text-align:center;padding:8px 4px;height:84px}.s-game .inv i{display:block;font-size:24px;font-style:normal}.s-game .inv small{font-size:10px;line-height:1.2;display:block}.s-game .ps{color:#f87171!important}
+/* 23 poster */
+.s-poster{background:radial-gradient(ellipse at 50% 38%,#5a0b0b 0%,#1a0505 45%,#050505 75%);color:#eee;text-align:center;padding:40px 50px}.s-poster .tag{font-size:11px;letter-spacing:.5em;color:#ccc}
+.s-poster .glow{width:430px;height:430px;margin:40px auto 0;border-radius:50%;box-shadow:0 0 90px 20px rgba(220,38,38,.55);overflow:hidden}.s-poster .glow .ph{width:100%;height:100%;background:#2a0808;color:#000}.s-poster .glow .sil svg{width:100%;height:100%;margin:0;color:#000}
+.s-poster .qs{display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:center;font:italic 14px "Playfair Display",serif;color:#f3c1c1;margin:26px 0 6px;min-height:40px}.s-poster .st{color:#fbbf24;font-style:normal;letter-spacing:.2em}
+.s-poster h1{font:700 76px/1 Oswald,sans-serif;letter-spacing:.02em;margin-top:18px}.s-poster .tt{color:#ef4444;letter-spacing:.55em;font-size:14px;text-transform:uppercase;margin:12px 0 40px}
+.s-poster .cr{font:400 12.5px/1.55 Oswald,sans-serif;letter-spacing:.06em;color:#cfcfcf;border-top:1px solid #333;padding-top:18px}.s-poster .cr b{color:#fff;font-weight:700}
+/* 24 receipt */
+.s-receipt{background:#d8d4cc;padding:46px 0}.s-receipt .rc{width:440px;margin:0 auto;background:#fffefb;font:12px/1.55 "JetBrains Mono",monospace;color:#222;padding:30px 28px 36px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.s-receipt h1{font:700 22px "JetBrains Mono";text-align:center;margin:4px 0}.s-receipt .c{text-align:center}.s-receipt hr{border:0;border-top:1.5px dashed #999;margin:12px 0}.s-receipt hr.d{border-top-style:double;border-top-width:4px}
+.s-receipt .rw{white-space:pre-wrap}.s-receipt .rw span:first-child{white-space:pre-wrap}.s-receipt .bc{margin:16px 0 10px;height:54px}
+/* 25 stickers */
+.s-stick{background:#f1e9dc;background-image:radial-gradient(#e6dccb 1px,transparent 1px);background-size:14px 14px;padding:44px 46px}.s-stick h1{font:700 52px/1.05 Caveat,cursive;color:#1e2a5a;max-width:480px}
+.s-stick .tt{font:600 24px Caveat;color:#dc2626}.s-stick .pol{position:absolute;right:56px;top:40px;width:220px;background:#fff;padding:12px 12px 36px;transform:rotate(4deg);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.s-stick .pol .ph{width:196px;height:196px;background:#dbeafe;color:#60a5fa}.s-stick .pol span{position:absolute;bottom:8px;left:0;right:0;text-align:center;font:600 20px Caveat}
+.s-stick .pol:before,.s-stick .n:before{content:"";position:absolute;top:-10px;left:50%;width:70px;height:20px;background:rgba(250,220,100,.75);transform:translateX(-50%) rotate(-3deg)}
+.s-stick .n{position:relative;padding:18px 18px 14px;box-shadow:0 4px 12px rgba(0,0,0,.12);margin-top:26px;font-size:12px}.s-stick .n h3{font:700 26px Caveat;margin-bottom:4px;color:#1e2a5a}.s-stick .n p{margin-bottom:3px}
+.s-stick .y{background:#fef3a7;width:380px;transform:rotate(-2deg);margin-top:120px}.s-stick .g{background:#d6f5d6;width:350px;margin-left:340px;transform:rotate(2deg);margin-top:-40px}.s-stick .b{background:#dbeafe;width:300px;transform:rotate(-3deg);margin-top:-30px}
+.s-stick .p{background:#fbd5e6;width:340px;margin-left:360px;transform:rotate(-2deg);margin-top:-70px}.s-stick .w{background:#fff;width:330px;transform:rotate(2deg);margin-left:20px;margin-top:-10px}
+.s-stick .cta{font:700 30px Caveat;color:#dc2626;text-align:center;margin-top:40px}
+@media print{.cvx{width:210mm!important;min-height:297mm;transform:none!important}}
+`;
+/* интерфейс раздела — в документе; листы резюме живут в Shadow DOM, чтобы стили студии их не задевали */
+const CVX_UI_CSS = `
+.cvx-gal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.9rem;margin-top:1rem}.cvx-card{cursor:pointer;border-radius:14px;border:1px solid var(--line);background:rgba(6,13,20,.45);padding:.5rem;transition:transform .3s var(--ease),border-color .3s var(--ease)}
+.cvx-card:hover{transform:translateY(-3px);border-color:rgba(115,236,255,.45)}.cvx-card.on{border-color:var(--cyan2);box-shadow:0 0 0 1px var(--cyan2)}
+.cvx-th{position:relative;overflow:hidden;border-radius:8px;background:#fff;aspect-ratio:794/1123}.cvx-th{pointer-events:none;contain:strict}.cvx-card{min-width:0}.cvx-card{pointer-events:auto}
+.cvx-card b{display:block;font-size:13px;margin:.45rem .2rem .1rem}.cvx-card small{color:var(--muted);font-size:11.5px;margin:0 .2rem}
+.cvx-grp{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem}.cvx-strip{display:flex;gap:.45rem;overflow-x:auto;padding:.2rem 0 .7rem;scrollbar-width:thin}.cvx-strip .cvx-card{flex:0 0 74px;padding:.25rem}.cvx-strip .cvx-card b{font-size:10.5px;margin:.25rem 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvx-step{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan2);margin:1.4rem 0 .2rem}.cvx-bar{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.6rem}.cvx-bar b{font-size:15px}
+.cvx-imp textarea{min-height:190px}.cvx-file{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.6rem 0}.cvx-busy{opacity:.6;pointer-events:none}
+@media (max-width:1100px){.cvx-gal{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:900px){.cvx-gal{grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}.cv-wrap .cv-prev{order:-1}}
+@media (max-width:560px){.cvx-gal{grid-template-columns:repeat(2,minmax(0,1fr))}.cvx-card b{font-size:12px}}
+`;
+
+/* ───── состояние и интерфейс ───── */
+function cvxInit(){
+  if (!document.getElementById('cvxCss')) { const st = document.createElement('style'); st.id = 'cvxCss'; st.textContent = CVX_UI_CSS; document.head.appendChild(st);
+    const ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = CVX_FONTS; document.head.appendChild(ln); }
+  if (S.cv) return;
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(CVX_LS) || 'null'); } catch (e) {}
+  S.cv = saved && saved.exp ? saved : cvNew(S.lang);
+  S.cvStep = S.cvStep || 'pick'; S.cvGrp = S.cvGrp || 'all'; S.cvMode = S.cvMode || 'form';
+}
+const cvNew = (l) => Object.assign(JSON.parse(JSON.stringify(CVX_DEMO[l] || CVX_DEMO.ru)), { lang: l, tpl: 'neon', photo: null, _demo: true });
+function cvxSave(){ try { localStorage.setItem(CVX_LS, JSON.stringify(S.cv)); } catch (e) { try { localStorage.setItem(CVX_LS, JSON.stringify({ ...S.cv, photo: null })); } catch (_) {} } }
+const cvxStyle = (id) => CVX_STYLES.find((s) => s.id === id) || CVX_STYLES[0];
+const cvxName = (s) => s.n[{ ru: 0, ky: 1, en: 2 }[S.lang] || 0];
+const CVX_GRP = { sp: ['Особые', 'Өзгөчө', 'Special'], cl: ['Классические', 'Классикалык', 'Classic'], cr: ['Креативные', 'Креативдүү', 'Creative'] };
+function cvxSheet(c, styleId){ const s = cvxStyle(styleId); return `<div class="cvx s-${s.id}">${s.r(cvxModel(c))}</div>`; }
+let CVX_SHEET = null;
+function cvxMount(host, c, styleId){   // лист в Shadow DOM → возвращает корневой .cvx
+  const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+  if (root.adoptedStyleSheets !== undefined && typeof CSSStyleSheet === 'function' && 'replaceSync' in CSSStyleSheet.prototype) {
+    if (!CVX_SHEET) { CVX_SHEET = new CSSStyleSheet(); CVX_SHEET.replaceSync(CVX_CSS); } root.adoptedStyleSheets = [CVX_SHEET]; root.innerHTML = cvxSheet(c, styleId);
+  } else root.innerHTML = `<style>${CVX_CSS}</style>` + cvxSheet(c, styleId);
+  return root.querySelector('.cvx'); }
+
+function renderCV(){
+  if (!$('cvTop')) return; cvxInit();
+  if (S.cv._demo && S.cv.lang !== S.lang && !S.cv._touched) S.cv = Object.assign(cvNew(S.lang), { tpl: S.cv.tpl, photo: S.cv.photo });
+  const vz = TEMPLATES.find((z) => z.id === 'vizitka');
+  $('cvTop').innerHTML = [['build','📄','cv_c1',CVX_W('25 стилей: от классики до «посадочного талона». Заполните форму или вставьте старое резюме — ИИ разберёт сам. PDF бесплатно.','25 стиль: классикадан «отургузуу талонуна» чейин. Форманы толтуруңуз же эски резюмени коюңуз — ИИ өзү ажыратат. PDF акысыз.','25 styles, from classic to a boarding pass. Fill in the form or paste your old CV and AI sorts it out. PDF is free.'),'PDF ' + t('cv_free')],
+    ['photo','📸','cv_c2',t('cv_c2d'),t('from_cr',{n:CVP.photo(2)})],
+    ['video','🎬','cv_c3',t('cv_c3d'),vz ? t('from_cr',{n:fromPrice(vz)}) : '']].map(([tb,ic,a,b,pr]) =>
+    `<div class="cv-card rv in ${S.cvTab===tb?'on':''}" data-tb="${tb}" onclick="${tb==='video'?"useTpl('vizitka')":`cvTab('${tb}')`}"><span class="ic">${ic}</span><b>${esc(t(a))}</b><small>${esc(b)}</small><em>${esc(pr)}</em></div>`).join('');
+  cvxDraw(); cvPhotoUI(); cvTab(S.cvTab);
+}
+function cvxDraw(){
+  const box = $('cvApp'); if (!box) return;
+  if (S.cvStep === 'pick') {
+    const grp = S.cvGrp, list = CVX_STYLES.filter((s) => grp === 'all' || s.g === grp);
+    box.innerHTML = `<div class="cvx-step">1 · ${esc(CVX_W('Выберите стиль','Стилди тандаңыз','Choose a style'))}</div>
+      <div class="cvx-grp seg">${[['all',CVX_W('Все 25','Баары 25','All 25')],['sp',CVX_GRP.sp],['cl',CVX_GRP.cl],['cr',CVX_GRP.cr]].map(([k,l]) => `<button class="${grp===k?'on':''}" onclick="S.cvGrp='${k}';cvxDraw()">${esc(Array.isArray(l)?CVX_W(...l):l)}</button>`).join('')}</div>
+      <div class="cvx-gal">${list.map((s) => `<div class="cvx-card ${S.cv.tpl===s.id?'on':''}" onclick="cvxPick('${s.id}')"><div class="cvx-th" data-th="${s.id}"></div><b>${s.no}. ${esc(cvxName(s))}</b><small>${esc(CVX_W(...CVX_GRP[s.g]))}</small></div>`).join('')}</div>`;
+    cvxThumbs(box); return;
+  }
+  const s = cvxStyle(S.cv.tpl);
+  box.innerHTML = `<div class="cvx-bar"><button class="cv-add" style="margin:0" onclick="S.cvStep='pick';cvxDraw();scrollTo({top:0,behavior:'smooth'})">‹ ${esc(CVX_W('Все стили','Бардык стилдер','All styles'))}</button>
+      <b>${s.no}. ${esc(cvxName(s))}</b></div>
+    <div class="cv-wrap"><div class="panel cv-form" id="cvForm"></div>
+      <div class="cv-prev"><div class="cvx-strip" id="cvxStrip">${CVX_STYLES.map((x) => `<div class="cvx-card ${x.id===s.id?'on':''}" onclick="cvxPick('${x.id}')" title="${esc(cvxName(x))}"><div class="cvx-th" data-th="${x.id}"></div><b>${x.no}. ${esc(cvxName(x))}</b></div>`).join('')}</div>
+        <div class="sheet-box" id="sheetBox"><div id="cvSheet"></div></div>
+        <div class="cv-acts"><button class="btn" onclick="cvImprove()">✦ ${esc(CVX_W('Улучшить и перевести с ИИ','ИИ менен жакшыртуу жана которуу','Polish & translate with AI'))} — ${CVP.improve} ${esc(t('cr'))}</button><button class="btn btn-main" onclick="cvPdf()">↓ ${esc(t('cv_pdf'))}</button></div>
+        <div class="lnote">${esc(t('cv_pdf_n'))} ${esc(CVX_W('В окне печати выберите «Сохранить как PDF».','Басып чыгаруу терезесинде «PDF катары сактоо» тандаңыз.','In the print window choose “Save as PDF”.'))}</div></div></div>`;
+  cvForm(); cvRender(); cvxThumbs($('cvxStrip'));
+  const on = $('cvxStrip').querySelector('.on'); if (on) $('cvxStrip').scrollLeft = on.offsetLeft - 80;
+}
+function cvxThumbs(root){ requestAnimationFrame(() => root.querySelectorAll('[data-th]').forEach((el) => {
+  const x = cvxMount(el, S.cv, el.dataset.th); x.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0'; x.style.transform = `scale(${el.offsetWidth / 794})`; })); }
+function cvxPick(id){ S.cv.tpl = id; cvxSave(); const was = S.cvStep; S.cvStep = 'edit'; cvxDraw(); if (was === 'pick') scrollTo({ top: $('cvApp').offsetTop - 80, behavior: 'smooth' }); }
+
+function cvForm(){
+  const c = S.cv, box = $('cvForm'); if (!box) return;
+  const inp = (k, l) => `<label>${esc(typeof l === 'string' && l.startsWith('cv_') ? t(l) : l)}</label><input value="${esc(c[k]||'')}" oninput="S.cv.${k}=this.value;cvRender()">`;
+  const sub = (arr, i, k, l, ta) => ta ? `<label>${esc(t(l))}</label><textarea oninput="S.cv.${arr}[${i}].${k}=this.value;cvRender()">${esc(c[arr][i][k]||'')}</textarea>` : `<label>${esc(t(l))}</label><input value="${esc(c[arr][i][k]||'')}" oninput="S.cv.${arr}[${i}].${k}=this.value;cvRender()">`;
+  const del = (arr, i) => `<button class="x" onclick="S.cv.${arr}.splice(${i},1);cvForm();cvRender()" aria-label="remove">×</button>`;
+  const mode = S.cvMode;
+  const head = `<div class="vo-row" style="margin-top:0"><span class="lbl" style="margin:0">${esc(t('cv_lang'))}</span><div class="seg">${['ky','ru','en'].map((l) => `<button class="${c.lang===l?'on':''}" onclick="cvLang('${l}')">${l.toUpperCase()}</button>`).join('')}</div></div>
+    <div class="seg" style="margin:.8rem 0 .2rem;flex-wrap:wrap"><button class="${mode==='form'?'on':''}" onclick="S.cvMode='form';cvForm()">✍ ${esc(CVX_W('Заполнить','Толтуруу','Fill in'))}</button><button class="${mode==='paste'?'on':''}" onclick="S.cvMode='paste';cvForm()">📋 ${esc(CVX_W('Вставить старое резюме','Эски резюмени коюу','Paste my old CV'))}</button></div>`;
+  if (mode === 'paste') {
+    box.innerHTML = head + `<div class="cvx-imp"><div class="lnote" style="margin:.6rem 0">${esc(CVX_W('Вставьте текст старого резюме или загрузите файл (PDF или фото). ИИ разложит всё по полям на выбранном языке — вы проверите и поправите.','Эски резюменин текстин коюңуз же файл жүктөңүз (PDF же сүрөт). ИИ баарын тандалган тилде талааларга бөлүп берет — сиз текшерип, оңдойсуз.','Paste the text of your old CV or upload a file (PDF or photo). AI puts everything into the fields in the chosen language — you check and fix.'))}</div>
+      <textarea id="cvxPaste" placeholder="${esc(CVX_W('Например: Иванова Анна, бухгалтер, 2018–2024 ОсОО «…»','Мисалы: Асанова Айпери, бухгалтер, 2018–2024 «…» ЖЧК','e.g. Anna Ivanova, accountant, 2018–2024 … LLC'))}">${esc(S.cvPaste||'')}</textarea>
+      <div class="cvx-file"><label class="cv-add" style="margin:0">📎 ${esc(CVX_W('Загрузить PDF или фото','PDF же сүрөт жүктөө','Upload PDF or photo'))}<input type="file" accept="application/pdf,image/*,.txt" hidden onchange="cvxFile(this)"></label><span id="cvxFn" class="lnote" style="margin:0">${esc(S.cvFile?S.cvFile.name:'')}</span></div>
+      <div class="cv-warn">${esc(t('cv_warn'))}</div>
+      <div class="cv-acts"><button class="btn btn-main" id="cvxParseB" onclick="cvxParse()">✦ ${esc(CVX_W('Разобрать с ИИ','ИИ менен ажыратуу','Sort out with AI'))} — ${CVP.improve} ${esc(t('cr'))}</button></div></div>`;
+    return;
+  }
+  box.innerHTML = head + `<div class="vo-row" style="margin:.4rem 0 0"><button class="cv-add" style="margin:0 0 0 auto" onclick="cvClear()">${esc(t('cv_clear'))}</button></div>
+    <div class="cv-warn">${esc(t('cv_warn'))}</div>
+    <div class="f2"><div>${inp('name','cv_name')}</div><div>${inp('title','cv_title')}</div></div>
+    <div class="f2"><div>${inp('email','cv_email')}</div><div>${inp('phone','cv_phone')}</div></div>
+    <div class="f2"><div>${inp('city','cv_city')}</div><div>${inp('link','cv_link')}</div></div>
+    <label>${esc(t('cv_about'))}</label><textarea oninput="S.cv.about=this.value;cvRender()">${esc(c.about||'')}</textarea>
+    <div class="cv-h">${esc(t('cv_exp'))}</div>
+    ${c.exp.map((e,i) => `<div class="cv-blk">${del('exp',i)}<div class="f2"><div>${sub('exp',i,'role','cv_role')}</div><div>${sub('exp',i,'comp','cv_comp')}</div></div>${sub('exp',i,'years','cv_years')}${sub('exp',i,'desc','cv_desc',1)}</div>`).join('')}
+    <button class="cv-add" onclick="S.cv.exp.push({role:'',comp:'',years:'',desc:''});cvForm()">${esc(t('cv_add'))}</button>
+    <div class="cv-h">${esc(t('cv_edu'))}</div>
+    ${c.edu.map((e,i) => `<div class="cv-blk">${del('edu',i)}<div class="f2"><div>${sub('edu',i,'place','cv_place')}</div><div>${sub('edu',i,'deg','cv_deg')}</div></div>${sub('edu',i,'years','cv_years')}</div>`).join('')}
+    <button class="cv-add" onclick="S.cv.edu.push({place:'',deg:'',years:''});cvForm()">${esc(t('cv_add'))}</button>
+    <div class="cv-h">${esc(t('cv_langs'))}</div>
+    ${c.langs.map((e,i) => `<div class="cv-blk">${del('langs',i)}<div class="f2"><div>${sub('langs',i,'name','cv_lname')}</div><div>${sub('langs',i,'lvl','cv_lvl')}</div></div></div>`).join('')}
+    <button class="cv-add" onclick="S.cv.langs.push({name:'',lvl:''});cvForm()">${esc(t('cv_add'))}</button>
+    <div class="cv-h">${esc(t('cv_skills'))}</div><textarea oninput="S.cv.skills=this.value;cvRender()">${esc(c.skills||'')}</textarea>
+    <div class="cv-h">${esc(CVX_W('Достижения и цифры (каждое с новой строки)','Жетишкендиктер жана сандар (ар бири жаңы саптан)','Achievements and numbers (one per line)'))}</div><textarea oninput="S.cv.ach=this.value;cvRender()">${esc(c.ach||'')}</textarea>
+    <div class="cv-h">${esc(t('cv_photo'))}</div>
+    <div class="vo-row"><label class="cv-add" style="margin:0">${esc(t('cv_photo_add'))}<input type="file" accept="image/*" hidden onchange="cvxPhoto(this)"></label>
+      <button class="cv-add" style="margin:0" onclick="cvTab('photo');scrollTo({top:0,behavior:'smooth'})">${esc(t('cv_photo_mk'))}</button>
+      ${c.photo?`<img src="${c.photo}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover"><button class="cv-add" style="margin:0" onclick="S.cv.photo=null;cvForm();cvRender()">× ${esc(CVX_W('Без фото','Сүрөтсүз','No photo'))}</button>`:''}</div>`;
+}
+document.addEventListener('input', (e) => { if (S.cv && e.target.closest && e.target.closest('#cvForm')) { S.cv._touched = true; if (e.target.id === 'cvxPaste') S.cvPaste = e.target.value; } });
+function cvLang(l){ const keep = { tpl: S.cv.tpl, photo: S.cv.photo };
+  if (S.cv._demo && !S.cv._touched) S.cv = Object.assign(cvNew(l), keep); else S.cv.lang = l;   // свой текст переводит ИИ (кнопка «Улучшить и перевести»)
+  cvxSave(); cvForm(); cvRender(); }
+function cvClear(){ const keep = { tpl: S.cv.tpl, lang: S.cv.lang, photo: null };
+  S.cv = Object.assign({ name:'', title:'', email:'', phone:'', city:'', link:'', about:'', exp:[{role:'',comp:'',years:'',desc:''}], edu:[], langs:[], skills:'', ach:'', _demo:false, _touched:true }, keep); cvxSave(); cvForm(); cvRender(); }
+function cvFile(inp, cb){ const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(f); }
+function cvxShrink(url, max, cb){ const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const cv = document.createElement('canvas');
+  cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); cb(cv.toDataURL('image/jpeg', .86)); }; im.onerror = () => cb(url); im.src = url; }
+function cvxPhoto(inp){ cvFile(inp, (u) => cvxShrink(u, 700, (s) => { S.cv.photo = s; S.cv._touched = true; cvxSave(); cvForm(); cvRender(); })); }
+function cvxFile(inp){ const f = inp.files && inp.files[0]; if (!f) return;
+  if (f.size > 8e6) { toast(CVX_W('Файл больше 8 МБ','Файл 8 МБдан чоң','File is over 8 MB')); return; }
+  if (/text\/plain/.test(f.type) || /\.txt$/i.test(f.name)) { const r = new FileReader(); r.onload = () => { S.cvPaste = String(r.result).slice(0, 20000); S.cvFile = null; cvForm(); }; r.readAsText(f); return; }
+  cvFile(inp, (u) => { const done = (d) => { S.cvFile = { name: f.name, data: d }; $('cvxFn').textContent = '✓ ' + f.name; };
+    if (/^data:image\//.test(u)) cvxShrink(u, 1800, done); else done(u); }); }
+function cvRender(){
+  const sh = $('cvSheet'); if (!sh || !S.cv) return; cvxMount(sh, S.cv, S.cv.tpl); cvxSave(); cvScale();
+  clearTimeout(cvRender.tt); cvRender.tt = setTimeout(() => { const st = $('cvxStrip'); if (st && S.cvStep === 'edit') cvxThumbs(st); }, 900);
+}
+function cvScale(){ const b = $('sheetBox'), sh = $('cvSheet'); if (!b || !sh || !b.offsetWidth) return; const k = b.offsetWidth / 794;
+  sh.style.transform = `scale(${k})`; b.style.height = Math.ceil(Math.max(1123, sh.scrollHeight) * k) + 'px'; }
+window.addEventListener('resize', () => { if (S.view === 'cv') { cvScale(); clearTimeout(cvScale.tt); cvScale.tt = setTimeout(() => { const r = $('cvApp'); if (r) cvxThumbs(r); }, 300); } });
+
+/* ── ИИ на сервере: разбор старого резюме и улучшение/перевод. 9 кр., админу бесплатно ── */
+async function cvxAI(mode, payload, btn){
+  if (!(window.LIVE && LIVE.on && LIVE.api)) { toast(CVX_W('ИИ работает после входа в студию','ИИ студияга киргенден кийин иштейт','AI works after you sign in to the studio')); return null; }
+  const b = btn && $(btn); if (b) b.classList.add('cvx-busy'); toast(CVX_W('ИИ работает… 10–30 сек','ИИ иштеп жатат… 10–30 сек','AI is working… 10–30 sec'));
+  try { const j = await LIVE.api('/cv/ai', { body: { mode, lang: S.cv.lang, ...payload } });
+    if (typeof j.credits === 'number') { S.bal = j.credits; if (LIVE.me) LIVE.me.credits = j.credits; renderBal(); }
+    return j.cv || null;
+  } catch (e) {
+    toast(e.message === 'low_balance' ? CVX_W('Не хватает кредитов — пополните баланс','Кредит жетпейт — балансты толуктаңыз','Not enough credits — top up') : e.message === 'empty' ? CVX_W('Вставьте текст или загрузите файл','Текст коюңуз же файл жүктөңүз','Paste text or upload a file') : CVX_W('ИИ не ответил, кредиты вернулись. Попробуйте ещё раз','ИИ жооп берген жок, кредиттер кайтты. Дагы аракет кылыңыз','AI did not answer, credits returned. Try again'));
+    return null;
+  } finally { if (b) b.classList.remove('cvx-busy'); }
+}
+function cvxApply(r){ const keep = { tpl: S.cv.tpl, lang: S.cv.lang, photo: S.cv.photo };
+  const arr = (a, f) => Array.isArray(a) ? a.map((x) => Object.fromEntries(f.map((k) => [k, String(x[k] || '')]))) : [];
+  S.cv = Object.assign({ name:'', title:'', email:'', phone:'', city:'', link:'', about:'', skills:'', ach:'' },
+    Object.fromEntries(['name','title','email','phone','city','link','about','skills','ach'].map((k) => [k, String(r[k] || '')])),
+    { exp: arr(r.exp, ['role','comp','years','desc']), edu: arr(r.edu, ['place','deg','years']), langs: arr(r.langs, ['name','lvl']) }, keep, { _demo: false, _touched: true });
+  if (!S.cv.exp.length) S.cv.exp.push({ role:'', comp:'', years:'', desc:'' }); cvxSave(); }
+async function cvxParse(){
+  const text = ($('cvxPaste') && $('cvxPaste').value || '').trim();
+  if (!text && !S.cvFile) { toast(CVX_W('Вставьте текст или загрузите файл','Текст коюңуз же файл жүктөңүз','Paste text or upload a file')); return; }
+  const r = await cvxAI('parse', { text: text.slice(0, 20000), file: S.cvFile ? S.cvFile.data : undefined }, 'cvxParseB'); if (!r) return;
+  cvxApply(r); S.cvMode = 'form'; S.cvPaste = ''; S.cvFile = null; cvForm(); cvRender();
+  toast(CVX_W('Готово! Проверьте поля — ИИ мог ошибиться','Даяр! Талааларды текшериңиз — ИИ жаңылышы мүмкүн','Done! Check the fields — AI can make mistakes')); }
+async function cvImprove(){
+  const c = S.cv, cv = { name:c.name, title:c.title, email:c.email, phone:c.phone, city:c.city, link:c.link, about:c.about, skills:c.skills, ach:c.ach, exp:c.exp, edu:c.edu, langs:c.langs };
+  const r = await cvxAI('improve', { cv }); if (!r) return; cvxApply(r); cvForm(); cvRender();
+  toast(CVX_W('Текст улучшен. Проверьте цифры и названия','Текст жакшыртылды. Сандарды жана аталыштарды текшериңиз','Text polished. Check numbers and names')); }
+function cvPdfPrep(){ let box = $('cvPrint'); if (!box) { box = document.createElement('div'); box.id = 'cvPrint'; document.body.appendChild(box); }
+  box.innerHTML = '<div id="cvSheetP"></div>'; cvxMount($('cvSheetP'), S.cv, S.cv.tpl); document.body.classList.add('cvprint'); }
+function cvPdf(){ cvPdfPrep(); const old = document.title; document.title = 'CV — ' + (S.cv.name || 'resume');
+  const go = () => setTimeout(() => { window.print(); setTimeout(() => { document.body.classList.remove('cvprint'); document.title = old; }, 400); }, 80);
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go); }
