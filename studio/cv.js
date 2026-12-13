@@ -433,9 +433,9 @@ const CVX_CSS = `
 .s-metro .lg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.s-metro .lg div{border-left:5px solid;padding-left:10px;font-size:11.5px}.s-metro .lg b{display:block;font-size:12px}.s-metro .lg .r{border-color:#e0262b}.s-metro .lg .b{border-color:#2563eb}.s-metro .lg .g{border-color:#22a45a}.s-metro .ln{font-size:12px;margin-top:14px;color:#444}
 /* 20 chat */
 .s-chat{background:#ece5dd}.s-chat header{background:#075e54;color:#fff;display:flex;gap:14px;align-items:center;padding:16px 26px}.s-chat .ph{width:52px;height:52px;border-radius:50%;background:#cfd8dc;color:#90a4ae}.s-chat header b{font-size:16px;display:block}.s-chat header small{opacity:.8;font-size:11.5px}
-.s-chat .body{padding:18px 34px 30px;display:flex;flex-direction:column}.s-chat .day{align-self:center;background:#e1f3fb;color:#555;font-size:11px;padding:3px 12px;border-radius:8px;margin-bottom:10px}
-.s-chat .q,.s-chat .a{max-width:72%;padding:9px 12px 6px;border-radius:10px;margin:5px 0;font-size:13px;box-shadow:0 1px 1px rgba(0,0,0,.12)}.s-chat .q{align-self:flex-end;background:#dcf8c6}.s-chat .a{align-self:flex-start;background:#fff}
-.s-chat small{display:block;text-align:right;font-size:10px;color:#8a9a8a;margin-top:2px}
+.s-chat .body{padding:12px 30px 20px;display:flex;flex-direction:column}.s-chat .day{align-self:center;background:#e1f3fb;color:#555;font-size:11px;padding:3px 12px;border-radius:8px;margin-bottom:10px}
+.s-chat .q,.s-chat .a{max-width:76%;padding:6px 11px 3px;border-radius:10px;margin:3px 0;font-size:12px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.12)}.s-chat .q{align-self:flex-end;background:#dcf8c6}.s-chat .a{align-self:flex-start;background:#fff}
+.s-chat small{display:block;text-align:right;font-size:9.5px;color:#8a9a8a;margin-top:0}
 /* 21 terminal */
 .s-term{background:#0b0f0c;color:#c8f7c5;font:13px/1.65 "JetBrains Mono",ui-monospace,monospace;padding:28px}.s-term .bar{display:flex;gap:7px;align-items:center;background:#1a1f1b;border-radius:8px 8px 0 0;padding:9px 12px;color:#7a8a7c;font-size:11px}
 .s-term .bar i{width:11px;height:11px;border-radius:50%;background:#ff5f56}.s-term .bar i:nth-child(2){background:#ffbd2e}.s-term .bar i:nth-child(3){background:#27c93f}.s-term .bar span{margin-left:8px}
@@ -630,7 +630,9 @@ async function cvImprove(){
   const r = await cvxAI('improve', { cv }); if (!r) return; cvxApply(r); cvForm(); cvRender();
   toast(CVX_W('Текст улучшен. Проверьте цифры и названия','Текст жакшыртылды. Сандарды жана аталыштарды текшериңиз','Text polished. Check numbers and names')); }
 function cvPdfPrep(){ let box = $('cvPrint'); if (!box) { box = document.createElement('div'); box.id = 'cvPrint'; document.body.appendChild(box); }
-  box.innerHTML = '<div id="cvSheetP"></div>'; cvxMount($('cvSheetP'), S.cv, S.cv.tpl); document.body.classList.add('cvprint'); }
+  box.innerHTML = '<div id="cvSheetP"></div>'; cvxMount($('cvSheetP'), S.cv, S.cv.tpl);
+  const x = $('cvSheetP').shadowRoot.querySelector('.cvx'); document.body.style.setProperty('background', getComputedStyle(x).backgroundColor, 'important');   /* 2-я страница длинного резюме — тем же цветом фона */
+  document.body.classList.add('cvprint'); }
 function cvPdf(){ cvPdfPrep(); const old = document.title; document.title = 'CV — ' + (S.cv.name || 'resume');
-  const go = () => setTimeout(() => { window.print(); setTimeout(() => { document.body.classList.remove('cvprint'); document.title = old; }, 400); }, 80);
+  const go = () => setTimeout(() => { window.print(); setTimeout(() => { document.body.classList.remove('cvprint'); document.body.style.removeProperty('background'); document.title = old; }, 400); }, 80);
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go); }
