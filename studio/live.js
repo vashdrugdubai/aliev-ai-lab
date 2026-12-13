@@ -37,6 +37,7 @@
       LIVE.on = true;
       S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
       if (!LIVE.me.admin && !LIVE.me.beta) document.querySelector('.proto')?.remove();   // студия открыта клиентам — плашка «Прототип» не нужна
+      if (LIVE.me.admin) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_admin'; pr.textContent = t('proto_admin'); } }
       if (LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_beta'; pr.textContent = t('proto_beta'); } }   // через data-i — меняется вместе с языком
       if (LIVE.me.name) S.name = LIVE.me.name;
       renderAll(); $('lib').innerHTML = '<div class="skel vid"></div>'.repeat(4);   // скелетоны, пока грузятся ролики
@@ -363,7 +364,7 @@
     const b = LIVE.me.byteplus || {};
     const host = document.getElementById('profAdmin'); if (!host) return;
     host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="bpCard" style="margin-top:1rem"><div class="lbl" style="margin:0">BytePlus (${esc(W('только админ', 'админ гана', 'admin only'))})</div>
-      <div class="eq">${esc(W('Остаток', 'Калдык', 'Balance'))}: <b>$${b.balanceUsd != null ? Number(b.balanceUsd).toFixed(2) : '—'}</b> · ${esc(W('потрачено', 'коротулду', 'spent'))} $${Number(b.spentUsd || 0).toFixed(2)}. ${esc(W('Ниже $10 — сообщение в Telegram.', '$10дон аз болсо — Telegram билдирүү.', 'Below $10 — Telegram alert.'))}</div>
+      <div class="eq">${esc(W('Остаток', 'Калдык', 'Balance'))}: <b>${b.balanceUsd != null ? '$' + Number(b.balanceUsd).toFixed(2) : esc(W('не записан — впишите после пополнения', 'жазыла элек — толуктагандан кийин жазыңыз', 'not set — enter it after topping up'))}</b> · ${esc(W('потрачено', 'коротулду', 'spent'))} $${Number(b.spentUsd || 0).toFixed(2)}. ${esc(W('Ниже $10 — сообщение в Telegram.', '$10дон аз болсо — Telegram билдирүү.', 'Below $10 — Telegram alert.'))}</div>
       <div style="display:flex;gap:.5rem;margin-top:.6rem"><input id="bpUsd" type="number" step="0.01" min="0" placeholder="$" style="width:120px"><button class="btn btn-sm" onclick="liveSetBp()">${esc(W('Записать баланс', 'Балансты жазуу', 'Set balance'))}</button></div>
       <div class="eq" style="margin-top:.4rem"><a href="${STUDIO_API}/selftest" target="_blank" rel="noopener">${esc(W('Результаты теста моделей', 'Моделдердин тести', 'Model test results'))}</a></div></div>`);
   }
@@ -411,22 +412,29 @@
 
   /* ── админ: заявки MBank (подтвердить / отклонить / вернуть) и реквизиты + QR ── */
   let payView = 'pending';
+  let apSeq = 0;
   async function adminPays() {
     if (!LIVE.me.admin) return;
+    const my = ++apSeq;
     let j, c; try { [j, c] = await Promise.all([api('/admin/payments?status=' + payView), payCfg()]); } catch (e) { return; }
-    document.getElementById('apCard')?.remove();
+    if (my !== apSeq) return;   // пришёл более свежий вызов — рисует он (иначе были две копии карточки)
+    document.querySelectorAll('#apCard,#apSet').forEach((e) => e.remove());
     const row = (o) => `<div class="eq" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap"><b>${num(o.amount)} сом</b> → ${num(o.credits)} кр. · ${esc(o.email || o.uid)} · <b>${esc(o.code || '')}</b> · ${esc(String(o.createdAt || '').slice(0, 16).replace('T', ' '))}
       ${o.status === 'pending' ? `<button class="btn btn-sm btn-gold" onclick="livePay('confirm','${o.order}')">✓ ${esc(W('Оплата пришла', 'Төлөм келди', 'Paid'))}</button><button class="btn btn-sm" onclick="livePay('decline','${o.order}')">✗ ${esc(W('Не пришла', 'Келген жок', 'Not paid'))}</button>` : ''}
       ${o.status === 'paid' ? `<button class="btn btn-sm" onclick="livePay('refund','${o.order}')">↺ ${esc(W('Вернул деньги', 'Акчаны кайтардым', 'Refunded'))}</button>` : ''}</div>`;
-    document.getElementById('apSet')?.remove();
     const host = document.getElementById('profAdmin'); if (!host) return;
     host.insertAdjacentHTML('afterbegin', `<div class="panel bal-card" id="apCard"><div class="lbl" style="margin:0">${esc(W('Заявки MBank', 'MBank өтүнмөлөрү', 'MBank requests'))} · ${esc(W('только админ', 'админ гана', 'admin only'))}</div>
       <div class="eq"><a href="#" onclick="livePayView('pending');return false">${esc(W('ждут', 'күтүүдө', 'waiting'))}</a> · <a href="#" onclick="livePayView('paid');return false">${esc(W('оплачены', 'төлөндү', 'paid'))}</a> · <a href="#" onclick="livePayView('all');return false">${esc(W('все', 'баары', 'all'))}</a></div>
       ${j.list.length ? j.list.map(row).join('') : `<div class="eq">${esc(W('Пусто', 'Бош', 'Empty'))}</div>`}</div>
       <div class="panel bal-card" id="apSet"><div class="lbl" style="margin:0">⚙ ${esc(W('Настройки оплаты', 'Төлөм жөндөөлөрү', 'Payment settings'))} · MBank</div>
-      <div class="eq">${esc(W('QR и реквизиты, которые видит клиент при пополнении.', 'Кардар толуктоодо көргөн QR жана реквизиттер.', 'QR and details the customer sees when topping up.'))} QR: <b>${c.mbank.qr ? '✓' : '—'}</b></div>
+      <div class="eq">${esc(W('QR и реквизиты, которые видит клиент при пополнении.', 'Кардар толуктоодо көргөн QR жана реквизиттер.', 'QR and details the customer sees when topping up.'))}</div>
+      <div class="eq" id="mbQrSt">QR: <b>${c.mbank.qr ? '✓ ' + esc(W('загружен', 'жүктөлгөн', 'uploaded')) : '— ' + esc(W('не загружен', 'жүктөлгөн жок', 'not uploaded'))}</b></div>${c.mbank.qr ? '<img id="mbQrPrev" alt="QR" style="display:block;width:140px;height:140px;object-fit:contain;background:#fff;border-radius:12px;margin:.5rem 0">' : ''}
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem"><input id="mbTo" placeholder="${esc(W('Получатель', 'Алуучу', 'Recipient'))}" value="${esc(c.mbank.to)}" style="width:170px"><input id="mbAcc" placeholder="${esc(W('Номер / счёт', 'Номер / эсеп', 'Number / account'))}" value="${esc(c.mbank.acc)}" style="width:170px">
-      <label class="btn btn-sm">${esc(c.mbank.qr ? W('Заменить QR', 'QR алмаштыруу', 'Replace QR') : W('Загрузить QR', 'QR жүктөө', 'Upload QR'))}<input id="mbQr" type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="this.parentNode.firstChild.textContent='✓ '+this.files[0].name"></label><button class="btn btn-sm btn-gold" onclick="liveMbank()">${esc(W('Сохранить', 'Сактоо', 'Save'))}</button></div></div>`);
+      <label class="btn btn-sm">${esc(c.mbank.qr ? W('Заменить QR', 'QR алмаштыруу', 'Replace QR') : W('Загрузить QR', 'QR жүктөө', 'Upload QR'))}<input id="mbQr" type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="this.parentNode.firstChild.textContent='✓ '+this.files[0].name"></label><button class="btn btn-sm btn-gold" onclick="liveMbank(this)">${esc(W('Сохранить', 'Сактоо', 'Save'))}</button></div></div>`);    qrPreview();
+  }
+  async function qrPreview() {
+    const img = document.getElementById('mbQrPrev'); if (!img) return;
+    try { const r = await fetch(STUDIO_API + '/pay/qr', { headers: { Authorization: 'Bearer ' + await window.getIdToken() } }); if (r.ok) img.src = URL.createObjectURL(await r.blob()); else img.remove(); } catch (e) {}
   }
   window.livePayView = (v) => { payView = v; adminPays(); };
   window.livePay = async function (act, order) {
@@ -434,10 +442,20 @@
     try { const r = await api('/admin/pay/' + act, { body: { order, note } }); toast(act === 'refund' ? W(`Списано обратно ${num(r.creditsTaken)} кр.`, `Кайра алынды ${num(r.creditsTaken)} кр.`, `Taken back ${num(r.creditsTaken)} cr.`) : 'OK'); adminPays(); }
     catch (e) { toast(e.message); }
   };
-  window.liveMbank = async function () {
-    const f = document.getElementById('mbQr').files[0];
-    const image = f ? await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }) : undefined;
-    try { await api('/admin/mbank', { body: { to: document.getElementById('mbTo').value, acc: document.getElementById('mbAcc').value, image } }); PAYCFG = null; toast('OK'); adminPays(); } catch (e) { toast(e.message); }
+  const qrShrink = (f, max = 1000) => new Promise((res, rej) => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); res(cv.toDataURL('image/jpeg', 0.9)); };
+    im.onerror = () => rej(new Error(W('Не получилось открыть картинку', 'Сүрөт ачылган жок', 'Could not open the image'))); im.src = u; });
+  window.liveMbank = async function (btn) {
+    const card = document.getElementById('apSet'); const q = (id) => card.querySelector('#' + id);
+    const f = q('mbQr').files[0];
+    if (btn) { btn.disabled = true; btn.textContent = W('Сохраняю…', 'Сакталууда…', 'Saving…'); }
+    try {
+      const image = f ? await qrShrink(f) : undefined;
+      await api('/admin/mbank', { body: { to: q('mbTo').value, acc: q('mbAcc').value, image } }); PAYCFG = null;
+      toast(f ? W('Сохранено: реквизиты и QR', 'Сакталды: реквизиттер жана QR', 'Saved: details and QR') : W('Сохранено: реквизиты', 'Сакталды: реквизиттер', 'Saved: details')); await adminPays();
+    } catch (e) { toast(W('Не сохранилось: ', 'Сакталган жок: ', 'Not saved: ') + (e.message || e)); if (btn) { btn.disabled = false; btn.textContent = W('Сохранить', 'Сактоо', 'Save'); } }
   };
   /* ── Профиль: история пополнений (сервер /me/history) + заявки в ожидании (/pay/my) ── */
   window.liveProfile = async function () {

@@ -81,6 +81,7 @@ a{color:inherit}
 .btn-sm{padding:.5rem .9rem;font-size:12px;border-radius:10px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);background:#0f1f2e;border:1px solid var(--line2);color:#fff;padding:.8rem 1.2rem;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:200;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:720px){body.has-bnav .toast{bottom:calc(84px + env(safe-area-inset-bottom))}body.has-bnav.has-mbar .toast{bottom:calc(150px + env(safe-area-inset-bottom))}}
 
 /* ── создать ── */
 .hero{text-align:center;padding:3.2rem 0 2.2rem}
@@ -1044,7 +1045,7 @@ ru:{
   loading:'Загрузка…', err_t:'Не удалось загрузить', err_s:'Студия не загрузилась. Обновите страницу или выйдите и войдите снова.', err_reload:'Обновить', login_t:'Студия ИИ-видео', login_s:'Войдите тем же логином, что и в кабинет курса', pass:'Пароль', login_b:'Войти',
   soon_t:'Скоро откроется', soon_s:'Студия ИИ-видео сейчас в разработке. Мы сообщим, когда можно будет создавать ролики.', to_site:'На главную', logout:'Выйти',
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
-  t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Бета-доступ · ролики настоящие, кредиты начисляет администратор', cr:'кр.', sec:'сек',
+  t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Бета-доступ · ролики настоящие, кредиты начисляет администратор', proto_admin:'Режим админа · генерации настоящие и для вас бесплатные · клиентам студия пока закрыта', cr:'кр.', sec:'сек',
   proto:'Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые',
   hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
   hero_s:'Выберите шаблон, добавьте фото и имена — сценарий, сцены, голос и музыку студия сделает сама. Без подписки, оплата MBank.',
@@ -1085,7 +1086,7 @@ ky:{
   loading:'Жүктөлүүдө…', err_t:'Жүктөлгөн жок', err_s:'Студия жүктөлгөн жок. Баракты жаңыртыңыз же чыгып, кайра кириңиз.', err_reload:'Жаңыртуу', login_t:'ИИ-видео студиясы', login_s:'Курстун кабинетине кирген логин менен кириңиз', pass:'Сырсөз', login_b:'Кирүү',
   soon_t:'Жакында ачылат', soon_s:'ИИ-видео студиясы азыр иштелип чыгууда. Ролик жасоо мүмкүн болгондо билдиребиз.', to_site:'Башкы бетке', logout:'Чыгуу',
   err_cred:'Логин же сырсөз туура эмес', err_empty:'Email жана сырсөздү жазыңыз',
-  t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Тил', prof_cab:'Курстун кабинетине кайтуу', prof_cv:'Резюме жана видео-визитка', prof_topup:'Балансты толуктоо', prof_hist:'Толуктоолордун тарыхы', prof_none:'Азырынча толуктоо жок', proto_beta:'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', cr:'кр.', sec:'сек',
+  t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Тил', prof_cab:'Курстун кабинетине кайтуу', prof_cv:'Резюме жана видео-визитка', prof_topup:'Балансты толуктоо', prof_hist:'Толуктоолордун тарыхы', prof_none:'Азырынча толуктоо жок', proto_beta:'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', proto_admin:'Админ режими · генерациялар чыныгы жана сиз үчүн акысыз · кардарларга студия азырынча жабык', cr:'кр.', sec:'сек',
   proto:'Прототип · администраторго гана көрүнөт · генерация жана төлөм туташкан эмес, маалыматтар сыноо үчүн',
   hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
   hero_s:'Шаблон тандап, сүрөт жана аттарды кошуңуз — сценарий, сахналар, үн жана музыканы студия өзү жасайт. Жазылуусуз, MBank менен төлөө.',
@@ -1126,7 +1127,7 @@ en:{
   loading:'Loading…', err_t:'Could not load', err_s:'The studio did not load. Reload the page or sign out and sign in again.', err_reload:'Reload', login_t:'AI Video Studio', login_s:'Sign in with the same login you use for the course', pass:'Password', login_b:'Sign in',
   soon_t:'Coming soon', soon_s:'The AI Video Studio is in development. We will let you know when you can start creating videos.', to_site:'Back to the site', logout:'Sign out',
   err_cred:'Wrong login or password', err_empty:'Enter email and password',
-  t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', t_prof:'Profile', prof_lang:'Language', prof_cab:'Back to the course account', prof_cv:'CV & video card', prof_topup:'Top up balance', prof_hist:'Top-up history', prof_none:'No top-ups yet', proto_beta:'Beta access · real videos, credits are added by the admin', cr:'cr.', sec:'sec',
+  t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', t_prof:'Profile', prof_lang:'Language', prof_cab:'Back to the course account', prof_cv:'CV & video card', prof_topup:'Top up balance', prof_hist:'Top-up history', prof_none:'No top-ups yet', proto_beta:'Beta access · real videos, credits are added by the admin', proto_admin:'Admin mode · real generations, free for you · the studio is still closed to customers', cr:'cr.', sec:'sec',
   proto:'Prototype · visible to admin only · generation and payments are not connected, test data',
   hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
   hero_s:'Pick a template, add photos and names — the studio makes the script, scenes, voice and music.',

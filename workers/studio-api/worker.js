@@ -1350,7 +1350,7 @@ export default {
         const b = await req.json();
         if (path === '/admin/mbank') {
           const f = { to: String(b.to || '').slice(0, 60), acc: String(b.acc || '').slice(0, 60), setBy: me.email, setAt: new Date() };
-          if (b.image) { const mt = String(b.image).match(/^data:(image\/(png|jpeg|webp));base64,(.+)$/); if (!mt || b.image.length > 3e6) return json(400, { error: 'bad_image' }, origin);
+          if (b.image) { const mt = String(b.image).match(/^data:(image\/(png|jpeg|webp));base64,(.+)$/); if (!mt || b.image.length > 8e6) return json(400, { error: 'bad_image' }, origin);
             await env.MEDIA.put(QR_KEY, Uint8Array.from(atob(mt[3]), (c) => c.charCodeAt(0)), { httpMetadata: { contentType: mt[1] } }); f.qr = true; }
           await D.commit([upd('studio_meta/mbank', f, { merge: true })]); return json(200, { ok: true }, origin);
         }
