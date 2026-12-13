@@ -464,6 +464,14 @@ await t('мультяшные шаблоны без Kling: реальное фо
   eq((await (await W.fetch(req('/check-photo', { image: IMG, tpl: 'homeland' }, 'user'), env)).json()).real, false, 'с Kling реальные фото можно');
 });
 
+await t('Профиль: /me отдаёт имя из кабинета, /me/history — только пополнения, новые сверху', async () => {
+  reset(); put('studio_users/u1', { credits: 100 }); put('students/u1', { name: 'Айбек', status: 'active' });
+  put('studio_users/u1/history/a', { kind: 'topup', credits: 1575, amount: 1500, at: '2026-12-10T10:00:00Z' });
+  put('studio_users/u1/history/b', { kind: 'generation', credits: -299, at: '2026-12-11T10:00:00Z' });
+  put('studio_users/u1/history/c', { kind: 'admin_credit', credits: 500, at: '2026-12-12T10:00:00Z' });
+  eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).name, 'Айбек');
+  const h = await (await W.fetch(req('/me/history', null, 'user'), env)).json(); eq(h.list.map((x) => x.kind), ['admin_credit', 'topup']);
+});
 await t('Telegram: без TG_CHAT_ID чат находится сам по /start (getUpdates), подтверждение и оповещения идут туда', async () => {
   reset({ TG_CHAT_ID: undefined, OPEN: '0' });
   await W.scheduled({}, env, {}); eq(store['studio_meta/tg'], undefined); eq(tg.length, 0);

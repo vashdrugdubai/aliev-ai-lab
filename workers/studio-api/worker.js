@@ -33,13 +33,14 @@
 //   GET  /admin/payments?status=     (админ) → заявки; POST /admin/pay/confirm|decline|refund {order, note?}
 //   POST /admin/mbank {to, image?}   (админ) → получатель и QR MBank (QR кладётся в R2 private/)
 //   GET  /m/<key>                    → видео/аудио из R2 (с Range для Safari)
+//   GET  /me/history                → история пополнений (topup, admin_credit) для вкладки «Профиль»
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-13.25';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-13.26';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -1015,7 +1016,15 @@ export default {
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
           tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env), tplModel: tplModelMap(env), tplDrawn: tplDrawnOnly(env) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = await D.get('studio_meta/byteplus'); out.byteplus = b ? { balanceUsd: b.data.balanceUsd, spentUsd: b.data.spentUsd || 0 } : null; }
+        try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
         return json(200, out, origin);
+      }
+      // вкладка «Профиль»: история пополнений (MBank и начисления админа), новые сверху
+      if (req.method === 'GET' && path === '/me/history') {
+        const list = (await D.list(`studio_users/${me.uid}/history`, '?pageSize=300')).filter((h) => h.data.kind === 'topup' || h.data.kind === 'admin_credit')
+          .map((h) => ({ kind: h.data.kind, credits: h.data.credits, amount: h.data.amount || null, at: h.data.at }))
+          .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30);
+        return json(200, { list }, origin);
       }
       if (req.method === 'GET' && path === '/prices') {
         const out = {}; for (const m of Object.keys(CATALOG)) { const M = CATALOG[m]; out[m] = {};
