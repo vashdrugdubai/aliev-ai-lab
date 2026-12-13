@@ -457,10 +457,31 @@
       toast(f ? W('Сохранено: реквизиты и QR', 'Сакталды: реквизиттер жана QR', 'Saved: details and QR') : W('Сохранено: реквизиты', 'Сакталды: реквизиттер', 'Saved: details')); await adminPays();
     } catch (e) { toast(W('Не сохранилось: ', 'Сакталган жок: ', 'Not saved: ') + (e.message || e)); if (btn) { btn.disabled = false; btn.textContent = W('Сохранить', 'Сактоо', 'Save'); } }
   };
+  /* ── ⚙ Цены «Резюме» (только админ): studio_meta/cvprices на сервере ── */
+  const CVP_ROWS = [['pdf', 'Скачать PDF креативного стиля (один раз за стиль)', 'Креативдүү стилдин PDF (стилге бир жолу)', 'PDF of a creative style (once per style)'],
+    ['parse', 'ИИ-разбор старого резюме', 'Эски резюмени ИИ ажыратуу', 'AI parse of an old CV'], ['improve', '«Улучшить и перевести»', '«Жакшыртуу жана которуу»', 'Polish & translate'],
+    ['letter', 'Сопроводительное письмо', 'Коштомо кат', 'Cover letter'], ['tailor', 'Резюме под вакансию', 'Вакансияга ылайык резюме', 'CV for a vacancy']];
+  async function adminCvPrices() {
+    let j; try { j = await api('/admin/cv-prices'); } catch (e) { return; }
+    const host = document.getElementById('profAdmin'); if (!host) return;
+    document.querySelectorAll('#cvpSet').forEach((e) => e.remove());
+    host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="cvpSet"><div class="lbl" style="margin:0">⚙ ${esc(W('Цены «Резюме»', '«Резюме» баалары', 'CV prices'))} · ${esc(W('в кредитах', 'кредит менен', 'in credits'))}</div>
+      <div class="eq">${esc(W('Классические стили всегда бесплатно. Для админа всё бесплатно. 0 = бесплатно для всех.', 'Классикалык стилдер дайыма акысыз. Админге баары акысыз. 0 = баарына акысыз.', 'Classic styles are always free. Admin pays nothing. 0 = free for everyone.'))}</div>
+      ${CVP_ROWS.map(([k, ru, ky, en]) => `<div class="eq" style="display:flex;gap:.6rem;align-items:center;justify-content:space-between"><span>${esc(W(ru, ky, en))}</span><span><input id="cvp_${k}" type="number" min="0" max="10000" step="1" value="${Number(j.prices[k])}" style="width:84px;text-align:right"> ${esc(W('кр.', 'кр.', 'cr.'))}${j.prices[k] !== j.def[k] ? ` <small style="opacity:.6">(${esc(W('было', 'болгон', 'default'))} ${j.def[k]})</small>` : ''}</span></div>`).join('')}
+      <div style="margin-top:.6rem"><button class="btn btn-sm btn-gold" onclick="liveCvPrices(this)">${esc(W('Сохранить', 'Сактоо', 'Save'))}</button></div></div>`);
+  }
+  window.liveCvPrices = async function (btn) {
+    const body = {}; CVP_ROWS.forEach(([k]) => { body[k] = Number(document.getElementById('cvp_' + k).value); });
+    if (Object.values(body).some((v) => !Number.isInteger(v) || v < 0 || v > 10000)) { toast(W('Цена — целое число от 0 до 10 000', 'Баа — 0дөн 10 000ге чейинки бүтүн сан', 'Price must be a whole number 0–10 000')); return; }
+    if (btn) btn.disabled = true;
+    try { await api('/admin/cv-prices', { body }); toast(W('Цены сохранены', 'Баалар сакталды', 'Prices saved')); if (window.cvxPrices) window.cvxPrices(true); adminCvPrices(); }
+    catch (e) { toast(W('Не сохранилось: ', 'Сакталган жок: ', 'Not saved: ') + (e.message || e)); if (btn) btn.disabled = false; }
+  };
   /* ── Профиль: история пополнений (сервер /me/history) + заявки в ожидании (/pay/my) ── */
   window.liveProfile = async function () {
     if (!LIVE.on) return;
     if (LIVE.me.admin) adminPays();   // свежие заявки при каждом открытии Профиля
+    if (LIVE.me.admin) adminCvPrices();
     const box = document.getElementById('profHist'); if (!box) return;
     let h = { list: [] }, p = { list: [] };
     try { [h, p] = await Promise.all([api('/me/history'), payLive() ? api('/pay/my') : Promise.resolve({ list: [] })]); } catch (e) { return; }
