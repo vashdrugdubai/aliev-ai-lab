@@ -38,7 +38,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-13.22';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-13.24';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -278,6 +278,27 @@ export async function moderate(env, prompt, images = []) {
   } catch (e) { console.log('moderate fail', e.message); return { ok: true, code: 'none', skipped: 'error', usd: 0 }; }
 }
 
+// 13.12 решение автора: в 7 мультяшных шаблонах (пока без Kling) подходят только нарисованные герои.
+// Haiku смотрит фото: реальный человек (фото с камеры) или нарисованный / 3D / мультяшный персонаж. Сбой → пропускаем (BytePlus всё равно отклонит бесплатно).
+export const REAL_PHOTO_RU = 'Это похоже на реальное фото. Сейчас подходят только нарисованные персонажи — реальные фото скоро.';
+export const REAL_PHOTO_KY = 'Бул чыныгы сүрөткө окшош. Азырынча тартылган каармандар гана туура келет — чыныгы сүрөттөр жакында.';
+export async function photoIsReal(env, images = []) {
+  if (!env.ANTHROPIC_API_KEY || !images.length) return { real: false, usd: 0 };
+  const content = images.map((u) => { const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(u);
+    return m && { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }; }).filter(Boolean);
+  content.push({ type: 'text', text: 'For each image: is the main person a REAL human captured by a camera (a photo or a realistic photo-like image of a real person)? Drawn, painted, anime, cartoon, Pixar-style 3D, clay, toy or game characters are NOT real. Answer real_person=true if ANY image shows a real human.' });
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21' },
+      body: JSON.stringify({ model: MOD_MODEL, max_tokens: 300, output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object', properties: { real_person: { type: 'boolean' } }, required: ['real_person'], additionalProperties: false } } },
+        messages: [{ role: 'user', content }] }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'http ' + r.status);
+    const usd = (j.usage?.input_tokens || 0) * HAIKU_USD_IN + (j.usage?.output_tokens || 0) * HAIKU_USD_OUT;
+    const v = JSON.parse((j.content || []).find((c) => c.type === 'text')?.text || '{}');
+    return { real: v.real_person === true, usd };
+  } catch (e) { console.log('photoIsReal fail', e.message); return { real: false, usd: 0, skipped: true }; }
+}
+
 /* ───────── оповещения ───────── */
 async function notify(env, text) {
   console.log('NOTIFY', text);
@@ -409,7 +430,7 @@ const ACTIVE = ['queued', 'running', 'submitted'];
 export const SUBMIT_TIMEOUT = 3 * 60e3;   // 3 мин без taskId → возврат
 const jobPath = (uid, id) => `studio_users/${uid}/jobs/${id}`;
 const pubJob = (j, id) => ({ id, kind: j.kind || 'video', audio: j.audioKey ? '/m/' + j.audioKey : null, group: j.group, part: j.part, parts: j.parts, model: j.model, duration: j.duration, ratio: j.ratio, res: j.res || null,
-  title: j.title, tpl: j.tpl, status: j.status, credits: j.credits, createdAt: j.createdAt, video: j.videoKey ? '/m/' + j.videoKey : null,
+  title: j.title, tpl: j.tpl, status: j.status, show: !!j.show, credits: j.credits, createdAt: j.createdAt, video: j.videoKey ? '/m/' + j.videoKey : null,
   lastFrame: j.frameKey ? '/m/' + j.frameKey : null, error: j.status === 'failed' ? (j.errorText || 'error') : null,
   ...(j.costUsd !== undefined ? { costUsd: j.costUsd, tokens: j.tokens } : {}) });
 
@@ -924,6 +945,22 @@ export default {
       let openDate = null; try { openDate = (await (await getDb()).get('studio_meta/public'))?.data.openDate || null; } catch (e) {}
       return json(200, { open: openMode(env) !== 'closed', mode: openMode(env), openDate }, origin);
     }
+    // главная студии: «В тренде» (просмотры и повторы шаблонов) и «Работы учеников» (только ролики, которые автор ролика сам отметил)
+    if (req.method === 'GET' && path === '/public/trending') {
+      let st = {}; try { st = (await (await getDb()).get('studio_meta/tplstats'))?.data || {}; } catch (e) {}
+      return json(200, { views: st.views || {}, uses: st.uses || {} }, origin);
+    }
+    if (req.method === 'GET' && path === '/public/showcase') {
+      let list = []; try { list = (await (await getDb()).list('studio_showcase', '?pageSize=100')).filter((d) => d.data.on && !d.data.hidden)
+        .map((d) => ({ id: d.id, name: d.data.name, title: d.data.title, tpl: d.data.tpl, video: '/m/' + d.data.videoKey, poster: d.data.frameKey ? '/m/' + d.data.frameKey : null, views: Number(d.data.views || 0), at: d.data.at }))
+        .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 24); } catch (e) {}
+      return json(200, { list }, origin);
+    }
+    if (req.method === 'POST' && path === '/public/showcase/view') {
+      try { const b = await req.json(); const id = String(b.id || '').replace(/[^\w-]/g, ''); const D0 = await getDb();
+        if (id && (await D0.get(`studio_showcase/${id}`))) await D0.commit([inc(`studio_showcase/${id}`, 'views', 1)]); } catch (e) {}
+      return json(200, { ok: true }, origin);
+    }
     if (req.method === 'GET' && path === '/selftest') {
       let s = null, vs = null, cur = null; try { const D0 = await getDb(); s = (await D0.get('studio_meta/selftest'))?.data; vs = (await D0.get('studio_meta/voice_samples'))?.data; cur = (await D0.get('studio_meta/voices'))?.data.list; } catch (e) {}
       let ft = null; try { ft = (await (await getDb()).get('studio_meta/facetest'))?.data; } catch (e) {}
@@ -1006,6 +1043,10 @@ export default {
             return json(503, { error: 'day_cap' }, origin);
           }
         }
+        // мультяшные шаблоны без Kling: реальное фото не запускаем (решение автора 13.12)
+        if (images.length && !me.admin && tplDrawnOnly(env).includes(String(b.tpl || ''))) {
+          const pr = await photoIsReal(env, images); if (pr.real) return json(422, { error: 'real_photo', reason: REAL_PHOTO_RU, reasonKy: REAL_PHOTO_KY, charged: 0 }, origin);
+        }
         // проверка до списания: запрещённое не уходит в BytePlus и не стоит клиенту ни кредита
         const mv = draft ? { ok: true, code: 'none', usd: 0 } : await moderate(env, modText, images);   // черновик уже прошёл проверку
         const u0 = await D.get(`studio_users/${me.uid}`), streak = Number(u0?.data.blockStreak || 0);
@@ -1025,6 +1066,7 @@ export default {
         let left;
         try { left = await chargeAndCreate(D, me.uid, total, jobs, me.admin); }
         catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: total, credits: e.credits }, origin); throw e; }
+        if (b.tpl && !draft) { try { await D.commit([inc('studio_meta/tplstats', `uses.${String(b.tpl).replace(/[^a-z0-9_]/gi, '').slice(0, 30)}`, parts)]); } catch (e) {} }
         if (!me.admin) { try { const u1 = await D.get(`studio_users/${me.uid}`), dj = u1?.data.dayKey === today ? Number(u1.data.dayJobs || 0) : 0;
           await D.commit([upd(`studio_users/${me.uid}`, { dayKey: today, dayJobs: dj + parts }, { merge: true }),
             upd(`studio_meta/spend-${today}`, { usd: Math.round((Number(spend?.data.usd || 0) + estUsd) * 10000) / 10000, jobs: Number(spend?.data.jobs || 0) + parts }, { merge: true })]); } catch (e) { console.log('limits', e.message); } }
@@ -1142,6 +1184,38 @@ export default {
         await D.commit([upd(`studio_users/${me.uid}`, { myVoice }, { merge: true }),
           upd(`studio_consents/${me.uid}-${Date.now()}`, { uid: me.uid, email: me.email, kind: 'voice_clone_own', voiceId, at: new Date(), ua: String(req.headers.get('User-Agent') || '').slice(0, 200) })]);
         return json(200, { myVoice }, origin);
+      }
+
+      // проверка сразу при загрузке фото в мультяшный шаблон (до кнопки «Создать»)
+      if (req.method === 'POST' && path === '/check-photo') {
+        const b = await req.json(); const im = typeof b.image === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(b.image) && b.image.length < 6e6 ? [b.image] : [];
+        if (!im.length) return json(400, { error: 'bad_image' }, origin);
+        if (!tplDrawnOnly(env).includes(String(b.tpl || ''))) return json(200, { real: false, checked: false }, origin);
+        const pr = await photoIsReal(env, im); return json(200, { real: pr.real, checked: !pr.skipped, reason: pr.real ? REAL_PHOTO_RU : '', reasonKy: pr.real ? REAL_PHOTO_KY : '' }, origin);
+      }
+      /* ── счётчики шаблонов и витрина ── */
+      if (req.method === 'POST' && path === '/stats/tpl-view') {
+        const b = await req.json(); const tpl = String(b.tpl || '').replace(/[^a-z0-9_]/gi, '').slice(0, 30);
+        if (tpl) await D.commit([inc('studio_meta/tplstats', `views.${tpl}`, 1)]);
+        return json(200, { ok: true }, origin);
+      }
+      const sm = path.match(/^\/jobs\/([\w-]+)\/showcase$/);
+      if (req.method === 'POST' && sm) {   // автор ролика сам решает: показать в «Работах учеников» или убрать
+        const b = await req.json(); const d = await D.get(jobPath(me.uid, sm[1]));
+        if (!d || d.data.status !== 'succeeded' || !d.data.videoKey) return json(404, { error: 'no_video' }, origin);
+        const on = b.on === true, name = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 40);
+        if (on && name.length < 2) return json(400, { error: 'name_required' }, origin);
+        const prev = await D.get(`studio_showcase/${sm[1]}`);
+        await D.commit([upd(`studio_showcase/${sm[1]}`, { uid: me.uid, on, name, title: d.data.title || '', tpl: d.data.tpl || '', videoKey: d.data.videoKey, frameKey: d.data.frameKey || '', at: prev?.data.at || new Date(), views: Number(prev?.data.views || 0) }, { merge: true }),
+          upd(jobPath(me.uid, sm[1]), { show: on }, { merge: true }),
+          upd(`studio_consents/${me.uid}-show-${sm[1]}`, { uid: me.uid, email: me.email || '', kind: on ? 'showcase_on' : 'showcase_off', job: sm[1], name, at: new Date() })]);
+        return json(200, { ok: true, on }, origin);
+      }
+      if (req.method === 'POST' && path === '/admin/showcase') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const b = await req.json(); const id = String(b.id || '').replace(/[^\w-]/g, '');
+        if (!(await D.get(`studio_showcase/${id}`))) return json(404, { error: 'not_found' }, origin);
+        await D.commit([upd(`studio_showcase/${id}`, { hidden: b.hidden === true, hiddenBy: me.email }, { merge: true })]); return json(200, { ok: true }, origin);
       }
 
       /* ── оплата MBank ── */

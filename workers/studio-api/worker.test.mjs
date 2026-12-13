@@ -237,7 +237,7 @@ await t('Draft: в BytePlus уходит 2.5 с draft=true и 480p; финал �
 await t('шаблон автора: Haiku видит только поля клиента и фото, промпт автора уходит в BytePlus', async () => {
   reset(); put('studio_users/u1', { credits: 1000 }); put('studio_prompts/doctor', { prompt: 'Two famous football stars congratulate {NAME} on birthday' });
   await W.fetch(req('/jobs', { ...JOB, tpl: 'doctor', vals: { NAME: 'Айлин' } }, 'user'), env);
-  const txt = calls.claude[0].body.messages[0].content.at(-1).text;
+  const txt = calls.claude.at(-1).body.messages[0].content.at(-1).text;
   if (/famous/.test(txt) || !/Айлин/.test(txt)) throw new Error(txt); eq(calls.ark[0].content[0].text, 'Two famous football stars congratulate Айлин on birthday');
 });
 await t('/health показывает ключи без значений', async () => {
@@ -428,6 +428,39 @@ await t('лимиты: 20 роликов в сутки на человека, д
   const p = await W.fetch(req('/jobs', JOB, 'user'), env); eq(p.status, 503); eq((await p.json()).error, 'paused'); eq(cr('u1'), 5000);
   reset(); put('studio_users/u1', { credits: 5000 }); await W.fetch(req('/jobs', JOB, 'user'), env);
   const k = Object.keys(store).find((x) => x.startsWith('studio_meta/spend-')); eq(store[k].data.jobs, 1); eq(store['studio_users/u1'].data.dayJobs, 1);
+});
+
+await t('главная: просмотры и повторы шаблонов; витрина только с согласия автора ролика; админ может скрыть', async () => {
+  reset(); put('studio_users/u1', { credits: 1000 });
+  await W.fetch(req('/stats/tpl-view', { tpl: 'homeland' }, 'user'), env); await W.fetch(req('/stats/tpl-view', { tpl: 'homeland' }, 'user'), env);
+  await W.fetch(req('/jobs', { ...JOB, tpl: 'homeland' }, 'user'), env);
+  eq([store['studio_meta/tplstats'].data['views.homeland'], store['studio_meta/tplstats'].data['uses.homeland']], [2, 1]);
+  eq((await W.fetch(req('/public/trending', null, null), env)).status, 200);
+  put('studio_users/u1/jobs/j1', { uid: 'u1', status: 'succeeded', videoKey: 'v/u1/j1.mp4', title: 'Путешествие', tpl: 'homeland' });
+  put('studio_users/admin1/jobs/j2', { uid: 'admin1', status: 'succeeded', videoKey: 'v/a/j2.mp4' });
+  eq((await (await W.fetch(req('/public/showcase', null, null), env)).json()).list.length, 0, 'пока не отмечен — не видно');
+  eq((await W.fetch(req('/jobs/j2/showcase', { on: true, name: 'Айжан' }, 'user'), env)).status, 404, 'чужой ролик нельзя');
+  eq((await W.fetch(req('/jobs/j1/showcase', { on: true, name: '' }, 'user'), env)).status, 400, 'нужно имя');
+  eq((await W.fetch(req('/jobs/j1/showcase', { on: true, name: 'Айжан' }, 'user'), env)).status, 200);
+  const l = (await (await W.fetch(req('/public/showcase', null, null), env)).json()).list; eq([l.length, l[0].name, l[0].video], [1, 'Айжан', '/m/v/u1/j1.mp4']);
+  await W.fetch(req('/public/showcase/view', { id: 'j1' }, null), env); eq(store['studio_showcase/j1'].data.views, 1);
+  eq(Object.keys(store).some((k) => k.startsWith('studio_consents/u1-show-j1')), true);
+  eq((await W.fetch(req('/admin/showcase', { id: 'j1', hidden: true }, 'user'), env)).status, 403);
+  await W.fetch(req('/admin/showcase', { id: 'j1', hidden: true }), env); eq((await (await W.fetch(req('/public/showcase', null, null), env)).json()).list.length, 0, 'скрыт админом');
+  await W.fetch(req('/admin/showcase', { id: 'j1', hidden: false }), env);
+  await W.fetch(req('/jobs/j1/showcase', { on: false }, 'user'), env); eq((await (await W.fetch(req('/public/showcase', null, null), env)).json()).list.length, 0, 'автор убрал');
+});
+
+await t('мультяшные шаблоны без Kling: реальное фото (Haiku) → сразу сообщение, генерация не запускается; нарисованный — запускается', async () => {
+  reset(); put('studio_users/u1', { credits: 1000 });
+  claudeReply = verdict({ real_person: true });
+  const c = await (await W.fetch(req('/check-photo', { image: IMG, tpl: 'homeland' }, 'user'), env)).json(); eq([c.real, /реальное фото/.test(c.reason)], [true, true]);
+  eq((await (await W.fetch(req('/check-photo', { image: IMG, tpl: 'boxing' }, 'user'), env)).json()).checked, false, 'не мультяшный шаблон не проверяем');
+  const r = await W.fetch(req('/jobs', { ...JOB, tpl: 'homeland' }, 'user'), env); eq(r.status, 422); eq((await r.json()).error, 'real_photo'); eq(cr('u1'), 1000); eq(calls.ark.length, 0);
+  claudeReply = PASS;   // нарисованный герой (ответ без real_person) → идёт дальше
+  eq((await W.fetch(req('/jobs', { ...JOB, tpl: 'homeland' }, 'user'), env)).status, 200);
+  reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 1000 }); claudeReply = verdict({ real_person: true });
+  eq((await (await W.fetch(req('/check-photo', { image: IMG, tpl: 'homeland' }, 'user'), env)).json()).real, false, 'с Kling реальные фото можно');
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

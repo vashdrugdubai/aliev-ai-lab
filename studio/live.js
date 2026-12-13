@@ -38,7 +38,8 @@
       S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
       if (!LIVE.me.admin && !LIVE.me.beta) document.querySelector('.proto')?.remove();   // студия открыта клиентам — плашка «Прототип» не нужна
       if (LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.removeAttribute('data-i'); pr.textContent = W('Бета-доступ · ролики настоящие, кредиты начисляет администратор', 'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', 'Beta access · real videos, credits are added by the admin'); } }
-      renderAll(); await loadLib(); adminCard();
+      renderAll(); $('lib').innerHTML = '<div class="skel vid"></div>'.repeat(4);   // скелетоны, пока грузятся ролики
+      await loadLib(); adminCard();
       api('/voices/curated').then((j) => { LIVE.curated = j.voices || []; renderVoice(); }).catch(() => {});
     } catch (e) {
       if (e.status === 403 && e.data && e.data.error === 'studio_closed') return;
@@ -70,7 +71,7 @@
     const title = j.title || (X ? tr(X.n) : 'Seedance');
     return { id: j.id, group: j.group, t: { ru: title, ky: title, en: title }, tpl: X ? j.tpl : 'copydad', fmt: X ? X.fmt : 'cinema', len: j.duration,
       parts: j.parts, part: j.part, ar: j.ratio === '9:16' ? 'v' : 'h', m: j.model, p: j.credits, st: ST[j.status] || 'work',
-      when: whenOf(j.createdAt), video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd, own: !X };
+      when: whenOf(j.createdAt), show: !!j.show, video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd, own: !X };
   }
   function whenOf(ts) { const d = (Date.now() - Date.parse(ts)) / 864e5; return d < 0.05 ? 'min_ago' : d < 1 ? 'today' : 'yest'; }
   async function loadLib() {
@@ -156,6 +157,8 @@
         if (e.data && e.data.error === 'blocked') { showBlocked(e.data); return; }
         if (e.status === 402) { toast(t('toast_low')); go('balance'); return; }
         if (e.data && e.data.error === 'consent_required') { toast(t('face_ok')); return; }
+        if (e.data && e.data.error === 'real_photo') { toast(t('real_photo')); return; }
+        if (e.data && ['day_limit', 'day_cap', 'paused'].includes(e.data.error)) { toast(t('lim_' + e.data.error)); return; }
         if (e.status === 429) { toast(W('Уже идут 4 ролика — дождитесь готовых.', '4 ролик даярдалып жатат — күтө туруңуз.', '4 videos already in progress.')); return; }
         toast(W('Ошибка сервера: ', 'Сервер катасы: ', 'Server error: ') + e.message); return;
       }
@@ -431,4 +434,27 @@
   };
   const origAdminCard = adminCard;
   adminCard = function () { origAdminCard(); adminPays(); payList(); };
+  /* ── «Работы учеников»: автор ролика сам отмечает «В витрину» (с подписью-именем) ── */
+  const origRenderLib2 = window.renderLib;
+  window.renderLib = renderLib = function () {
+    origRenderLib2(); if (!LIVE.on) return;
+    const list = S.lib.filter((v) => S.filter === 'all' || v.st === S.filter);
+    document.querySelectorAll('#lib .vid').forEach((el, i) => { const v = list[i]; if (!v || v.st !== 'ready' || !v.id) return;
+      el.querySelector('.bd').insertAdjacentHTML('beforeend', `<button class="btn btn-sm" style="margin-top:.5rem" onclick="event.stopPropagation();liveShow('${v.id}',${!v.show})">${esc(t(v.show ? 'show_off' : 'show_on'))}</button>`); });
+  };
+  window.liveShow = async function (id, on) {
+    let name = '';
+    if (on) { name = (prompt(t('show_name'), localStorage.getItem('showName') || '') || '').trim(); if (name.length < 2) return; localStorage.setItem('showName', name); }
+    try { await api(`/jobs/${id}/showcase`, { body: { on, name } }); const v = S.lib.find((x) => x.id === id); if (v) v.show = on; renderLib(); toast(t(on ? 'show_ok' : 'show_rm')); loadHomeData(); }
+    catch (e) { toast(e.message); }
+  };
+  // просмотр шаблона → счётчик «просмотров» в «В тренде»
+  const origUseTpl2 = window.useTpl;
+  window.useTpl = useTpl = function (id, keep) { const r = origUseTpl2(id, keep); if (!keep && LIVE.on) api('/stats/tpl-view', { body: { tpl: id } }).catch(() => {}); return r; };
+  /* ── мультяшные шаблоны без Kling: фото проверяется сразу при загрузке (Haiku), реальное — убираем и объясняем ── */
+  window.onPhotoAdded = async function (dataUrl) {
+    if (!LIVE.on || !S.tpl || !(LIVE.me.tplDrawn || []).includes(S.tpl)) return;
+    try { const r = await api('/check-photo', { body: { image: dataUrl, tpl: S.tpl } });
+      if (r.real) { const i = S.photos.indexOf(dataUrl); if (i >= 0) { S.photos.splice(i, 1); renderPhotos(); } toast(t('real_photo')); } } catch (e) {}
+  };
 })();

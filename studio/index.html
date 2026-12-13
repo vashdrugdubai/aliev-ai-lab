@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Студия ИИ-видео — ALIEV AI LAB</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -29,7 +29,7 @@ a{color:inherit}
 .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
 .gate-card{width:100%;max-width:390px;background:rgba(10,21,32,.85);border:1px solid rgba(78,205,196,.3);border-radius:18px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:2.6rem 2.2rem;text-align:center}
 .gate-card .brand{font-size:11px;letter-spacing:.28em;color:var(--cyan);text-transform:uppercase;margin-bottom:1.6rem}
-.gate-card h2{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:2rem;color:#fff;margin-bottom:.4rem}
+.gate-card h2{font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-weight:300;font-size:2rem;color:#fff;margin-bottom:.4rem}
 .gate-card p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:1.6rem}
 .gate-card input{width:100%;background:rgba(78,205,196,.06);border:1px solid var(--line);border-radius:10px;padding:.85rem 1rem;color:#fff;font-size:14px;outline:none;margin-bottom:.7rem}
 .gate-card input:focus{border-color:var(--cyan)}
@@ -66,9 +66,9 @@ a{color:inherit}
 .view{animation:fade .35s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .h-label{font-size:11px;letter-spacing:.34em;color:#7a9aaa;text-transform:uppercase}
-.h-title{font-family:'Cormorant Garamond',serif;font-weight:300;color:#dbe7ec;letter-spacing:.03em;line-height:1.05}
+.h-title{font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-weight:300;color:#dbe7ec;letter-spacing:.03em;line-height:1.05}
 .h-title .ai{color:var(--cyan2);text-shadow:0 0 30px rgba(115,236,255,.55)}
-.sec-t{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.9rem;color:#e4eef2;margin-bottom:.3rem}
+.sec-t{font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-weight:400;font-size:1.9rem;color:#e4eef2;margin-bottom:.3rem}
 .sec-s{font-size:13px;color:var(--muted);margin-bottom:1.4rem}
 .panel{background:rgba(10,22,35,.9);border:1px solid var(--line);border-radius:20px}  /* без backdrop-filter: размытие под каждой панелью пересчитывалось в каждом кадре перехода */
 .lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem;display:flex;align-items:center;gap:.6rem}
@@ -241,7 +241,7 @@ a{color:inherit}
 .cats{gap:.4rem}
 .tpl .dur{position:absolute;top:14px;left:14px;z-index:2;font-size:11px;background:rgba(6,13,20,.6);border-radius:20px;padding:3px 9px;color:#dfe}
 .tpl .tx{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:1.1rem 1.2rem}
-.tpl .tx b{font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:400;color:#fff;display:block}
+.tpl .tx b{font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-size:1.55rem;font-weight:400;color:#fff;display:block}
 .tpl .tx span{font-size:12px;color:#a9c3cf;display:block;margin:.2rem 0 .7rem}
 .tpl .tx span.use{font-size:12px;color:var(--cyan2);border:1px solid rgba(115,236,255,.4);border-radius:20px;padding:.35rem .8rem;display:inline-block;background:rgba(6,13,20,.4)}
 
@@ -287,6 +287,48 @@ a{color:inherit}
 @keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .tab,.bnav button{transition:color .35s ease,background-color .35s ease,border-color .35s ease}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.view.enter{animation:none}.vt,.vt .media{transition:none}}
+/* ── как на главной сайта (Apple-стиль): Inter, чёрный фон, светлый текст, крупные скругления, мягкие переходы ── */
+:root{--bg:#000;--bg2:#05080d;--card:#0b1118;--card2:#0f161e;--text:#f5f5f7;--muted:#a1a1a6;--dim:#6e6e73;--cyan:#5fe1e6;--cyan2:#5fe1e6;--line:rgba(255,255,255,.10);--line2:rgba(95,225,230,.45);--ease:cubic-bezier(.2,.7,.2,1)}
+body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+.h-title{font-weight:700!important;letter-spacing:-.035em!important;color:#f5f5f7!important}
+.sec-t{font-weight:700!important;letter-spacing:-.025em;color:#f5f5f7!important;font-size:clamp(1.45rem,2.6vw,2rem)!important}
+.gate-card h2,.pm-card h3,.gen-card h2,.res-side h2,.tplhead b{font-weight:700!important;letter-spacing:-.025em!important}
+.panel{background:var(--card);border-color:var(--line);border-radius:24px}
+.btn{border-radius:999px;transition:background .3s,transform .3s var(--ease),border-color .3s}
+.btn:active{transform:scale(.97)}
+.btn-sm{border-radius:999px}
+.vt{border-radius:22px;background:var(--card)}
+.bar i{transition:width .8s var(--ease)!important}
+/* скелетоны вместо пустых экранов */
+.skel{position:relative;overflow:hidden;background:#0b1118;border-radius:22px}
+.skel::after{content:'';position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:skel 1.4s var(--ease) infinite}
+@keyframes skel{to{transform:translateX(100%)}}
+.skel.vt{aspect-ratio:9/16;border:0}.skel.vid{height:220px}
+/* модели */
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:.2rem 0 1.6rem}
+.mcard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:1rem 1.05rem 1.05rem;cursor:pointer;transition:transform .5s var(--ease),border-color .3s,background .3s}
+@media (hover:hover){.mcard:hover{transform:translateY(-3px);border-color:var(--line2);background:var(--card2)}}
+.mcard .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:17px;color:#f5f5f7}
+.mcard b{display:block;margin-top:.75rem;font-size:15.5px;font-weight:600;color:#f5f5f7;letter-spacing:-.01em}
+.mcard .v{display:block;font-size:12.5px;color:var(--muted);margin-top:.1rem}
+.mcard .c{display:block;font-size:12.5px;color:#cfd3d8;margin-top:.45rem;line-height:1.4}
+.mcard .p{display:block;font-size:12px;color:var(--muted);margin-top:.4rem}.mcard .p em{font-style:normal;color:var(--gold);font-weight:600}
+.mcard .mbdg{position:absolute;top:.8rem;right:.8rem;white-space:nowrap;line-height:1.5;font-size:10.5px;font-weight:600;border-radius:999px;padding:2px 8px}
+.mbdg.new{background:#d8ff5a;color:#111}.mbdg.k4{background:#3b82f6;color:#fff}.mbdg.trend{background:#ff4d7d;color:#fff}.mbdg.soon{background:rgba(255,255,255,.12);color:#cfd3d8}
+.mcard.off{opacity:.55;cursor:default}
+/* «В тренде»: счётчики и «Повторить» */
+.vt .vst{position:absolute;right:10px;top:10px;z-index:3;font-size:10.5px;color:#f5f5f7;background:rgba(0,0,0,.55);border-radius:999px;padding:3px 8px}
+.vt .repb{position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-40%);opacity:0;font-size:13px;font-weight:600;color:#000;background:#f5f5f7;border:0;border-radius:999px;padding:.6rem 1.1rem;cursor:pointer;white-space:nowrap;display:inline-flex;gap:.35rem;align-items:center;transition:opacity .35s var(--ease),transform .45s var(--ease)}
+@media (hover:hover){.vt:hover .repb{opacity:1;transform:translate(-50%,-50%)}}
+@media (hover:none){.vt .repb{opacity:1;top:auto;bottom:4.6rem;transform:translate(-50%,0);font-size:12px;padding:.45rem .9rem}}
+/* «Работы учеников» */
+.svid .tx b{font-size:14px}.svid .who{font-size:12px;color:#cfd3d8;margin-top:.25rem;display:block}
+/* баннер акции */
+.promo{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:linear-gradient(120deg,#0c1d3a,#071226 60%,#1a0d2e);border:1px solid rgba(138,168,255,.35);border-radius:24px;padding:1.2rem 1.4rem;margin:.2rem 0 1.6rem}
+.promo b{display:block;font-size:clamp(1.2rem,2.4vw,1.6rem);font-weight:700;letter-spacing:-.02em;color:#f5f5f7}.promo span{font-size:13px;color:#cfd3d8}
+.promo .tm{font-variant-numeric:tabular-nums;font-size:13px;color:#f5f5f7;background:rgba(255,255,255,.08);border-radius:999px;padding:.35rem .8rem}
+@media (max-width:900px){.mgrid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:420px){.mgrid{gap:.55rem}.mcard{padding:.85rem .85rem .9rem;border-radius:18px}.mcard .c{display:none}.mcard b{font-size:14px}}
 .vt .art{justify-content:center;background-size:220% 220%!important;animation:pan 9s linear infinite}
 .vt .art svg{width:30%}
 .vt video,.vt img.po{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -337,7 +379,7 @@ a{color:inherit}
 .pm{position:fixed;inset:0;z-index:80;background:rgba(3,8,13,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:1rem}
 .pm.hidden{display:none}
 .pm-card{width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:1.5rem 1.4rem;position:relative}
-.pm-card h3{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.7rem;color:#fff;margin:0 0 .2rem}
+.pm-card h3{font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-weight:400;font-size:1.7rem;color:#fff;margin:0 0 .2rem}
 .pm-card .sub{font-size:13px;color:var(--muted);margin-bottom:1.1rem}
 .pm-x{position:absolute;top:.9rem;right:1rem;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer}
 .mb{display:grid;grid-template-columns:150px 1fr;gap:1.1rem;align-items:start;border:1px solid var(--line);border-radius:14px;padding:1rem;background:rgba(6,13,20,.5)}
@@ -365,7 +407,7 @@ a{color:inherit}
 .orb .spin2{inset:16px;border-top-color:var(--gold);border-right-color:transparent;border-left-color:rgba(243,201,105,.3);animation-duration:2.2s;animation-direction:reverse}
 .orb .core{position:absolute;inset:38px;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(115,236,255,.45),rgba(78,205,196,.08) 60%,transparent 70%);display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;font-weight:300}
 @keyframes spin{to{transform:rotate(360deg)}}
-.gen-card h2{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:2.2rem;color:#fff}
+.gen-card h2{font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-weight:300;font-size:2.2rem;color:#fff}
 .gen-card .sub{color:var(--muted);font-size:13px;margin:.4rem 0 1.8rem}
 .steps{text-align:left;display:flex;flex-direction:column;gap:.55rem;max-width:420px;margin:0 auto}
 .step{display:flex;align-items:center;gap:.8rem;font-size:14px;color:var(--dim);padding:.55rem .8rem;border-radius:10px;transition:.3s}
@@ -391,7 +433,7 @@ a{color:inherit}
 .player .sub-line{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-size:14px;padding:.35rem .8rem;border-radius:6px;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 .player .aimark{position:absolute;top:12px;left:12px;font-size:10px;letter-spacing:.1em;background:rgba(0,0,0,.45);color:#dfe;border-radius:6px;padding:3px 7px}
 .res-side{padding:1.5rem}
-.res-side h2{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:1.9rem;color:#fff;line-height:1.15}
+.res-side h2{font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-weight:400;font-size:1.9rem;color:#fff;line-height:1.15}
 .ok{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--green);margin-bottom:.6rem}
 .meta{margin:1rem 0 1.3rem}
 .res-side .btn{width:100%;margin-bottom:.6rem}
@@ -663,9 +705,18 @@ body.cvprint #cvPrint .sd{min-height:297mm}@page{size:A4;margin:0}body.cvprint{b
           <button class="btn-scratch" onclick="clearTpl();go('create')">✦ <span data-i="scratch_b">С нуля / свой промпт</span></button>
         </div>
       </section>
+      <div id="promoSec" class="promo hidden"></div>
+      <div id="mdlSec">
+        <div class="rowh"><div class="sec-t" data-i="mdl_t">Модели</div><small data-i="mdl_s">на чём снимать</small></div>
+        <div class="mgrid" id="mdlCards"></div>
+      </div>
       <div id="popSec">
-        <div class="rowh"><div class="sec-t" data-i="pop_t">Популярное</div><small data-i="pop_s">листайте →</small></div>
+        <div class="rowh"><div class="sec-t" data-i="trend_t">В тренде</div><small data-i="pop_s">листайте →</small></div>
         <div class="strip" id="pop"></div>
+      </div>
+      <div id="showSec" class="hidden">
+        <div class="rowh"><div class="sec-t" data-i="show_t">Работы учеников</div><small data-i="show_s">сделано в нашей студии</small></div>
+        <div class="strip" id="show"></div>
       </div>
       <section class="tpl-sec" id="tpl" style="padding-top:1.2rem">
         <div class="rowh" style="margin-top:.8rem"><div class="sec-t" id="allT" data-i="tpl_t">Все шаблоны</div><small id="tplCount"></small></div>
@@ -961,7 +1012,7 @@ ru:{
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
   c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
   cap_mini:'быстро и дёшево', cap_fast2:'быстро', cap_seed2:'мультфильмы', cap_seed25:'реализм, кино', cap_flash25:'лучшее цена/качество', cap_draft25:'черновик, дёшево', cap_kling30:'губы и речь', cap_kling30o:'ваше лицо в мультике', cap_kling26:'без речи, дёшево', cap_hailuo23f:'из фото, самый дешёвый', cap_ltx23f:'трейлеры, дёшево', l_q:'Качество', avail_on:'Доступно на {m}', rec_tpl:'рекомендуем', cmp_b:'Сравнить', cmp_lbl:'Сравнение моделей', cmp_t:'Один промпт — шесть моделей', cmp_page:'Открыть отдельной страницей', cmp_pick:'Выбрать эту модель', cmp_prompt:'Ролики по 5 сек, 720p, сделаны в студии по одному промпту:', save_hint:'Этот шаблон отлично получается на модели «{m}» — сэкономите <b>{n} кр.</b> Нажмите, чтобы выбрать.', len_max:'На этой модели: {l} сек', ar_photo:'Формат как у фото', est_4k:'Цена 4K примерная — уточним по первому ролику', needs_photo:'Hailuo делает видео из фото — добавьте фото', len_set:'Эта модель делает {l} сек — длина изменена', first_frame:'Фото станет первым кадром (лицо может немного отличаться)', soon_models:'Скоро', all_tpl:'Все шаблоны', custom_b:'Свой промпт', custom_t:'Свой промпт для продвинутых', custom_s:'Промпт собран автоматически из шаблона и ваших полей. Можно править текст и добавить свои референсы — студия отправит его в модель как есть.', refs:'Свои референсы', photos_roles:'Фото по ролям', required:'обязательно', proto_prompt:'Прототип: полный промпт автора будет загружаться с сервера.', ref_add:'Референс',
-  optional:'по желанию', soon:'скоро', soon_b:'Скоро', cta_photo:'Загрузите своё фото и создайте по этому шаблону', cta_drawn:'Загрузите картинку героя и создайте по этому шаблону', cta_drawn_n:'Сейчас подходит только нарисованный персонаж. Реальные фото — скоро.', cta_soon:'Скоро', cta_soon_n:'Шаблоны с реальными лицами скоро откроются.', cta_go:'Создать по этому шаблону', m_on:'Модель', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
+  optional:'по желанию', soon:'скоро', soon_b:'Скоро', real_photo:'Это похоже на реальное фото. Сейчас подходят только нарисованные персонажи — реальные фото скоро.', lim_day_limit:'На сегодня лимит роликов исчерпан. Продолжим завтра.', lim_day_cap:'Студия сегодня очень загружена — новые ролики завтра. Кредиты не списаны.', lim_paused:'Студия на коротком обслуживании. Кредиты не списаны, попробуйте позже.', mdl_t:'Модели', mdl_s:'на чём снимать', trend_t:'В тренде', show_t:'Работы учеников', show_s:'сделано в нашей студии', b_new:'Новое', b_4k:'4K', b_trend:'В тренде', rep_b:'Повторить', st_views:'просмотров', st_uses:'повторов', m_from15:'от {p} кр. · 15 сек', promo_left:'До конца акции', show_on:'★ В витрину', show_off:'✓ В витрине', show_name:'Как подписать ролик в «Работах учеников»? (имя, можно только имя)', show_ok:'Ролик показан в «Работах учеников»', show_rm:'Ролик убран из витрины', cta_photo:'Загрузите своё фото и создайте по этому шаблону', cta_drawn:'Загрузите картинку героя и создайте по этому шаблону', cta_drawn_n:'Сейчас подходит только нарисованный персонаж. Реальные фото — скоро.', cta_soon:'Скоро', cta_soon_n:'Шаблоны с реальными лицами скоро откроются.', cta_go:'Создать по этому шаблону', m_on:'Модель', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
 },
 ky:{
@@ -1002,7 +1053,7 @@ ky:{
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
   c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
   cap_mini:'тез жана арзан', cap_fast2:'тез', cap_seed2:'мультфильмдер', cap_seed25:'реализм, кино', cap_flash25:'баа/сапат эң жакшы', cap_draft25:'черновик, арзан', cap_kling30:'эрин жана сүйлөө', cap_kling30o:'сиздин жүзүңүз мультфильмде', cap_kling26:'сүйлөөсүз, арзан', cap_hailuo23f:'сүрөттөн, эң арзан', cap_ltx23f:'трейлерлер, арзан', l_q:'Сапаты', avail_on:'{m} моделинде бар', rec_tpl:'сунуштайбыз', cmp_b:'Салыштыруу', cmp_lbl:'Моделдерди салыштыруу', cmp_t:'Бир промпт — алты модель', cmp_page:'Өзүнчө баракта ачуу', cmp_pick:'Ушул моделди тандоо', cmp_prompt:'5 сек, 720p роликтер студияда бир промпт менен жасалды:', save_hint:'Бул шаблон «{m}» моделинде абдан жакшы чыгат — <b>{n} кр.</b> үнөмдөйсүз. Тандоо үчүн басыңыз.', len_max:'Бул моделде: {l} сек', ar_photo:'Формат сүрөттөй', est_4k:'4K баасы болжолдуу — биринчи ролик менен тактайбыз', needs_photo:'Hailuo сүрөттөн видео жасайт — сүрөт кошуңуз', len_set:'Бул модель {l} сек жасайт — узундугу өзгөрдү', first_frame:'Сүрөт биринчи кадр болот (жүз бир аз башкача болушу мүмкүн)', soon_models:'Жакында', all_tpl:'Бардык шаблондор', custom_b:'Өз промптуңуз', custom_t:'Тажрыйбалуулар үчүн өз промпт', custom_s:'Промпт шаблондон жана сиздин талаалардан автоматтык түрдө түзүлдү. Текстти оңдоп, өз референстериңизди кошсоңуз болот — студия аны моделге ошол бойдон жөнөтөт.', refs:'Өз референстериңиз', photos_roles:'Ролдор боюнча сүрөттөр', required:'милдеттүү', proto_prompt:'Прототип: автордун толук промпту серверден жүктөлөт.', ref_add:'Референс',
-  optional:'каалоо боюнча', soon:'жакында', soon_b:'Жакында', cta_photo:'Өз сүрөтүңүздү жүктөп, ушул шаблон менен түзүңүз', cta_drawn:'Каармандын сүрөтүн жүктөп, ушул шаблон менен түзүңүз', cta_drawn_n:'Азырынча тартылган каарман гана туура келет. Чыныгы сүрөттөр — жакында.', cta_soon:'Жакында', cta_soon_n:'Чыныгы жүздөр менен шаблондор жакында ачылат.', cta_go:'Ушул шаблон менен түзүү', m_on:'Модель', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
+  optional:'каалоо боюнча', soon:'жакында', soon_b:'Жакында', real_photo:'Бул чыныгы сүрөткө окшош. Азырынча тартылган каармандар гана туура келет — чыныгы сүрөттөр жакында.', lim_day_limit:'Бүгүнкү роликтердин чеги бүттү. Эртең улантабыз.', lim_day_cap:'Студия бүгүн абдан жүктөлгөн — жаңы роликтер эртең. Кредиттер алынган жок.', lim_paused:'Студия кыска тейлөөдө. Кредиттер алынган жок, кийинчерээк аракет кылыңыз.', mdl_t:'Моделдер', mdl_s:'эмне менен тартуу', trend_t:'Трендде', show_t:'Окуучулардын иштери', show_s:'биздин студияда жасалган', b_new:'Жаңы', b_4k:'4K', b_trend:'Трендде', rep_b:'Кайталоо', st_views:'көрүү', st_uses:'кайталоо', m_from15:'{p} кр. баштап · 15 сек', promo_left:'Акциянын аягына чейин', show_on:'★ Витринага', show_off:'✓ Витринада', show_name:'«Окуучулардын иштеринде» роликти кантип кол коюу керек? (атыңыз жетиштүү)', show_ok:'Ролик «Окуучулардын иштеринде» көрсөтүлдү', show_rm:'Ролик витринадан алынды', cta_photo:'Өз сүрөтүңүздү жүктөп, ушул шаблон менен түзүңүз', cta_drawn:'Каармандын сүрөтүн жүктөп, ушул шаблон менен түзүңүз', cta_drawn_n:'Азырынча тартылган каарман гана туура келет. Чыныгы сүрөттөр — жакында.', cta_soon:'Жакында', cta_soon_n:'Чыныгы жүздөр менен шаблондор жакында ачылат.', cta_go:'Ушул шаблон менен түзүү', m_on:'Модель', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
   min_ago:'азыр эле', today:'Бүгүн', yest:'Кечээ',
 },
 en:{
@@ -1043,7 +1094,7 @@ en:{
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
   c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', no_fields:'This template has no fields — just add photos if you like.',
   cap_mini:'fast & cheap', cap_fast2:'fast', cap_seed2:'cartoons', cap_seed25:'realism, cinema', cap_flash25:'best value', cap_draft25:'draft, cheap', cap_kling30:'lips & speech', cap_kling30o:'your face in a cartoon', cap_kling26:'no speech, cheap', cap_hailuo23f:'from a photo, cheapest', cap_ltx23f:'trailers, cheap', l_q:'Quality', avail_on:'Available on {m}', rec_tpl:'recommended', cmp_b:'Compare', cmp_lbl:'Model comparison', cmp_t:'One prompt — six models', cmp_page:'Open as a page', cmp_pick:'Choose this model', cmp_prompt:'5-sec 720p clips made in the studio from one prompt:', save_hint:'This template turns out great on «{m}» — you save <b>{n} cr.</b> Tap to switch.', len_max:'On this model: {l} sec', ar_photo:'Format follows the photo', est_4k:'4K price is an estimate — we will confirm with the first video', needs_photo:'Hailuo makes video from a photo — add a photo', len_set:'This model makes {l} sec — length changed', first_frame:'The photo becomes the first frame (the face may differ slightly)', soon_models:'Coming soon', all_tpl:'All templates', custom_b:'Custom prompt', custom_t:'Custom prompt for advanced users', custom_s:'The prompt is built automatically from the template and your fields. You can edit the text and add your own references — the studio sends it to the model as is.', refs:'Your references', photos_roles:'Photos by role', required:'required', proto_prompt:'Prototype: the author’s full prompt will be loaded from the server.', ref_add:'Reference',
-  optional:'optional', soon:'soon', soon_b:'Soon', cta_photo:'Upload your photo and create with this template', cta_drawn:'Upload a picture of your hero and create with this template', cta_drawn_n:'Only a drawn character works for now. Real photos are coming soon.', cta_soon:'Coming soon', cta_soon_n:'Templates with real faces will open soon.', cta_go:'Create with this template', m_on:'Model', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
+  optional:'optional', soon:'soon', soon_b:'Soon', real_photo:'This looks like a real photo. Only drawn characters work for now — real photos are coming soon.', lim_day_limit:'Today’s video limit is reached. Continue tomorrow.', lim_day_cap:'The studio is very busy today — new videos tomorrow. No credits were charged.', lim_paused:'The studio is under short maintenance. No credits were charged, try later.', mdl_t:'Models', mdl_s:'what to shoot with', trend_t:'Trending', show_t:'Student works', show_s:'made in our studio', b_new:'New', b_4k:'4K', b_trend:'Trending', rep_b:'Recreate', st_views:'views', st_uses:'remakes', m_from15:'from {p} cr. · 15 sec', promo_left:'Offer ends in', show_on:'★ Showcase', show_off:'✓ In showcase', show_name:'How to sign the video in «Student works»? (first name is enough)', show_ok:'Video added to «Student works»', show_rm:'Video removed from the showcase', cta_photo:'Upload your photo and create with this template', cta_drawn:'Upload a picture of your hero and create with this template', cta_drawn_n:'Only a drawn character works for now. Real photos are coming soon.', cta_soon:'Coming soon', cta_soon_n:'Templates with real faces will open soon.', cta_go:'Create with this template', m_on:'Model', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
   min_ago:'just now', today:'Today', yest:'Yesterday',
 }};
 
@@ -1481,7 +1532,7 @@ function renderTplBox(){
   b.classList.remove('hidden');
   b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}${x.badge?' · '+esc(tr(x.badge)):''}</small></div><button class="x" onclick="clearTpl();go('home')">← ${esc(t('all_tpl'))}</button></div>
     <div class="tplhead"><div class="pv">${art(x.id)}${x.video?`<video src="${x.video}" poster="${x.poster}" muted loop autoplay playsinline></video>`:'<span class="pbar"><i></i></span>'}</div>
-      <div><b style="font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:400;color:#fff;line-height:1.15;display:block">${esc(tr(x.n))}</b>
+      <div><b style="font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-size:1.6rem;font-weight:400;color:#fff;line-height:1.15;display:block">${esc(tr(x.n))}</b>
         <p>${esc(tr(x.idea))}</p>
         ${tplCta(x)}<div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div>${exHtml(x.id)}</div></div>
     ${x.fields.length ? `<div class="fields">${x.fields.map(fieldHtml).join('')}</div>` : `<div class="mnote">${esc(t('no_fields'))}</div>`}`;
@@ -1714,12 +1765,68 @@ const Carousel = {
   hold(){ this.held = true; clearTimeout(this.rt); },
   release(){ clearTimeout(this.rt); this.rt = setTimeout(() => { this.held = false; this.play(); }, 5000); }
 };
+/* ═════════ главная: модели, «В тренде», «Работы учеников», баннер акции ═════════ */
+const STUDIO_PUB = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+const HOME_M = ['flash25','seed2','seed25','draft25','fast2','mini','kling30o','kling30'];
+const MBADGE = {flash25:'trend', seed25:'k4', draft25:'new', kling30o:'new'};
+const MNAME = {kling30o:L3('Мультик с вашим лицом','Сиздин жүзүңүз мультфильмде','Cartoon with your face'), kling30:L3('Губы и речь','Эрин жана сүйлөө','Lips and speech')};
+function renderModelsHome(){
+  const el = $('mdlCards'); if (!el) return;
+  el.innerHTML = HOME_M.map(id => { const m = model(id); if (!m) return ''; const ok = usable(id), b = ok ? MBADGE[id] : 'soon';
+    const nm = m.nm ? tr(m.nm) : MNAME[id] ? tr(MNAME[id]) : m.n, ver = CATALOG[id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : m.n;
+    return `<div class="mcard rv ${ok?'':'off'}" onclick="homeModel('${id}')">${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
+      <span class="ic">${CATALOG[id].prov === 'kling' ? '✦' : '◆'}</span><b>${esc(nm)}</b><span class="v">${esc(ver)}</span><span class="c">${esc(t('cap_'+id))}</span>
+      ${ok?`<span class="p">${t('m_from15',{p:'<em>'+num(price(m,15,'720p','9:16'))+'</em>'})}</span>`:''}</div>`; }).join('');
+}
+function homeModel(id){ if (!usable(id)) { toast(t('soon_b')); return; } clearTpl(); go('create'); pickModel(id); }
+let TREND = null, SHOW = null;
+const cnum = n => n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + 'M' : n >= 1e3 ? (n/1e3).toFixed(1).replace('.0','') + 'K' : String(n);
+function trendList(){
+  if (!TREND) return POPULAR;
+  const sc = id => (TREND.uses[id] || 0) * 3 + (TREND.views[id] || 0);
+  const all = TEMPLATES.filter(x => x.cats && x.photos).map(x => x.id).filter(id => sc(id) > 0).sort((a, b) => sc(b) - sc(a));
+  return [...new Set([...all, ...POPULAR])].slice(0, 11);
+}
+function trendCard(x){
+  const v = TREND ? (TREND.views[x.id] || 0) : 0, u = TREND ? (TREND.uses[x.id] || 0) : 0;
+  return vCard(x).replace('<div class="bdg">', `${v||u?`<span class="vst">${v?'👁 '+cnum(v):''}${v&&u?' · ':''}${u?'↻ '+cnum(u):''}</span>`:''}<button class="repb" onclick="event.stopPropagation();useTpl('${x.id}')">↻ ${esc(t('rep_b'))}</button><div class="bdg">`);
+}
+async function loadHomeData(){
+  try { const r = await fetch(STUDIO_PUB + '/public/trending'); if (r.ok) { const j = await r.json(); TREND = { views: j.views || {}, uses: j.uses || {} }; renderTpls(); } } catch (e) {}
+  try { const r = await fetch(STUDIO_PUB + '/public/showcase'); if (r.ok) { SHOW = (await r.json()).list || []; renderShow(); } } catch (e) {}
+}
+function renderShow(){
+  const sec = $('showSec'); if (!sec) return;
+  if (!SHOW || !SHOW.length) { sec.classList.add('hidden'); return; }
+  sec.classList.remove('hidden');
+  $('show').innerHTML = SHOW.map(w => `<div class="vt svid rv" onclick="playShow(this,'${esc(w.id)}')"><div class="media"><video data-src="${esc(STUDIO_PUB + w.video)}" ${w.poster?`poster="${esc(STUDIO_PUB + w.poster)}"`:''} muted loop playsinline preload="none"></video></div>
+    ${w.views?`<span class="vst">👁 ${cnum(w.views)}</span>`:''}<div class="tx"><b>${esc(w.title || '')}</b><span class="who">${esc(w.name)}</span></div></div>`).join('');
+  wireVideos(sec);
+}
+function playShow(card, id){
+  const v = card.querySelector('video'); if (!v.src) v.src = v.dataset.src;
+  v.muted = !v.muted; v.controls = !v.muted; v.play().catch(()=>{});
+  if (!card._seen) { card._seen = 1; fetch(STUDIO_PUB + '/public/showcase/view', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id})}).catch(()=>{}); }
+}
+// баннер акции с таймером. Пока выключен (on:false); включить — поставить on:true и дату конца.
+const PROMO = { on:false, ends:'2026-12-31T23:59:00+06:00', t:L3('Скидка на кредиты','Кредиттерге арзандатуу','Discount on credits'), s:L3('Пакет 5 000 сом — +15 % кредитов','5 000 сом пакети — +15 % кредит','5,000 som pack — +15 % credits'), cta:L3('Пополнить','Толуктоо','Top up') };
+let promoTimer = null;
+function renderPromo(){
+  const el = $('promoSec'); if (!el) return;
+  const demo = /[?&]promo=demo/.test(location.search) && (location.protocol === 'file:' || ['localhost','127.0.0.1'].includes(location.hostname)), end = demo ? Date.now() + 11*3600e3 + 34*60e3 : Date.parse(PROMO.ends);
+  if (!(PROMO.on || demo) || !(end > Date.now())) { el.classList.add('hidden'); clearInterval(promoTimer); return; }
+  const tick = () => { const ms = Math.max(0, end - Date.now()), h = Math.floor(ms/3600e3), m = Math.floor(ms%3600e3/60e3), sec = Math.floor(ms%60e3/1e3);
+    const tm = el.querySelector('.tm'); if (tm) tm.textContent = `${t('promo_left')}: ${h} ${S.lang==='en'?'h':'ч'} ${String(m).padStart(2,'0')} ${S.lang==='en'?'m':'мин'} ${String(sec).padStart(2,'0')} ${S.lang==='en'?'s':'с'}`; if (!ms) renderPromo(); };
+  el.innerHTML = `<div><b>${esc(tr(PROMO.t))}</b><span>${esc(tr(PROMO.s))}</span></div><div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><span class="tm"></span><button class="btn btn-gold btn-sm" onclick="go('balance')">${esc(tr(PROMO.cta))}</button></div>`;
+  el.classList.remove('hidden'); tick(); clearInterval(promoTimer); promoTimer = setInterval(tick, 1000);
+}
 function renderTpls(){
   if (!$('tpls')) return;
   const q = (S.q || '').trim();
   $('searchWrap').classList.toggle('has', !!q);
   $('popSec').classList.toggle('hidden', !!q || S.cat !== 'all');
-  $('pop').innerHTML = POPULAR.map(id => vCard(TEMPLATES.find(z => z.id === id))).join('');
+  $('pop').innerHTML = trendList().map(id => trendCard(TEMPLATES.find(z => z.id === id))).join('');
+  $('mdlSec').classList.toggle('hidden', !!q || S.cat !== 'all'); $('showSec').classList.toggle('hidden', !!q || S.cat !== 'all' || !SHOW || !SHOW.length); renderModelsHome(); renderPromo();
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
   const list = TEMPLATES.filter(x => (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q));
   $('tplCount').textContent = t('n_tpl',{n:list.length});
@@ -2056,16 +2163,16 @@ document.addEventListener('click', () => $('meMenu').classList.remove('open'));
 $('idea').addEventListener('input', updCnt);
 $('file').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f || (!S.refTarget && S.photos.length >= 3)) return;
-  const r = new FileReader(); r.onload = () => { if (S.refTarget) { if (S.refs.length < 4) S.refs.push(r.result); renderCustom(); } else { S.photos.push(r.result); renderPhotos(); } }; r.readAsDataURL(f); e.target.value = '';
+  const r = new FileReader(); r.onload = () => { if (S.refTarget) { if (S.refs.length < 4) S.refs.push(r.result); renderCustom(); } else { S.photos.push(r.result); renderPhotos(); window.onPhotoAdded && window.onPhotoAdded(r.result); } }; r.readAsDataURL(f); e.target.value = '';
 });
 $('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
 
 /* звёзды */
 (function(){
   const c = $('stars'), x = c.getContext('2d'); let W, H, st = [];
-  function rs(){ W = c.width = innerWidth; H = c.height = innerHeight; st = Array.from({length: Math.round(W*H/9000)}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.1+.2, a:Math.random(), s:Math.random()*.01+.003})); }
-  function fr(){ x.clearRect(0,0,W,H); for (const s of st){ s.a += s.s; const o = .25 + Math.abs(Math.sin(s.a))*.6; x.fillStyle = `rgba(190,235,255,${o})`; x.beginPath(); x.arc(s.x,s.y,s.r,0,7); x.fill(); } requestAnimationFrame(fr); }
-  addEventListener('resize', rs); rs(); fr();
+  function rs(){ W = c.width = innerWidth; H = c.height = innerHeight; st = Array.from({length: Math.round(W*H/16000)}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.1+.2, a:Math.random(), s:Math.random()*.01+.003})); }
+  function fr(){ x.clearRect(0,0,W,H); for (const s of st){ s.a += s.s; const o = .25 + Math.abs(Math.sin(s.a))*.6; x.fillStyle = `rgba(190,235,255,${o})`; x.beginPath(); x.arc(s.x,s.y,s.r,0,7); x.fill(); } }   // 13.12: звёзды рисуются один раз (без анимации каждый кадр) — быстрее на телефонах
+  addEventListener('resize', () => { rs(); fr(); }); rs(); fr();
 })();
 
 /* ═════════ вход (тот же Firebase, что у курса) ═════════ */
@@ -2076,6 +2183,7 @@ window.doLogin = window.doLogout = () => {};
 const saved = (()=>{ try{ return localStorage.getItem('lang'); }catch(e){ return null; } })();
 setLang(['ru','ky','en'].includes(saved) ? saved : 'ky');
 renderAll();
+loadHomeData();   // «В тренде» и «Работы учеников» с сервера (публично, без входа)
 
 // Локальный просмотр без входа: только на localhost и только с ?preview (на настоящем сайте не работает)
 const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
