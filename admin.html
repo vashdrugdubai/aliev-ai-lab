@@ -71,7 +71,10 @@ nav{flex:1;padding:1rem 0}
 .btn-sm{padding:.3rem .7rem;font-size:11px}
 .btn:not(.btn-cyan):not(.btn-red){background:rgba(255,255,255,0.04);border-color:var(--border);color:var(--muted)}
 .btn:not(.btn-cyan):not(.btn-red):hover:not(:disabled){color:var(--text);border-color:rgba(78,205,196,0.35)}
-.table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+tr.row-open{cursor:pointer}
+tr.row-open:hover td{background:rgba(78,205,196,0.05)}
+tr.row-open:active td{background:rgba(78,205,196,0.1)}
 table{width:100%;border-collapse:collapse}
 th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:.8rem 1rem;text-align:left;border-bottom:1px solid var(--border);background:rgba(78,205,196,0.04)}
 td{font-size:13px;color:var(--text);padding:.75rem 1rem;border-bottom:1px solid rgba(78,205,196,0.06)}
@@ -142,7 +145,7 @@ tr:hover td{background:rgba(78,205,196,0.03)}
 
 /* ── ТЕЛЕФОН ── */
 .mob-add{display:none}
-@media(max-width:768px){
+@media(max-width:1024px){
   .sidebar{position:sticky;top:0;width:100%;height:auto;display:grid;grid-template-columns:1fr auto;border-right:none;border-bottom:1px solid var(--border);padding-top:env(safe-area-inset-top)}
   .sidebar-logo{padding:.8rem 1rem;border-bottom:none;grid-row:1;grid-column:1;align-self:center}
   .sidebar-logo .sub{display:none}
@@ -515,12 +518,15 @@ function labelCells(table) {
 new MutationObserver(muts => { const seen = new Set(); muts.forEach(m => { const t = m.target.closest && m.target.closest('table'); if (t && !seen.has(t)) { seen.add(t); labelCells(t); } }); })
   .observe(document.getElementById('adminApp'), { childList: true, subtree: true });
 
+// Нажатие на строку ученика открывает его карточку (кнопки в строке работают как раньше)
+window.rowOpen = function(e, id) { if (e.target.closest('button,a,input,select')) return; openStudentDetail(id); };
+
 window.showPage = function(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   $('page-' + name).classList.add('active');
   const nav = document.querySelector(`[data-page="${name}"]`); nav.classList.add('active');
-  if (nav.scrollIntoView && window.innerWidth <= 768) nav.scrollIntoView({ block: 'nearest', inline: 'center' });
+  if (nav.scrollIntoView && window.innerWidth <= 1024) nav.scrollIntoView({ block: 'nearest', inline: 'center' });
   window.scrollTo(0, 0);
   if (name === 'activity') loadActivity();
 };
@@ -634,7 +640,7 @@ window.renderStudents = function() {
   });
   const body = $('studentsTable');
   if (!list.length) { body.innerHTML = '<tr><td colspan="8" class="empty">Никого не найдено</td></tr>'; return; }
-  body.innerHTML = list.map(u => `<tr>
+  body.innerHTML = list.map(u => `<tr class="row-open" onclick="rowOpen(event,'${esc(u.id)}')">
     <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span></td>
     <td style="color:var(--muted);font-size:12px">${esc(u.email) || '—'}</td>
     <td>${planBadge(u.plan)}</td>
@@ -1097,7 +1103,7 @@ function renderDashboard() {
   $('planStats').innerHTML = PLAN_IDS.map(id => `<div class="stat-card"><div class="val">${list.filter(u => u.plan === id).length}</div><div class="lbl">${esc(planName(id))}</div></div>`).join('') +
     `<div class="stat-card"><div class="val">${list.filter(u => !PLAN_IDS.includes(u.plan)).length}</div><div class="lbl">Без тарифа</div></div>`;
   const recent = [...list].filter(u => toMs(u.lastLoginAt)).sort((a, b) => toMs(b.lastLoginAt) - toMs(a.lastLoginAt)).slice(0, 10);
-  $('recentTable').innerHTML = recent.length ? recent.map(u => `<tr>
+  $('recentTable').innerHTML = recent.length ? recent.map(u => `<tr class="row-open" onclick="rowOpen(event,'${esc(u.id)}')">
     <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span></td>
     <td style="color:var(--muted);font-size:12px">${esc(u.email)}</td><td>${planBadge(u.plan)}</td>
     <td style="color:var(--muted);font-size:12px">${fmtDate(u.lastLoginAt)}</td><td style="font-size:12px">${viewedText(u)}</td></tr>`).join('')
