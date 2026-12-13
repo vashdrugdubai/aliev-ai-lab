@@ -46,7 +46,7 @@ const CVL = {
 
 /* выдуманный пример: один человек на трёх языках */
 const CVX_DEMO = {
-  ru:{name:'Айгерим Токтогулова', title:'Менеджер по продажам', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/aigerim',
+  ru:{name:'Бегимай Асанова', title:'Менеджер по продажам', email:'begimai@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/begimai',
     about:'9 лет в продажах и работе с клиентами. Нахожу общий язык с людьми и довожу сделки до конца.',
     exp:[{role:'Менеджер по продажам', comp:'ОсОО «Тоо Трейд»', years:'2022 — сейчас', desc:'вела 40 ключевых клиентов; подняла продажи на 25 % за год; обучила 3 новых сотрудников'},
          {role:'Специалист колл-центра', comp:'Банк «Ала-Тоо»', years:'2019 — 2022', desc:'отвечала на 80 обращений в день; лучший сотрудник квартала'},
@@ -54,7 +54,7 @@ const CVX_DEMO = {
     edu:[{place:'КНУ им. Ж. Баласагына', deg:'Экономика', years:'2015 — 2019'}],
     langs:[{name:'Кыргызский', lvl:'родной'},{name:'Русский', lvl:'свободно'},{name:'Английский', lvl:'B2'}],
     skills:'Переговоры, CRM, Excel, Презентации, Работа с возражениями', ach:'+25 % продаж за год\n40 ключевых клиентов\n3 обученных сотрудника'},
-  ky:{name:'Айгерим Токтогулова', title:'Сатуу боюнча менеджер', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/aigerim',
+  ky:{name:'Бегимай Асанова', title:'Сатуу боюнча менеджер', email:'begimai@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/begimai',
     about:'Сатууда жана кардарлар менен иштөөдө 9 жыл. Адамдар менен тил табышып, келишимди аягына чейин жеткирем.',
     exp:[{role:'Сатуу боюнча менеджер', comp:'«Тоо Трейд» ЖЧК', years:'2022 — азыр', desc:'40 негизги кардарды алып бардым; сатууну бир жылда 25 %га көтөрдүм; 3 жаңы кызматкерди үйрөттүм'},
          {role:'Колл-борбор адиси', comp:'«Ала-Тоо» банкы', years:'2019 — 2022', desc:'күнүнө 80 кайрылууга жооп бердим; чейректин мыкты кызматкери'},
@@ -62,7 +62,7 @@ const CVX_DEMO = {
     edu:[{place:'Ж. Баласагын атындагы КУУ', deg:'Экономика', years:'2015 — 2019'}],
     langs:[{name:'Кыргызча', lvl:'эне тил'},{name:'Орусча', lvl:'эркин'},{name:'Англисче', lvl:'B2'}],
     skills:'Сүйлөшүүлөр, CRM, Excel, Презентациялар, Каршылыктар менен иштөө', ach:'+25 % сатуу бир жылда\n40 негизги кардар\n3 үйрөтүлгөн кызматкер'},
-  en:{name:'Aigerim Toktogulova', title:'Sales Manager', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Bishkek', link:'linkedin.com/in/aigerim',
+  en:{name:'Begimai Asanova', title:'Sales Manager', email:'begimai@example.com', phone:'+996 700 000 000', city:'Bishkek', link:'linkedin.com/in/begimai',
     about:'9 years in sales and customer service. I build trust with clients and take every deal to the finish line.',
     exp:[{role:'Sales Manager', comp:'Too Trade LLC', years:'2022 — now', desc:'managed 40 key accounts; grew sales 25% in a year; trained 3 new hires'},
          {role:'Call Centre Specialist', comp:'Ala-Too Bank', years:'2019 — 2022', desc:'handled 80 requests a day; employee of the quarter'},
@@ -489,7 +489,7 @@ function cvxInit(){
     const ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = CVX_FONTS; document.head.appendChild(ln); }
   if (S.cv) return;
   let saved = null; try { saved = JSON.parse(localStorage.getItem(CVX_LS) || 'null'); } catch (e) {}
-  S.cv = saved && saved.exp ? saved : cvNew(S.lang);
+  S.cv = saved && saved.exp && !saved._demo ? saved : Object.assign(cvNew(S.lang), saved && saved.tpl ? { tpl: saved.tpl } : {});   // пример всегда свежий
   S.cvStep = S.cvStep || 'pick'; S.cvGrp = S.cvGrp || 'all'; S.cvMode = S.cvMode || 'form';
 }
 const cvNew = (l) => Object.assign(JSON.parse(JSON.stringify(CVX_DEMO[l] || CVX_DEMO.ru)), { lang: l, tpl: 'neon', photo: null, _demo: true });
