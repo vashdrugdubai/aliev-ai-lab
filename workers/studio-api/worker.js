@@ -7,7 +7,10 @@
 //   LTX_API_KEY, MINIMAX_API_KEY, KLING_API_KEY — (по желанию) LTX-2.3 Fast, Hailuo 2.3 Fast, Kling 2.6 / 3.0; без ключа модель отвечает 503
 //   ANTHROPIC_API_KEY — ключ Claude API (проверка промпта и фото моделью Claude Haiku перед отправкой в BytePlus)
 //   TG_BOT_TOKEN, TG_CHAT_ID — (по желанию) Telegram-бот для оповещений админу (баланс BytePlus < $10, сбои)
-// Переменные (wrangler.toml [vars]): OPEN = "0" — студия только для админов; SELFTEST = "1" — один раз прогнать тест 5 сек.
+// Переменные (wrangler.toml [vars]): OPEN = "0" — студия только для админов (и бета-тестеров); "students" — всем ученикам курса
+//   (есть в students/{uid}, не заблокирован); "1" — всем. SELFTEST = "1" — один раз прогнать тест 5 сек.
+//   Лимиты (по желанию): DAY_JOBS — роликов в сутки на человека (20), DAY_USD — расход моделей в сутки на всю студию ($40),
+//   STOP_USD — пауза Seedance, если баланс BytePlus ниже ($5). Админа лимиты не касаются.
 // Хранилище роликов и голоса: R2 bucket (binding MEDIA). Данные: Firestore (кредиты studio_users/{uid}.credits — общие с aliev-studio-pay).
 //
 // Маршруты (браузер студии, с входом Firebase):
@@ -22,6 +25,12 @@
 //   POST /voices/favorite {role, voiceId, name, owner?}  → голос героя на все серии
 //   POST /voices/clone (multipart: name, consent=yes, files[])  → «Мой голос» (только свой, с согласием)
 //   POST /admin/byteplus-balance {usd}   (админ) → записать текущий баланс BytePlus
+//   GET  /pay/config                 → пакеты кредитов для этого человека + MBank (получатель, есть ли QR)
+//   GET  /pay/qr                     → картинка QR MBank (только с входом; в git и на /m/ её нет)
+//   POST /pay/manual {pack}          → заявка «Я оплатил» (MBank), админу в Telegram
+//   GET  /pay/my                     → мои заявки
+//   GET  /admin/payments?status=     (админ) → заявки; POST /admin/pay/confirm|decline|refund {order, note?}
+//   POST /admin/mbank {to, image?}   (админ) → получатель и QR MBank (QR кладётся в R2 private/)
 //   GET  /m/<key>                    → видео/аудио из R2 (с Range для Safari)
 //   GET  /selftest                   → страница с результатами теста 5 сек каждой модели (без личных данных)
 // Cron (каждую минуту): доводит активные задачи (скачивает ролик в R2 / возвращает кредиты), тест, проверка баланса.
@@ -29,7 +38,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-12.20';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-13.21';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -201,6 +210,27 @@ async function adminCredit(D, uid, amount, by, note) {
   }
   throw new Error('busy');
 }
+// Кто может войти в студию: OPEN "1" — все, "students" — ученики курса, иначе — только админы и бета-тестеры
+export const openMode = (env) => (env.OPEN === '1' ? 'all' : env.OPEN === 'students' ? 'students' : 'closed');
+
+/* ───────── оплата кредитов (MBank, ручная проверка админом) ─────────
+   Пакеты задаются только здесь (цене из браузера не доверяем). Решение автора 12.12: бонус только обычным клиентам,
+   ученикам курса бонуса нет (у них и так ×1,3). Те же пакеты, что в workers/studio-pay. */
+export const PACKS = { p500: { price: 500, credits: 500 }, p1500: { price: 1500, credits: 1575 }, p5000: { price: 5000, credits: 5500 } };
+export const packCredits = (pack, student) => (student ? pack.price : pack.credits);
+const QR_KEY = 'private/mbank-qr';
+export const payCodeOf = (uid) => 'ST-' + String(uid).slice(0, 6).toUpperCase();
+const MAX_PENDING = 3;   // не больше 3 неподтверждённых заявок у человека
+const dayKey = (d = new Date()) => new Date(d.getTime() + 6 * 3600e3).toISOString().slice(0, 10);   // сутки по Бишкеку (UTC+6)
+// Деньги вернули вручную в MBank → кредиты списываем обратно (сколько осталось, не больше начисленного)
+async function payStatus(D, id, o, fields) { await D.commit([upd(`studio_payments/${id}`, fields, { merge: true, updateTime: o.updateTime })]); }
+// Атомарно: заявка pending → paid, кредиты += N, запись в историю. Повтор ничего не начислит (условие updateTime на заявке).
+async function creditOrder(D, id, o, by) {
+  await D.commit([upd(`studio_payments/${id}`, { status: 'paid', paidAt: new Date(), confirmedBy: by }, { merge: true, updateTime: o.updateTime }),
+    inc(`studio_users/${o.data.uid}`, 'credits', o.data.credits),
+    upd(`studio_users/${o.data.uid}/history/${id}`, { kind: 'topup', credits: o.data.credits, amount: o.data.amount, method: 'mbank', at: new Date() })]);
+}
+
 // Ученик курса = есть в базе кабинета (students/{uid}) и не заблокирован → наценка ×1.3
 async function isStudent(D, uid) {
   try { const s = await D.get(`students/${uid}`); return !!s && s.data.status !== 'blocked' && !s.data.blockReason; } catch (e) { return false; }
@@ -885,13 +915,13 @@ export default {
     const origin = req.headers.get('Origin') || '';
     const url = new URL(req.url), path = url.pathname, base = url.origin;
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
-    if (req.method === 'GET' && path.startsWith('/m/')) return serveMedia(env, decodeURIComponent(path.slice(3)), req, origin);
+    if (req.method === 'GET' && path.startsWith('/m/')) { const k = decodeURIComponent(path.slice(3)); if (k.startsWith('private/') || k.includes('..')) return json(404, { error: 'not_found' }, origin); return serveMedia(env, k, req, origin); }
     let D;
     const getDb = async () => D || (D = db(await googleAccessToken(JSON.parse(env.FIREBASE_SA))));
     // публично (кнопка «Студия» в кабинете): дата открытия для всех учеников; ставит админ через POST /admin/open-date
     if (req.method === 'GET' && path === '/public/status') {
       let openDate = null; try { openDate = (await (await getDb()).get('studio_meta/public'))?.data.openDate || null; } catch (e) {}
-      return json(200, { open: env.OPEN === '1', openDate }, origin);
+      return json(200, { open: openMode(env) !== 'closed', mode: openMode(env), openDate }, origin);
     }
     if (req.method === 'GET' && path === '/selftest') {
       let s = null, vs = null, cur = null; try { const D0 = await getDb(); s = (await D0.get('studio_meta/selftest'))?.data; vs = (await D0.get('studio_meta/voice_samples'))?.data; cur = (await D0.get('studio_meta/voices'))?.data.list; } catch (e) {}
@@ -901,15 +931,16 @@ export default {
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: env.OPEN === '1' }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env) }, origin);
 
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     let me; try { me = await whoAmI((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
     try { await getDb(); } catch (e) { return json(500, { error: 'no_service_account' }, origin); }
     // бета-тестер: админ ставит ученику students/{uid}.studioBeta = true → студия открыта ему, даже когда закрыта для остальных
-    if (env.OPEN !== '1' && !me.admin) { me.beta = await isBeta(D, me.uid); if (!me.beta) return json(403, { error: 'studio_closed' }, origin); }
-    const student = !me.admin && await isStudent(D, me.uid);
+    // OPEN="students": открыто каждому ученику курса (запись в students есть только у купивших — её создаёт админ)
+    const student = !me.admin && await isStudent(D, me.uid), mode = openMode(env);
+    if (!me.admin && mode !== 'all' && !(mode === 'students' && student)) { me.beta = await isBeta(D, me.uid); if (!me.beta) return json(403, { error: 'studio_closed' }, origin); }
 
     try {
       if (req.method === 'GET' && path === '/me') {
@@ -958,6 +989,22 @@ export default {
         if (images.length && b.consent !== true && !me.admin) return json(400, { error: 'consent_required' }, origin);
         const act = (await D.list(`studio_users/${me.uid}/jobs`, '?pageSize=30&orderBy=createdAt%20desc')).filter((j) => ACTIVE.includes(j.data.status));
         if (act.length + parts > 4) return json(429, { error: 'too_many_active', active: act.length }, origin);
+        // лимиты (админа не касаются): роликов в сутки на человека, расход студии в сутки, пауза при низком балансе BytePlus
+        const today = dayKey(), estUsd = Math.round(CATALOG[m].rates[res] * dur * parts * 10000) / 10000;
+        let spend = null, uLim = null;
+        if (!me.admin) {
+          uLim = await D.get(`studio_users/${me.uid}`);
+          const dj = uLim?.data.dayKey === today ? Number(uLim.data.dayJobs || 0) : 0, maxJ = Number(env.DAY_JOBS || 20);
+          if (dj + parts > maxJ) return json(429, { error: 'day_limit', limit: maxJ, used: dj }, origin);
+          if (CATALOG[m].prov === 'ark') { const bp = await D.get('studio_meta/byteplus');
+            if (bp && bp.data.balanceUsd !== undefined && Number(bp.data.balanceUsd) < Number(env.STOP_USD || 5)) return json(503, { error: 'paused' }, origin); }
+          spend = await D.get(`studio_meta/spend-${today}`); const cap = Number(env.DAY_USD || 40);
+          if (Number(spend?.data.usd || 0) + estUsd > cap) {
+            if (!spend?.data.alerted) { await notify(env, `дневной лимит студии $${cap} исчерпан (${today}). Новые ролики клиентов на паузе до завтра; поднять — DAY_USD в wrangler.toml.`);
+              await D.commit([upd(`studio_meta/spend-${today}`, { alerted: true }, { merge: true })]); }
+            return json(503, { error: 'day_cap' }, origin);
+          }
+        }
         // проверка до списания: запрещённое не уходит в BytePlus и не стоит клиенту ни кредита
         const mv = draft ? { ok: true, code: 'none', usd: 0 } : await moderate(env, modText, images);   // черновик уже прошёл проверку
         const u0 = await D.get(`studio_users/${me.uid}`), streak = Number(u0?.data.blockStreak || 0);
@@ -977,6 +1024,9 @@ export default {
         let left;
         try { left = await chargeAndCreate(D, me.uid, total, jobs, me.admin); }
         catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: total, credits: e.credits }, origin); throw e; }
+        if (!me.admin) { try { const u1 = await D.get(`studio_users/${me.uid}`), dj = u1?.data.dayKey === today ? Number(u1.data.dayJobs || 0) : 0;
+          await D.commit([upd(`studio_users/${me.uid}`, { dayKey: today, dayJobs: dj + parts }, { merge: true }),
+            upd(`studio_meta/spend-${today}`, { usd: Math.round((Number(spend?.data.usd || 0) + estUsd) * 10000) / 10000, jobs: Number(spend?.data.jobs || 0) + parts }, { merge: true })]); } catch (e) { console.log('limits', e.message); } }
         // журнал согласий: кто, когда, к какому ролику подтвердил согласие людей на фото
         if (images.length && b.consent === true) {
           try { await D.commit([upd(`studio_consents/${me.uid}-${group}`, { uid: me.uid, email: me.email || '', kind: 'photo_person', group, tpl: String(b.tpl || ''), photos: images.length,
@@ -1091,6 +1141,65 @@ export default {
         await D.commit([upd(`studio_users/${me.uid}`, { myVoice }, { merge: true }),
           upd(`studio_consents/${me.uid}-${Date.now()}`, { uid: me.uid, email: me.email, kind: 'voice_clone_own', voiceId, at: new Date(), ua: String(req.headers.get('User-Agent') || '').slice(0, 200) })]);
         return json(200, { myVoice }, origin);
+      }
+
+      /* ── оплата MBank ── */
+      if (req.method === 'GET' && path === '/pay/config') {
+        const mb = (await D.get('studio_meta/mbank'))?.data || {};
+        const packs = Object.fromEntries(Object.entries(PACKS).map(([k, p]) => [k, { price: p.price, credits: packCredits(p, student) }]));
+        return json(200, { packs, mbank: { to: mb.to || '', acc: mb.acc || '', qr: !!mb.qr }, code: payCodeOf(me.uid), card: false }, origin);
+      }
+      if (req.method === 'GET' && path === '/pay/qr') {
+        const o = await env.MEDIA.get(QR_KEY); if (!o) return json(404, { error: 'no_qr' }, origin);
+        return new Response(o.body, { headers: { ...cors(origin), 'Content-Type': o.httpMetadata?.contentType || 'image/png', 'Cache-Control': 'private, max-age=300' } });
+      }
+      if (req.method === 'POST' && path === '/pay/manual') {
+        const b = await req.json(); const pack = PACKS[b.pack]; if (!pack) return json(400, { error: 'bad_pack' }, origin);
+        const mine = await D.list('studio_payments', `?pageSize=300`);
+        if (mine.filter((o) => o.data.uid === me.uid && o.data.status === 'pending').length >= MAX_PENDING) return json(429, { error: 'too_many_pending' }, origin);
+        const id = 'st' + Date.now().toString(36) + rand(3);
+        const credits = packCredits(pack, student), code = payCodeOf(me.uid);   // этот же код человек видит до оплаты и пишет в комментарии MBank
+        await D.commit([upd(`studio_payments/${id}`, { uid: me.uid, email: me.email || '', pack: b.pack, amount: pack.price, credits, currency: 'KGS', method: 'mbank', status: 'pending', code, student, createdAt: new Date() }, { mustNotExist: true })]);
+        await notify(env, `заявка на оплату MBank: ${pack.price} сом → ${credits} кр., ${me.email || me.uid}, код ${code}. Проверьте поступление и подтвердите в студии (Баланс → Заявки).`);
+        return json(200, { order: id, code, amount: pack.price, credits }, origin);
+      }
+      if (req.method === 'GET' && path === '/pay/my') {
+        const list = (await D.list('studio_payments', '?pageSize=300')).filter((o) => o.data.uid === me.uid)
+          .map((o) => ({ order: o.id, amount: o.data.amount, credits: o.data.credits, status: o.data.status, code: o.data.code, createdAt: o.data.createdAt }))
+          .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 20);
+        return json(200, { list }, origin);
+      }
+      if (path.startsWith('/admin/pay') || path === '/admin/payments' || path === '/admin/mbank') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        if (req.method === 'GET' && path === '/admin/payments') {
+          const st = url.searchParams.get('status') || 'pending';
+          const list = (await D.list('studio_payments', '?pageSize=300')).filter((o) => st === 'all' || o.data.status === st)
+            .map((o) => ({ order: o.id, ...o.data })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 100);
+          return json(200, { list }, origin);
+        }
+        const b = await req.json();
+        if (path === '/admin/mbank') {
+          const f = { to: String(b.to || '').slice(0, 60), acc: String(b.acc || '').slice(0, 60), setBy: me.email, setAt: new Date() };
+          if (b.image) { const mt = String(b.image).match(/^data:(image\/(png|jpeg|webp));base64,(.+)$/); if (!mt || b.image.length > 3e6) return json(400, { error: 'bad_image' }, origin);
+            await env.MEDIA.put(QR_KEY, Uint8Array.from(atob(mt[3]), (c) => c.charCodeAt(0)), { httpMetadata: { contentType: mt[1] } }); f.qr = true; }
+          await D.commit([upd('studio_meta/mbank', f, { merge: true })]); return json(200, { ok: true }, origin);
+        }
+        const id = String(b.order || ''); if (!/^st[a-z0-9]{8,24}$/.test(id)) return json(400, { error: 'bad_order' }, origin);
+        const o = await D.get(`studio_payments/${id}`); if (!o) return json(404, { error: 'order_not_found' }, origin);
+        if (path === '/admin/pay/confirm' || path === '/admin/pay/decline') {
+          if (o.data.status !== 'pending') return json(409, { error: 'bad_state', status: o.data.status }, origin);
+          try { if (path === '/admin/pay/confirm') await creditOrder(D, id, o, me.email); else await payStatus(D, id, o, { status: 'declined', confirmedBy: me.email, note: String(b.note || '').slice(0, 200) }); }
+          catch (e) { return json(409, { error: 'changed_meanwhile' }, origin); }
+          return json(200, { ok: true, status: path === '/admin/pay/confirm' ? 'paid' : 'declined', credited: path === '/admin/pay/confirm' ? o.data.credits : 0 }, origin);
+        }
+        if (path === '/admin/pay/refund') {   // деньги админ вернул сам в MBank → кредиты обратно (не больше, чем осталось)
+          if (o.data.status !== 'paid') return json(409, { error: 'bad_state', status: o.data.status }, origin);
+          const have = Number((await D.get(`studio_users/${o.data.uid}`))?.data.credits || 0), back = Math.min(have, Number(o.data.credits));
+          if (back > 0) await adminCredit(D, o.data.uid, -back, me.email, `возврат оплаты ${id}`);
+          await payStatus(D, id, await D.get(`studio_payments/${id}`), { status: 'refunded', refundedBy: me.email, refundedAt: new Date(), creditsTaken: back, note: String(b.note || '').slice(0, 200) });
+          return json(200, { ok: true, creditsTaken: back }, origin);
+        }
+        return json(404, { error: 'not_found' }, origin);
       }
 
       // админка: галочка «Доступ к студии (бета)» и кнопка «Начислить кредиты»

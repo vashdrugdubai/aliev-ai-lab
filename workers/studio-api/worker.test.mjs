@@ -365,11 +365,69 @@ await t('бета-тестер: студия закрыта, но ученику
 });
 
 await t('дата открытия: /public/status без входа, ставит только админ', async () => {
-  reset({ OPEN: '0' }); eq(await (await W.fetch(req('/public/status', null, null), env)).json(), { open: false, openDate: null });
+  reset({ OPEN: '0' }); eq(await (await W.fetch(req('/public/status', null, null), env)).json(), { open: false, mode: 'closed', openDate: null });
   eq((await W.fetch(req('/admin/open-date', { date: '2027-01-15' }, 'user'), env)).status, 403);
   eq((await W.fetch(req('/admin/open-date', { date: '15.01' }), env)).status, 400);
   eq((await W.fetch(req('/admin/open-date', { date: '2027-01-15' }), env)).status, 200);
   eq((await (await W.fetch(req('/public/status', null, null), env)).json()).openDate, '2027-01-15');
+});
+
+await t('открытие ученикам: OPEN=students — ученик курса входит, чужой и заблокированный нет; /public/status', async () => {
+  reset({ OPEN: 'students' }); put('students/s1', { status: 'active' }); put('studio_users/s1', { credits: 1000 });
+  const me = await (await W.fetch(req('/me', null, 'stu'), env)).json(); eq([me.student, me.markup], [true, 1.3]);
+  eq((await W.fetch(req('/me', null, 'user'), env)).status, 403, 'не ученик');
+  eq((await W.fetch(req('/jobs', { ...JOB, model: 'seed2' }, 'stu'), env)).status, 200);
+  put('students/s1', { status: 'blocked' }); eq((await W.fetch(req('/me', null, 'stu'), env)).status, 403, 'заблокирован');
+  eq(await (await W.fetch(req('/public/status', null, null), env)).json(), { open: true, mode: 'students', openDate: null });
+});
+
+await t('оплата MBank: заявка → админ подтверждает → кредиты; повтор не начисляет; ученику без бонуса; Telegram', async () => {
+  reset({ OPEN: 'students' }); put('students/s1', { status: 'active' });
+  const cfg = await (await W.fetch(req('/pay/config', null, 'stu'), env)).json(); eq(cfg.packs.p1500.credits, 1500, 'ученику без бонуса');
+  eq((await W.fetch(req('/pay/manual', { pack: 'p999' }, 'stu'), env)).status, 400);
+  const o = await (await W.fetch(req('/pay/manual', { pack: 'p1500' }, 'stu'), env)).json(); eq([o.amount, o.credits, o.code, cfg.code], [1500, 1500, 'ST-S1', 'ST-S1']);
+  if (!tg.some((x) => /MBank: 1500 сом/.test(x))) throw new Error('нет оповещения');
+  eq((await W.fetch(req('/admin/pay/confirm', { order: o.order }, 'stu'), env)).status, 403, 'не админ');
+  eq((await (await W.fetch(req('/admin/payments'), env)).json()).list.length, 1);
+  eq((await (await W.fetch(req('/admin/pay/confirm', { order: o.order }), env)).json()).credited, 1500); eq(cr('s1'), 1500);
+  eq((await W.fetch(req('/admin/pay/confirm', { order: o.order }), env)).status, 409, 'второй раз нельзя'); eq(cr('s1'), 1500);
+  eq(store[`studio_users/s1/history/${o.order}`].data.kind, 'topup');
+  eq((await (await W.fetch(req('/pay/my', null, 'stu'), env)).json()).list[0].status, 'paid');
+  // возврат денег (вручную в MBank) → кредиты обратно, сколько осталось
+  put('studio_users/s1', { credits: 1200 });
+  eq((await (await W.fetch(req('/admin/pay/refund', { order: o.order, note: 'передумал' }), env)).json()).creditsTaken, 1200); eq(cr('s1'), 0);
+  eq(store[`studio_payments/${o.order}`].data.status, 'refunded');
+  // отклонить; не больше 3 заявок в ожидании
+  const d = await (await W.fetch(req('/pay/manual', { pack: 'p500' }, 'stu'), env)).json();
+  eq((await W.fetch(req('/admin/pay/decline', { order: d.order }), env)).status, 200); eq(cr('s1'), 0);
+  for (let i = 0; i < 3; i++) await W.fetch(req('/pay/manual', { pack: 'p500' }, 'stu'), env);
+  eq((await W.fetch(req('/pay/manual', { pack: 'p500' }, 'stu'), env)).status, 429);
+  reset(); eq((await (await W.fetch(req('/pay/config', null, 'user'), env)).json()).packs.p1500.credits, 1575, 'обычному +5 %');
+});
+
+await t('QR MBank: админ загружает, клиент видит только с входом; по /m/private/ не отдаётся', async () => {
+  reset();
+  eq((await W.fetch(req('/admin/mbank', { to: 'Айбек А.', image: IMG }, 'user'), env)).status, 403);
+  eq((await W.fetch(req('/pay/qr', null, 'user'), env)).status, 404);
+  eq((await W.fetch(req('/admin/mbank', { to: 'Айбек А.', image: IMG }), env)).status, 200);
+  const c = await (await W.fetch(req('/pay/config', null, 'user'), env)).json(); eq(c.mbank, { to: 'Айбек А.', acc: '', qr: true });
+  eq((await W.fetch(req('/pay/qr', null, 'user'), env)).status, 200);
+  eq((await W.fetch(req('/pay/qr', null, null), env)).status, 401);
+  eq((await W.fetch(req('/m/private/mbank-qr', null, null), env)).status, 404);
+});
+
+await t('лимиты: 20 роликов в сутки на человека, дневной расход студии, пауза при балансе BytePlus < $5; админу можно', async () => {
+  reset({ DAY_JOBS: '2' }); put('studio_users/u1', { credits: 5000 });
+  eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 200); eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 200);
+  const r = await W.fetch(req('/jobs', JOB, 'user'), env); eq(r.status, 429); eq((await r.json()).error, 'day_limit'); eq(calls.ark.length, 2);
+  eq((await W.fetch(req('/jobs', JOB, 'admin'), env)).status, 200, 'админ');
+  reset({ DAY_USD: '1' }); put('studio_users/u1', { credits: 5000 });   // Mini 15 с ≈ $1,2 > $1
+  const c = await W.fetch(req('/jobs', JOB, 'user'), env); eq(c.status, 503); eq((await c.json()).error, 'day_cap'); eq(cr('u1'), 5000);
+  if (!tg.some((x) => /дневной лимит/.test(x))) throw new Error('нет оповещения');
+  reset(); put('studio_users/u1', { credits: 5000 }); put('studio_meta/byteplus', { balanceUsd: 3 });
+  const p = await W.fetch(req('/jobs', JOB, 'user'), env); eq(p.status, 503); eq((await p.json()).error, 'paused'); eq(cr('u1'), 5000);
+  reset(); put('studio_users/u1', { credits: 5000 }); await W.fetch(req('/jobs', JOB, 'user'), env);
+  const k = Object.keys(store).find((x) => x.startsWith('studio_meta/spend-')); eq(store[k].data.jobs, 1); eq(store['studio_users/u1'].data.dayJobs, 1);
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

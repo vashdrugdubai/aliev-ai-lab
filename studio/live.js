@@ -36,6 +36,7 @@
       if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
       LIVE.on = true;
       S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
+      if (!LIVE.me.admin && !LIVE.me.beta) document.querySelector('.proto')?.remove();   // студия открыта клиентам — плашка «Прототип» не нужна
       if (LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.removeAttribute('data-i'); pr.textContent = W('Бета-доступ · ролики настоящие, кредиты начисляет администратор', 'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', 'Beta access · real videos, credits are added by the admin'); } }
       renderAll(); await loadLib(); adminCard();
       api('/voices/curated').then((j) => { LIVE.curated = j.voices || []; renderVoice(); }).catch(() => {});
@@ -44,8 +45,8 @@
       console.log('studio api off:', e.message);
     }
   }
-  // бета-тестер (ученик с галочкой в админке): сервер отвечает на /me, а не 403 studio_closed
-  window.liveBetaCheck = async function () { try { const me = await api('/me'); return !!(me.beta || me.admin); } catch (e) { return false; } };
+  // пускать ли не-админа: сервер отвечает на /me (бета-тестер, ученик при OPEN=students, все при OPEN=1), а не 403 studio_closed
+  window.liveBetaCheck = async function () { try { await api('/me'); return true; } catch (e) { return false; } };   // сервер сам решает: бета, ученик (OPEN=students) или все
   const origShowApp = window.showApp;
   window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
 
@@ -365,4 +366,68 @@
     const usd = Number(document.getElementById('bpUsd').value);
     try { await api('/admin/byteplus-balance', { body: { usd } }); LIVE.me = await api('/me'); document.getElementById('bpCard').remove(); adminCard(); toast('OK'); } catch (e) { toast(e.message); }
   };
+  /* ── оплата кредитов MBank через сервер студии: заявка «Я оплатил» → админ проверяет поступление → кредиты ── */
+  let PAYCFG = null;
+  const payCfg = async () => PAYCFG || (PAYCFG = await api('/pay/config'));
+  const origOpenPay = window.openPay;
+  window.openPay = openPay = function (i) {
+    origOpenPay(i); if (!LIVE.on) return;
+    if (!LIVE.me.admin) $('fpTest').classList.add('hidden');
+    payCfg().then(async (c) => {
+      const p = c.packs[PACK_IDS[i]]; if (p) $('pmTitle').textContent = t('pm_title', { k: num(p.credits) });
+      $('pmTo').textContent = c.mbank.to || '—'; $('pmAcc').textContent = c.mbank.acc || ''; $('pmAccRow').classList.toggle('hidden', !c.mbank.acc); $('pmCode').textContent = c.code;
+      if (!c.mbank.qr) return;
+      const r = await fetch(STUDIO_API + '/pay/qr', { headers: { Authorization: 'Bearer ' + await window.getIdToken() } });
+      if (r.ok) $('pmQrImg').src = URL.createObjectURL(await r.blob());   // настоящий QR (в git его нет, сервер отдаёт только с входом)
+    }).catch(() => {});
+  };
+  const origPayDone = window.payDone;
+  window.payDone = payDone = async function () {
+    if (!LIVE.on) return origPayDone();
+    try {
+      const o = await api('/pay/manual', { body: { pack: PACK_IDS[payPack] } }); closePay();
+      toast(W(`Заявка принята: ${num(o.amount)} сом → ${num(o.credits)} кр. Кредиты придут после проверки оплаты.`, `Өтүнмө кабыл алынды: ${num(o.amount)} сом → ${num(o.credits)} кр. Кредиттер төлөм текшерилгенден кийин келет.`, `Request received: ${num(o.amount)} som → ${num(o.credits)} cr. Credits arrive after the payment is checked.`));
+      payList();
+    } catch (e) { toast(e.data && e.data.error === 'too_many_pending' ? W('Уже есть 3 заявки в ожидании. Дождитесь проверки.', 'Күтүүдө 3 өтүнмө бар. Текшерүүнү күтүңүз.', '3 requests are already waiting. Please wait for the check.') : e.message); }
+  };
+  const PST = { pending: ['⏳', 'ждёт проверки', 'текшерүүнү күтүүдө', 'waiting'], paid: ['✓', 'зачислено', 'түштү', 'credited'], declined: ['✗', 'оплата не найдена', 'төлөм табылган жок', 'payment not found'], refunded: ['↺', 'деньги возвращены', 'акча кайтарылды', 'refunded'] };
+  async function payList() {
+    let j; try { j = await api('/pay/my'); } catch (e) { return; }
+    document.getElementById('myPays')?.remove(); if (!j.list.length) return;
+    const host = document.querySelector('#v-balance .bal-grid > div'); if (!host) return;
+    host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="myPays" style="margin-top:1rem"><div class="lbl" style="margin:0">${esc(W('Мои оплаты', 'Менин төлөмдөрүм', 'My payments'))}</div>` +
+      j.list.map((o) => { const s = PST[o.status] || ['', o.status, o.status, o.status]; return `<div class="eq">${s[0]} ${num(o.amount)} сом → ${num(o.credits)} кр. · ${esc(W(s[1], s[2], s[3]))}</div>`; }).join('') + '</div>');
+    if (j.list.some((o) => o.status === 'paid')) { try { const me = await api('/me'); S.bal = me.credits; renderBal(); renderBalance(); } catch (e) {} }
+  }
+
+  /* ── админ: заявки MBank (подтвердить / отклонить / вернуть) и реквизиты + QR ── */
+  let payView = 'pending';
+  async function adminPays() {
+    if (!LIVE.me.admin) return;
+    let j, c; try { [j, c] = await Promise.all([api('/admin/payments?status=' + payView), payCfg()]); } catch (e) { return; }
+    document.getElementById('apCard')?.remove();
+    const host = document.querySelector('#v-balance .bal-grid > div'); if (!host) return;
+    const row = (o) => `<div class="eq" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap"><b>${num(o.amount)} сом</b> → ${num(o.credits)} кр. · ${esc(o.email || o.uid)} · <b>${esc(o.code || '')}</b> · ${esc(String(o.createdAt || '').slice(0, 16).replace('T', ' '))}
+      ${o.status === 'pending' ? `<button class="btn btn-sm btn-gold" onclick="livePay('confirm','${o.order}')">✓ ${esc(W('Оплата пришла', 'Төлөм келди', 'Paid'))}</button><button class="btn btn-sm" onclick="livePay('decline','${o.order}')">✗ ${esc(W('Не пришла', 'Келген жок', 'Not paid'))}</button>` : ''}
+      ${o.status === 'paid' ? `<button class="btn btn-sm" onclick="livePay('refund','${o.order}')">↺ ${esc(W('Вернул деньги', 'Акчаны кайтардым', 'Refunded'))}</button>` : ''}</div>`;
+    host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="apCard" style="margin-top:1rem"><div class="lbl" style="margin:0">${esc(W('Заявки MBank (только админ)', 'MBank өтүнмөлөрү (админ гана)', 'MBank requests (admin only)'))}</div>
+      <div class="eq"><a href="#" onclick="livePayView('pending');return false">${esc(W('ждут', 'күтүүдө', 'waiting'))}</a> · <a href="#" onclick="livePayView('paid');return false">${esc(W('оплачены', 'төлөндү', 'paid'))}</a> · <a href="#" onclick="livePayView('all');return false">${esc(W('все', 'баары', 'all'))}</a></div>
+      ${j.list.length ? j.list.map(row).join('') : `<div class="eq">${esc(W('Пусто', 'Бош', 'Empty'))}</div>`}
+      <div class="lbl" style="margin:.8rem 0 0">${esc(W('Реквизиты MBank для клиентов', 'Кардарлар үчүн MBank реквизиттери', 'MBank details for customers'))}</div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem"><input id="mbTo" placeholder="${esc(W('Получатель', 'Алуучу', 'Recipient'))}" value="${esc(c.mbank.to)}" style="width:150px"><input id="mbAcc" placeholder="${esc(W('Номер / счёт', 'Номер / эсеп', 'Number / account'))}" value="${esc(c.mbank.acc)}" style="width:150px">
+      <label class="btn btn-sm">${esc(c.mbank.qr ? W('Заменить QR', 'QR алмаштыруу', 'Replace QR') : W('Загрузить QR', 'QR жүктөө', 'Upload QR'))}<input id="mbQr" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn btn-sm" onclick="liveMbank()">${esc(W('Сохранить', 'Сактоо', 'Save'))}</button></div></div>`);
+  }
+  window.livePayView = (v) => { payView = v; adminPays(); };
+  window.livePay = async function (act, order) {
+    const note = act === 'confirm' ? '' : (prompt(W('Комментарий (необязательно)', 'Комментарий (милдеттүү эмес)', 'Note (optional)')) || '');
+    try { const r = await api('/admin/pay/' + act, { body: { order, note } }); toast(act === 'refund' ? W(`Списано обратно ${num(r.creditsTaken)} кр.`, `Кайра алынды ${num(r.creditsTaken)} кр.`, `Taken back ${num(r.creditsTaken)} cr.`) : 'OK'); adminPays(); }
+    catch (e) { toast(e.message); }
+  };
+  window.liveMbank = async function () {
+    const f = document.getElementById('mbQr').files[0];
+    const image = f ? await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }) : undefined;
+    try { await api('/admin/mbank', { body: { to: document.getElementById('mbTo').value, acc: document.getElementById('mbAcc').value, image } }); PAYCFG = null; toast('OK'); adminPays(); } catch (e) { toast(e.message); }
+  };
+  const origAdminCard = adminCard;
+  adminCard = function () { origAdminCard(); adminPays(); payList(); };
 })();
