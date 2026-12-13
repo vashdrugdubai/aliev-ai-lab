@@ -592,29 +592,15 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .cv-prev{position:sticky;top:96px}.cv-tpls{display:flex;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap}
 .cv-acts{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.9rem}.cv-acts .btn{flex:1;min-width:150px}
 .sheet-box{width:100%;overflow:hidden;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-:is(#cvSheet,#cvSheetP){width:794px;min-height:1123px;background:#fff;color:#1d2530;transform-origin:0 0;font:13px/1.5 "Inter",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-:is(#cvSheet,#cvSheetP) .cvh{padding:40px 48px 20px}:is(#cvSheet,#cvSheetP) h1{font-size:30px;margin:0;line-height:1.15;color:#101820;font-weight:700}:is(#cvSheet,#cvSheetP) .ttl{font-size:15px;color:#2b7a86;margin-top:4px;font-weight:600}
-:is(#cvSheet,#cvSheetP) .ct{font-size:12px;color:#556;margin-top:8px}:is(#cvSheet,#cvSheetP) .ct span+span:before{content:" · "}
-:is(#cvSheet,#cvSheetP) .bd{padding:0 48px 40px}:is(#cvSheet,#cvSheetP) h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#2b7a86;margin:20px 0 8px;padding-bottom:4px;border-bottom:1px solid #dfe6ea}
-:is(#cvSheet,#cvSheetP) .it{margin-bottom:10px}:is(#cvSheet,#cvSheetP) .it b{font-size:13.5px}:is(#cvSheet,#cvSheetP) .it .mt{color:#667;font-size:12px}:is(#cvSheet,#cvSheetP) ul{margin:4px 0 0 18px;padding:0}:is(#cvSheet,#cvSheetP) li{margin:2px 0}
-:is(#cvSheet,#cvSheetP) .chips span{display:inline-block;border:1px solid #cfdde2;border-radius:20px;padding:2px 10px;margin:0 6px 6px 0;font-size:12px}
-:is(#cvSheet,#cvSheetP) .ph{width:110px;height:110px;border-radius:50%;object-fit:cover;flex:none}
-:is(#cvSheet,#cvSheetP).classic .cvh{display:flex;gap:24px;align-items:center;border-bottom:3px solid #101820}
-:is(#cvSheet,#cvSheetP).classic h1{font-family:Georgia,"Times New Roman",serif}:is(#cvSheet,#cvSheetP).classic h2{color:#101820}
-:is(#cvSheet,#cvSheetP).modern{display:grid;grid-template-columns:250px 1fr}:is(#cvSheet,#cvSheetP).modern .sd{background:#0f2a33;color:#e6f2f4;padding:36px 24px;min-height:1123px}
-:is(#cvSheet,#cvSheetP).modern .sd h2{color:#7fe0ea;border-color:rgba(255,255,255,.15)}:is(#cvSheet,#cvSheetP).modern .sd .chips span{border-color:rgba(255,255,255,.25)}
-:is(#cvSheet,#cvSheetP).modern .ph{display:block;margin:0 auto 18px;width:140px;height:140px;border:3px solid #7fe0ea}:is(#cvSheet,#cvSheetP).modern .sd .ct{color:#bcd;font-size:12px}:is(#cvSheet,#cvSheetP).modern .sd .ct div{margin-bottom:4px}
-:is(#cvSheet,#cvSheetP).modern .mn .cvh{padding:40px 36px 10px}:is(#cvSheet,#cvSheetP).modern .mn .bd{padding:0 36px 40px}
-:is(#cvSheet,#cvSheetP).minimal .cvh{text-align:center;padding-top:56px}:is(#cvSheet,#cvSheetP).minimal .ph{width:96px;height:96px;margin-bottom:12px}:is(#cvSheet,#cvSheetP).minimal h1{font-weight:300;letter-spacing:.06em;font-size:32px}
-:is(#cvSheet,#cvSheetP).minimal .ttl{color:#888;letter-spacing:.2em;text-transform:uppercase;font-size:12px}:is(#cvSheet,#cvSheetP).minimal h2{color:#111;border:0;text-align:center;letter-spacing:.3em}:is(#cvSheet,#cvSheetP).minimal .ct{text-align:center}
+:is(#cvSheet,#cvSheetP){width:794px;min-height:1123px;background:#fff;transform-origin:0 0}
 .cvp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-top:.8rem;max-width:760px}.cvp-grid.n2{grid-template-columns:repeat(2,1fr);max-width:320px}
 .cvp{aspect-ratio:4/5;border-radius:12px;overflow:hidden;position:relative;cursor:pointer;border:2px solid transparent}.cvp.on{border-color:var(--cyan2)}
 .cvp img{width:100%;height:100%;object-fit:cover;filter:saturate(.9) contrast(1.05)}.cvp i{position:absolute;inset:auto 0 0;font-size:10px;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;font-style:normal}
 .cv-sec{display:none}.cv-sec.on{display:block}
 @media (max-width:900px){.cv-form{padding:1rem .9rem}.cv-form .f2{grid-template-columns:1fr;gap:0}.cv-wrap{grid-template-columns:1fr}.cv-prev{position:static}.cv-top{gap:.5rem;margin:.8rem 0 1.1rem}.cv-card{padding:.7rem .6rem;text-align:center}.cv-card small{display:none}.cv-card b{font-size:13px;line-height:1.25}.cv-card em{font-size:11.5px}.cvp-grid{grid-template-columns:repeat(2,1fr)}}
 #cvPrint{display:none}
-@media print{body.cvprint>*:not(#cvPrint){display:none!important}body.cvprint #cvPrint{display:block}body.cvprint #cvPrint #cvSheetP{transform:none;box-shadow:none;width:210mm;min-height:297mm;overflow:hidden}
-body.cvprint #cvPrint .sd{min-height:297mm}@page{size:A4;margin:0}body.cvprint{background:#fff!important;padding:0!important;margin:0!important}}
+@media print{body.cvprint>*:not(#cvPrint){display:none!important}body.cvprint #cvPrint{display:block}body.cvprint #cvPrint #cvSheetP{transform:none;box-shadow:none;width:210mm;min-height:297mm}
+body.cvprint #cvPrint .cvx{width:210mm;min-height:297mm}@page{size:A4;margin:0}body.cvprint{background:#fff!important;padding:0!important;margin:0!important}}
 .seg .x25{opacity:.75}.seg .x25.on{opacity:1}
 .lnote{font-size:11px;color:var(--dim);margin-top:.4rem}
 .pay-ways{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.1rem}
@@ -767,7 +753,6 @@ body.cvprint #cvPrint .sd{min-height:297mm}@page{size:A4;margin:0}body.cvprint{b
         <div class="searchrow">
           <div class="search" id="searchWrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="text" autocomplete="off" data-ip="search_ph" placeholder="Поиск шаблонов: папа, ведьма, футбол…" oninput="S.q=this.value;renderTpls()"><button class="clr" onclick="$('q').value='';S.q='';renderTpls()">×</button></div>
           <button class="btn-scratch" onclick="clearTpl();go('create')">✦ <span data-i="scratch_b">С нуля / свой промпт</span></button>
-          <button class="btn-scratch btn-cv" onclick="go('cv')">📄 <span data-i="prof_cv">Резюме и видео-визитка</span></button>
         </div>
       </section>
       <div id="promoSec" class="promo hidden"></div>
@@ -932,17 +917,7 @@ body.cvprint #cvPrint .sd{min-height:297mm}@page{size:A4;margin:0}body.cvprint{b
       <div class="page-h"><div><div class="h-label" data-i="t_cv">Резюме</div><h1 class="h-title" data-i="cv_t" style="margin-top:.6rem">Резюме, фото и видео-визитка</h1></div></div>
       <div class="cv-top" id="cvTop"></div>
 
-      <section class="cv-sec on" id="cvSecBuild">
-        <div class="cv-wrap">
-          <div class="panel cv-form" id="cvForm"></div>
-          <div class="cv-prev">
-            <div class="cv-tpls seg" id="cvTpls"></div>
-            <div class="sheet-box" id="sheetBox"><div id="cvSheet" class="classic"></div></div>
-            <div class="cv-acts"><button class="btn" onclick="cvImprove()">✦ <span id="cvImpB"></span></button><button class="btn btn-main" onclick="cvPdf()">↓ <span data-i="cv_pdf">Скачать PDF</span></button></div>
-            <div class="lnote" data-i="cv_pdf_n">PDF собирается в вашем браузере — бесплатно. На iPhone: «Поделиться» → «Сохранить в Файлы».</div>
-          </div>
-        </div>
-      </section>
+      <section class="cv-sec on" id="cvSecBuild"><div id="cvApp"></div></section>
 
       <section class="cv-sec" id="cvSecPhoto"><div class="panel cv-form" id="cvPhoto"></div></section>
     </div>
@@ -1062,6 +1037,7 @@ body.cvprint #cvPrint .sd{min-height:297mm}@page{size:A4;margin:0}body.cvprint{b
 
 <div class="toast" id="toast"></div>
 
+<script src="cv.js"></script>
 <script>
 /* ═════════ ТЕКСТЫ RU / KY / EN ═════════ */
 const I = {
@@ -2111,98 +2087,10 @@ function dlResult(){
    • PDF — бесплатно (печать в браузере). Паспорт, ИНН/ПИН, номера документов не спрашиваем. */
 const crOf = (usd) => Math.max(9, Math.ceil((usd * USD * MARKUP - 9) / 10) * 10 + 9);
 const CVP = { improve: crOf(0.02), photo: (n) => crOf(0.04 * n + 0.01) };
-const CVH = {
-  ru:{about:'О себе', exp:'Опыт работы', edu:'Образование', langs:'Языки', skills:'Навыки', contacts:'Контакты'},
-  ky:{about:'Өзүм жөнүндө', exp:'Иш тажрыйбасы', edu:'Билими', langs:'Тилдер', skills:'Көндүмдөр', contacts:'Байланыш'},
-  en:{about:'Summary', exp:'Experience', edu:'Education', langs:'Languages', skills:'Skills', contacts:'Contacts'} };
-const CV_DEMO = {
-  ru:{name:'Айгерим Токтогулова', title:'Менеджер по продажам', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/aigerim', about:'5 лет в продажах B2B. Нахожу общий язык с клиентами и довожу сделки до конца.',
-      exp:[{role:'Менеджер по продажам', comp:'ОсОО «Тоо Трейд»', years:'2022 — сейчас', desc:'вела 40 ключевых клиентов; подняла продажи на 25 % за год; обучила 3 новых сотрудников'},{role:'Специалист колл-центра', comp:'Банк «Ала-Тоо»', years:'2019 — 2022', desc:'отвечала на 80 обращений в день; лучший сотрудник квартала'}],
-      edu:[{place:'КНУ им. Ж. Баласагына', deg:'Экономика', years:'2015 — 2019'}], langs:[{name:'Кыргызский', lvl:'родной'},{name:'Русский', lvl:'свободно'},{name:'Английский', lvl:'B2'}], skills:'Переговоры, CRM, Excel, презентации, работа с возражениями'},
-  ky:{name:'Айгерим Токтогулова', title:'Сатуу боюнча менеджер', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Бишкек', link:'linkedin.com/in/aigerim', about:'B2B сатууда 5 жыл. Кардарлар менен тил табышып, келишимди аягына чейин жеткирем.',
-      exp:[{role:'Сатуу боюнча менеджер', comp:'«Тоо Трейд» ЖЧК', years:'2022 — азыр', desc:'40 негизги кардарды алып бардым; сатууну бир жылда 25 %га көтөрдүм; 3 жаңы кызматкерди үйрөттүм'},{role:'Колл-борбор адиси', comp:'«Ала-Тоо» банкы', years:'2019 — 2022', desc:'күнүнө 80 кайрылууга жооп бердим; чейректин мыкты кызматкери'}],
-      edu:[{place:'Ж. Баласагын атындагы КУУ', deg:'Экономика', years:'2015 — 2019'}], langs:[{name:'Кыргызча', lvl:'эне тил'},{name:'Орусча', lvl:'эркин'},{name:'Англисче', lvl:'B2'}], skills:'Сүйлөшүүлөр, CRM, Excel, презентациялар, каршылыктар менен иштөө'},
-  en:{name:'Aigerim Toktogulova', title:'Sales Manager', email:'aigerim@example.com', phone:'+996 700 000 000', city:'Bishkek', link:'linkedin.com/in/aigerim', about:'5 years in B2B sales. I build trust with clients and close deals.',
-      exp:[{role:'Sales Manager', comp:'Too Trade LLC', years:'2022 — now', desc:'managed 40 key accounts; grew sales 25% in a year; trained 3 new hires'},{role:'Call Centre Specialist', comp:'Ala-Too Bank', years:'2019 — 2022', desc:'handled 80 requests a day; employee of the quarter'}],
-      edu:[{place:'Kyrgyz National University', deg:'Economics', years:'2015 — 2019'}], langs:[{name:'Kyrgyz', lvl:'native'},{name:'Russian', lvl:'fluent'},{name:'English', lvl:'B2'}], skills:'Negotiation, CRM, Excel, presentations, handling objections'} };
-const cvNew = (l) => Object.assign(JSON.parse(JSON.stringify(CV_DEMO[l])), {lang:l, tpl:'classic', photo:null});
-S.cv = null; S.cvTab = 'build'; S.cvp = {selfie:null, cloth:0, bg:0, n:4, out:[], pick:-1};
+S.cv = null; S.cvTab = 'build';   // конструктор резюме (25 стилей) — в cv.js
+ S.cvp = {selfie:null, cloth:0, bg:0, n:4, out:[], pick:-1};
 function cvTab(tb){ S.cvTab = tb; document.querySelectorAll('.cv-card').forEach(c => c.classList.toggle('on', c.dataset.tb === tb));
   $('cvSecBuild').classList.toggle('on', tb === 'build'); $('cvSecPhoto').classList.toggle('on', tb === 'photo'); if (tb === 'build') cvScale(); }
-function renderCV(){
-  if (!$('cvTop')) return;
-  if (!S.cv || (!S.cv._touched && S.cv.lang !== S.lang)) S.cv = Object.assign(cvNew(S.lang), S.cv ? {tpl:S.cv.tpl, photo:S.cv.photo} : {});
-  const vz = TEMPLATES.find(z => z.id === 'vizitka');
-  $('cvTop').innerHTML = [['build','📄','cv_c1','cv_c1d', t('cv_imp',{n:CVP.improve}).split('—')[1] ? '✦ ' + CVP.improve + ' ' + t('cr') + ' · PDF ' + t('cv_free') : ''],
-    ['photo','📸','cv_c2','cv_c2d', t('from_cr',{n:CVP.photo(2)})],
-    ['video','🎬','cv_c3','cv_c3d', t('from_cr',{n:fromPrice(vz)})]].map(([tb,ic,a,b,pr]) =>
-    `<div class="cv-card rv in ${S.cvTab===tb?'on':''}" data-tb="${tb}" onclick="${tb==='video'?"useTpl('vizitka')":`cvTab('${tb}')`}"><span class="ic">${ic}</span><b>${esc(t(a))}</b><small>${esc(t(b))}</small><em>${esc(pr)}</em></div>`).join('');
-  $('cvTpls').innerHTML = [['classic','cv_t1'],['modern','cv_t2'],['minimal','cv_t3']].map(([k,l]) => `<button class="${S.cv.tpl===k?'on':''}" onclick="S.cv.tpl='${k}';renderCV()">${esc(t(l))}</button>`).join('');
-  $('cvImpB').textContent = t('cv_imp', {n: CVP.improve});
-  cvForm(); cvRender(); cvPhotoUI(); cvTab(S.cvTab);
-}
-function cvForm(){
-  const c = S.cv, inp = (k, l, ph='') => `<label>${esc(t(l))}</label><input value="${esc(c[k]||'')}" placeholder="${esc(ph)}" oninput="S.cv.${k}=this.value;cvRender()">`;
-  const sub = (arr, i, k, l, ta) => ta ? `<label>${esc(t(l))}</label><textarea oninput="S.cv.${arr}[${i}].${k}=this.value;cvRender()">${esc(c[arr][i][k]||'')}</textarea>` : `<label>${esc(t(l))}</label><input value="${esc(c[arr][i][k]||'')}" oninput="S.cv.${arr}[${i}].${k}=this.value;cvRender()">`;
-  const del = (arr, i) => `<button class="x" onclick="S.cv.${arr}.splice(${i},1);cvForm();cvRender()" aria-label="remove">×</button>`;
-  $('cvForm').innerHTML = `
-    <div class="vo-row" style="margin-top:0"><span class="lbl" style="margin:0">${esc(t('cv_lang'))}</span><div class="seg">${['ky','ru','en'].map(l => `<button class="${c.lang===l?'on':''}" onclick="cvLang('${l}')">${l.toUpperCase()}</button>`).join('')}</div>
-      <button class="cv-add" style="margin:0 0 0 auto" onclick="cvClear()">${esc(t('cv_clear'))}</button></div>
-    <div class="cv-warn">${esc(t('cv_warn'))}</div>
-    <div class="f2"><div>${inp('name','cv_name')}</div><div>${inp('title','cv_title')}</div></div>
-    <div class="f2"><div>${inp('email','cv_email')}</div><div>${inp('phone','cv_phone')}</div></div>
-    <div class="f2"><div>${inp('city','cv_city')}</div><div>${inp('link','cv_link')}</div></div>
-    <label>${esc(t('cv_about'))}</label><textarea oninput="S.cv.about=this.value;cvRender()">${esc(c.about||'')}</textarea>
-    <div class="cv-h">${esc(t('cv_exp'))}</div>
-    ${c.exp.map((e,i) => `<div class="cv-blk">${del('exp',i)}<div class="f2"><div>${sub('exp',i,'role','cv_role')}</div><div>${sub('exp',i,'comp','cv_comp')}</div></div>${sub('exp',i,'years','cv_years')}${sub('exp',i,'desc','cv_desc',1)}</div>`).join('')}
-    <button class="cv-add" onclick="S.cv.exp.push({role:'',comp:'',years:'',desc:''});cvForm()">${esc(t('cv_add'))}</button>
-    <div class="cv-h">${esc(t('cv_edu'))}</div>
-    ${c.edu.map((e,i) => `<div class="cv-blk">${del('edu',i)}<div class="f2"><div>${sub('edu',i,'place','cv_place')}</div><div>${sub('edu',i,'deg','cv_deg')}</div></div>${sub('edu',i,'years','cv_years')}</div>`).join('')}
-    <button class="cv-add" onclick="S.cv.edu.push({place:'',deg:'',years:''});cvForm()">${esc(t('cv_add'))}</button>
-    <div class="cv-h">${esc(t('cv_langs'))}</div>
-    ${c.langs.map((e,i) => `<div class="cv-blk">${del('langs',i)}<div class="f2"><div>${sub('langs',i,'name','cv_lname')}</div><div>${sub('langs',i,'lvl','cv_lvl')}</div></div></div>`).join('')}
-    <button class="cv-add" onclick="S.cv.langs.push({name:'',lvl:''});cvForm()">${esc(t('cv_add'))}</button>
-    <div class="cv-h">${esc(t('cv_skills'))}</div><textarea oninput="S.cv.skills=this.value;cvRender()">${esc(c.skills||'')}</textarea>
-    <div class="cv-h">${esc(t('cv_photo'))}</div>
-    <div class="vo-row"><label class="cv-add" style="margin:0">${esc(t('cv_photo_add'))}<input type="file" accept="image/*" hidden onchange="cvFile(this,u=>{S.cv.photo=u;cvRender()})"></label>
-      <button class="cv-add" style="margin:0" onclick="cvTab('photo');scrollTo({top:0,behavior:'smooth'})">${esc(t('cv_photo_mk'))}</button>
-      ${c.photo?`<img src="${c.photo}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover">`:''}</div>`;
-}
-document.addEventListener('input', e => { if (S.cv && e.target.closest && e.target.closest('#cvForm')) S.cv._touched = true; });
-function cvLang(l){ const empty = !S.cv.name; const keep = {tpl:S.cv.tpl, photo:S.cv.photo};
-  // прототип: язык меняет заголовки; пример подставляется на выбранном языке. На сервере ИИ переводит ваш текст.
-  if (S.cv._demo !== false && !S.cv._touched) S.cv = Object.assign(cvNew(l), keep, {_touched:true}); else S.cv.lang = l; renderCV(); }
-function cvClear(){ const keep = {tpl:S.cv.tpl, lang:S.cv.lang, photo:null}; S.cv = Object.assign({name:'',title:'',email:'',phone:'',city:'',link:'',about:'',exp:[{role:'',comp:'',years:'',desc:''}],edu:[],langs:[],skills:'',_demo:false}, keep); renderCV(); }
-function cvFile(inp, cb){ const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(f); }
-const bullets = (d) => (d||'').split(/[;\n•]+/).map(x => x.trim()).filter(Boolean);
-function cvRender(){
-  const c = S.cv, H = CVH[c.lang] || CVH.ru, e = esc;
-  const ct = [c.email, c.phone, c.city, c.link].filter(Boolean);
-  const expH = c.exp.filter(x => x.role || x.comp || x.desc).map(x => `<div class="it"><b>${e(x.role)}</b>${x.comp?` — ${e(x.comp)}`:''}<div class="mt">${e(x.years||'')}</div>${bullets(x.desc).length?`<ul>${bullets(x.desc).map(b => `<li>${e(b)}</li>`).join('')}</ul>`:''}</div>`).join('');
-  const eduH = c.edu.filter(x => x.place || x.deg).map(x => `<div class="it"><b>${e(x.place)}</b>${x.deg?` — ${e(x.deg)}`:''}<div class="mt">${e(x.years||'')}</div></div>`).join('');
-  const lgH = c.langs.filter(x => x.name).map(x => `<span>${e(x.name)}${x.lvl?' — '+e(x.lvl):''}</span>`).join('');
-  const skH = (c.skills||'').split(',').map(x => x.trim()).filter(Boolean).map(x => `<span>${e(x)}</span>`).join('');
-  const ph = c.photo ? `<img class="ph" src="${c.photo}" alt="">` : '';
-  const sec = (h, body, cls='') => body ? `<h2>${e(h)}</h2><div class="${cls}">${body}</div>` : '';
-  const head = `<div><h1>${e(c.name||'')}</h1><div class="ttl">${e(c.title||'')}</div><div class="ct">${ct.map(x => `<span>${e(x)}</span>`).join('')}</div></div>`;
-  const sh = $('cvSheet'); sh.className = c.tpl;
-  if (c.tpl === 'modern') sh.innerHTML = `<div class="sd">${ph}<h2>${e(H.contacts)}</h2><div class="ct">${ct.map(x => `<div>${e(x)}</div>`).join('')}</div>${sec(H.skills, skH, 'chips')}${sec(H.langs, lgH, 'chips')}</div>
-     <div class="mn"><div class="cvh"><h1>${e(c.name||'')}</h1><div class="ttl">${e(c.title||'')}</div></div><div class="bd">${sec(H.about, c.about?`<p style="margin:0">${e(c.about)}</p>`:'')}${sec(H.exp, expH)}${sec(H.edu, eduH)}</div></div>`;
-  else sh.innerHTML = `<div class="cvh">${c.tpl==='minimal'?ph+head:ph+head}</div><div class="bd">${sec(H.about, c.about?`<p style="margin:0">${e(c.about)}</p>`:'')}${sec(H.exp, expH)}${sec(H.edu, eduH)}${sec(H.skills, skH, 'chips')}${sec(H.langs, lgH, 'chips')}</div>`;
-  cvScale();
-}
-function cvScale(){ const b = $('sheetBox'), sh = $('cvSheet'); if (!b || !b.offsetWidth) return; const k = b.offsetWidth / 794;
-  sh.style.transform = `scale(${k})`; b.style.height = Math.ceil(Math.max(1123, sh.scrollHeight) * k) + 'px'; }
-window.addEventListener('resize', () => { if (S.view === 'cv') cvScale(); });
-function cvImprove(){ // прототип: на сервере — Claude (улучшение + перевод). Здесь только оформление.
-  const cap = (x) => x ? x.charAt(0).toUpperCase() + x.slice(1) : x;
-  S.cv.exp.forEach(x => { x.desc = bullets(x.desc).map(cap).join('; '); x.role = cap(x.role); });
-  S.cv.about = cap((S.cv.about||'').trim()); cvForm(); cvRender(); toast(t('cv_imp_t'));
-}
-function cvPdfPrep(){ let box = $('cvPrint'); if (!box) { box = document.createElement('div'); box.id = 'cvPrint'; document.body.appendChild(box); }
-  const cl = $('cvSheet').cloneNode(true); cl.id = 'cvSheetP'; cl.style.transform = 'none'; box.innerHTML = ''; box.appendChild(cl); document.body.classList.add('cvprint'); }
-function cvPdf(){ cvPdfPrep(); const old = document.title; document.title = 'CV — ' + (S.cv.name || 'resume');
-  setTimeout(() => { window.print(); setTimeout(() => { document.body.classList.remove('cvprint'); document.title = old; }, 400); }, 50); }
 function cvPhotoUI(){
   const P = S.cvp, cl = ['cv_cl1','cv_cl2','cv_cl3','cv_cl4'], bg = ['cv_bg1','cv_bg2','cv_bg3','cv_bg4'], BGC = ['#d9dde1','#ffffff','#2d5d8a','#8a8f96'];
   $('cvPhoto').innerHTML = `<div class="sec-t" style="font-size:1.3rem">${esc(t('cv_pt'))}</div><div class="lnote" style="margin:.4rem 0 1rem">${esc(t('cv_ps'))}</div>
