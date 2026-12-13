@@ -6,7 +6,8 @@
 //   ELEVEN_API_KEY  — API-ключ ElevenLabs
 //   LTX_API_KEY, MINIMAX_API_KEY, KLING_API_KEY — (по желанию) LTX-2.3 Fast, Hailuo 2.3 Fast, Kling 2.6 / 3.0; без ключа модель отвечает 503
 //   ANTHROPIC_API_KEY — ключ Claude API (проверка промпта и фото моделью Claude Haiku перед отправкой в BytePlus)
-//   TG_BOT_TOKEN, TG_CHAT_ID — (по желанию) Telegram-бот для оповещений админу (баланс BytePlus < $10, сбои)
+//   TG_BOT_TOKEN, TG_CHAT_ID — (по желанию) Telegram-бот для оповещений админу (баланс BytePlus < $10, сбои).
+//   TG_CHAT_ID можно не задавать: напишите боту /start — cron сам найдёт чат через getUpdates (studio_meta/tg).
 // Переменные (wrangler.toml [vars]): OPEN = "0" — студия только для админов (и бета-тестеров); "students" — всем ученикам курса
 //   (есть в students/{uid}, не заблокирован); "1" — всем. SELFTEST = "1" — один раз прогнать тест 5 сек.
 //   Лимиты (по желанию): DAY_JOBS — роликов в сутки на человека (20), DAY_USD — расход моделей в сутки на всю студию ($40),
@@ -38,7 +39,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-13.24';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-13.25';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -300,13 +301,38 @@ export async function photoIsReal(env, images = []) {
 }
 
 /* ───────── оповещения ───────── */
+// Чат для оповещений: секрет TG_CHAT_ID или (если его нет) чат, найденный сам через getUpdates
+// после того, как автор написал боту /start (studio_meta/tg). Секрет главнее.
+let TG_CHAT = null;
+async function tgChat(env, D) {
+  if (env.TG_CHAT_ID) return env.TG_CHAT_ID;
+  if (TG_CHAT) return TG_CHAT;
+  try { D = D || db(await googleAccessToken(JSON.parse(env.FIREBASE_SA))); TG_CHAT = (await D.get('studio_meta/tg'))?.data.chatId || null; } catch (e) {}
+  return TG_CHAT;
+}
+async function tgSend(env, chat, text) {
+  const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chat, text }) });
+  return r.ok;
+}
 async function notify(env, text) {
   console.log('NOTIFY', text);
-  if (!env.TG_BOT_TOKEN || !env.TG_CHAT_ID) return;
-  try {
-    await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: env.TG_CHAT_ID, text: 'ALIEV Studio: ' + text }) });
-  } catch (e) {}
+  if (!env.TG_BOT_TOKEN) return;
+  try { const chat = await tgChat(env); if (chat) await tgSend(env, chat, 'ALIEV Studio: ' + text); } catch (e) {}
+}
+// cron: есть токен бота, но нет чата → ищем первое /start в личке боту, запоминаем чат и шлём подтверждение
+async function tgSetupTick(env, D) {
+  if (!env.TG_BOT_TOKEN || env.TG_CHAT_ID) return;
+  const cur = await D.get('studio_meta/tg'); if (cur?.data.chatId) { TG_CHAT = cur.data.chatId; return; }
+  const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/getUpdates?allowed_updates=%5B%22message%22%5D`);
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok) { await D.commit([upd('studio_meta/tg', { error: String(j.description || 'http ' + r.status).slice(0, 200), at: new Date() })]); return; }
+  const m = (j.result || []).map((u) => u.message).find((m) => m && m.chat?.type === 'private' && /^\/start\b/.test(m.text || ''));
+  if (!m) return;
+  const chatId = String(m.chat.id);
+  await D.commit([upd('studio_meta/tg', { chatId, name: [m.from?.first_name, m.from?.username ? '@' + m.from.username : ''].filter(Boolean).join(' '), at: new Date(), error: null })]);
+  TG_CHAT = chatId;
+  await tgSend(env, chatId, 'ALIEV Studio: оповещения подключены ✅ Сюда придут заявки на оплату, низкий баланс BytePlus и сбои.');
 }
 // Баланс BytePlus: админ записывает текущий баланс, сервер вычитает реальную стоимость каждой готовой задачи.
 // Ниже $10 — оповещение (один раз до следующего пополнения). API баланса у BytePlus для ключа ModelArk нет —
@@ -931,6 +957,7 @@ export default {
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
+    try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
   },
 
   async fetch(req, env, ctx) {
@@ -969,7 +996,7 @@ export default {
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env) }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env) }, origin);
 
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     let me; try { me = await whoAmI((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')); } catch (e) { me = null; }

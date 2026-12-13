@@ -14,7 +14,7 @@ const TOKENS = {
 };
 
 /* ── поддельный Firestore ── */
-let provReply, store, tick, calls, arkReply, arkTask, claudeReply, r2, tg;
+let provReply, store, tick, calls, arkReply, arkTask, claudeReply, r2, tg, tgUpdates;
 const P = 'projects/aliev-ai-lab/databases/(default)/documents/';
 const vOut = (v) => v === null || v === undefined ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map((x) => vOut(x)) } } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
   : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'object' && !Array.isArray(v) ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([a, b]) => [a, vOut(b)])) } } : { stringValue: String(v) };
@@ -64,7 +64,8 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url === 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg') return new Response(new Uint8Array([255, 216, 255]), { headers: { 'content-type': 'image/jpeg' } });
   if (url === 'https://ark.ap-southeast.bytepluses.com/api/v3/images/generations') { (calls.seedream ||= []).push(JSON.parse(opt.body)); return Response.json({ data: [{ url: 'https://cdn.example/toon.jpg' }] }); }
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
-  if (url.startsWith('https://api.telegram.org/')) { tg.push(JSON.parse(opt.body).text); return Response.json({ ok: true }); }
+  if (url.startsWith('https://api.telegram.org/') && url.includes('/getUpdates')) { calls.tgUpd = (calls.tgUpd || 0) + 1; return Response.json({ ok: true, result: tgUpdates }); }
+  if (url.startsWith('https://api.telegram.org/')) { const b = JSON.parse(opt.body); tg.push(b.text); (calls.tgTo ||= []).push(b.chat_id); return Response.json({ ok: true }); }
   return new Response('?', { status: 500 });
 };
 const okArk = () => Response.json({ id: 'cgt-' + (calls.ark.length) });
@@ -78,7 +79,7 @@ const req = (path, body, token = 'admin', method = body ? 'POST' : 'GET') => new
   method, headers: { Origin: O, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
 let env;
 function reset(extra = {}) {
-  store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; arkReply = okArk; provReply = () => new Response('?', { status: 500 }); claudeReply = PASS; r2 = R2();
+  store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; tgUpdates = []; arkReply = okArk; provReply = () => new Response('?', { status: 500 }); claudeReply = PASS; r2 = R2();
   arkTask = () => ({ status: 'running' });
   env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', ...extra };
 }
@@ -461,6 +462,16 @@ await t('мультяшные шаблоны без Kling: реальное фо
   eq((await W.fetch(req('/jobs', { ...JOB, tpl: 'homeland' }, 'user'), env)).status, 200);
   reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 1000 }); claudeReply = verdict({ real_person: true });
   eq((await (await W.fetch(req('/check-photo', { image: IMG, tpl: 'homeland' }, 'user'), env)).json()).real, false, 'с Kling реальные фото можно');
+});
+
+await t('Telegram: без TG_CHAT_ID чат находится сам по /start (getUpdates), подтверждение и оповещения идут туда', async () => {
+  reset({ TG_CHAT_ID: undefined, OPEN: '0' });
+  await W.scheduled({}, env, {}); eq(store['studio_meta/tg'], undefined); eq(tg.length, 0);
+  eq((await (await W.fetch(new Request('https://x/health'), env)).json()).tg, 'wait_start');
+  tgUpdates = [{ update_id: 1, message: { chat: { id: -100, type: 'group' }, text: '/start' } }, { update_id: 2, message: { chat: { id: 777, type: 'private' }, from: { first_name: 'Aibek' }, text: '/start' } }];
+  await W.scheduled({}, env, {}); eq(store['studio_meta/tg'].data.chatId, '777'); eq(calls.tgTo, ['777']); eq(/подключены/.test(tg[0]), true);
+  const n = calls.tgUpd; await W.scheduled({}, env, {}); eq(calls.tgUpd, n, 'чат найден — getUpdates больше не дёргаем');
+  eq((await (await W.fetch(new Request('https://x/health'), env)).json()).tg, 'ok');
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);
