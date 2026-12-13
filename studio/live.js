@@ -36,16 +36,18 @@
       if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
       LIVE.on = true;
       S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
+      if (!LIVE.me.admin && !LIVE.me.beta) document.querySelector('.proto')?.remove();   // студия открыта клиентам — плашка «Прототип» не нужна
       if (LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.removeAttribute('data-i'); pr.textContent = W('Бета-доступ · ролики настоящие, кредиты начисляет администратор', 'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', 'Beta access · real videos, credits are added by the admin'); } }
-      renderAll(); await loadLib(); adminCard();
+      renderAll(); $('lib').innerHTML = '<div class="skel vid"></div>'.repeat(4);   // скелетоны, пока грузятся ролики
+      await loadLib(); adminCard();
       api('/voices/curated').then((j) => { LIVE.curated = j.voices || []; renderVoice(); }).catch(() => {});
     } catch (e) {
       if (e.status === 403 && e.data && e.data.error === 'studio_closed') return;
       console.log('studio api off:', e.message);
     }
   }
-  // бета-тестер (ученик с галочкой в админке): сервер отвечает на /me, а не 403 studio_closed
-  window.liveBetaCheck = async function () { try { const me = await api('/me'); return !!(me.beta || me.admin); } catch (e) { return false; } };
+  // пускать ли не-админа: сервер отвечает на /me (бета-тестер, ученик при OPEN=students, все при OPEN=1), а не 403 studio_closed
+  window.liveBetaCheck = async function () { try { await api('/me'); return true; } catch (e) { return false; } };   // сервер сам решает: бета, ученик (OPEN=students) или все
   const origShowApp = window.showApp;
   window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
 
@@ -55,12 +57,12 @@
   const origVCard = window.vCard;
   window.vCard = vCard = function (x) {
     const h = origVCard(x); if (!x || !tplSoon(x.id)) return h;
-    return h.replace(`class="vt rv" onclick="useTpl('${x.id}')"`, `class="vt rv" style="opacity:.55" onclick="liveSoonTpl('${x.id}')"`)
+    return h.replace(`class="vt rv" onclick="useTpl('${x.id}')"`, `class="vt rv" style="opacity:.7" onclick="useTpl('${x.id}')"`)   // страница открывается: видна модель, кнопка «Скоро» неактивна
       .replace('<div class="bdg">', `<div class="bdg"><span class="ser">${esc(t('soon_b'))}</span>`);
   };
   window.liveSoonTpl = function (id) { if (LIVE.me && LIVE.me.admin) return useTpl(id); toast(soonMsg()); };   // админ может проверять
   const origUseTpl = window.useTpl;
-  window.useTpl = useTpl = function (id, keep) { if (tplSoon(id) && !(LIVE.me && LIVE.me.admin)) { toast(soonMsg()); return; } return origUseTpl(id, keep); };
+  window.useTpl = useTpl = function (id, keep) { return origUseTpl(id, keep); };   // 13.12: шаблон «Скоро» тоже открывается (модель + неактивная кнопка); запуск закрыт ниже и на сервере (409)
 
   /* ── «Мои ролики» из сервера ── */
   const ST = { succeeded: 'ready', failed: 'err' };
@@ -69,7 +71,7 @@
     const title = j.title || (X ? tr(X.n) : 'Seedance');
     return { id: j.id, group: j.group, t: { ru: title, ky: title, en: title }, tpl: X ? j.tpl : 'copydad', fmt: X ? X.fmt : 'cinema', len: j.duration,
       parts: j.parts, part: j.part, ar: j.ratio === '9:16' ? 'v' : 'h', m: j.model, p: j.credits, st: ST[j.status] || 'work',
-      when: whenOf(j.createdAt), video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd, own: !X };
+      when: whenOf(j.createdAt), show: !!j.show, video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd, own: !X };
   }
   function whenOf(ts) { const d = (Date.now() - Date.parse(ts)) / 864e5; return d < 0.05 ? 'min_ago' : d < 1 ? 'today' : 'yest'; }
   async function loadLib() {
@@ -130,6 +132,7 @@
   /* ── генерация ── */
   const origStart = window.startGen, origCancel = window.cancelGen;
   window.startGen = startGen = async function () {
+    if (S.tpl && tplSoon(S.tpl) && !(LIVE.me && LIVE.me.admin)) { toast(soonMsg()); return; }
     if (!LIVE.on) return origStart();
     const idea = $('idea').value.trim();
     if (!idea && !S.custom) { toast(t('toast_empty')); $('idea').focus(); return; }
@@ -154,12 +157,14 @@
         if (e.data && e.data.error === 'blocked') { showBlocked(e.data); return; }
         if (e.status === 402) { toast(t('toast_low')); go('balance'); return; }
         if (e.data && e.data.error === 'consent_required') { toast(t('face_ok')); return; }
+        if (e.data && e.data.error === 'real_photo') { toast(t('real_photo')); return; }
+        if (e.data && ['day_limit', 'day_cap', 'paused'].includes(e.data.error)) { toast(t('lim_' + e.data.error)); return; }
         if (e.status === 429) { toast(W('Уже идут 4 ролика — дождитесь готовых.', '4 ролик даярдалып жатат — күтө туруңуз.', '4 videos already in progress.')); return; }
         toast(W('Ошибка сервера: ', 'Сервер катасы: ', 'Server error: ') + e.message); return;
       }
       S.bal = r.credits; renderBal(); renderBalance();
       S.last = { idea, img: S.photos[0] || null, tpl: S.tpl || 'copydad', title, fmt: S.fmt, len: c.len, parts: c.parts, ar: S.ar, ratio: S.ratio, m: m.id, p: r.charged, jobs: r.jobs, t0: Date.now(), audio: [] };
-      $('genSub').textContent = fmtName(S.fmt) + ' · ' + lenTxt() + ' · ' + m.n + ' · −' + num(r.charged) + ' ' + t('cr');
+      $('genSub').textContent = fmtName(S.fmt) + ' · ' + lenTxt() + ' · ' + mName(m) + ' · −' + num(r.charged) + ' ' + t('cr');
       go('gen'); voiceOver(S.last); poll(S.last);
     } finally { btns.forEach((b) => (b.disabled = false)); }
   };
@@ -256,7 +261,11 @@
     return c.find((v) => v.g === want) || c[0] || null;
   }
   const roleName = (role) => (role === 'narrator' ? 'narrator' : (heroRoles()[+role.slice(4)] || role));
-  const prevOf = (v) => { const L = S.voLang || S.lang; return (L === 'ky' && v.previewKy) || (L !== 'en' && v.previewRu) || v.preview; };
+  // пример голоса: сохранённая фраза студии (sKy/sRu) → превью ElevenLabs на этом языке → общее превью
+  const prevL = (v, l) => abs(l === 'ky' ? v.sKy || v.previewKy : v.sRu || v.previewRu) || null;
+  const prevOf = (v) => { const L = S.voLang || S.lang; return prevL(v, L === 'ky' ? 'ky' : 'ru') || prevL(v, L === 'ky' ? 'ru' : 'ky') || v.preview; };
+  const vName = (v) => (v.top ? (v.top === 'f' ? W('Женский', 'Кыз', 'Female') : W('Мужской', 'Эркек', 'Male')) : v.name);
+  const plBtns = (v) => ['ky', 'ru'].map((l) => { const u = prevL(v, l); return u ? `<button class="pl" title="${l.toUpperCase()}" onclick="liveListen('${esc(u)}',event)">▶ ${l.toUpperCase()}</button>` : ''; }).join('');
   let audio;
   window.liveListen = (url, ev) => { ev && ev.stopPropagation(); if (!url) { toast(W('У этого голоса нет примера', 'Мисал жок', 'No sample')); return; } if (audio) audio.pause(); audio = new Audio(url); audio.play().catch(() => {}); };
 
@@ -265,8 +274,8 @@
     origRenderVoice();
     if (!LIVE.on || S.vo === 'model') return;
     const card = (role) => { const v = pickFor(role); const fav = LIVE.me.favVoices && LIVE.me.favVoices[roleName(role)];
-      return `<div class="voice on" onclick="livePicker('${role}')"><span class="av">🎙</span><span><b>${esc(v ? v.name : W('Выбрать голос', 'Үн тандоо', 'Choose voice'))}</b><small>${esc(v ? (GROUPS[v.g] || v.accent || '') : '')}${fav && v && fav.id === v.id ? ' · ★' : ''}</small></span>
-        ${v ? `<button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button>` : ''}<button class="pl" onclick="event.stopPropagation();livePicker('${role}')">${esc(W('Сменить', 'Алмаштыруу', 'Change'))}</button></div>`; };
+      return `<div class="voice on" onclick="livePicker('${role}')"><span class="av">🎙</span><span><b>${esc(v ? vName(v) : W('Выбрать голос', 'Үн тандоо', 'Choose voice'))}</b><small>${esc(v ? (GROUPS[v.g] || v.accent || '') : '')}${fav && v && fav.id === v.id ? ' · ★' : ''}</small></span>
+        ${v ? (plBtns(v) || `<button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button>`) : ''}<button class="pl" onclick="event.stopPropagation();livePicker('${role}')">${esc(W('Сменить', 'Алмаштыруу', 'Change'))}</button></div>`; };
     if (S.vo === 'narr') { const g = $('voBody').querySelector('.voices'); if (g) g.outerHTML = `<div class="voices" style="grid-template-columns:1fr">${card('narrator')}</div>`; }
     else $('voBody').querySelectorAll('.hero-v').forEach((h, i) => { const sel = h.querySelector('select'); if (sel) sel.outerHTML = `<div style="flex:1;margin-left:.6rem">${card('hero' + i)}</div>`; });
   };
@@ -294,8 +303,8 @@
   window.liveMore = () => { PK.page++; libSearch(true); };
   function row(v, i, src) {
     const fav = LIVE.me.favVoices && LIVE.me.favVoices[roleName(PK.role)];
-    return `<div class="voice" onclick="liveChoose(${i},'${src}')"><span class="av">🎙</span><span style="flex:1"><b>${esc(v.name)}</b><small>${esc([v.gender, v.age, v.accent].filter(Boolean).join(' · '))}${v.langs && v.langs.includes('ky') ? ' · KY' : ''}</small></span>
-      <button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button><button class="pl" title="★" onclick="liveFav(${i},'${src}',event)">${fav && fav.id === v.id ? '★' : '☆'}</button></div>`;
+    return `<div class="voice" onclick="liveChoose(${i},'${src}')"><span class="av">🎙</span><span style="flex:1"><b>${esc(vName(v))}</b><small>${esc([v.top ? v.name : '', v.gender, v.age, v.accent].filter(Boolean).join(' · '))}${v.langs && v.langs.includes('ky') ? ' · KY' : ''}</small></span>
+      ${plBtns(v) || `<button class="pl" onclick="liveListen('${esc(prevOf(v) || '')}',event)">${t('vo_listen')}</button>`}<button class="pl" title="★" onclick="liveFav(${i},'${src}',event)">${fav && fav.id === v.id ? '★' : '☆'}</button></div>`;
   }
   function drawPicker() {
     let box = document.getElementById('livePicker');
@@ -304,7 +313,8 @@
     let body = '';
     if (PK.tab === 'cur') {
       const c = LIVE.curated || [];
-      body = c.length ? Object.keys(GROUPS).map((g) => { const items = c.map((v, i) => [v, i]).filter(([v]) => v.g === g); return items.length ? `<div class="lbl" style="margin:.8rem 0 .4rem">${esc(GROUPS[g])}</div><div class="voices">${items.map(([v, i]) => row(v, i, 'cur')).join('')}</div>` : ''; }).join('')
+      const topI = c.map((v, i) => [v, i]).filter(([v]) => v.top);
+      body = c.length ? (topI.length ? `<div class="lbl" style="margin:.8rem 0 .4rem">${esc(W('Популярные', 'Популярдуу', 'Popular'))}</div><div class="voices">${topI.map(([v, i]) => row(v, i, 'cur')).join('')}</div>` : '') + Object.keys(GROUPS).map((g) => { const items = c.map((v, i) => [v, i]).filter(([v]) => v.g === g && !v.top); return items.length ? `<div class="lbl" style="margin:.8rem 0 .4rem">${esc(GROUPS[g])}</div><div class="voices">${items.map(([v, i]) => row(v, i, 'cur')).join('')}</div>` : ''; }).join('')
         : `<p>${esc(W('Подборка загружается…', 'Жүктөлүүдө…', 'Loading…'))}</p>`;
     } else if (PK.tab === 'all') {
       body = `<div style="display:flex;gap:.5rem;margin:.6rem 0"><input id="pkQ" value="${esc(PK.q)}" placeholder="${esc(W('Поиск: бабушка, диктор, мальчик…', 'Издөө…', 'Search…'))}" style="flex:1" onkeydown="if(event.key==='Enter')liveSearch()"><button class="btn btn-sm" onclick="liveSearch()">${esc(W('Найти', 'Табуу', 'Search'))}</button></div>
@@ -359,5 +369,96 @@
   window.liveSetBp = async function () {
     const usd = Number(document.getElementById('bpUsd').value);
     try { await api('/admin/byteplus-balance', { body: { usd } }); LIVE.me = await api('/me'); document.getElementById('bpCard').remove(); adminCard(); toast('OK'); } catch (e) { toast(e.message); }
+  };
+  /* ── оплата кредитов MBank через сервер студии: заявка «Я оплатил» → админ проверяет поступление → кредиты ── */
+  // Оплата MBank для клиентов включается в день открытия студии ученикам (решение автора): PAY_ON = true. Админ видит её уже сейчас (загрузка QR, проверка).
+  const PAY_ON = false;
+  const payLive = () => LIVE.on && (PAY_ON || LIVE.me.admin);
+  let PAYCFG = null;
+  const payCfg = async () => PAYCFG || (PAYCFG = await api('/pay/config'));
+  const origOpenPay = window.openPay;
+  window.openPay = openPay = function (i) {
+    origOpenPay(i); if (!payLive()) return;
+    if (!LIVE.me.admin) $('fpTest').classList.add('hidden');
+    payCfg().then(async (c) => {
+      const p = c.packs[PACK_IDS[i]]; if (p) $('pmTitle').textContent = t('pm_title', { k: num(p.credits) });
+      $('pmTo').textContent = c.mbank.to || '—'; $('pmAcc').textContent = c.mbank.acc || ''; $('pmAccRow').classList.toggle('hidden', !c.mbank.acc); $('pmCode').textContent = c.code;
+      if (!c.mbank.qr) return;
+      const r = await fetch(STUDIO_API + '/pay/qr', { headers: { Authorization: 'Bearer ' + await window.getIdToken() } });
+      if (r.ok) $('pmQrImg').src = URL.createObjectURL(await r.blob());   // настоящий QR (в git его нет, сервер отдаёт только с входом)
+    }).catch(() => {});
+  };
+  const origPayDone = window.payDone;
+  window.payDone = payDone = async function () {
+    if (!payLive()) return origPayDone();
+    try {
+      const o = await api('/pay/manual', { body: { pack: PACK_IDS[payPack] } }); closePay();
+      toast(W(`Заявка принята: ${num(o.amount)} сом → ${num(o.credits)} кр. Кредиты придут после проверки оплаты.`, `Өтүнмө кабыл алынды: ${num(o.amount)} сом → ${num(o.credits)} кр. Кредиттер төлөм текшерилгенден кийин келет.`, `Request received: ${num(o.amount)} som → ${num(o.credits)} cr. Credits arrive after the payment is checked.`));
+      payList();
+    } catch (e) { toast(e.data && e.data.error === 'too_many_pending' ? W('Уже есть 3 заявки в ожидании. Дождитесь проверки.', 'Күтүүдө 3 өтүнмө бар. Текшерүүнү күтүңүз.', '3 requests are already waiting. Please wait for the check.') : e.message); }
+  };
+  const PST = { pending: ['⏳', 'ждёт проверки', 'текшерүүнү күтүүдө', 'waiting'], paid: ['✓', 'зачислено', 'түштү', 'credited'], declined: ['✗', 'оплата не найдена', 'төлөм табылган жок', 'payment not found'], refunded: ['↺', 'деньги возвращены', 'акча кайтарылды', 'refunded'] };
+  async function payList() {
+    if (!payLive()) return;
+    let j; try { j = await api('/pay/my'); } catch (e) { return; }
+    document.getElementById('myPays')?.remove(); if (!j.list.length) return;
+    const host = document.querySelector('#v-balance .bal-grid > div'); if (!host) return;
+    host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="myPays" style="margin-top:1rem"><div class="lbl" style="margin:0">${esc(W('Мои оплаты', 'Менин төлөмдөрүм', 'My payments'))}</div>` +
+      j.list.map((o) => { const s = PST[o.status] || ['', o.status, o.status, o.status]; return `<div class="eq">${s[0]} ${num(o.amount)} сом → ${num(o.credits)} кр. · ${esc(W(s[1], s[2], s[3]))}</div>`; }).join('') + '</div>');
+    if (j.list.some((o) => o.status === 'paid')) { try { const me = await api('/me'); S.bal = me.credits; renderBal(); renderBalance(); } catch (e) {} }
+  }
+
+  /* ── админ: заявки MBank (подтвердить / отклонить / вернуть) и реквизиты + QR ── */
+  let payView = 'pending';
+  async function adminPays() {
+    if (!LIVE.me.admin) return;
+    let j, c; try { [j, c] = await Promise.all([api('/admin/payments?status=' + payView), payCfg()]); } catch (e) { return; }
+    document.getElementById('apCard')?.remove();
+    const host = document.querySelector('#v-balance .bal-grid > div'); if (!host) return;
+    const row = (o) => `<div class="eq" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap"><b>${num(o.amount)} сом</b> → ${num(o.credits)} кр. · ${esc(o.email || o.uid)} · <b>${esc(o.code || '')}</b> · ${esc(String(o.createdAt || '').slice(0, 16).replace('T', ' '))}
+      ${o.status === 'pending' ? `<button class="btn btn-sm btn-gold" onclick="livePay('confirm','${o.order}')">✓ ${esc(W('Оплата пришла', 'Төлөм келди', 'Paid'))}</button><button class="btn btn-sm" onclick="livePay('decline','${o.order}')">✗ ${esc(W('Не пришла', 'Келген жок', 'Not paid'))}</button>` : ''}
+      ${o.status === 'paid' ? `<button class="btn btn-sm" onclick="livePay('refund','${o.order}')">↺ ${esc(W('Вернул деньги', 'Акчаны кайтардым', 'Refunded'))}</button>` : ''}</div>`;
+    host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="apCard" style="margin-top:1rem"><div class="lbl" style="margin:0">${esc(W('Заявки MBank (только админ)', 'MBank өтүнмөлөрү (админ гана)', 'MBank requests (admin only)'))}</div>
+      <div class="eq"><a href="#" onclick="livePayView('pending');return false">${esc(W('ждут', 'күтүүдө', 'waiting'))}</a> · <a href="#" onclick="livePayView('paid');return false">${esc(W('оплачены', 'төлөндү', 'paid'))}</a> · <a href="#" onclick="livePayView('all');return false">${esc(W('все', 'баары', 'all'))}</a></div>
+      ${j.list.length ? j.list.map(row).join('') : `<div class="eq">${esc(W('Пусто', 'Бош', 'Empty'))}</div>`}
+      <div class="lbl" style="margin:.8rem 0 0">${esc(W('Реквизиты MBank для клиентов', 'Кардарлар үчүн MBank реквизиттери', 'MBank details for customers'))}</div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem"><input id="mbTo" placeholder="${esc(W('Получатель', 'Алуучу', 'Recipient'))}" value="${esc(c.mbank.to)}" style="width:150px"><input id="mbAcc" placeholder="${esc(W('Номер / счёт', 'Номер / эсеп', 'Number / account'))}" value="${esc(c.mbank.acc)}" style="width:150px">
+      <label class="btn btn-sm">${esc(c.mbank.qr ? W('Заменить QR', 'QR алмаштыруу', 'Replace QR') : W('Загрузить QR', 'QR жүктөө', 'Upload QR'))}<input id="mbQr" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn btn-sm" onclick="liveMbank()">${esc(W('Сохранить', 'Сактоо', 'Save'))}</button></div></div>`);
+  }
+  window.livePayView = (v) => { payView = v; adminPays(); };
+  window.livePay = async function (act, order) {
+    const note = act === 'confirm' ? '' : (prompt(W('Комментарий (необязательно)', 'Комментарий (милдеттүү эмес)', 'Note (optional)')) || '');
+    try { const r = await api('/admin/pay/' + act, { body: { order, note } }); toast(act === 'refund' ? W(`Списано обратно ${num(r.creditsTaken)} кр.`, `Кайра алынды ${num(r.creditsTaken)} кр.`, `Taken back ${num(r.creditsTaken)} cr.`) : 'OK'); adminPays(); }
+    catch (e) { toast(e.message); }
+  };
+  window.liveMbank = async function () {
+    const f = document.getElementById('mbQr').files[0];
+    const image = f ? await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }) : undefined;
+    try { await api('/admin/mbank', { body: { to: document.getElementById('mbTo').value, acc: document.getElementById('mbAcc').value, image } }); PAYCFG = null; toast('OK'); adminPays(); } catch (e) { toast(e.message); }
+  };
+  const origAdminCard = adminCard;
+  adminCard = function () { origAdminCard(); adminPays(); payList(); };
+  /* ── «Работы учеников»: автор ролика сам отмечает «В витрину» (с подписью-именем) ── */
+  const origRenderLib2 = window.renderLib;
+  window.renderLib = renderLib = function () {
+    origRenderLib2(); if (!LIVE.on) return;
+    const list = S.lib.filter((v) => S.filter === 'all' || v.st === S.filter);
+    document.querySelectorAll('#lib .vid').forEach((el, i) => { const v = list[i]; if (!v || v.st !== 'ready' || !v.id) return;
+      el.querySelector('.bd').insertAdjacentHTML('beforeend', `<button class="btn btn-sm" style="margin-top:.5rem" onclick="event.stopPropagation();liveShow('${v.id}',${!v.show})">${esc(t(v.show ? 'show_off' : 'show_on'))}</button>`); });
+  };
+  window.liveShow = async function (id, on) {
+    let name = '';
+    if (on) { name = (prompt(t('show_name'), localStorage.getItem('showName') || '') || '').trim(); if (name.length < 2) return; localStorage.setItem('showName', name); }
+    try { await api(`/jobs/${id}/showcase`, { body: { on, name } }); const v = S.lib.find((x) => x.id === id); if (v) v.show = on; renderLib(); toast(t(on ? 'show_ok' : 'show_rm')); loadHomeData(); }
+    catch (e) { toast(e.message); }
+  };
+  // просмотр шаблона → счётчик «просмотров» в «В тренде»
+  const origUseTpl2 = window.useTpl;
+  window.useTpl = useTpl = function (id, keep) { const r = origUseTpl2(id, keep); if (!keep && LIVE.on) api('/stats/tpl-view', { body: { tpl: id } }).catch(() => {}); return r; };
+  /* ── мультяшные шаблоны без Kling: фото проверяется сразу при загрузке (Haiku), реальное — убираем и объясняем ── */
+  window.onPhotoAdded = async function (dataUrl) {
+    if (!LIVE.on || !S.tpl || !(LIVE.me.tplDrawn || []).includes(S.tpl)) return;
+    try { const r = await api('/check-photo', { body: { image: dataUrl, tpl: S.tpl } });
+      if (r.real) { const i = S.photos.indexOf(dataUrl); if (i >= 0) { S.photos.splice(i, 1); renderPhotos(); } toast(t('real_photo')); } } catch (e) {}
   };
 })();
