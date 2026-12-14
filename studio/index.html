@@ -336,8 +336,12 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .feat .ftx .fm{display:block;font-size:13px;color:#a1a1a6;margin:-.6rem 0 1.2rem}.feat .ftx .fm em{font-style:normal;color:var(--gold);font-weight:600}
 .feat .frep{font-size:16px;font-weight:600;color:#000;background:#f5f5f7;border:0;border-radius:999px;padding:.85rem 1.5rem;cursor:pointer;transition:transform .35s var(--ease),background .3s}
 @media (hover:hover){.feat .frep:hover{transform:scale(1.04);background:#fff}}
-.feat video{height:100%;aspect-ratio:9/16;object-fit:cover;display:block;margin-right:clamp(1rem,4vw,3rem);border-radius:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
+.feat video{height:100%;aspect-ratio:var(--far,9/16);object-fit:contain;background:#000;display:block;margin-right:clamp(1rem,4vw,3rem);border-radius:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
 .feat .fv{height:calc(100% - 3rem)}
+/* 14.12: рамка берёт пропорции самого ролика (16:9 → широкая), без обрезки */
+.feat.wide{height:auto;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);padding:clamp(1rem,3vw,2.5rem) 0}
+.feat.wide .fv{height:auto;min-width:0}
+.feat.wide video{height:auto;width:calc(100% - clamp(1rem,4vw,3rem));max-height:72vh}
 @media (max-width:720px){
   #featSec{margin:.4rem -1.5rem 1.6rem}
   .feat{border-radius:0;height:auto;aspect-ratio:9/16;max-height:88vh;display:block}
@@ -347,6 +351,11 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
   .feat::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.85) 100%);pointer-events:none}
   .feat .ftx{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:1.4rem 1.3rem 1.6rem}
   .feat .ftx p{display:none}
+  .feat.wide{aspect-ratio:auto;max-height:none;display:flex;flex-direction:column;align-items:stretch;padding:0}
+  .feat.wide::after{display:none}
+  .feat.wide .ftx{position:static;order:0;padding:1.3rem 1.3rem 1rem}
+  .feat.wide .fv{position:static;order:1;height:auto}
+  .feat.wide video{width:100%;height:auto;max-height:none}
 }
 /* мобильные мелочи 13.12: ничего не вылезает за экран на 320–430 px */
 @media (max-width:720px){
@@ -1379,7 +1388,7 @@ const CATALOG = {
   mini:     { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-mini-260615', name: 'Seedance 2.0 Mini', mk: 1.5, rates: { '480p': 0.04, '720p': 0.076 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   fast2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-fast-260128', name: 'Seedance 2.0 Fast', mk: 1.5, rates: { '480p': 0.06, '720p': 0.12 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   seed2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-260128', name: 'Seedance 2.0', mk: 1.4, rates: { '480p': 0.07, '720p': 0.152, '1080p': 0.37, '4k': 0.78 }, cap: { '720p': { 10: 199 } }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
-  kling30:  { prov: 'kling', id: 'kling-3.0', name: 'Kling 3.0', mk: 1.5, rates: { '720p': 0.126, '1080p': 0.168, '4k': 0.42 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'first' },
+  kling30:  { prov: 'kling', id: 'kling-3.0', name: 'Kling 3.0', mk: 1.5, rates: { '720p': 0.0882, '1080p': 0.168, '4k': 0.42 }, mute: { '720p': 0.0588 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'first' },
   kling30o: { prov: 'kling', id: 'kling-3.0-omni', name: 'Kling 3.0 Omni', mk: 1.5, rates: { '720p': 0.0784, '1080p': 0.098, '4k': 0.294 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'omni' },
   kling26:  { prov: 'kling', id: 'kling-2.6', name: 'Kling 2.6', mk: 1.5, rates: { '720p': 0.042, '1080p': 0.07 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dlist: [5, 10], audio: false, lips: false, ref: 'first' },
   hailuo23f:{ prov: 'minimax', id: 'MiniMax-Hailuo-2.3-Fast', name: 'Hailuo 2.3 Fast', mk: 1.5, rates: { '768p': 0.032, '1080p': 0.055 }, def: '768p', ratios: ['photo'], dlist: [6, 10], dmaxBy: { '1080p': 6 }, audio: false, lips: false, ref: 'first', needsImage: true },
@@ -1878,16 +1887,20 @@ function playShow(card, id){
 }
 // большой блок на всю ширину: шаблон «Love story 90-х» (решение автора 13.12)
 const FEAT_TPL = 'love90';
+const FEAT_WIDE = { love90: '../previews/love90-wide' };   // 14.12: для большого блока — ролик в исходных пропорциях 16:9 (в карточках — 9:16)
 function renderFeat(){
   const el = $('featSec'), x = TEMPLATES.find(z => z.id === FEAT_TPL); if (!el || !x) return;
   if (el.dataset.lang === S.lang && el.innerHTML) return;   // видео не перезапускаем при каждой перерисовке ленты
   el.dataset.lang = S.lang;
-  el.innerHTML = `<div class="feat rv" onclick="useTpl('${x.id}')">${x.video?`<video class="fbg" src="${x.video}" muted loop autoplay playsinline aria-hidden="true"></video>`:''}
+  el.innerHTML = `<div class="feat rv${x.ar==='h'?' wide':''}"${x.ar==='h'?' style="--far:16/9"':''} onclick="useTpl('${x.id}')">${x.video?`<video class="fbg" src="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" muted loop autoplay playsinline aria-hidden="true"></video>`:''}
     <div class="ftx"><small>${esc(t('trend_t'))}</small><b>${esc(tr(x.n))}</b><p>${esc(tr(x.idea))}</p>
       <span class="fm">${esc(cardMdl(tplModel(x)))} · ${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span>
       <button class="frep" onclick="event.stopPropagation();useTpl('${x.id}')">↻ ${esc(t('rep_b'))}</button></div>
-    <div class="fv">${x.video?`<video src="${x.video}" ${x.poster?`poster="${x.poster}"`:''} muted loop autoplay playsinline preload="auto"></video>`:art(x.id)}</div></div>`;
+    <div class="fv">${x.video?`<video src="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" ${x.poster?`poster="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.jpg':x.poster}"`:''} muted loop autoplay playsinline preload="auto"></video>`:art(x.id)}</div></div>`;
   el.querySelectorAll('video').forEach(v => { v.muted = true; v.play().catch(()=>{}); });
+  const fv = el.querySelector('.fv video'), box = el.querySelector('.feat');   // пропорции рамки — из самого ролика
+  const fit = () => { if (!fv.videoWidth) return; box.style.setProperty('--far', fv.videoWidth + '/' + fv.videoHeight); box.classList.toggle('wide', fv.videoWidth > fv.videoHeight); };
+  if (fv && box) { fv.addEventListener('loadedmetadata', fit); fit(); }
   reveal(el);
 }
 // баннер акции с таймером. Пока выключен (on:false); включить — поставить on:true и дату конца.
