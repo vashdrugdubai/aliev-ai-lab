@@ -1868,5 +1868,29 @@
     } catch(e) {}
   }
 </script>
+<script>
+/* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */
+(function () {
+  var was = [];
+  function hide() {
+    was = [];
+    document.querySelectorAll('video,audio').forEach(function (m) {
+      if (!m.paused) was.push(m);
+      try { m.pause(); } catch (e) {}
+      m.muted = true;
+    });
+    if (window.__sndUi) try { window.__sndUi(); } catch (e) {}
+  }
+  function show() {
+    if (document.hidden) return;
+    was.forEach(function (m) { m.muted = true; m.play && m.play().catch(function () {}); });
+    was = [];
+    if (window.__sndUi) try { window.__sndUi(); } catch (e) {}
+  }
+  addEventListener('pagehide', hide);
+  addEventListener('pageshow', function (e) { if (e.persisted) show(); });
+  document.addEventListener('visibilitychange', function () { document.hidden ? hide() : show(); });
+})();
+</script>
 </body>
 </html>

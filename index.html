@@ -617,6 +617,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 // 15.12: значок звука — белый динамик в полупрозрачном кружке (без красного перечёркнутого): выкл — 🔈, вкл — 🔊
 function sndIc(on){ return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M15.5 10a3 3 0 0 1 0 4"/>') + '</svg>'; }
 document.addEventListener('DOMContentLoaded', () => { const ic = document.getElementById('soundIcon'); if (ic) ic.innerHTML = sndIc(false); });
+window.__sndUi = function () { const v = document.getElementById('heroVideo'), btn = document.getElementById('soundBtn'); if (!v || !btn) return; const lang = (function () { try { return localStorage.getItem('lang') || 'ru'; } catch (e) { return 'ru'; } })(); const tt = (typeof i18n !== 'undefined' && (i18n[lang] || i18n.ru)) || {}; const key = v.muted ? 'sound_on' : 'sound_off'; document.getElementById('soundIcon').innerHTML = sndIc(!v.muted); const lbl = document.querySelector('#soundLabel [data-i18n]'); lbl.setAttribute('data-i18n', key); lbl.textContent = tt[key] || (v.muted ? 'Включить звук' : 'Выключить'); btn.classList.toggle('on', !v.muted); btn.setAttribute('aria-pressed', String(!v.muted)); };
 function toggleMusic() {
   const v = document.getElementById('heroVideo');
   const btn = document.getElementById('soundBtn');
@@ -1146,5 +1147,29 @@ const WORKS = [
 })();
 </script>
 <script src="buy.js"></script>
+<script>
+/* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */
+(function () {
+  var was = [];
+  function hide() {
+    was = [];
+    document.querySelectorAll('video,audio').forEach(function (m) {
+      if (!m.paused) was.push(m);
+      try { m.pause(); } catch (e) {}
+      m.muted = true;
+    });
+    if (window.__sndUi) try { window.__sndUi(); } catch (e) {}
+  }
+  function show() {
+    if (document.hidden) return;
+    was.forEach(function (m) { m.muted = true; m.play && m.play().catch(function () {}); });
+    was = [];
+    if (window.__sndUi) try { window.__sndUi(); } catch (e) {}
+  }
+  addEventListener('pagehide', hide);
+  addEventListener('pageshow', function (e) { if (e.persisted) show(); });
+  document.addEventListener('visibilitychange', function () { document.hidden ? hide() : show(); });
+})();
+</script>
 </body>
 </html>
