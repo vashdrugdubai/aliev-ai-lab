@@ -2735,7 +2735,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
     ]);
     setStep(2);
     const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
-    const app = initializeApp({ apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs", authDomain: "aliev-ai-lab.firebaseapp.com", projectId: "aliev-ai-lab" });   // приложение по умолчанию [DEFAULT] — общий вход с кабинетом (student.html) на том же сайте
+    const app = initializeApp({ apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs", authDomain: "alievai.com", projectId: "aliev-ai-lab" });   // authDomain = свой домен (helper-файлы в /__/auth/ на gh-pages), окно Google пишет alievai.com. Приложение по умолчанию [DEFAULT] — общий вход с кабинетом (student.html) на том же сайте
     // Без popup/redirect-резолвера (он грузит iframe с firebaseapp.com, Safari его режет) и с localStorage на первом месте
     const auth = A.initializeAuth(app, { persistence: [A.browserLocalPersistence, A.indexedDBLocalPersistence, A.inMemoryPersistence] });
     setStep(3);
