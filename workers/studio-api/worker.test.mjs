@@ -782,8 +782,18 @@ await t('правила кабинета: /auth/consent-ip дописывает 
   void ip1; await new Promise((r) => setTimeout(r, 20));
   const h = store['consents_hist/u1_r2-2026-12-15']; if (!h) throw new Error('нет архива');
   eq(h.data.name, 'Тест'); eq(h.data.email, 'ivan@alievai.com'); eq(h.data.plan, 'mentor'); eq(h.data.v, 'r2-2026-12-15');
-  console.log('TG-ДЕМО:', tg.join(' | '));
+  console.log('TG-ДЕМО:', tg.join(' | ')); eq(h.data.nameMismatch, false, 'в карточке нет имени — сравнивать не с чем');
   if (tg.filter((x) => /^PHOTO ✍ Правила подписаны: Тест, логин ivan@alievai.com, тариф С наставником/.test(x)).length !== 1) throw new Error('нет TG: ' + tg.join(' | '));
+});
+await t('ФИО против имени в карточке: латиница/кириллица, опечатки, чужое имя', async () => {
+  const { nameMatches } = mod;
+  eq(nameMatches('Nurs Artelov', 'Артелов Нурс'), true); eq(nameMatches('Нурсултан Артелов', 'Артелов Нурсултан Бакытович'), true);
+  eq(nameMatches('Айбек Алиев', 'Алиев Айбек'), true); eq(nameMatches('Айбек Алиев', 'Алиев Айбэк'), true);
+  eq(nameMatches('Айбек Алиев', 'Иванов Пётр Сергеевич'), false); eq(nameMatches('Айбек Алиев', 'Айбек Иванов'), false); eq(nameMatches('', 'Кто Угодно'), true);
+  reset(); put('consents/u1', { v: 'r3', name: 'Иванов Пётр', sig: 'data:image/png;base64,iVBORw0KGgo=' }); put('students/u1', { email: 'a@alievai.com', plan: 'basic', name: 'Айбек Алиев' });
+  eq((await W.fetch(req('/auth/consent-ip', { v: 'r3' }, 'user'), env)).status, 200); await new Promise((r) => setTimeout(r, 20));
+  eq(store['consents/u1'].data.nameMismatch, true); eq(store['consents/u1'].data.cardName, 'Айбек Алиев');
+  if (!tg.some((x) => /^PHOTO ⚠ ФИО не совпадает \(в карточке: Айбек Алиев\)/.test(x))) throw new Error('нет ⚠: ' + tg.join(' | '));
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

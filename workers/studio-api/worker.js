@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.61';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.62';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -505,6 +505,16 @@ async function tgSend(env, chat, text) {
   const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: chat, text }) });
   return r.ok;
+}
+// ФИО в подписи против имени в карточке: латиница/кириллица, опечатки до 2 букв. Совпало — если сошлись хотя бы 2 слова (или все, если в карточке одно)
+const CYR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya',ө:'o',ү:'u',ң:'n',і:'i' };
+const nameWords = (s) => String(s || '').toLowerCase().split('').map((ch) => CYR[ch] ?? ch).join('').replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter((w) => w.length > 1);
+function lev(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
+export function nameMatches(card, signed) {
+  const A = nameWords(card), B = nameWords(signed); if (!A.length) return true;   // в карточке имени нет — сравнивать не с чем
+  const near = (x, y) => x === y || lev(x, y) <= (Math.min(x.length, y.length) >= 5 ? 2 : 1) || (x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x)));
+  const hit = A.filter((x) => B.some((y) => near(x, y))).length; return hit >= Math.min(2, A.length);
 }
 // картинка в Telegram (подпись правил кабинета): dataURL PNG → sendPhoto с подписью
 async function tgPhoto(env, dataUrl, caption) {
@@ -1641,12 +1651,14 @@ export default {
           // автору в Telegram: «✍ Правила подписаны» + картинка подписи (решение автора 14.12), один раз — вместе с первой записью IP
           try { const st = (await D.get(`students/${me.uid}`))?.data || {}, PL = { basic: 'Базовый', mentor: 'С наставником', group: 'Мини-группа' };
             // архив: каждая подписанная версия правил хранится отдельно и навсегда (consents_hist/{uid}_{v}) — новая подпись не затирает старую
+            const cardName = String(st.name || ''), mism = !nameMatches(cardName, c.data.name);
+            await D.commit([upd(`consents/${me.uid}`, { cardName, nameMismatch: mism }, { merge: true })]);
             const hid = `consents_hist/${me.uid}_${v.replace(/[^A-Za-z0-9_.-]/g, '_')}`;
             if (!(await D.get(hid))) await D.commit([upd(hid, { uid: me.uid, name: c.data.name || '', sig: c.data.sig || '', v, text: c.data.text || '', at: c.data.at || new Date(), device: c.data.device || '',
-              ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date(), email: st.email || me.email || '', plan: st.plan || '' })]);
+              ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date(), email: st.email || me.email || '', plan: st.plan || '', cardName, nameMismatch: mism })]);
             const when = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             const geo = [cf.city, cf.country].filter(Boolean).join(', ') || '—';
-            const cap = `✍ Правила подписаны: ${c.data.name || '—'}, логин ${st.email || me.email || '—'}, тариф ${PL[st.plan] || st.plan || '—'}, ${when} (Дубай), ${geo}`;
+            const cap = (mism ? `⚠ ФИО не совпадает (в карточке: ${cardName || '—'})\n` : '') + `✍ Правила подписаны: ${c.data.name || '—'}, логин ${st.email || me.email || '—'}, тариф ${PL[st.plan] || st.plan || '—'}, ${when} (Дубай), ${geo}`;
             console.log('NOTIFY', cap); const tp = tgPhoto(env, c.data.sig, cap).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(tp); else await tp;
           } catch (e) { console.log('consent-tg', e.message); } }
         return json(200, { ok: true }, origin);
