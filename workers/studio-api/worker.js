@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.50';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.51';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -843,12 +843,19 @@ export const DRAFT_TPL = {
 /* ── 14.12: 16 новых шаблонов автора (по его роликам-примерам). Пока черновик: видит и запускает только админ (клиентам 409 tpl_soon),
    откроет HF_TPL=on. Реальное лицо на фото → Kling 3.0 Omni (фото — референс лица, а не первый кадр; несколько фото: лицо + одежда/товар/второй человек).
    Только товар/логотип без лиц → Seedance (модель шаблона). PHOTO_MIN: сколько фото нужно для Kling (у парфюма 1-е фото — флакон, 2-е — лицо). */
-export const NEW_TPL = ['lookbook', 'supercar', 'horrorturn', 'darkfairy', 'perfumechess', 'stadium', 'pier', 'logointro', 'productlive', 'pianist', 'butterflies', 'statue', 'knitdoll', 'bwduo', 'lightdance', 'familybrand'];
+export const NEW_TPL = ['lookbook', 'supercar', 'horrorturn', 'darkfairy', 'perfumechess', 'stadium', 'pier', 'logointro', 'productlive', 'pianist', 'butterflies', 'statue', 'knitdoll', 'bwduo', 'lightdance', 'familybrand', 'witchwolf', 'court', 'roof', 'brothers', 'creepydoll'];
 export const NEW_FACE_TPL = ['lookbook', 'supercar', 'horrorturn', 'darkfairy', 'perfumechess', 'pianist', 'butterflies', 'statue', 'knitdoll', 'bwduo', 'lightdance', 'familybrand'];
-export const NEW_FACE_MODEL = 'kling30o';
+export const NEW_FACE_MODEL = 'kling30o';   // больше не используется для новых шаблонов (решение автора 14.12 вечер: все — Seedance)
+// 14.12 вечер, решение автора: новые шаблоны с лицами — только Seedance (как в оригиналах). Реальное фото — «скоро»:
+// до открытия реальных лиц в BytePlus такое фото не запускаем (проверка до списания, кредиты не трогаем), нарисованный герой — можно.
+export const SEED_FACE_TPL = [...NEW_FACE_TPL, 'witchwolf', 'court', 'roof', 'brothers', 'creepydoll'];
+// шаблон «по видео-образцу»: герои меняются, сцена из ролика-образца (R2 tpl/<id>-ref.mp4) остаётся. Пока черновик (NEW_TPL), потом — всем.
+export const REF_TPL = {
+  brothers: { model: 'seed2', parts: 1, dur: 10, res: '720p', audio: true, photos: 2, video: 'tpl/brothers-ref.mp4', refSec: 10, ratio: '1:1' },
+};
 export const PHOTO_MIN = { perfumechess: 2, familybrand: 2 };
 export const newTplDraft = (env, me) => (env?.HF_TPL === 'on' || me?.admin ? [] : [...NEW_TPL]);
-export const tplPhotoMap = (env) => (env?.KLING_API_KEY ? { ...Object.fromEntries(FACE_REAL_TPL.map((t) => [t, 'kling30'])), ...Object.fromEntries(NEW_FACE_TPL.map((t) => [t, NEW_FACE_MODEL])) } : {});
+export const tplPhotoMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(FACE_REAL_TPL.map((t) => [t, 'kling30'])) : {});
 // промпт шаблона по числу фото: byCount["2"] — если фото два и т. д.; нет такого — основной prompt
 export const tplPromptFor = (data, n) => String(data?.byCount?.[String(n)] || data?.prompt || '');
 /* ── остаток units Kling (пакет предоплаты). Свой счётчик: синхронизация с Kling (/account/billing/package — баланс после последнего списания)
@@ -871,7 +878,7 @@ async function klingLowCheck(env, D, left, k) {
   else if (left >= KLING_LOW_UNITS && k.lowAlerted) await D.commit([upd('studio_meta/kling', { lowAlerted: false }, { merge: true })]);
 }
 export const tplDrawnOnly = (env) => (env?.KLING_API_KEY ? [] : [...FACE_TOON_TPL]);
-export const realCheckTpl = (env) => [...tplDrawnOnly(env), ...Object.keys(DRAFT_TPL)];   // где реальное фото не запускаем (черновики на Seedance — до открытия лиц BytePlus)
+export const realCheckTpl = (env) => [...tplDrawnOnly(env), ...Object.keys(DRAFT_TPL), ...SEED_FACE_TPL];   // где реальное фото не запускаем (черновики на Seedance — до открытия лиц BytePlus)
 export const tplModelMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(KLING_TPL.map((t) => [t, KLING_TPL_MODEL])) : {});
 export const isRealPersonErr = (msg) => /real person|real human|InputImageSensitiveContentDetected\.PrivacyInformation|PrivacyInformation/i.test(String(msg || ''));
 const REAL_PERSON_RU = 'На фото реальный человек: модель пока не принимает такие фото. Кредиты возвращены.';
@@ -994,6 +1001,24 @@ const REAL_TEST = {
   flash25: { name: 'Seedance 2.5 Flash, как фильм', prompt: FILM_PROMPT, model: 'flash25' },
 };
 const REAL_TEST_DOC = { 'studio_meta/realtest': ['film', 'pixar'], 'studio_meta/realtest25': ['seed25', 'flash25'] };
+// 14.12 вечер, просьба автора: своё превью для «Жуткой куклы» — одна генерация Seedance 2.5 (10 с, 9:16, 720p) по промпту шаблона без фото.
+// Разово: результат в R2 tpl/creepydoll-pv.mp4 (из него нарезается превью 3–4 с), статус — studio_meta/dollpv.
+export async function dollPvTick(env, D) {
+  if (!env.ARK_API_KEY) return;
+  const doc = await D.get('studio_meta/dollpv'), c = doc?.data;
+  if (!c) { const tp = await D.get('studio_prompts/creepydoll'), pr = String(tp?.data.byCount?.['0'] || ''); if (pr.length < 20) return;
+    let task; try { task = await arkCreate(env, arkBody({ model: 'seed25', prompt: pr, duration: 10, ratio: '9:16', res: '720p', audio: true })); }
+    catch (e) { await D.commit([upd('studio_meta/dollpv', { status: 'rejected', error: e.message.slice(0, 300), at: new Date() })]); return; }
+    await D.commit([upd('studio_meta/dollpv', { status: 'queued', task, at: new Date() })]); return; }
+  if (c.status !== 'queued' && c.status !== 'running') return;
+  let t; try { t = await arkGet(env, c.task); } catch (e) { return; }
+  if (t.status === 'succeeded' && t.content?.video_url) { const vr = await fetch(t.content.video_url); if (!vr.ok) return;
+    await env.MEDIA.put('tpl/creepydoll-pv.mp4', await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+    const usd = Math.round(tokensUsd('seed25', t.usage?.completion_tokens || 0, '720p') * 10000) / 10000; await spendByteplus(env, D, usd);
+    await D.commit([upd('studio_meta/dollpv', { ...c, status: 'succeeded', costUsd: usd, doneAt: new Date() })]); }
+  else if (['failed', 'expired', 'cancelled'].includes(t.status)) await D.commit([upd('studio_meta/dollpv', { ...c, status: 'failed', error: JSON.stringify(t.error || {}).slice(0, 300) })]);
+  else if (t.status !== c.status) await D.commit([upd('studio_meta/dollpv', { ...c, status: t.status })]);
+}
 async function realTestTick(env, D) {
   if (env.SELFTEST !== '1' || !env.ARK_API_KEY) return;
   for (const [path, keys] of Object.entries(REAL_TEST_DOC)) await realTestOne(env, D, path, keys);
@@ -1139,6 +1164,7 @@ export async function tplKey(D) {
   await D.commit([upd('studio_meta/tplkey', { pub: JSON.stringify(pub), priv: JSON.stringify(priv), at: new Date() })]);
   return pub;
 }
+export async function tplHiddenList(D) { try { return ((await D.get('studio_meta/tplhidden'))?.data.ids || []).map(String); } catch (e) { return []; } }
 export async function newTplSeedTick(env, D, enc) {
   if (!enc || !enc.ct) return;
   const s = (await D.get('studio_meta/newtplseed'))?.data || {};
@@ -1148,6 +1174,12 @@ export async function newTplSeedTick(env, D, enc) {
   const ak = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64u8(enc.k)), { name: 'AES-GCM' }, false, ['decrypt']);
   const all = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct))));
   const ids = Object.keys(all).filter((id) => /^[a-z0-9_-]{2,30}$/.test(id) && all[id]?.prompt);
+  // видео-образцы шаблонов (зашифрованы тем же ключом): enc.files = { 'tpl/<id>-ref.mp4': '<файл в probe-media>' } → R2
+  for (const [to, src] of Object.entries(enc.files || {})) {
+    if (!/^tpl\/[a-z0-9_-]+\.mp4$/.test(to)) continue;
+    const r = await fetch(PROBE_SRC + src); if (!r.ok) throw new Error(src + ' ' + r.status); const f = await r.json();
+    await env.MEDIA.put(to, await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(f.iv) }, ak, b64u8(f.ct)), { httpMetadata: { contentType: 'video/mp4' } });
+  }
   await D.commit([...ids.map((id) => upd(`studio_prompts/${id}`, { prompt: String(all[id].prompt), byCount: all[id].byCount || {}, at: new Date() })),
     upd('studio_meta/newtplseed', { iv: enc.iv, n: ids.length, ids, at: new Date() })]);
 }
@@ -1470,6 +1502,7 @@ export default {
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC' in env ? env.__TPL_ENC : TPL_ENC); } catch (e) { console.log('tplseed', e.message); }
+    try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
   },
 
@@ -1556,7 +1589,7 @@ export default {
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
-          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplDrawn: me.admin ? realCheckTpl(env) : tplDrawnOnly(env), draftTpl: me.admin ? Object.keys(DRAFT_TPL) : [], tplPhotoMin: PHOTO_MIN, tplDraft: newTplDraft(env, me) };   // шаблоны с реальными лицами — «Скоро»
+          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplDrawn: me.admin ? realCheckTpl(env) : [...tplDrawnOnly(env), ...SEED_FACE_TPL], tplHidden: await tplHiddenList(D), draftTpl: me.admin ? Object.keys(DRAFT_TPL) : [], tplPhotoMin: PHOTO_MIN, tplDraft: newTplDraft(env, me) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = budgetOf(await D.get('studio_meta/byteplus')); out.byteplus = { budgetUsd: b.budget, monthUsd: b.used, leftUsd: b.left, month: b.month, stopUsd: Number(env.STOP_USD || 5) }; }
         try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
         return json(200, out, origin);
@@ -1585,9 +1618,10 @@ export default {
           Object.assign(b, { model: 'seed25', res: '720p', duration: draft.data.duration, parts: 1, ratio: draft.data.ratio, prompt: draft.data.prompt, title: draft.data.title, tpl: '', images: [] });
         }
         if (b.tpl && !me.admin && tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);
-        const dt = DRAFT_TPL[String(b.tpl || '')];
-        if (dt) { if (!me.admin) return json(409, { error: 'tpl_soon' }, origin);
-          Object.assign(b, { model: dt.model, res: dt.res, duration: dt.dur, parts: dt.parts, ratio: '9:16', audio: dt.audio }); }
+        if (b.tpl && !me.admin && (await tplHiddenList(D)).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);   // админ скрыл шаблон
+        const dt = DRAFT_TPL[String(b.tpl || '')] || REF_TPL[String(b.tpl || '')];
+        if (dt) { if (!me.admin && DRAFT_TPL[String(b.tpl || '')]) return json(409, { error: 'tpl_soon' }, origin);
+          Object.assign(b, { model: dt.model, res: dt.res, duration: dt.dur, parts: dt.parts, ratio: dt.ratio || '9:16', audio: dt.audio }); }
         if (b.tpl && newTplDraft(env, me).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);   // новые шаблоны — пока черновик
         const nPhoto = Array.isArray(b.images) ? b.images.filter((u) => typeof u === 'string' && /^data:image\//.test(u)).length : 0;
         const photoM = nPhoto >= (PHOTO_MIN[String(b.tpl || '')] || 1) ? tplPhotoMap(env)[String(b.tpl || '')] : null;   // шаблон с лицами + реальное фото → Kling 3.0 720p
@@ -1631,7 +1665,7 @@ export default {
           }
         }
         // мультяшные шаблоны без Kling: реальное фото не запускаем (решение автора 13.12)
-        if (images.length && (dt || (!me.admin && tplDrawnOnly(env).includes(String(b.tpl || ''))))) {   // черновики — и для админа
+        if (images.length && (dt || SEED_FACE_TPL.includes(String(b.tpl || '')) || (!me.admin && tplDrawnOnly(env).includes(String(b.tpl || ''))))) {   // черновики — и для админа
           const pr = await photoIsReal(env, images); if (pr.real) return json(422, { error: 'real_photo', reason: REAL_PHOTO_RU, reasonKy: REAL_PHOTO_KY, charged: 0 }, origin);
         }
         // проверка до списания: запрещённое не уходит в BytePlus и не стоит клиенту ни кредита
@@ -1927,6 +1961,12 @@ export default {
       if (path === '/admin/course-orders' || path.startsWith('/admin/course/')) {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
         return await courseAdmin(req, env, D, me, path, url, origin);
+      }
+      if (req.method === 'POST' && path === '/admin/tpl-hide') {   // 14.12: кнопка «скрыть шаблон» (видит только админ)
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const b = await req.json(), id = String(b.id || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40); if (!id) return json(400, { error: 'bad_id' }, origin);
+        const cur = await tplHiddenList(D), ids = b.hidden === true ? [...new Set([...cur, id])] : cur.filter((x) => x !== id);
+        await D.commit([upd('studio_meta/tplhidden', { ids, by: me.email, at: new Date() })]); return json(200, { ok: true, hidden: ids }, origin);
       }
       if (req.method === 'POST' && path === '/admin/beta') {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);

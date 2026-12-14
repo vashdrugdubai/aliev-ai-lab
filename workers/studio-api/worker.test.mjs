@@ -45,8 +45,11 @@ function fsFetch(url, opt) {
   if (kids.length) return Response.json({ documents: kids.map((k) => docOut(k, store[k])) });
   return new Response('{}', { status: 404 });
 }
+let probeFiles = {};
+const r2Bytes = async (k) => { const x = r2.m.get(k); return x ? new Uint8Array(x.v) : null; };
 globalThis.fetch = async (url, opt = {}) => {
   url = String(url);
+  if (url.startsWith('https://raw.githubusercontent.com/vashdrugdubai/aliev-ai-lab/')) { const f = probeFiles[url.split('/').pop()]; return f ? Response.json(f) : new Response('?', { status: 404 }); }
   if (url.includes('/accounts:lookup?key=')) { const t = JSON.parse(opt.body).idToken; return TOKENS[t] ? Response.json({ users: [TOKENS[t]] }) : Response.json({}, { status: 400 }); }
   if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'AT' });
   if (url.startsWith('https://firestore.googleapis.com/')) return fsFetch(url, opt);
@@ -81,7 +84,7 @@ let env;
 function reset(extra = {}) {
   store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; tgUpdates = []; arkReply = okArk; provReply = () => new Response('?', { status: 500 }); claudeReply = PASS; r2 = R2();
   arkTask = () => ({ status: 'running' });
-  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, __TPL_ENC: null, ...extra };
+  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, __TPL_ENC: null, __NO_DOLL: '1', ...extra };
 }
 const put = (k, data) => { store[k] = { data, updateTime: 't' + (++tick) }; };
 const cr = (uid) => store[`studio_users/${uid}`]?.data.credits;
@@ -285,7 +288,7 @@ await t('черновики шаблонов на Seedance: клиенту 409; 
   reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 2000 }); put('studio_users/admin1', { credits: 0 });
   put('studio_prompts/busstop', { prompt: 'Bus stop comedy, part one', parts: ['Part one Image 1', 'Part two Image 5'] }); put('studio_prompts/dance', { prompt: 'Man Image 1 woman Image 2 dance like REF_VIDEO' });
   const r = await W.fetch(req('/jobs', { ...JOB, tpl: 'busstop' }, 'user'), env); eq(r.status, 409);
-  const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq(me.draftTpl.join(), 'busstop,dance'); eq(me.tplDrawn.join(), 'busstop,dance');
+  const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq(me.draftTpl.join(), 'busstop,dance'); eq(me.tplDrawn.slice(0, 2).join(), 'busstop,dance'); eq(me.tplDrawn.includes('brothers'), true);
   const meU = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq(meU.draftTpl.length, 0);
   const j = await (await W.fetch(req('/jobs', { ...JOB, tpl: 'busstop', images: [IMG, IMG, IMG, IMG, IMG, IMG] }, 'admin'), env)).json(); if (!j.jobs) throw new Error(JSON.stringify(j));
   eq(j.jobs.length, 2); eq(j.jobs[0].model, 'seed25'); eq(j.jobs[0].duration, 15); eq(calls.prov, undefined);
@@ -660,29 +663,40 @@ await t('один вход: /auth/check — kicked при чужом sessionId; 
   eq((await W.fetch(req('/auth/login', { sid: '', k: '' }, 'stu'), env)).status, 400);
 });
 
-await t('новые шаблоны 14.12: черновик (клиенту 409, админу можно), лицо → Kling 3.0 Omni, товар → Seedance, промпт по числу фото', async () => {
+await t('новые шаблоны 14.12 (вечер): черновик (клиенту 409, админу можно), всё на Seedance, реальное фото → 422 без списания, промпт по числу фото', async () => {
   reset({ OPEN: '1', KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('studio_users/u1', { credits: 2000 });
-  put('studio_prompts/lookbook', { prompt: 'P', byCount: { '0': 'NO PHOTO VARIANT', '2': 'Image 1 wears the outfit from Image 2' } });
-  put('studio_prompts/perfumechess', { prompt: 'P', byCount: { '1': 'bottle from Image 1 on a chessboard', '2': 'bottle from Image 1, woman from Image 2' } });
-  put('studio_prompts/stadium', { prompt: 'stadium with the emblem from Image 1' });
+  put('studio_prompts/lookbook', { prompt: 'PRIMARY PROMPT', byCount: { '0': 'NO PHOTO VARIANT', '2': '@Image1 wears the outfit from @Image2' } });
+  put('studio_prompts/stadium', { prompt: '@Product (@Image1) emblem on a stadium' });
   const me = await (await W.fetch(req('/me', null, 'user'), env)).json();
-  eq([me.tplDraft.includes('lookbook'), me.tplPhoto.lookbook, me.tplPhotoMin.perfumechess], [true, 'kling30o', 2]);
+  eq([me.tplDraft.includes('lookbook'), me.tplDraft.includes('brothers'), me.tplPhoto.lookbook, me.tplDrawn.includes('witchwolf')], [true, true, undefined, true]);
   eq((await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook' }, 'user'), env)).status, 409, 'клиенту — черновик');
   eq(cr('u1'), 2000);
   eq((await (await W.fetch(req('/me', null), env)).json()).tplDraft.length, 0, 'админу открыто');
-  provReply = (url, opt) => /billing|costs/.test(url) ? Response.json({ data: {} }) : opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'ko1' } }) : Response.json({ data: [{ status: 'running' }] });
   let j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook', images: [IMG, IMG] }), env)).json();
-  eq([j.jobs[0].model, j.jobs[0].res], ['kling30o', '720p']);
-  const post = calls.prov.filter((c) => c.method === 'POST' && /omni-video\/kling-3\.0-omni/.test(c.url)).pop();
-  eq([post.body.contents[0].text, post.body.contents.filter((c) => c.type === 'refer_image').length], ['@image_1 wears the outfit from @image_2', 2]);
-  j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'perfumechess', images: [IMG] }), env)).json();
-  eq(j.jobs[0].model, 'flash25', 'только флакон — Seedance'); eq(calls.ark.pop().content[0].text, 'bottle from Image 1 on a chessboard');
-  j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'perfumechess', images: [IMG, IMG] }), env)).json(); eq(j.jobs[0].model, 'kling30o', 'флакон + лицо — Kling');
+  eq([j.jobs[0].model, calls.prov], ['flash25', undefined], 'лицо — тоже Seedance, Kling не трогаем');
+  eq(calls.ark.pop().content[0].text, '@Image1 wears the outfit from @Image2');
+  claudeReply = () => Response.json({ content: [{ type: 'text', text: '{"real_person":true}' }], usage: { input_tokens: 10, output_tokens: 5 } });
+  const rr = await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook', images: [IMG] }), env); if (rr.status !== 422) throw new Error(await rr.text()); eq((await rr.json()).error, 'real_photo');
+  claudeReply = PASS;
   Object.keys(store).filter((k) => k.includes('/jobs/')).forEach((k) => delete store[k]);   // лимит 4 активных ролика
   j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'stadium', images: [IMG] }), env)).json(); eq(j.jobs[0].model, 'flash25', 'логотип — Seedance');
   j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook', images: [] }), env)).json(); eq(j.jobs[0].model, 'flash25'); eq(calls.ark.pop().content[0].text, 'NO PHOTO VARIANT');
   reset({ OPEN: '1', KLING_API_KEY: 'k', HF_TPL: 'on' }); eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplDraft.length, 0, 'HF_TPL=on — всем');
-  eq([mod.videoPrice('kling30o', 5), mod.videoPrice('kling30o', 5, true), mod.videoPrice('flash25', 5, false, '720p', '9:16')], [69, 59, 109]);
+  eq([mod.videoPrice('flash25', 5, false, '720p', '9:16'), mod.videoPrice('flash25', 5, true, '720p', '9:16'), mod.videoPrice('seed25', 15), mod.videoPrice('seed25', 15, true), mod.videoPrice('seed25', 10), mod.videoPrice('seed25', 10, true), mod.videoPrice('seed2', 20), mod.videoPrice('seed2', 20, true)],
+    [109, 99, 439, 409, 299, 279, 389, 359]);
+});
+await t('«Братья»: по видео-образцу 1:1 10 с, 2 фото; скрытый админом шаблон — клиенту 409', async () => {
+  reset({ OPEN: '1', HF_TPL: 'on' }); put('studio_users/u1', { credits: 2000 });
+  put('studio_prompts/brothers', { prompt: 'Recreate the reference video (Video 1): @Image1 younger, @Image2 older' });
+  const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'brothers', images: [IMG, IMG], consent: true }, 'user'), env)).json(); if (!j.jobs) throw new Error(JSON.stringify(j));
+  const a = calls.ark.pop(); eq([a.model, a.duration, a.ratio, j.jobs[0].credits], ['dreamina-seedance-2-0-260128', 10, '1:1', mod.videoPrice('seed2', 20, false, '720p', '1:1')]);
+  eq(a.content.at(-1).video_url.url, 'https://studio.example/m/tpl/brothers-ref.mp4');
+  eq((await W.fetch(req('/admin/tpl-hide', { id: 'brothers', hidden: true }, 'user'), env)).status, 403);
+  eq((await (await W.fetch(req('/admin/tpl-hide', { id: 'brothers', hidden: true }), env)).json()).hidden, ['brothers']);
+  eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplHidden, ['brothers']);
+  Object.keys(store).filter((k) => k.includes('/jobs/')).forEach((k) => delete store[k]);
+  eq((await W.fetch(req('/jobs', { ...JOB, tpl: 'brothers', images: [IMG, IMG], consent: true }, 'user'), env)).status, 409, 'скрыт — клиенту нельзя');
+  await W.fetch(req('/admin/tpl-hide', { id: 'brothers', hidden: false }), env); eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplHidden, []);
 });
 await t('промпты новых шаблонов: шифруются ключом /tplkey, cron пишет studio_prompts один раз на версию', async () => {
   reset();
@@ -692,7 +706,11 @@ await t('промпты новых шаблонов: шифруются ключ
   const plain = new TextEncoder().encode(JSON.stringify({ stadium: { prompt: 'S1', byCount: { '0': 'S0' } }, 'bad id!': { prompt: 'x' } }));
   env.__TPL_ENC = { k: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', ak)))), iv: b64(iv),
     ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, plain))) };
+  const viv = crypto.getRandomValues(new Uint8Array(12));
+  probeFiles = { 'ref.enc.json': { iv: b64(viv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: viv }, ak, new TextEncoder().encode('MP4DATA')))) } };
+  env.__TPL_ENC.files = { 'tpl/brothers-ref.mp4': 'ref.enc.json', '../evil.mp4': 'ref.enc.json' };
   await W.scheduled({}, env, {});
+  eq(new TextDecoder().decode(await r2Bytes('tpl/brothers-ref.mp4')), 'MP4DATA'); eq(await r2Bytes('../evil.mp4'), null);
   eq([store['studio_prompts/stadium'].data.prompt, store['studio_prompts/stadium'].data.byCount['0'], store['studio_meta/newtplseed'].data.n], ['S1', 'S0', 1]);
   store['studio_prompts/stadium'].data.prompt = 'edited'; await W.scheduled({}, env, {}); eq(store['studio_prompts/stadium'].data.prompt, 'edited', 'повторно не перезаписываем');
 });
