@@ -72,6 +72,15 @@ nav{flex:1;padding:1rem 0}
 .btn-red{background:rgba(255,77,106,0.1);border-color:rgba(255,77,106,0.3);color:var(--red)}
 .btn-red:hover{background:rgba(255,77,106,0.2)}
 .btn-sm{padding:.3rem .7rem;font-size:11px}
+.mods{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center}
+.form-group .mods label{display:flex!important;flex-direction:row;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:14px!important;color:#fff!important;margin:0!important}
+.mods input[type=checkbox]{width:18px!important;height:18px!important;flex:0 0 18px;padding:0!important;margin:0!important}
+.form-group .mods label{white-space:nowrap}
+.order-box{border:1px solid rgba(78,205,196,.45);background:rgba(78,205,196,.08);border-radius:12px;padding:.9rem 1rem;margin:.2rem 0 1rem}
+.order-box .ob-sum{font-size:26px;font-weight:700;color:#fff;line-height:1.2}
+.order-box .ob-code{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;color:var(--cyan);letter-spacing:.04em}
+.order-box .ob-grid{display:grid;grid-template-columns:auto 1fr;gap:.25rem .8rem;margin-top:.6rem;font-size:13px}
+.order-box .ob-grid span:nth-child(odd){color:var(--muted)}
 .club-box{margin-top:1.2rem;padding:1rem;border:1px solid var(--border);border-radius:12px;background:rgba(78,205,196,0.03)}
 .btn:not(.btn-cyan):not(.btn-red){background:rgba(255,255,255,0.04);border-color:var(--border);color:var(--muted)}
 .btn:not(.btn-cyan):not(.btn-red):hover:not(:disabled){color:var(--text);border-color:rgba(78,205,196,0.35)}
@@ -258,7 +267,7 @@ button:disabled{opacity:.35;cursor:default}
     <!-- STUDENTS -->
     <div id="page-students" class="page">
       <div class="page-title">Ученики</div>
-      <div class="page-sub">«Добавить ученика» создаёт логин вида имя@alievacademy.com и постоянный пароль. Логин и пароль всегда видны в карточке ученика («Ещё»).</div>
+      <div class="page-sub">«Добавить ученика» создаёт логин вида имя@alievai.com (старые @alievacademy.com работают) и постоянный пароль. Логин и пароль всегда видны в карточке ученика («Ещё»).</div>
       <div class="table-header">
         <div style="display:flex;gap:.6rem;flex-wrap:wrap">
           <input class="search-box" type="text" id="studentSearch" placeholder="Поиск по логину или имени..." oninput="renderStudents()">
@@ -330,15 +339,24 @@ button:disabled{opacity:.35;cursor:default}
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modalStudent')">✕</button>
     <h3 id="modalStudentTitle">Добавить ученика</h3>
+    <div id="sOrderBox" class="order-box" style="display:none"></div>
     <div class="form-group"><label>Имя</label><input id="sName" placeholder="Имя Фамилия" oninput="suggestLogin()"></div>
     <div class="form-group"><label>Логин</label>
-      <div style="display:flex;align-items:center;gap:6px"><input id="sLogin" placeholder="aigerim" autocapitalize="off" spellcheck="false" oninput="this.dataset.touched=1"><span id="sDomain" style="font-size:13px;color:var(--muted);white-space:nowrap">@alievacademy.com</span></div>
+      <div style="display:flex;align-items:center;gap:6px"><input id="sLogin" placeholder="aigerim" autocapitalize="off" spellcheck="false" oninput="this.dataset.touched=1"><span id="sDomain" style="font-size:13px;color:var(--muted);white-space:nowrap">@alievai.com</span></div>
     </div>
     <div class="form-group" id="sPassGroup"><label>Пароль (от 8 символов, постоянный)</label>
       <div style="display:flex;gap:6px"><input id="sPass" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace"><button class="btn btn-sm" type="button" onclick="$('sPass').value=generatePassword(10)">Сгенерировать</button></div>
     </div>
-    <div class="form-group"><label>Тариф</label><select id="sPlan" onchange="syncCreditField()"></select></div>
-    <div class="form-group"><label>Открыто модулей (0 — доступ закрыт)</label><input id="sUnlocked" type="number" min="0" max="7" value="1"></div>
+    <div class="form-group"><label>Тариф</label><select id="sPlan" onchange="syncCreditField();setMods(COURSE_MODULES[this.value]||1)"></select></div>
+    <div class="form-group"><label>Открытые модули</label>
+      <input id="sUnlocked" type="hidden" value="1">
+      <div class="mods" id="sMods">
+        <label><input type="checkbox" data-m="1" onchange="modTick(1,this.checked)"> Модуль 1</label>
+        <label><input type="checkbox" data-m="2" onchange="modTick(2,this.checked)"> Модуль 2</label>
+        <label><input type="checkbox" data-m="3" onchange="modTick(3,this.checked)"> Бонус</label>
+        <button class="btn btn-sm" type="button" onclick="setMods(3)">Все модули</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">Модули открываются по порядку: Модуль 2 вместе с Модулем 1, Бонус — вместе с обоими. Без галочек — доступ к урокам закрыт.</div></div>
     <div class="form-group" id="sPayGroup"><label>Оплата</label><select id="sPay"><option value="free">Бесплатно (друг)</option><option value="paid">Оплатил</option></select></div>
     <div class="form-group" id="sCreditGroup"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="sCreditOn" onchange="syncCreditField()" style="width:18px;height:18px"> Начислить кредиты по тарифу</label>
       <div style="display:flex;align-items:center;gap:6px;margin-top:6px"><input id="sCreditAmt" type="number" min="1" max="100000" step="1" disabled oninput="this.dataset.touched=1" style="max-width:140px"><span style="font-size:12px;color:var(--muted)">кредитов в ALIEV AI Studio (можно своё число)</span></div>
@@ -692,7 +710,7 @@ window.renderStudents = function() {
     <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span><div style="margin-top:3px">${payBadge(u)}</div></td>
     <td style="color:var(--muted);font-size:12px">${esc(u.email) || '—'}</td>
     <td>${planBadge(u.plan)}</td>
-    <td>${u.unlockedModules > 0 ? `${u.unlockedModules} / ${MODULES}` : '<span style="color:var(--muted)">0</span>'}</td>
+    <td>${u.unlockedModules > 0 ? esc(modsText(u.unlockedModules)) : '<span style="color:var(--muted)">закрыто</span>'}</td>
     <td style="color:var(--muted);font-size:12px">${fmtDate(u.lastLoginAt)}</td>
     <td style="font-size:12px">${viewedText(u)}</td>
     <td>${statusBadge(u)}</td>
@@ -703,7 +721,15 @@ window.renderStudents = function() {
   </tr>`).join('');
 };
 
-const LOGIN_DOMAIN = 'alievacademy.com';
+const LOGIN_DOMAIN = 'alievai.com';   // 15.12: новые логины имя@alievai.com; старые @alievacademy.com продолжают работать
+const LOGIN_DOMAINS = ['alievai.com', 'alievacademy.com'];
+const shortLogin = (e) => String(e || '').replace(/@(alievai\.com|alievacademy\.com)$/i, '');
+const loginTaken = (l) => S.students.some(s => LOGIN_DOMAINS.some(d => (s.email || '').toLowerCase() === `${l}@${d}`));
+// Модули курса: 1 — Модуль 1, 2 — Модуль 2, 3 — Бонус. В базе unlockedModules = сколько открыто по порядку.
+const MOD_NAMES = ['Модуль 1', 'Модуль 2', 'Бонус'];
+const modsText = (n) => { n = Math.min(Number(n) || 0, MOD_NAMES.length); return n > 0 ? MOD_NAMES.slice(0, n).join(', ') : 'закрыто'; };
+window.setMods = function(n) { n = Math.max(0, Math.min(MOD_NAMES.length, Number(n) || 0)); $('sUnlocked').value = n; document.querySelectorAll('#sMods input[data-m]').forEach(c => { c.checked = Number(c.dataset.m) <= n; }); };
+window.modTick = function(m, on) { setMods(on ? m : m - 1); };
 const BLOCK_REASONS = ['Передача доступа третьим лицам', 'Вход с нескольких устройств', 'Распространение материалов курса', 'Нарушение правил клуба', 'Неоплата'];
 // Адрес Cloudflare Worker для смены пароля. Заполняется после деплоя Worker.
 const WORKER_URL = 'https://aliev-admin.aliev-ai-lab.workers.dev';
@@ -712,9 +738,10 @@ const TR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:
 function translit(s) { return s.toLowerCase().split('').map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').replace(/\.{2,}/g, '.'); }
 window.suggestLogin = function() {
   if (S.editStudentId || $('sLogin').dataset.touched) return;
-  let base = translit($('sName').value.trim().split(/\s+/).slice(0, 2).join(' ')) || '';
+  // только имя латиницей (akmaral); занято — akmaral2, akmaral3…
+  const base = translit($('sName').value.trim().split(/\s+/)[0] || '').replace(/[^a-z0-9]/g, '');
   let login = base, i = 2;
-  while (login && S.students.some(s => (s.email || '') === `${login}@${LOGIN_DOMAIN}`)) login = base + (i++);
+  while (login && loginTaken(login)) login = base + (i++);
   $('sLogin').value = login;
 };
 
@@ -724,7 +751,7 @@ window.openAddStudent = function() {
   $('sName').value = ''; $('sLogin').value = ''; $('sLogin').disabled = false; delete $('sLogin').dataset.touched;
   $('sDomain').style.display = ''; $('sPassGroup').style.display = '';
   $('sPass').value = generatePassword(10);
-  $('sPlan').value = 'basic'; $('sUnlocked').value = 1;
+  $('sPlan').value = 'basic'; setMods(1); $('sOrderBox').style.display = 'none';
   $('sPay').value = 'free'; $('sPayGroup').style.display = '';
   $('sCreditGroup').style.display = ''; $('sCreditOn').checked = false; delete $('sCreditAmt').dataset.touched; syncCreditField();
   openModal('modalStudent');
@@ -738,7 +765,7 @@ window.openEditStudent = function(id) {
   $('sLogin').value = u.email || ''; $('sLogin').disabled = true; $('sDomain').style.display = 'none';
   $('sPassGroup').style.display = 'none';
   $('sPlan').value = PLAN_IDS.includes(u.plan) ? u.plan : 'basic';
-  $('sUnlocked').value = u.unlockedModules ?? 0;
+  setMods(u.unlockedModules ?? 0); $('sOrderBox').style.display = 'none';
   $('sPay').value = payTypeOf(u); $('sPayGroup').style.display = ''; $('sCreditGroup').style.display = 'none';
   closeModal('modalStudentDetail');
   openModal('modalStudent');
@@ -763,7 +790,7 @@ async function savePassword(uid, password) {
 window.saveStudent = async function() {
   const name = $('sName').value.trim();
   const plan = $('sPlan').value;
-  const unlockedModules = Math.max(0, Math.min(MODULES, parseInt($('sUnlocked').value, 10) || 0));
+  const unlockedModules = Math.max(0, Math.min(MOD_NAMES.length, parseInt($('sUnlocked').value, 10) || 0));
   const payType = S.pendingOrder ? 'paid' : $('sPay').value;
   const addCredits = !S.editStudentId && !S.pendingOrder && $('sCreditOn').checked ? Math.max(0, parseInt($('sCreditAmt').value, 10) || 0) : 0;
   if (!name) { alert('Введите имя'); return; }
@@ -772,7 +799,7 @@ window.saveStudent = async function() {
   try {
     if (S.editStudentId) {
       await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, unlockedModules, payType });
-      logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модулей ${unlockedModules}, ${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'}`);
+      logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модули: ${modsText(unlockedModules)}, ${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'}`);
       closeModal('modalStudent');
       await loadStudents(); renderDashboard();
     } else {
@@ -782,6 +809,7 @@ window.saveStudent = async function() {
       if (password.length < 8) { alert('Пароль — минимум 8 символов'); busy('sSave', false, 'Сохранить'); return; }
       const email = `${login}@${LOGIN_DOMAIN}`;
       const old = S.students.find(s => (s.email || '').toLowerCase() === email);
+      if (!old && loginTaken(login)) { alert('Такой логин уже есть (на старом домене @alievacademy.com). Добавьте цифру, например ' + login + '2'); busy('sSave', false, 'Сохранить'); return; }
       if (old) {
         if (old.status !== 'deleted') { alert('Такой логин уже занят'); busy('sSave', false, 'Сохранить'); return; }
         await updateDoc(doc(db, 'students', old.id), { name, plan, status: 'active', unlockedModules, payType, deletedAt: deleteField() });
@@ -847,7 +875,7 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Пароль</div><div class="dv">${pwHtml}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
     <div class="detail-row"><div class="dk">Оплата</div><div class="dv">${payBadge(u)}${u.paidAmount ? ` <span style="font-size:12px;color:var(--muted)">· ${money(u.paidAmount)} сом${u.paidAt ? ', ' + fmtDate(u.paidAt) : ''} · MBank</span>` : ''}</div></div>
-    <div class="detail-row"><div class="dk">Модули</div><div class="dv">${u.unlockedModules || 0} / ${MODULES}</div></div>
+    <div class="detail-row"><div class="dk">Модули</div><div class="dv">${esc(modsText(u.unlockedModules))}</div></div>
     <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}${u.status === 'blocked' && u.blockReason ? `<div style="font-size:12px;color:var(--red);margin-top:4px">Причина: ${esc(u.blockReason)}${u.blockAuto ? ' (автоматически)' : ''}${u.blockedAt ? ` · ${fmtDate(u.blockedAt)}` : ''}</div>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${lastHtml}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Устройства</div><div class="dv" style="flex:1">${dev}</div></div>
@@ -908,9 +936,15 @@ window.confirmOrder = function(id) {
   const o = (S.orders || []).find(x => x.order === id); if (!o) return;
   openAddStudent();
   S.pendingOrder = o;
-  $('modalStudentTitle').textContent = `Подтвердить оплату ${money(o.amount)} сом · ${o.code}`;
+  $('modalStudentTitle').textContent = 'Подтвердить оплату';
   $('sName').value = o.name || ''; suggestLogin();
-  $('sPlan').value = o.plan; $('sUnlocked').value = COURSE_MODULES[o.plan] || 1;
+  $('sPlan').value = o.plan; setMods(COURSE_MODULES[o.plan] || 1);
+  const wa = 'https://wa.me/' + String(o.phone || '').replace(/\D/g, '');
+  $('sOrderBox').innerHTML = `<div style="font-size:12px;color:var(--muted)">Заявка · ${planBadge(o.plan)}</div><div class="ob-sum">${money(o.amount)} сом</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:.5rem">Код заявки — сверьте с комментарием к переводу в MBank</div><div class="ob-code">${esc(o.code)}</div>
+    <div class="ob-grid"><span>Покупатель</span><span>${esc(o.name)}</span><span>Дата и время</span><span>${esc(fmtDate(o.createdAt))}</span>
+      <span>WhatsApp</span><span><a href="${wa}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(o.phone)}</a></span></div>`;
+  $('sOrderBox').style.display = '';
   $('sSave').textContent = 'Подтвердить и открыть доступ';
   $('sPay').value = 'paid'; $('sPayGroup').style.display = 'none'; $('sCreditGroup').style.display = 'none';
 };
@@ -925,7 +959,7 @@ async function finishOrder(uid, email, password) {
   try {
     const j = await studioApi('/admin/course/confirm', { order: o.order, uid, login: email, password });
     logActivity(`Оплата курса подтверждена: ${email}, ${planName(o.plan)}, ${money(o.amount)} сом${j.credits ? `, +${j.credits} кр. студии` : ''}`);
-    const msg = `Здравствуйте, ${o.name}! Оплата получена, доступ к курсу ALIEV AI LAB открыт.\nСайт: https://alievai.com/kabinet\nЛогин: ${email.replace('@' + LOGIN_DOMAIN, '')}\nПароль: ${password}`;
+    const msg = `Здравствуйте, ${o.name}! Оплата получена, доступ к курсу ALIEV AI LAB открыт.\nСайт: https://alievai.com/kabinet\nЛогин: ${shortLogin(email)}\nПароль: ${password}`;
     if (confirm(`Готово: доступ открыт${j.credits ? `, начислено ${j.credits} кредитов студии` : ''}. Покупатель увидит логин и пароль на сайте.\n\nОтправить ему логин и пароль ещё и в WhatsApp?`))
       window.open('https://wa.me/' + String(o.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank');
   } catch (e) { alert('Ученик создан, но заявку отметить не получилось: ' + e.message + '. Нажмите «Подтвердить» ещё раз позже или напишите покупателю логин и пароль сами.'); }

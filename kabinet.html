@@ -85,7 +85,8 @@
     renderLessonList(lesson.module, list, Math.max(0, list.findIndex(x => x.id === lesson.id)));
   }
 
-  const LOGIN_DOMAIN = 'alievacademy.com';
+  // логин без домена: сначала новый домен (с 15.12), потом старый — старые логины продолжают работать
+  const LOGIN_DOMAINS = ['alievai.com', 'alievacademy.com'];
   const OL = window.OneLogin;
 
   // Блокировка: админом (с причиной) или автоматически (3+ устройства за сутки). Экран KY/RU/EN + WhatsApp
@@ -106,8 +107,7 @@
   // ── Логин ──
   window.doLogin = async function() {
     if (IN_APP) { showPage('inappPage'); return; }
-    let email = document.getElementById('loginEmail').value.trim().toLowerCase();
-    if (email && !email.includes('@')) email += '@' + LOGIN_DOMAIN; // можно ввести только имя
+    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
     const pass  = document.getElementById('loginPass').value;
     const errEl = document.getElementById('loginError');
     errEl.textContent = '';
@@ -116,7 +116,14 @@
     window._loginInProgress = true;
 
     try {
-      const cred = await signInWithEmailAndPassword(auth, email, pass);
+      let cred;
+      if (email.includes('@')) cred = await signInWithEmailAndPassword(auth, email, pass);
+      else {   // можно ввести только имя
+        for (let i = 0; i < LOGIN_DOMAINS.length; i++) {
+          try { cred = await signInWithEmailAndPassword(auth, email + '@' + LOGIN_DOMAINS[i], pass); break; }
+          catch (e) { if (i === LOGIN_DOMAINS.length - 1 || !/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code || '')) throw e; }
+        }
+      }
       await handleDeviceCheck(cred.user);
     } catch(e) {
       window._loginInProgress = false;
@@ -1023,7 +1030,7 @@
     <div class="login-sub" id="loginSub">Войдите в аккаунт чтобы продолжить</div>
     <div class="form-group">
       <label>Логин</label>
-      <input type="text" id="loginEmail" placeholder="имя@alievacademy.com" autocomplete="username" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')submitAuth()">
+      <input type="text" id="loginEmail" placeholder="логин (например, akmaral)" autocomplete="username" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')submitAuth()">
     </div>
     <div class="form-group">
       <label>Пароль</label>

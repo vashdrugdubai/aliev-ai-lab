@@ -134,7 +134,7 @@
   // шаг 4: доступ
   function done(o, a) {
     o.status = 'paid'; o.login = a.login; save(o);
-    var short = String(a.login || '').replace(/@alievacademy\.com$/, '');
+    var short = String(a.login || '').replace(/@(alievai|alievacademy)\.com$/, '');
     var b = box('<h3>' + t('okT') + '</h3><div class="sub">' + t('ok') + '</div><div class="acc">'
       + '<div class="row"><span>' + t('login') + '</span><code>' + esc(short) + '</code></div>'
       + '<div class="row"><span>' + t('pass') + '</span><code>' + esc(a.password) + '</code></div></div>'

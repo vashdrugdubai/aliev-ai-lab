@@ -2811,12 +2811,19 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
         if (AU.pend) { const pv = AU.pend; AU.pend = null; if (pv !== 'create' || !S.tpl) go(pv); }
       } catch (e) { fail(e); }
     }, e => fail(e));
+    const stuSignIn = async (em, pw) => {
+      if (em.includes('@')) return A.signInWithEmailAndPassword(auth, em, pw);
+      const doms = ['alievai.com', 'alievacademy.com'];
+      for (let i = 0; i < doms.length; i++) {
+        try { return await A.signInWithEmailAndPassword(auth, em.toLowerCase() + '@' + doms[i], pw); }
+        catch (e) { if (i === doms.length - 1 || !/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code || '')) throw e; }
+      }
+    };
     window.doLogin = async () => {
       const em = $('lgEmail').value.trim(), pw = $('lgPass').value; $('lgErr').textContent = '';
       if (!em || !pw) { $('lgErr').textContent = t('err_empty'); return; }
-      // ученики курса входят логином имя@alievacademy.com — можно писать без домена
-      const email = em.includes('@') ? em : em + '@alievacademy.com';
-      try { window._olFresh = true; await A.signInWithEmailAndPassword(auth, email, pw); } catch (e) { $('lgErr').textContent = t('err_cred') + (e.code && !/invalid|wrong|not-found/.test(e.code) ? ' (' + e.code + ')' : ''); }
+      // ученики курса входят логином без домена: сначала имя@alievai.com (с 15.12), потом старый имя@alievacademy.com
+      try { window._olFresh = true; await stuSignIn(em, pw); } catch (e) { $('lgErr').textContent = t('err_cred') + (e.code && !/invalid|wrong|not-found/.test(e.code) ? ' (' + e.code + ')' : ''); }
     };
     // 14.12: вход и регистрация для новых клиентов — email или Google (во встроенных браузерах Instagram/TikTok Google не пускает — там подсказка)
     const auErr = (e) => { const c = String(e && e.code || ''); $('auErr').textContent = /email-already/.test(c) ? t('err_exists') : /weak-password/.test(c) ? t('err_weak') : /invalid-email/.test(c) ? t('err_email')
@@ -2824,10 +2831,10 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
     window.doAuth = async () => {
       const em = $('auEmail').value.trim(), pw = $('auPass').value; $('auErr').textContent = '';
       if (!em || !pw) { $('auErr').textContent = t('err_empty'); return; }
-      const email = em.includes('@') ? em : em + '@alievacademy.com';   // ученики курса: логин имя@alievacademy.com можно без домена
+      const email = em.includes('@') ? em : em + '@alievai.com';   // ученики курса: логин без домена
       try { window._olFresh = true;
-        if (AU.reg) { if (pw.length < 6) { $('auErr').textContent = t('err_weak'); return; } await A.createUserWithEmailAndPassword(auth, email, pw); }
-        else await A.signInWithEmailAndPassword(auth, email, pw);
+        if (AU.reg) { if (!em.includes('@')) { $('auErr').textContent = t('err_email'); return; } if (pw.length < 6) { $('auErr').textContent = t('err_weak'); return; } await A.createUserWithEmailAndPassword(auth, email, pw); }
+        else await stuSignIn(em, pw);
       } catch (e) { auErr(e); }
     };
     window.doGoogle = async () => {
