@@ -1,4 +1,5 @@
-import { REAL_FACE } from './realface.enc.js';   // проба Kling на реальном фото автора (зашифровано, ключ только на сервере)
+import { REAL_FACE } from './realface.enc.js';
+import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых шаблонов (14.12) — только зашифрованные, ключ на сервере   // проба Kling на реальном фото автора (зашифровано, ключ только на сервере)
 // Cloudflare Worker «aliev-studio»: генерация видео (BytePlus ModelArk / Seedance) и голоса (ElevenLabs) для студии.
 //
 // Ключи — только в секретах Worker (wrangler secret put), в коде и git их нет:
@@ -41,7 +42,7 @@ import { REAL_FACE } from './realface.enc.js';   // проба Kling на реа
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.42';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.43';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -749,7 +750,17 @@ export const DRAFT_TPL = {
   busstop: { model: 'seed25', parts: 2, dur: 15, res: '720p', audio: true, photos: 5 },
   dance: { model: 'seed2', parts: 1, dur: 5, res: '720p', audio: false, photos: 2, video: 'tpl/dance-ref.mp4', refSec: 7 },   // образец 7 сек: BytePlus считает и входное видео
 };
-export const tplPhotoMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(FACE_REAL_TPL.map((t) => [t, 'kling30'])) : {});
+/* ── 14.12: 16 новых шаблонов автора (по его роликам-примерам). Пока черновик: видит и запускает только админ (клиентам 409 tpl_soon),
+   откроет HF_TPL=on. Реальное лицо на фото → Kling 3.0 Omni (фото — референс лица, а не первый кадр; несколько фото: лицо + одежда/товар/второй человек).
+   Только товар/логотип без лиц → Seedance (модель шаблона). PHOTO_MIN: сколько фото нужно для Kling (у парфюма 1-е фото — флакон, 2-е — лицо). */
+export const NEW_TPL = ['lookbook', 'supercar', 'horrorturn', 'darkfairy', 'perfumechess', 'stadium', 'pier', 'logointro', 'productlive', 'pianist', 'butterflies', 'statue', 'knitdoll', 'bwduo', 'lightdance', 'familybrand'];
+export const NEW_FACE_TPL = ['lookbook', 'supercar', 'horrorturn', 'darkfairy', 'perfumechess', 'pianist', 'butterflies', 'statue', 'knitdoll', 'bwduo', 'lightdance', 'familybrand'];
+export const NEW_FACE_MODEL = 'kling30o';
+export const PHOTO_MIN = { perfumechess: 2, familybrand: 2 };
+export const newTplDraft = (env, me) => (env?.HF_TPL === 'on' || me?.admin ? [] : [...NEW_TPL]);
+export const tplPhotoMap = (env) => (env?.KLING_API_KEY ? { ...Object.fromEntries(FACE_REAL_TPL.map((t) => [t, 'kling30'])), ...Object.fromEntries(NEW_FACE_TPL.map((t) => [t, NEW_FACE_MODEL])) } : {});
+// промпт шаблона по числу фото: byCount["2"] — если фото два и т. д.; нет такого — основной prompt
+export const tplPromptFor = (data, n) => String(data?.byCount?.[String(n)] || data?.prompt || '');
 /* ── остаток units Kling (пакет предоплаты). Свой счётчик: синхронизация с Kling (/account/billing/package — баланс после последнего списания)
    раз в 5 минут, между синхронизациями вычитаем запущенные задачи. Не хватает — не запускаем и не списываем кредиты. < 30 — одно оповещение. */
 export const KLING_LOW_UNITS = 30;
@@ -1025,6 +1036,30 @@ async function faceDecrypt(D, enc) {
   const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64u8(enc.k));
   const ak = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct)));
+}
+/* ───────── промпты новых шаблонов (14.12): в публичном репозитории только шифротекст ─────────
+   Сервер держит свою пару ключей RSA (studio_meta/tplkey, закрытый — только в Firestore), открытый отдаёт на GET /tplkey.
+   Промпты шифруются им (AES-GCM + RSA-OAEP) и лежат в tplprompts.enc.js. Cron расшифровывает и пишет studio_prompts/<id>
+   (один раз на каждую новую версию шифротекста; число записанных — на /health, сами промпты нигде не показываются). */
+export async function tplKey(D) {
+  const d = await D.get('studio_meta/tplkey');
+  if (d?.data.pub) return JSON.parse(d.data.pub);
+  const kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+  const pub = await crypto.subtle.exportKey('jwk', kp.publicKey), priv = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  await D.commit([upd('studio_meta/tplkey', { pub: JSON.stringify(pub), priv: JSON.stringify(priv), at: new Date() })]);
+  return pub;
+}
+export async function newTplSeedTick(env, D, enc) {
+  if (!enc || !enc.ct) return;
+  const s = (await D.get('studio_meta/newtplseed'))?.data || {};
+  if (s.iv === enc.iv) return;   // эта версия уже записана
+  const k = await D.get('studio_meta/tplkey'); if (!k?.data.priv) return;
+  const pk = await crypto.subtle.importKey('jwk', JSON.parse(k.data.priv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+  const ak = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64u8(enc.k)), { name: 'AES-GCM' }, false, ['decrypt']);
+  const all = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct))));
+  const ids = Object.keys(all).filter((id) => /^[a-z0-9_-]{2,30}$/.test(id) && all[id]?.prompt);
+  await D.commit([...ids.map((id) => upd(`studio_prompts/${id}`, { prompt: String(all[id].prompt), byCount: all[id].byCount || {}, at: new Date() })),
+    upd('studio_meta/newtplseed', { iv: enc.iv, n: ids.length, ids, at: new Date() })]);
 }
 /* ── проверка шаблона с лицами через настоящий путь заказа (14.12, просьба автора «проверь на 1 шаблоне»):
    cron один раз отправляет POST /jobs от тестового клиента e2e-kling (не админ, обычная цена ×1,5, свои кредиты),
@@ -1333,6 +1368,7 @@ export default {
     try { await tplSeedTick(env, D); } catch (e) { console.log('tplseed', e.message); }
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
+    try { await newTplSeedTick(env, D, '__TPL_ENC' in env ? env.__TPL_ENC : TPL_ENC); } catch (e) { console.log('tplseed', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
   },
 
@@ -1367,6 +1403,9 @@ export default {
     if (req.method === 'GET' && path === '/facekey') {   // открытый ключ для шифрования фото пробы (закрытый — только на сервере)
       try { return json(200, { jwk: await faceKey(await getDb()) }, origin); } catch (e) { return json(500, { error: e.message }, origin); }
     }
+    if (req.method === 'GET' && path === '/tplkey') {   // открытый ключ для шифрования промптов шаблонов (закрытый — только в Firestore)
+      try { return json(200, { jwk: await tplKey(await getDb()) }, origin); } catch (e) { return json(500, { error: e.message }, origin); }
+    }
     if (req.method === 'GET' && path === '/selftest') {
       let s = null, vs = null, cur = null; try { const D0 = await getDb(); s = (await D0.get('studio_meta/selftest'))?.data; vs = (await D0.get('studio_meta/voice_samples'))?.data; cur = (await D0.get('studio_meta/voices'))?.data.list; } catch (e) {}
       let ft = null; try { ft = (await (await getDb()).get('studio_meta/facetest'))?.data; } catch (e) {}
@@ -1377,7 +1416,7 @@ export default {
       let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env) }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft' }, origin);
 
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -1406,7 +1445,7 @@ export default {
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
-          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplDrawn: me.admin ? realCheckTpl(env) : tplDrawnOnly(env), draftTpl: me.admin ? Object.keys(DRAFT_TPL) : [] };   // шаблоны с реальными лицами — «Скоро»
+          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplDrawn: me.admin ? realCheckTpl(env) : tplDrawnOnly(env), draftTpl: me.admin ? Object.keys(DRAFT_TPL) : [], tplPhotoMin: PHOTO_MIN, tplDraft: newTplDraft(env, me) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = budgetOf(await D.get('studio_meta/byteplus')); out.byteplus = { budgetUsd: b.budget, monthUsd: b.used, leftUsd: b.left, month: b.month, stopUsd: Number(env.STOP_USD || 5) }; }
         try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
         return json(200, out, origin);
@@ -1438,8 +1477,9 @@ export default {
         const dt = DRAFT_TPL[String(b.tpl || '')];
         if (dt) { if (!me.admin) return json(409, { error: 'tpl_soon' }, origin);
           Object.assign(b, { model: dt.model, res: dt.res, duration: dt.dur, parts: dt.parts, ratio: '9:16', audio: dt.audio }); }
-        const hasPhoto = Array.isArray(b.images) && b.images.some((u) => typeof u === 'string' && /^data:image\//.test(u));
-        const photoM = hasPhoto ? tplPhotoMap(env)[String(b.tpl || '')] : null;   // шаблон с лицами + реальное фото → Kling 3.0 720p
+        if (b.tpl && newTplDraft(env, me).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);   // новые шаблоны — пока черновик
+        const nPhoto = Array.isArray(b.images) ? b.images.filter((u) => typeof u === 'string' && /^data:image\//.test(u)).length : 0;
+        const photoM = nPhoto >= (PHOTO_MIN[String(b.tpl || '')] || 1) ? tplPhotoMap(env)[String(b.tpl || '')] : null;   // шаблон с лицами + реальное фото → Kling 3.0 720p
         if (photoM) b.res = '720p';
         const m = dt ? dt.model : photoM || tplModelMap(env)[String(b.tpl || '')] || b.model;   // мультяшные шаблоны → Kling 3.0 Omni (если есть ключ)
         if (m !== b.model && b.res && !CATALOG[m].rates[b.res]) b.res = CATALOG[m].def; if (!CATALOG[m]) return json(400, { error: 'bad_model' }, origin);
@@ -1454,7 +1494,7 @@ export default {
         let modText = prompt, partPrompts = null;   // что проверяет Haiku: свой текст клиента целиком; у шаблона автора — только поля клиента и фото
         if (b.tpl) { try { const tp = await D.get(`studio_prompts/${String(b.tpl).replace(/[^a-z0-9_-]/gi, '')}`);
           if (tp?.data.prompt) modText = 'Template fields filled in by the customer: ' + Object.entries(b.vals || {}).map(([k, v]) => `${k}=${String(v).slice(0, 80)}`).join('; ');
-          if (tp?.data.prompt) prompt = String(tp.data.prompt).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80));
+          if (tp?.data.prompt) prompt = tplPromptFor(tp.data, Math.min(nPhoto, 4)).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80));
           if (Array.isArray(tp?.data.parts)) partPrompts = tp.data.parts.map((x) => String(x).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80))); } catch (e) {} }
         if (prompt.length < 10) return json(400, { error: 'empty_prompt' }, origin);
         const images = (Array.isArray(b.images) ? b.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 6e6).slice(0, dt ? dt.photos : 4);

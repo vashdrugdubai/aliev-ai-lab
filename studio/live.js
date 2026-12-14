@@ -57,9 +57,9 @@
   function kPhotoModel() {
     if (!LIVE.on || !LIVE.me || !S.tpl) return false;
     const pm = (LIVE.me.tplPhoto || {})[S.tpl]; if (!pm || !CATALOG[pm] || !model(pm)) return false;
-    const X = TEMPLATES.find((z) => z.id === S.tpl), want = S.photos.length ? pm : tplModel(X).id;
+    const X = TEMPLATES.find((z) => z.id === S.tpl), enough = S.photos.length >= ((LIVE.me.tplPhotoMin || {})[S.tpl] || 1), want = enough ? pm : tplModel(X).id;   // парфюм: Kling только когда есть и флакон, и лицо
     if (S.model === want) return false;
-    S.model = want; S.res = S.photos.length ? '720p' : resOf(S.model, S.res); const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; return true;
+    S.model = want; S.res = enough ? '720p' : resOf(S.model, S.res); const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; return true;
   }
   const _lvRenderPhotos = renderPhotos; renderPhotos = function () { _lvRenderPhotos(); if (kPhotoModel()) { renderModels(); renderSummary(); } };
   const _lvRenderSummary = renderSummary; renderSummary = function () { if (kPhotoModel()) renderModels(); _lvRenderSummary(); };

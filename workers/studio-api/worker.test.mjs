@@ -81,7 +81,7 @@ let env;
 function reset(extra = {}) {
   store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; tgUpdates = []; arkReply = okArk; provReply = () => new Response('?', { status: 500 }); claudeReply = PASS; r2 = R2();
   arkTask = () => ({ status: 'running' });
-  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, ...extra };
+  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, __TPL_ENC: null, ...extra };
 }
 const put = (k, data) => { store[k] = { data, updateTime: 't' + (++tick) }; };
 const cr = (uid) => store[`studio_users/${uid}`]?.data.credits;
@@ -657,6 +657,43 @@ await t('один вход: /auth/check — kicked при чужом sessionId; 
   eq((await (await W.fetch(req('/auth/login', { sid: 'X', k: 'k1' }, 'admin'), env)).json()).none, true);
   eq((await (await W.fetch(req('/auth/login', { sid: 'X', k: 'k1' }, 'user'), env)).json()).none, true);
   eq((await W.fetch(req('/auth/login', { sid: '', k: '' }, 'stu'), env)).status, 400);
+});
+
+await t('новые шаблоны 14.12: черновик (клиенту 409, админу можно), лицо → Kling 3.0 Omni, товар → Seedance, промпт по числу фото', async () => {
+  reset({ OPEN: '1', KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('studio_users/u1', { credits: 2000 });
+  put('studio_prompts/lookbook', { prompt: 'P', byCount: { '0': 'NO PHOTO VARIANT', '2': 'Image 1 wears the outfit from Image 2' } });
+  put('studio_prompts/perfumechess', { prompt: 'P', byCount: { '1': 'bottle from Image 1 on a chessboard', '2': 'bottle from Image 1, woman from Image 2' } });
+  put('studio_prompts/stadium', { prompt: 'stadium with the emblem from Image 1' });
+  const me = await (await W.fetch(req('/me', null, 'user'), env)).json();
+  eq([me.tplDraft.includes('lookbook'), me.tplPhoto.lookbook, me.tplPhotoMin.perfumechess], [true, 'kling30o', 2]);
+  eq((await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook' }, 'user'), env)).status, 409, 'клиенту — черновик');
+  eq(cr('u1'), 2000);
+  eq((await (await W.fetch(req('/me', null), env)).json()).tplDraft.length, 0, 'админу открыто');
+  provReply = (url, opt) => /billing|costs/.test(url) ? Response.json({ data: {} }) : opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'ko1' } }) : Response.json({ data: [{ status: 'running' }] });
+  let j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook', images: [IMG, IMG] }), env)).json();
+  eq([j.jobs[0].model, j.jobs[0].res], ['kling30o', '720p']);
+  const post = calls.prov.filter((c) => c.method === 'POST' && /omni-video\/kling-3\.0-omni/.test(c.url)).pop();
+  eq([post.body.contents[0].text, post.body.contents.filter((c) => c.type === 'refer_image').length], ['@image_1 wears the outfit from @image_2', 2]);
+  j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'perfumechess', images: [IMG] }), env)).json();
+  eq(j.jobs[0].model, 'flash25', 'только флакон — Seedance'); eq(calls.ark.pop().content[0].text, 'bottle from Image 1 on a chessboard');
+  j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'perfumechess', images: [IMG, IMG] }), env)).json(); eq(j.jobs[0].model, 'kling30o', 'флакон + лицо — Kling');
+  Object.keys(store).filter((k) => k.includes('/jobs/')).forEach((k) => delete store[k]);   // лимит 4 активных ролика
+  j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'stadium', images: [IMG] }), env)).json(); eq(j.jobs[0].model, 'flash25', 'логотип — Seedance');
+  j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook', images: [] }), env)).json(); eq(j.jobs[0].model, 'flash25'); eq(calls.ark.pop().content[0].text, 'NO PHOTO VARIANT');
+  reset({ OPEN: '1', KLING_API_KEY: 'k', HF_TPL: 'on' }); eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplDraft.length, 0, 'HF_TPL=on — всем');
+  eq([mod.videoPrice('kling30o', 5), mod.videoPrice('kling30o', 5, true), mod.videoPrice('flash25', 5, false, '720p', '9:16')], [69, 59, 109]);
+});
+await t('промпты новых шаблонов: шифруются ключом /tplkey, cron пишет studio_prompts один раз на версию', async () => {
+  reset();
+  const jwk = (await (await W.fetch(req('/tplkey', null, null), env)).json()).jwk; eq([jwk.kty, jwk.d], ['RSA', undefined]);
+  const pub = await crypto.subtle.importKey('jwk', jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+  const ak = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12)), b64 = (u) => Buffer.from(u).toString('base64');
+  const plain = new TextEncoder().encode(JSON.stringify({ stadium: { prompt: 'S1', byCount: { '0': 'S0' } }, 'bad id!': { prompt: 'x' } }));
+  env.__TPL_ENC = { k: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', ak)))), iv: b64(iv),
+    ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, plain))) };
+  await W.scheduled({}, env, {});
+  eq([store['studio_prompts/stadium'].data.prompt, store['studio_prompts/stadium'].data.byCount['0'], store['studio_meta/newtplseed'].data.n], ['S1', 'S0', 1]);
+  store['studio_prompts/stadium'].data.prompt = 'edited'; await W.scheduled({}, env, {}); eq(store['studio_prompts/stadium'].data.prompt, 'edited', 'повторно не перезаписываем');
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

@@ -262,7 +262,8 @@ a{color:inherit}
 .rowh small{font-size:12px;color:var(--muted)}
 .strip{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 4*1rem)/5);gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem;scrollbar-width:thin;scrollbar-color:rgba(115,236,255,.25) transparent}
 .strip .vt{scroll-snap-align:start}
-.vgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem}
+.vgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem;align-items:start}
+.vt .bdg .drf{background:#b45309;color:#fff;border-radius:20px;padding:2px 8px;font-weight:600}
 .vt{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:9/16;cursor:pointer;border:1px solid var(--line);background:#0b1824;
   transform:translateZ(0);transition:transform .6s var(--ease),border-color .4s ease,box-shadow .6s var(--ease),opacity .8s var(--ease);-webkit-tap-highlight-color:transparent}
 :root{--ease:cubic-bezier(.22,1,.36,1)}
@@ -1104,7 +1105,7 @@ ru:{
   enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_req:'Перевод по реквизитам', len_note:'20–30 сек — только Seedance 2.5', len_25:'20–30 сек умеет только Seedance 2.5 — модель переключена', len_clamped:'Эта модель делает до 15 сек — длина 15 сек', pay_cards_soon:'Оплата картой Visa / Mastercard / Элкарт появится позже.', pm_title:'Пополнить на {k} кр.', pm_sub:'К оплате {p} сом', pm_qr_ph:'QR MBank — пример, настоящий QR даст автор', pm_to:'Получатель', pm_acc:'Номер / счёт', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'Отсканируйте QR в приложении MBank или переведите по реквизитам, в комментарии укажите код. Потом нажмите «Я оплатил» — кредиты начислим после проверки (обычно в течение часа).', pm_done:'Я оплатил', pm_sent:'Заявка отправлена. Кредиты начислим после проверки оплаты.', fp_test_t:'Только для админа · тестовый режим FreedomPay', fp_test_b:'Тест: оплатить картой (Visa / Mastercard / Элкарт)', fp_off:'Тест картой заработает после запуска сервера оплаты с тестовыми ключами FreedomPay', h_pend:'Пополнение · ожидает проверки', pm_fill:'(укажет автор)',
   bonus:'+{n} кр. бонус', buy:'Пополнить за {p}', popular:'ВЫГОДНО', som:'сом',
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
-  c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
+  c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', draft_b:'Черновик', draft_no:'Этот шаблон пока в разработке.', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
   cap_mini:'быстро и дёшево', cap_fast2:'быстро', cap_seed2:'мультфильмы', cap_seed25:'реализм, кино', cap_flash25:'лучшее цена/качество', cap_draft25:'черновик, дёшево', cap_kling30:'губы и речь', cap_kling30o:'ваше лицо в мультике', cap_kling26:'без речи, дёшево', cap_hailuo23f:'из фото, самый дешёвый', cap_ltx23f:'трейлеры, дёшево', l_q:'Качество', avail_on:'Доступно на {m}', rec_tpl:'рекомендуем', cmp_b:'Сравнить', cmp_lbl:'Сравнение моделей', cmp_t:'Один промпт — шесть моделей', cmp_page:'Открыть отдельной страницей', cmp_pick:'Выбрать эту модель', cmp_prompt:'Ролики по 5 сек, 720p, сделаны в студии по одному промпту:', save_hint:'Этот шаблон отлично получается на модели «{m}» — сэкономите <b>{n} кр.</b> Нажмите, чтобы выбрать.', len_max:'На этой модели: {l} сек', ar_photo:'Формат как у фото', est_4k:'Цена 4K примерная — уточним по первому ролику', needs_photo:'Hailuo делает видео из фото — добавьте фото', len_set:'Эта модель делает {l} сек — длина изменена', first_frame:'Фото станет первым кадром (лицо может немного отличаться)', soon_models:'Скоро', all_tpl:'Все шаблоны', custom_b:'Свой промпт', custom_t:'Свой промпт для продвинутых', custom_s:'Промпт собран автоматически из шаблона и ваших полей. Можно править текст и добавить свои референсы — студия отправит его в модель как есть.', refs:'Свои референсы', photos_roles:'Фото по ролям', required:'обязательно', proto_prompt:'Прототип: полный промпт автора будет загружаться с сервера.', ref_add:'Референс',
   optional:'по желанию', soon:'скоро', soon_b:'Скоро', real_photo:'Это похоже на реальное фото. Сейчас подходят только нарисованные персонажи — реальные фото скоро.', lim_day_limit:'На сегодня лимит роликов исчерпан. Продолжим завтра.', lim_day_cap:'Студия сегодня очень загружена — новые ролики завтра. Кредиты не списаны.', lim_paused:'Студия на коротком обслуживании. Кредиты не списаны, попробуйте позже.', lim_kling_low:'Ролики с реальным фото временно недоступны. Кредиты не списаны, попробуйте позже.', mdl_t:'Модели', mdl_s:'на чём снимать', trend_t:'В тренде', show_t:'Работы учеников', show_s:'сделано в нашей студии', b_new:'Новое', b_4k:'4K', b_trend:'В тренде', rep_b:'Повторить', st_views:'просмотров', st_uses:'повторов', m_from15:'от {p} кр. · 15 сек', promo_left:'До конца акции', show_on:'★ В витрину', show_off:'✓ В витрине', show_name:'Как подписать ролик в «Работах учеников»? (имя, можно только имя)', show_ok:'Ролик показан в «Работах учеников»', show_rm:'Ролик убран из витрины', cta_photo:'Загрузите своё фото и создайте по этому шаблону', cta_drawn:'Загрузите картинку героя и создайте по этому шаблону', cta_drawn_n:'Сейчас подходит только нарисованный персонаж. Реальные фото — скоро.', cta_soon:'Скоро', cta_soon_n:'Шаблоны с реальными лицами скоро откроются.', cta_go:'Создать по этому шаблону', m_on:'Модель', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
@@ -1145,7 +1146,7 @@ ky:{
   enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_req:'Реквизиттер боюнча которуу', len_note:'20–30 сек — Seedance 2.5 гана', len_25:'20–30 сек Seedance 2.5 гана жасайт — модель алмаштырылды', len_clamped:'Бул модель 15 секке чейин жасайт — узундугу 15 сек', pay_cards_soon:'Visa / Mastercard / Элкарт менен төлөө кийинчерээк кошулат.', pm_title:'{k} кр. толуктоо', pm_sub:'Төлөөгө {p} сом', pm_qr_ph:'MBank QR — үлгү, чыныгы QR автордон', pm_to:'Алуучу', pm_acc:'Номер / эсеп', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'MBank тиркемесинде QRды сканерлеңиз же реквизиттер боюнча которуңуз, комментарийге кодду жазыңыз. Андан кийин «Мен төлөдүм» баскычын басыңыз — текшерүүдөн кийин кредиттер кошулат (адатта бир сааттын ичинде).', pm_done:'Мен төлөдүм', pm_sent:'Өтүнмө жөнөтүлдү. Төлөм текшерилгенден кийин кредиттер кошулат.', fp_test_t:'Админ үчүн гана · FreedomPay сыноо режими', fp_test_b:'Сыноо: карта менен төлөө (Visa / Mastercard / Элкарт)', fp_off:'Карта менен сыноо FreedomPay сыноо ачкычтары менен төлөм сервери иштегенде жандырылат', h_pend:'Толуктоо · текшерүү күтүлүүдө', pm_fill:'(автор жазат)',
   bonus:'+{n} кр. бонус', buy:'{p} толуктоо', popular:'ПАЙДАЛУУ', som:'сом',
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
-  c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
+  c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', draft_b:'Долбоор', draft_no:'Бул шаблон азырынча даярдалууда.', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
   cap_mini:'тез жана арзан', cap_fast2:'тез', cap_seed2:'мультфильмдер', cap_seed25:'реализм, кино', cap_flash25:'баа/сапат эң жакшы', cap_draft25:'черновик, арзан', cap_kling30:'эрин жана сүйлөө', cap_kling30o:'сиздин жүзүңүз мультфильмде', cap_kling26:'сүйлөөсүз, арзан', cap_hailuo23f:'сүрөттөн, эң арзан', cap_ltx23f:'трейлерлер, арзан', l_q:'Сапаты', avail_on:'{m} моделинде бар', rec_tpl:'сунуштайбыз', cmp_b:'Салыштыруу', cmp_lbl:'Моделдерди салыштыруу', cmp_t:'Бир промпт — алты модель', cmp_page:'Өзүнчө баракта ачуу', cmp_pick:'Ушул моделди тандоо', cmp_prompt:'5 сек, 720p роликтер студияда бир промпт менен жасалды:', save_hint:'Бул шаблон «{m}» моделинде абдан жакшы чыгат — <b>{n} кр.</b> үнөмдөйсүз. Тандоо үчүн басыңыз.', len_max:'Бул моделде: {l} сек', ar_photo:'Формат сүрөттөй', est_4k:'4K баасы болжолдуу — биринчи ролик менен тактайбыз', needs_photo:'Hailuo сүрөттөн видео жасайт — сүрөт кошуңуз', len_set:'Бул модель {l} сек жасайт — узундугу өзгөрдү', first_frame:'Сүрөт биринчи кадр болот (жүз бир аз башкача болушу мүмкүн)', soon_models:'Жакында', all_tpl:'Бардык шаблондор', custom_b:'Өз промптуңуз', custom_t:'Тажрыйбалуулар үчүн өз промпт', custom_s:'Промпт шаблондон жана сиздин талаалардан автоматтык түрдө түзүлдү. Текстти оңдоп, өз референстериңизди кошсоңуз болот — студия аны моделге ошол бойдон жөнөтөт.', refs:'Өз референстериңиз', photos_roles:'Ролдор боюнча сүрөттөр', required:'милдеттүү', proto_prompt:'Прототип: автордун толук промпту серверден жүктөлөт.', ref_add:'Референс',
   optional:'каалоо боюнча', soon:'жакында', soon_b:'Жакында', real_photo:'Бул чыныгы сүрөткө окшош. Азырынча тартылган каармандар гана туура келет — чыныгы сүрөттөр жакында.', lim_day_limit:'Бүгүнкү роликтердин чеги бүттү. Эртең улантабыз.', lim_day_cap:'Студия бүгүн абдан жүктөлгөн — жаңы роликтер эртең. Кредиттер алынган жок.', lim_paused:'Студия кыска тейлөөдө. Кредиттер алынган жок, кийинчерээк аракет кылыңыз.', lim_kling_low:'Чыныгы сүрөт менен роликтер убактылуу жеткиликсиз. Кредиттер алынган жок, кийинчерээк аракет кылыңыз.', mdl_t:'Моделдер', mdl_s:'эмне менен тартуу', trend_t:'Трендде', show_t:'Окуучулардын иштери', show_s:'биздин студияда жасалган', b_new:'Жаңы', b_4k:'4K', b_trend:'Трендде', rep_b:'Кайталоо', st_views:'көрүү', st_uses:'кайталоо', m_from15:'{p} кр. баштап · 15 сек', promo_left:'Акциянын аягына чейин', show_on:'★ Витринага', show_off:'✓ Витринада', show_name:'«Окуучулардын иштеринде» роликти кантип кол коюу керек? (атыңыз жетиштүү)', show_ok:'Ролик «Окуучулардын иштеринде» көрсөтүлдү', show_rm:'Ролик витринадан алынды', cta_photo:'Өз сүрөтүңүздү жүктөп, ушул шаблон менен түзүңүз', cta_drawn:'Каармандын сүрөтүн жүктөп, ушул шаблон менен түзүңүз', cta_drawn_n:'Азырынча тартылган каарман гана туура келет. Чыныгы сүрөттөр — жакында.', cta_soon:'Жакында', cta_soon_n:'Чыныгы жүздөр менен шаблондор жакында ачылат.', cta_go:'Ушул шаблон менен түзүү', m_on:'Модель', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
   min_ago:'азыр эле', today:'Бүгүн', yest:'Кечээ',
@@ -1186,7 +1187,7 @@ en:{
   enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_req:'Bank transfer', len_note:'20–30 sec — Seedance 2.5 only', len_25:'Only Seedance 2.5 makes 20–30 sec — model switched', len_clamped:'This model makes up to 15 sec — length set to 15 sec', pay_cards_soon:'Visa / Mastercard / Elcart card payments are coming later.', pm_title:'Top up {k} cr.', pm_sub:'To pay: {p} som', pm_qr_ph:'MBank QR — sample, the real QR comes from the author', pm_to:'Recipient', pm_acc:'Number / account', pm_sum:'Amount', pm_note:'Comment', pm_how:'Scan the QR in the MBank app or transfer by bank details, and put the code in the comment. Then press “I have paid” — credits are added after we check the payment (usually within an hour).', pm_done:'I have paid', pm_sent:'Request sent. Credits will be added once the payment is checked.', fp_test_t:'Admin only · FreedomPay test mode', fp_test_b:'Test: pay by card (Visa / Mastercard / Elcart)', fp_off:'Card test will work once the payment server runs with FreedomPay test keys', h_pend:'Top-up · awaiting check', pm_fill:'(set by the author)',
   bonus:'+{n} cr. bonus', buy:'Top up for {p}', popular:'BEST VALUE', som:'KGS',
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
-  c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', no_fields:'This template has no fields — just add photos if you like.',
+  c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', draft_b:'Draft', draft_no:'This template is still in the works.', no_fields:'This template has no fields — just add photos if you like.',
   cap_mini:'fast & cheap', cap_fast2:'fast', cap_seed2:'cartoons', cap_seed25:'realism, cinema', cap_flash25:'best value', cap_draft25:'draft, cheap', cap_kling30:'lips & speech', cap_kling30o:'your face in a cartoon', cap_kling26:'no speech, cheap', cap_hailuo23f:'from a photo, cheapest', cap_ltx23f:'trailers, cheap', l_q:'Quality', avail_on:'Available on {m}', rec_tpl:'recommended', cmp_b:'Compare', cmp_lbl:'Model comparison', cmp_t:'One prompt — six models', cmp_page:'Open as a page', cmp_pick:'Choose this model', cmp_prompt:'5-sec 720p clips made in the studio from one prompt:', save_hint:'This template turns out great on «{m}» — you save <b>{n} cr.</b> Tap to switch.', len_max:'On this model: {l} sec', ar_photo:'Format follows the photo', est_4k:'4K price is an estimate — we will confirm with the first video', needs_photo:'Hailuo makes video from a photo — add a photo', len_set:'This model makes {l} sec — length changed', first_frame:'The photo becomes the first frame (the face may differ slightly)', soon_models:'Coming soon', all_tpl:'All templates', custom_b:'Custom prompt', custom_t:'Custom prompt for advanced users', custom_s:'The prompt is built automatically from the template and your fields. You can edit the text and add your own references — the studio sends it to the model as is.', refs:'Your references', photos_roles:'Photos by role', required:'required', proto_prompt:'Prototype: the author’s full prompt will be loaded from the server.', ref_add:'Reference',
   optional:'optional', soon:'soon', soon_b:'Soon', real_photo:'This looks like a real photo. Only drawn characters work for now — real photos are coming soon.', lim_day_limit:'Today’s video limit is reached. Continue tomorrow.', lim_day_cap:'The studio is very busy today — new videos tomorrow. No credits were charged.', lim_paused:'The studio is under short maintenance. No credits were charged, try later.', lim_kling_low:'Videos with a real photo are temporarily unavailable. No credits were charged, try later.', mdl_t:'Models', mdl_s:'what to shoot with', trend_t:'Trending', show_t:'Student works', show_s:'made in our studio', b_new:'New', b_4k:'4K', b_trend:'Trending', rep_b:'Recreate', st_views:'views', st_uses:'remakes', m_from15:'from {p} cr. · 15 sec', promo_left:'Offer ends in', show_on:'★ Showcase', show_off:'✓ In showcase', show_name:'How to sign the video in «Student works»? (first name is enough)', show_ok:'Video added to «Student works»', show_rm:'Video removed from the showcase', cta_photo:'Upload your photo and create with this template', cta_drawn:'Upload a picture of your hero and create with this template', cta_drawn_n:'Only a drawn character works for now. Real photos are coming soon.', cta_soon:'Coming soon', cta_soon_n:'Templates with real faces will open soon.', cta_go:'Create with this template', m_on:'Model', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
   min_ago:'just now', today:'Today', yest:'Yesterday',
@@ -1611,6 +1612,122 @@ function setLang(l){
 /* превью-ролики автора: ../previews/<id>.mp4 (+ .jpg постер). Нет ролика — заглушка */
 const VIDS = ['football','penalty','copydad','warrior','doctor','makeup','fish','love90','friends90','homeland','witchhunt','fantasy','witch','evil','puppets','seatbelt','retro','mystic','fashion','ghost','legend','slowdance','boxing'];
 TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/' + x.id + '.mp4'; x.poster = '../previews/' + x.id + '.jpg'; } });
+/* ═════ 14.12: 16 новых шаблонов автора (по его роликам-примерам). ЧЕРНОВИК: видит только админ (и локальный просмотр).
+   Реальное лицо на фото → Kling 3.0 (сервер ставит сам), только товар/логотип → Seedance. Настоящие промпты — на сервере.
+   pv — превью (tpl/<id>-N.mp4, 3–4 с без звука), pa — пропорции превью (рамка карточки по ролику). ═════ */
+const PH = {
+  model:  {l:L3('Модель (ваше фото)','Модель (сиздин сүрөт)','Model (your photo)')},
+  outfit: {l:L3('Одежда (фото вещи)','Кийим (буюмдун сүрөтү)','Outfit (photo of the item)')},
+  man:    {l:L3('Мужчина (фото)','Эркек (сүрөт)','Man (photo)')},
+  woman:  {l:L3('Женщина (фото)','Аял (сүрөт)','Woman (photo)')},
+  hero:   {l:L3('Герой (ваше фото)','Каарман (сиздин сүрөт)','Hero (your photo)')},
+  bottle: {l:L3('Флакон (фото товара)','Флакон (товардын сүрөтү)','Bottle (product photo)')},
+  logo:   {l:L3('Логотип или герб','Логотип же герб','Logo or emblem')},
+  thing:  {l:L3('Предмет или символ','Буюм же символ','Object or symbol')},
+  product:{l:L3('Товар (фото)','Товар (сүрөт)','Product (photo)')},
+};
+const NEW_TPLS = [
+  {id:'lookbook', draft:true, rec:'flash25', photoRec:'kling30o', cats:['fashion','trends'], fmt:'ad', len:5, ar:'v', pv:8, pa:'9/16', bg:'linear-gradient(180deg,#0d0f12 0%,#3a3f46 60%,#c9c3b8 100%)',
+    ic:'<path d="M9 3h6l-1 4 3 14H7l3-14z"/><path d="M10 7h4"/>',
+    n:L3('Модный лукбук','Мода лукбук','Fashion lookbook'),
+    d:L3('Ваше фото + фото одежды: проход, повороты, детали ткани','Сиздин сүрөт + кийимдин сүрөтү: басуу, бурулуу, кездеменин деталдары','Your photo + a clothing photo: walk, turns, fabric details'),
+    idea:L3('Модель точно в одежде с фото: идёт к камере, поворачивается, уверенно позирует; крупные планы ткани и обуви; снова в полный рост. Белая студия, стеклянная улица или лобби. Мягкий свет, fashion-фильм.','Модель так ошол сүрөттөгү кийимде: камерага басып келет, бурулат, ишенимдүү поза берет; кездеме менен бут кийимдин ири пландары; кайра толук бою менен. Ак студия, айнек көчө же лобби. Жумшак жарык, fashion-тасма.','The model wears exactly the outfit from the photo: walks toward the camera, turns and poses confidently; close-ups of fabric and shoes; full-body again. White studio, glass city street or lobby. Soft light, fashion film.'),
+    photos:[PH.model, PH.outfit], fields:[]},
+  {id:'supercar', draft:true, rec:'flash25', photoRec:'kling30o', cats:['biz','trends'], fmt:'ad', len:5, ar:'v', pv:5, pa:'4/5', bg:'linear-gradient(180deg,#f2f2f2 0%,#c9c9c9 55%,#b3121a 100%)',
+    ic:'<path d="M3 15l2-5h11l3 3h2v2"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/>',
+    n:L3('Суперкар в студии','Студиядагы суперкар','Supercar in the studio'),
+    d:L3('Вы, красный суперкар и львята — рекламный стиль','Сиз, кызыл суперкар жана арстан балдары — жарнама стили','You, a red supercar and lion cubs — ad style'),
+    idea:L3('Белая студия, красный итальянский суперкар без логотипов. Вы в тёмно-синем спортивном костюме подходите к машине, опираетесь на неё и садитесь за руль; камера медленно облетает машину; прибегают два игривых львёнка.','Ак студия, логотипсиз кызыл италиялык суперкар. Сиз кочкул көк спорттук костюмда машинага басып келип, ага таянып, рулга отурасыз; камера машинаны жай айланат; эки ойноок арстан баласы чуркап келет.','A white studio and a red Italian supercar with no logos. In a navy tracksuit you walk to the car, lean on it and get into the driver’s seat; the camera slowly orbits the car; two playful lion cubs run in.'),
+    photos:[PH.man], fields:[]},
+  {id:'horrorturn', draft:true, rec:'flash25', photoRec:'kling30o', cats:['fantasy','trends'], fmt:'cinema', len:5, ar:'v', pv:3, pa:'9/16', bg:'linear-gradient(180deg,#050607 0%,#1c2228 55%,#6b7a80 100%)',
+    ic:'<circle cx="12" cy="10" r="6"/><path d="M9 9h.01M15 9h.01M9 14l1 2 1-2 1 2 1-2 1 2"/>',
+    n:L3('Хоррор-превращение','Хоррор-айлануу','Horror transformation'),
+    d:L3('Спокойный портрет внезапно превращается в монстра','Тынч портрет капыстан желмогузга айланат','A calm portrait suddenly turns into a monster'),
+    idea:L3('Красивый спокойный портрет, мягкий свет, камера медленно приближается. Вдруг свет становится холодным, глаза белеют, кожа сереет и трескается — человек превращается в жуткого упыря с клыками и кричит в камеру. Тёмный хоррор, без крови.','Сулуу тынч портрет, жумшак жарык, камера жай жакындайт. Капыстан жарык муздак болуп, көздөр агарып, тери бозоруп жарылат — адам азуулуу коркунучтуу желмогузга айланып, камерага кыйкырат. Караңгы хоррор, кансыз.','A calm, beautiful portrait in soft light, slow push-in. Suddenly the light turns cold, the eyes go pale white, the skin turns grey and cracked — the person becomes a terrifying fanged ghoul and screams at the camera. Dark horror, no blood.'),
+    photos:[PH.hero], fields:[]},
+  {id:'darkfairy', draft:true, rec:'flash25', photoRec:'kling30o', cats:['fantasy','fashion'], fmt:'cinema', len:5, ar:'v', pv:1, pa:'9/16', bg:'linear-gradient(180deg,#f4f4f4 0%,#8d8d8d 45%,#0b0b0d 100%)',
+    ic:'<path d="M12 21V11M8 5c0 3 2 4 4 6 2-2 4-3 4-6M3 8c3 0 6 2 9 6 3-4 6-6 9-6"/>',
+    n:L3('Тёмная фея','Караңгы пери','Dark fairy'),
+    d:L3('Стилисты снимают белый костюм — и вы в чёрном платье с рогами и крыльями','Стилисттер ак костюмду чечишет — сиз мүйүздүү, канаттуу кара көйнөктөсүз','Stylists pull off a white tracksuit — you appear in a black gown with horns and wings'),
+    idea:L3('Светлый белый лофт, вы в белом спортивном костюме. Стилисты срывают его — и вы преображаетесь: элегантное чёрное платье, большие изогнутые чёрные рога, за спиной раскрываются огромные чёрные крылья с перьями. Мрачная сказка, fashion-фильм.','Жарык ак лофт, сиз ак спорттук костюмдасыз. Стилисттер аны тартып алышат — сиз өзгөрөсүз: көрктүү кара көйнөк, чоң ийри кара мүйүздөр, артыңызда зор кара канаттар жайылат. Караңгы жомок, fashion-тасма.','A bright white loft, you in a white tracksuit. Stylists pull it off and you are transformed: an elegant black gown, large curved black horns and huge black feathered wings opening behind you. Dark fairytale fashion film.'),
+    photos:[PH.woman], fields:[]},
+  {id:'perfumechess', draft:true, rec:'flash25', photoRec:'kling30o', cats:['biz','fashion'], fmt:'ad', len:5, ar:'v', pv:5, pa:'9/16', bg:'linear-gradient(180deg,#2a2d33 0%,#7f8fa6 50%,#f3d9e3 100%)',
+    ic:'<rect x="8" y="9" width="8" height="12" rx="2"/><path d="M10 9V6h4v3M11 4h2"/>',
+    n:L3('Реклама парфюма на шахматной доске','Шахмат тактасындагы атыр жарнамасы','Perfume ad on a chessboard'),
+    d:L3('Ваш флакон и (по желанию) ваше лицо: шторм превращается в белый мрамор','Сиздин флакон жана (кааласаңыз) жүзүңүз: бороон ак мраморго айланат','Your bottle and (optionally) your face: a storm turns into white marble'),
+    idea:L3('Женщина идёт по гигантской шахматной доске у моря среди огромных каменных фигур под грозовым небом. Вспышка пламени или стая чёрных птиц — и сцена превращается в белую мраморную доску у спокойного синего моря; она в струящемся розовом платье; ваш флакон стоит на мраморном постаменте в золотом свете. Без чужих брендов.','Аял деңиз жээгиндеги алп шахмат тактасында, чагылгандуу асман астында зор таш фигуралардын арасында басып баратат. Жалын же кара куштардын тобу — жана сахна тынч көк деңиз жээгиндеги ак мрамор тактага айланат; ал кызгылт көйнөктө; сиздин флакон алтын жарыкта мрамор тепкичте турат. Башка бренддер жок.','A woman walks across a giant chessboard by the sea among huge stone pieces under a stormy sky. A burst of flames or a flock of black birds — and the scene turns into a white-marble chessboard by a calm blue sea; she wears a flowing pink dress; your bottle stands on a marble pedestal in golden light. No other brands.'),
+    photos:[PH.bottle, {...PH.woman, opt:true}], fields:[]},
+  {id:'stadium', draft:true, rec:'flash25', cats:['biz'], fmt:'ad', len:5, ar:'v', pv:3, pa:'4/5', bg:'linear-gradient(180deg,#0a1830 0%,#1f4a2a 55%,#c9a23a 100%)',
+    ic:'<ellipse cx="12" cy="13" rx="9" ry="5"/><ellipse cx="12" cy="13" rx="5" ry="2.5"/><path d="M3 13V9M21 13V9"/>',
+    n:L3('Стадион мечты','Кыялдагы стадион','Dream stadium'),
+    d:L3('Стройка с дрона → ночной стадион с вашим гербом','Дрондон курулуш → сиздин герб менен түнкү стадион','Drone over a construction site → a night stadium with your emblem'),
+    idea:L3('Дрон над стройкой недостроенного стадиона; тайм-лапс: краны, бетон, стадион растёт и достраивается; камера улетает в ночь — светящийся современный стадион с зелёным полем, ваш герб горит на крыше и фасаде, вокруг огни города.','Бүтө элек стадиондун курулушунун үстүндөгү дрон; тайм-лапс: крандар, бетон, стадион өсүп бүтөт; камера түнгө учат — жашыл талаасы бар жаркыраган заманбап стадион, чатырда жана фасадда сиздин герб күйүп турат, айланада шаардын оттору.','A drone over an unfinished stadium; time-lapse: cranes, concrete, the stadium rises and is completed; the camera flies into the night — a glowing modern stadium with a green pitch and your emblem lit on the roof and façade, city lights around.'),
+    photos:[PH.logo], fields:[]},
+  {id:'pier', draft:true, rec:'flash25', cats:['travel','biz'], fmt:'ad', len:5, ar:'v', pv:1, pa:'4/5', bg:'linear-gradient(180deg,#0b3a4a 0%,#17a2b8 50%,#e8c48a 100%)',
+    ic:'<path d="M3 18c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 2-1"/><path d="M12 3v11M9 6h6"/>',
+    n:L3('Причал-символ','Символ-причал','Symbol pier'),
+    d:L3('Деревянный причал в форме вашего предмета, день → ночь','Сиздин буюмдун формасындагы жыгач причал, күн → түн','A wooden pier shaped like your object, day → night'),
+    idea:L3('Дрон сверху над бирюзовым морем и песчаным берегом: деревянный причал в форме вашего предмета или символа. Волна вспыхивает светом, день сменяется ночью, причал загорается тёплыми огнями и неоновыми гирляндами, по нему гуляют люди.','Дрон бирюза деңиз жана кумдуу жээктин үстүндө: сиздин буюмдун же символдун формасындагы жыгач причал. Толкун жаркырап, күн түнгө алмашат, причал жылуу оттор жана неон гирляндалар менен күйөт, анда адамдар сейилдейт.','A top-down drone shot over a turquoise sea and sandy shore: a wooden pier shaped like your object or symbol. A wave lights up, day turns to night, the pier glows with warm lights and neon strings, people stroll on it.'),
+    photos:[PH.thing], fields:[]},
+  {id:'logointro', draft:true, rec:'flash25', cats:['biz'], fmt:'ad', len:5, ar:'v', pv:1, pa:'4/5', bg:'linear-gradient(180deg,#0c0b0a 0%,#3a3128 55%,#a89a86 100%)',
+    ic:'<path d="M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7z"/>',
+    n:L3('Логотип-заставка','Логотип-заставка','Logo intro'),
+    d:L3('Огромный металлический логотип и вороной конь в студии','Чоң металл логотип жана студиядагы кара ат','A huge metal logo and a black stallion in a studio'),
+    idea:L3('Тёмная фотостудия с софтбоксами: на фоне огромный металлический ваш логотип; перед ним встаёт на дыбы вороной конь; камера отъезжает и показывает всю студию. Премиальная заставка бренда.','Софтбокстору бар караңгы фотостудия: фондо сиздин чоң металл логотип; анын алдында кара ат тикесинен турат; камера артка жылып, бүт студияны көрсөтөт. Премиум бренд заставкасы.','A dark photo studio with softboxes: your huge metallic logo on the backdrop; a black stallion rears up in front of it; the camera pulls back to reveal the set. Premium brand intro.'),
+    photos:[PH.logo], fields:[]},
+  {id:'productlive', draft:true, rec:'flash25', cats:['biz'], fmt:'ad', len:5, ar:'v', pv:2, pa:'1/1', bg:'linear-gradient(180deg,#0a0a0a 0%,#2b2b2b 60%,#6c8f3a 100%)',
+    ic:'<rect x="5" y="7" width="14" height="12" rx="2"/><path d="M9 7V5h6v2"/>',
+    n:L3('Товар оживает','Товар жанданат','The product comes alive'),
+    d:L3('Студийная съёмка товара: хамелеон или рука оживляют кадр','Товардын студиялык тартылышы: хамелеон же кол кадрды жандандырат','A studio product shot: a chameleon or a hand brings it to life'),
+    idea:L3('Премиальная съёмка вашего товара на тёмном или нейтральном фоне; живая деталь взаимодействует с ним — хамелеон проползает по нему или рука мягко его покачивает; медленное движение камеры, малая глубина резкости, студийный свет.','Сиздин товарыңыздын караңгы же нейтралдуу фондогу премиум тартылышы; жандуу деталь аны менен аракеттенет — хамелеон анын үстүнөн жылат же кол аны жай чайкайт; камеранын жай кыймылы, студиялык жарык.','A premium shot of your product on a dark or neutral background; a living detail interacts with it — a chameleon crawls over it or a hand gently swings it; slow camera move, shallow depth of field, studio lighting.'),
+    photos:[PH.product], fields:[]},
+  {id:'pianist', draft:true, rec:'flash25', photoRec:'kling30o', cats:['love','fashion'], fmt:'cinema', len:5, ar:'v', pv:2, pa:'9/16', bg:'linear-gradient(180deg,#120d08 0%,#4a3a22 55%,#d9c08a 100%)',
+    ic:'<rect x="3" y="8" width="18" height="10" rx="1"/><path d="M7 8v6M11 8v6M15 8v6"/>',
+    n:L3('Пианистка во дворце','Сарайдагы пианистка','Pianist in a palace'),
+    d:L3('Барочный зал, свечи и рояль — романтичное кино','Барокко залы, шамдар жана рояль — романтикалуу кино','A baroque hall, candles and a grand piano — a romantic film'),
+    idea:L3('Барочный дворцовый зал с люстрами, свечами и белыми цветами; вы в шёлковом винтажном платье играете на рояле, мягкий свет свечей, плавные движения камеры, крупные планы рук и лица.','Люстралары, шамдары жана ак гүлдөрү бар барокко сарай залы; сиз жибек винтаж көйнөктө рояль чертесиз, шамдын жумшак жарыгы, камеранын жай кыймылдары, колдордун жана жүздүн ири пландары.','A baroque palace hall with chandeliers, candles and white flowers; you in a silk vintage dress play a grand piano, soft candlelight, slow dolly moves, close-ups of hands and face.'),
+    photos:[PH.woman], fields:[]},
+  {id:'butterflies', draft:true, rec:'flash25', photoRec:'kling30o', cats:['fashion'], fmt:'cinema', len:5, ar:'v', pv:1, pa:'9/16', bg:'linear-gradient(180deg,#2a0f12 0%,#6b2a2a 55%,#d8b48a 100%)',
+    ic:'<path d="M12 7v12M12 9c-2-4-7-5-8-2s2 6 8 5c6 1 9-2 8-5s-6-2-8 2"/>',
+    n:L3('Портрет в кресле с бабочками','Көпөлөктөр менен креслодогу портрет','Armchair portrait with butterflies'),
+    d:L3('Чёрный костюм, бордовая комната, вокруг летают бабочки','Кара костюм, бордо бөлмө, айланада көпөлөктөр учат','A black suit, a burgundy room, butterflies flying around'),
+    idea:L3('Вы в чёрном костюме сидите в кожаном кресле в бордовой комнате с высокими окнами; вокруг медленно летают бабочки; камера плавно выезжает из-за белой арки. Элегантная портретная съёмка.','Сиз кара костюмда бийик терезелүү бордо бөлмөдөгү булгаары креслодо отурасыз; айланаңызда көпөлөктөр жай учат; камера ак арканын артынан жай чыгат. Көрктүү портрет.','You sit in a black suit in a leather armchair in a burgundy room with tall windows; butterflies slowly fly around; the camera glides out from behind a white arch. Elegant editorial.'),
+    photos:[PH.man], fields:[]},
+  {id:'statue', draft:true, rec:'flash25', photoRec:'kling30o', cats:['fantasy','trends'], fmt:'cinema', len:5, ar:'v', pv:1, pa:'9/16', bg:'linear-gradient(180deg,#d8d4cc 0%,#8c877e 55%,#2b2925 100%)',
+    ic:'<circle cx="12" cy="6" r="3"/><path d="M8 21l1-9h6l1 9M7 21h10"/>',
+    n:L3('Ожившая статуя','Жанданган айкел','The statue comes alive'),
+    d:L3('Каменная статуя с вашим лицом трескается и оживает','Сиздин жүзүңүз менен таш айкел жарылып жанданат','A stone statue with your face cracks and comes alive'),
+    idea:L3('Каменная статуя с вашим лицом в мраморной галерее с резным решётчатым потолком; камень медленно трескается, статуя оживает и поворачивает голову к камере.','Оймо-чийме торлуу шыптуу мрамор галереядагы сиздин жүзүңүз менен таш айкел; таш жай жарылып, айкел жанданат жана башын камерага бурат.','A stone statue with your face in a marble gallery with a carved lattice ceiling; the stone slowly cracks, the statue comes alive and turns its head to the camera.'),
+    photos:[PH.hero], fields:[]},
+  {id:'knitdoll', draft:true, rec:'flash25', photoRec:'kling30o', cats:['kids','trends'], fmt:'cartoon', len:5, ar:'v', pv:1, pa:'3/4', bg:'linear-gradient(180deg,#bfe3f0 0%,#f2e3c2 60%,#e2c48f 100%)',
+    ic:'<circle cx="12" cy="10" r="5"/><path d="M5 8h14M8 10h3M13 10h3"/>',
+    n:L3('Вязаная кукла','Токулган куурчак','Knitted doll'),
+    d:L3('Вы — милая вязаная кукла с пандой на пляже','Сиз — пляждагы панда менен сүйкүмдүү токулган куурчак','You as a cute knitted doll with a panda on the beach'),
+    idea:L3('Вы превращаетесь в милую вязаную куклу из шерсти с вашими чертами лица, в соломенной шляпе и красных очках; обнимаете вязаную панду на солнечном пляже, улыбаетесь и наклоняете голову. Ручная работа, стоп-моушн.','Сиз жүзүңүздүн белгилери менен жүндөн токулган сүйкүмдүү куурчакка айланасыз, саман шляпа жана кызыл көз айнекте; күнөстүү пляжда токулган панданы кучактап, жылмайып, башыңызды ийесиз. Кол эмгеги, стоп-моушн.','You become a cute knitted wool doll with your facial features, a straw hat and red sunglasses, hugging a knitted panda on a sunny beach; you smile and tilt your head. Handmade stop-motion look.'),
+    photos:[PH.hero], fields:[]},
+  {id:'bwduo', draft:true, rec:'flash25', photoRec:'kling30o', cats:['love','fashion'], fmt:'cinema', len:5, ar:'v', pv:1, pa:'9/16', bg:'linear-gradient(180deg,#111 0%,#555 55%,#bbb 100%)',
+    ic:'<circle cx="9" cy="8" r="3"/><circle cx="15" cy="9" r="3"/><path d="M4 21c0-4 2-7 5-7M20 21c0-4-2-6-5-6"/>',
+    n:L3('Ч/б дуэт','Ак-кара дуэт','B&W duo'),
+    d:L3('Двое у бетонной стены: чёрно-белое fashion-кино','Бетон дубалдын жанында экөө: ак-кара fashion-кино','Two people by a concrete wall: a black-and-white fashion film'),
+    idea:L3('Чёрно-белый fashion-фильм на фоне серой бетонной стены: крупный план — он поворачивает голову, она выходит из-за его спины, оба смотрят в камеру. Минимализм.','Боз бетон дубалдын фонундагы ак-кара fashion-тасма: ири план — ал башын бурат, аял анын артынан чыгат, экөө тең камерага карайт. Минимализм.','A black-and-white fashion film against a grey concrete wall: a close-up of him turning his head, she steps out from behind him, both look into the camera. Minimal.'),
+    photos:[PH.man, PH.woman], fields:[]},
+  {id:'lightdance', draft:true, rec:'flash25', photoRec:'kling30o', cats:['fashion','trends'], fmt:'cinema', len:5, ar:'v', pv:1, pa:'9/16', bg:'linear-gradient(180deg,#f3f1ec 0%,#cfd8e3 55%,#7aa7d8 100%)',
+    ic:'<path d="M4 16c4-8 12-8 16 0M6 12c3-4 9-4 12 0"/><circle cx="12" cy="18" r="1.5"/>',
+    n:L3('Танец света','Жарык бийи','Dance of light'),
+    d:L3('Плавные движения рук — вокруг закручиваются ленты света','Колдордун жай кыймылы — айланада жарык тасмалары оролот','Graceful hand moves — ribbons of light swirl around you'),
+    idea:L3('Белая студия, вы в кремовом костюме плавно двигаете руками, и вокруг тела закручиваются светящиеся ленты света, повторяя движения. Воздушно и красиво.','Ак студия, сиз крем түстөгү костюмда колдоруңузду жай кыймылдатасыз, денеңиздин айланасында жаркыраган жарык тасмалары кыймылды кайталап оролот. Абадай жеңил жана кооз.','A white studio, you in a cream suit move your hands gracefully and glowing ribbons of light swirl around your body following the movement. Ethereal.'),
+    photos:[PH.hero], fields:[]},
+  {id:'familybrand', draft:true, rec:'flash25', photoRec:'kling30o', cats:['biz','kids'], fmt:'ad', len:5, ar:'v', pv:1, pa:'9/16', bg:'linear-gradient(180deg,#0f1b33 0%,#2c4a7a 55%,#e9c98f 100%)',
+    ic:'<circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><circle cx="12" cy="11" r="2"/><path d="M4 21v-5a4 4 0 018 0v5M12 21v-4a4 4 0 018 0v4"/>',
+    n:L3('Семейный бренд одежды','Үй-бүлөлүк кийим бренди','Family clothing brand'),
+    d:L3('Семья в одинаковых худи с вашим принтом: дома и на прогулке','Сиздин принт менен бирдей худи кийген үй-бүлө: үйдө жана сейилде','A family in matching hoodies with your print: at home and on a walk'),
+    idea:L3('Семья в одинаковых тёмно-синих худи с вашим принтом или логотипом: улыбки крупным планом дома, на диване, потом все вместе идут по солнечной лесной дороге. Тёплая lifestyle-реклама, мягкие звуки природы.','Сиздин принт же логотип менен бирдей кочкул көк худи кийген үй-бүлө: үйдө, диванда жылмаюулар ири планда, анан баары бирге күнөстүү токой жолунда басышат. Жылуу lifestyle-жарнама, табияттын жумшак үндөрү.','A family in matching navy hoodies with your print or logo: smiling close-ups at home on the sofa, then all walking together down a sunny forest road. Warm lifestyle ad, soft ambience.'),
+    photos:[PH.logo, {l:L3('Член семьи 1','Үй-бүлө мүчөсү 1','Family member 1')}, {l:L3('Член семьи 2','Үй-бүлө мүчөсү 2','Family member 2'),opt:true}, {l:L3('Член семьи 3','Үй-бүлө мүчөсү 3','Family member 3'),opt:true}], fields:[]},
+];
+NEW_TPLS.forEach(x => { x.videos = Array.from({length:x.pv}, (_, i) => 'tpl/' + x.id + '-' + (i + 1)); x.video = x.videos[0] + '.mp4'; x.poster = x.videos[0] + '.jpg'; });
+TEMPLATES.push(...NEW_TPLS);
+// черновики видит только админ (и локальный просмотр файла / localhost)
+const draftOk = () => (window.LIVE && LIVE.on && LIVE.me && LIVE.me.admin) || /^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
 /* примеры из нашей студии (12.12, Seedance 2.0, 720p, 5 сек, герои уроков) — показываем на странице шаблона под описанием */
 const STUDIO_EX = { homeland:'cartoon-aktan-af53c2db0fcc', copydad:'cartoon-papa-8ac3f2b64178', doctor:'cartoon-girl-673fada48f41' };
 const exHtml = id => STUDIO_EX[id] ? `<div class="stex"><small>${esc(tr(L3('Пример из нашей студии','Биздин студиядан мисал','Example made in our studio')))}</small><video src="https://aliev-studio.aliev-ai-lab.workers.dev/m/selftest/${STUDIO_EX[id]}.mp4" muted loop autoplay playsinline preload="metadata"></video></div>` : '';
@@ -1642,11 +1759,12 @@ function renderTplBox(){
   if (!x) { b.classList.add('hidden'); b.innerHTML = ''; S.custom = false; renderCustom(); return; }
   b.classList.remove('hidden');
   b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}${x.badge?' · '+esc(tr(x.badge)):''}</small></div><button class="x" onclick="clearTpl();go('home')">← ${esc(t('all_tpl'))}</button></div>
-    <div class="tplhead"><div class="pv">${art(x.id)}${x.video?`<video src="${x.video}" poster="${x.poster}" muted loop autoplay playsinline></video>`:'<span class="pbar"><i></i></span>'}</div>
+    <div class="tplhead"><div class="pv"${x.pa?` style="aspect-ratio:${x.pa}"`:''}>${art(x.id)}${x.video?`<video src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1?`data-list="${x.videos.join(',')}"`:'loop'} muted autoplay playsinline></video>`:'<span class="pbar"><i></i></span>'}</div>
       <div><b style="font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-size:1.6rem;font-weight:400;color:#fff;line-height:1.15;display:block">${esc(tr(x.n))}</b>
         <p>${esc(tr(x.idea))}</p>
         ${tplCta(x)}<div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div>${exHtml(x.id)}</div></div>
     ${x.fields.length ? `<div class="fields">${x.fields.map(fieldHtml).join('')}</div>` : `<div class="mnote">${esc(t('no_fields'))}</div>`}`;
+  b.querySelectorAll('.tplhead video[data-list]').forEach(nextOnEnd);
   renderCustom();
 }
 // собранный промпт (в прототипе — упрощённый; настоящий промпт автора придёт с сервера)
@@ -1678,7 +1796,7 @@ function renderPhotos(){
   let h = '';
   const XN = S.tpl && TEMPLATES.find(z => z.id === S.tpl); for (let i = 0; i < Math.max(3, XN ? XN.photos.length : 0); i++){
     const p = S.photos[i];
-    const x = TEMPLATES.find(z => z.id === S.tpl), ph = x && x.photos[i];
+    const x = X0, ph = x && x.photos[i];
     if (x && !ph) continue;
     const who = ph ? tr(ph.l) : t('hero_n') + ' ' + (i+1), sub = ph ? (ph.opt ? t('optional') : t('required')) : '';
     h += p ? `<div class="slot"><img src="${p}" alt=""><span class="rm" onclick="rmPhoto(${i},event)">×</span><span class="who">${esc(who)}</span></div>`
@@ -1780,7 +1898,8 @@ function renderSummary(){
 // рекомендуемая модель шаблона по типу ролика (решение автора 12.12): мультфильм → 2.0, простое/тренды → Mini/Fast, реалистичное кино → 2.5 Flash
 const tplModel = (x) => model(usable(x.rec) ? x.rec : 'flash25'); // главная модель по умолчанию — 2.5 Flash (решение автора 12.12)
 const tplOne = (x) => x.parts > 1 && !x.split && IS25(tplModel(x).id); // 2×15 на 2.5 — одним куском 30 сек
-function fromPrice(x){ const m = tplModel(x); return tplOne(x) ? price(m, x.len * x.parts) : price(m, x.len + (x.refSec || 0)) * (x.parts || 1); }
+const tplShowModel = x => x.photoRec && CATALOG[x.photoRec] ? model(x.photoRec) : tplModel(x);   // 14.12: шаблон с лицом — цена и модель при фото (Kling)
+function fromPrice(x){ const m = tplShowModel(x); return tplOne(x) ? price(m, x.len * x.parts) : price(m, x.len + (x.refSec || 0)) * (x.parts || 1); }
 // плашка модели: «Мультфильм · Seedance 2.0», для Kling — «Kling 3.0»
 const cardMdl = m => CATALOG[m.id] && CATALOG[m.id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : mName(m);
 // какие шаблоны «Скоро» и где пока только нарисованный герой: в живой студии — с сервера (/me), в просмотре — как сейчас на сервере
@@ -1790,7 +1909,7 @@ const liveMe = () => window.LIVE && LIVE.on && LIVE.me;
 const tplSoonP = id => liveMe() ? (LIVE.me.tplSoon || []).includes(id) : FACE_REAL.includes(id);
 const tplDrawnP = id => liveMe() ? (LIVE.me.tplDrawn || []).includes(id) : FACE_TOON.includes(id) && tplModel(TEMPLATES.find(z => z.id === id)).id !== 'kling30o';
 function tplCta(x){
-  const m = tplModel(x), soon = tplSoonP(x.id), photo = x.photos && x.photos.length, drawn = tplDrawnP(x.id);
+  const m = tplShowModel(x), soon = tplSoonP(x.id), photo = x.photos && x.photos.length, drawn = tplDrawnP(x.id);
   const lbl = soon ? t('cta_soon') : !photo ? t('cta_go') : drawn ? t('cta_drawn') : t('cta_photo');
   const note = soon ? t('cta_soon_n') : drawn && photo ? t('cta_drawn_n') : '';
   return `<div class="tplcta"><div class="mline">${esc(t('m_on'))}: <b>${esc(cardMdl(m))}</b> · ${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</div>
@@ -1802,10 +1921,10 @@ function tplCtaGo(){
   else ($('tplBox').nextElementSibling || $('tplBox')).scrollIntoView({behavior:'smooth', block:'start'});
 }
 function vCard(x){
-  return `<div class="vt rv" onclick="useTpl('${x.id}')">
-    <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" muted loop playsinline preload="none"></video>`:''}</div>
-    <div class="bdg">${x.draft?`<span class="ser">${esc(tr(L3('Черновик','Черновик','Draft')))}</span>`:''}${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
-    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplModel(x)))}</span></div></div>`;
+  return `<div class="vt rv"${x.pa?` style="aspect-ratio:${x.pa}"`:''} onclick="useTpl('${x.id}')">
+    <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
+    <div class="bdg">${x.draft?`<span class="drf">${esc(t('draft_b'))}</span>`:''}${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
+    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplShowModel(x)))}</span></div></div>`;
 }
 function tplMatch(x, q){
   if (!q) return true;
@@ -1824,11 +1943,19 @@ function reveal(root){ // мягкое появление карточек: по
   }, {rootMargin:'0px 0px -6% 0px', threshold:.08});
   els.forEach(e => rvObs.observe(e));
 }
+// 14.12: у шаблона несколько роликов-превью → играют по очереди по кругу
+function nextOnEnd(v){ if (v._nx) return; v._nx = 1; const L = v.dataset.list.split(','); let i = 0;
+  // рамка по пропорциям ролика: на странице шаблона рамка меняется под ролик; в карточке ленты (рамка постоянная) ролик другого формата — целиком, с полями
+  v.addEventListener('loadedmetadata', () => { if (!v.videoWidth) return; const r = v.videoWidth / v.videoHeight, box = v.closest('.pv');
+    if (box) box.style.aspectRatio = v.videoWidth + '/' + v.videoHeight;
+    else { const c = v.closest('.vt'), cr = c ? c.clientWidth / c.clientHeight : r; v.style.objectFit = Math.abs(r / cr - 1) > .15 ? 'contain' : ''; v.style.background = '#000'; } });
+  v.addEventListener('ended', () => { i = (i + 1) % L.length; v.poster = L[i] + '.jpg'; v.src = L[i] + '.mp4'; if (v.dataset.src) v.dataset.src = v.src; v.play().catch(()=>{}); }); }
 function wireVideos(root){
   reveal(root);
   root.querySelectorAll('.vt').forEach(c => { const v = c.querySelector('video'); if (!v || c._w) return; c._w = 1;
     if (v.getAttribute('poster')) v.classList.add('on'); // обложка видна сразу, ролик стартует поверх неё
     v.addEventListener('playing', () => v.classList.add('on'));
+    if (v.dataset.list) nextOnEnd(v);
     c.addEventListener('mouseenter', () => { if (!v.src) v.src = v.dataset.src; v.currentTime = 0; v.play().catch(()=>{}); });
   });
   const vids = [...root.querySelectorAll('video[data-src]')].filter(v => !v.closest('#pop'));
@@ -1962,7 +2089,7 @@ function renderTpls(){
   $('pop').innerHTML = trendList().map(id => trendCard(TEMPLATES.find(z => z.id === id))).join('');
   $('mdlSec').classList.toggle('hidden', !!q || S.cat !== 'all'); $('showSec').classList.toggle('hidden', !!q || S.cat !== 'all' || !SHOW || !SHOW.length); renderModelsHome(); renderPromo(); renderFeat(); $('featSec').classList.toggle('hidden', !!q || S.cat !== 'all');
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
-  const list = TEMPLATES.filter(x => tplVis(x) && (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q));
+  const list = TEMPLATES.filter(x => (tplVis(x) || draftOk()) && (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q));
   $('tplCount').textContent = t('n_tpl',{n:list.length});
   $('tpls').innerHTML = list.length ? list.map(vCard).join('') : `<div class="nofound">${esc(t('nofound'))}</div>`;
   wireVideos($('v-home'));
@@ -2038,6 +2165,7 @@ function renderProfile(){
 }
 function useTpl(id, keep){
   const x = TEMPLATES.find(z => z.id === id);
+  if (!x || (x.draft && !draftOk())) { if (x) toast(t('draft_no')); return; }   // черновик — только админ
   $('idea').value = tr(x.idea); updCnt();
   S.fmt = x.fmt; S.len = S.want = x.len; S.ratio = x.ar === 'v' ? '9:16' : '16:9'; setAr(); S.tpl = id; S.parts = x.parts || 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; S.model = tplModel(x).id; S.res = resOf(S.model, S.res); { const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; } x.fields.forEach(f => { if (f.def) S.vals[f.k] = typeof f.def === 'object' ? tr(f.def) : f.def; }); S.voEdited = false; S.voText = ''; S.voHeroes = {};
   renderFormats(); renderSeg(); renderModels(); renderVoice(); renderSummary(); renderTplBox(); renderPhotos();
