@@ -147,13 +147,14 @@ await t('BytePlus отклонил при отправке (модерация) 
   reset(); put('studio_users/u1', { credits: 500 }); arkReply = () => Response.json({ error: { code: 'InputTextSensitiveContentDetected', message: 'sensitive' } }, { status: 400 });
   const j = await (await W.fetch(req('/jobs', JOB, 'user'), env)).json(); eq(j.jobs[0].status, 'failed'); eq(cr('u1'), 500);
 });
-await t('cron: готово → ролик в R2, реальная стоимость, баланс BytePlus, оповещение < $10 один раз', async () => {
-  reset(); put('studio_users/u1', { credits: 500 }); put('studio_meta/byteplus', { balanceUsd: 10.5, spentUsd: 0 });
+await t('cron: готово → ролик в R2, реальная стоимость, бюджет BytePlus в месяц, оповещение < $5 один раз', async () => {
+  const mon = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 7);
+  reset(); put('studio_users/u1', { credits: 500 }); put('studio_meta/byteplus', { budgetUsd: 50, month: mon, monthUsd: 44, spentUsd: 0 });
   const j = await (await W.fetch(req('/jobs', JOB, 'user'), env)).json();
   arkTask = () => ({ status: 'succeeded', content: { video_url: 'https://cdn.example/v.mp4' }, usage: { completion_tokens: 324000 } });
   await W.scheduled({}, env, {});
   const d = store[`studio_users/u1/jobs/${j.jobs[0].id}`].data; eq(d.status, 'succeeded'); eq(d.costUsd, 1.14); eq(r2.m.has(d.videoKey), true);
-  eq(store['studio_meta/byteplus'].data.balanceUsd, 9.36); eq(tg.length, 1); eq(store[`studio_active/${j.jobs[0].id}`], undefined); eq(cr('u1'), 331);
+  eq(store['studio_meta/byteplus'].data.monthUsd, 45.14); eq(tg.length, 1); eq(/бюджет BytePlus/.test(tg[0]), true); eq(store[`studio_active/${j.jobs[0].id}`], undefined); eq(cr('u1'), 331);
   await W.scheduled({}, env, {}); eq(tg.length, 1);
 });
 await t('cron: BytePlus failed (модерация результата) → кредиты назад', async () => {
@@ -425,7 +426,7 @@ await t('лимиты: 20 роликов в сутки на человека, д
   reset({ DAY_USD: '1' }); put('studio_users/u1', { credits: 5000 });   // Mini 15 с ≈ $1,2 > $1
   const c = await W.fetch(req('/jobs', JOB, 'user'), env); eq(c.status, 503); eq((await c.json()).error, 'day_cap'); eq(cr('u1'), 5000);
   if (!tg.some((x) => /дневной лимит/.test(x))) throw new Error('нет оповещения');
-  reset(); put('studio_users/u1', { credits: 5000 }); put('studio_meta/byteplus', { balanceUsd: 3 });
+  reset(); put('studio_users/u1', { credits: 5000 }); put('studio_meta/byteplus', { budgetUsd: 50, month: new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 7), monthUsd: 46 });
   const p = await W.fetch(req('/jobs', JOB, 'user'), env); eq(p.status, 503); eq((await p.json()).error, 'paused'); eq(cr('u1'), 5000);
   reset(); put('studio_users/u1', { credits: 5000 }); await W.fetch(req('/jobs', JOB, 'user'), env);
   const k = Object.keys(store).find((x) => x.startsWith('studio_meta/spend-')); eq(store[k].data.jobs, 1); eq(store['studio_users/u1'].data.dayJobs, 1);
@@ -513,6 +514,14 @@ await t('Резюме: цены в настройках, письмо 29, под
   put('studio_users/admin1', { credits: 0 });
   r = await (await W.fetch(req('/cv/unlock', { style: 'neon' }, 'admin'), env)).json(); eq(r.charged, 0);
   r = await (await W.fetch(req('/cv/ai', { mode: 'tailor', cv: CVR, vacancy: 'x' }, 'admin'), env)).json(); eq(r.charged, 0);
+});
+await t('бюджет BytePlus: админ ставит лимит и «уже потрачено», /me показывает остаток; новый месяц — счёт с нуля', async () => {
+  reset(); put('studio_meta/byteplus', { budgetUsd: 50, month: '2026-11', monthUsd: 49, alertedMonth: '2026-11' });
+  eq((await (await W.fetch(req('/me'), env)).json()).byteplus.leftUsd, 50, 'прошлый месяц не считается');
+  eq((await W.fetch(req('/admin/byteplus-budget', { usd: 60, spent: 12.5 }, 'user'), env)).status, 403);
+  const r = await (await W.fetch(req('/admin/byteplus-budget', { usd: 60, spent: 12.5 }), env)).json(); eq([r.byteplus.budget, r.byteplus.used, r.byteplus.left], [60, 12.5, 47.5]);
+  const me = (await (await W.fetch(req('/me'), env)).json()).byteplus; eq([me.budgetUsd, me.monthUsd, me.leftUsd], [60, 12.5, 47.5]);
+  await W.fetch(req('/admin/byteplus-budget', { usd: 70 }), env); eq(store['studio_meta/byteplus'].data.monthUsd, 12.5, 'без spent — потраченное сохраняется');
 });
 await t('Telegram: без TG_CHAT_ID чат находится сам по /start (getUpdates), подтверждение и оповещения идут туда', async () => {
   reset({ TG_CHAT_ID: undefined, OPEN: '0' });

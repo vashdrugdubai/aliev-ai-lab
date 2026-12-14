@@ -6,12 +6,12 @@
 //   ELEVEN_API_KEY  — API-ключ ElevenLabs
 //   LTX_API_KEY, MINIMAX_API_KEY, KLING_API_KEY — (по желанию) LTX-2.3 Fast, Hailuo 2.3 Fast, Kling 2.6 / 3.0; без ключа модель отвечает 503
 //   ANTHROPIC_API_KEY — ключ Claude API (проверка промпта и фото моделью Claude Haiku перед отправкой в BytePlus)
-//   TG_BOT_TOKEN, TG_CHAT_ID — (по желанию) Telegram-бот для оповещений админу (баланс BytePlus < $10, сбои).
+//   TG_BOT_TOKEN, TG_CHAT_ID — (по желанию) Telegram-бот для оповещений админу (бюджет BytePlus в месяц: осталось < $5, сбои).
 //   TG_CHAT_ID можно не задавать: напишите боту /start — cron сам найдёт чат через getUpdates (studio_meta/tg).
 // Переменные (wrangler.toml [vars]): OPEN = "0" — студия только для админов (и бета-тестеров); "students" — всем ученикам курса
 //   (есть в students/{uid}, не заблокирован); "1" — всем. SELFTEST = "1" — один раз прогнать тест 5 сек.
 //   Лимиты (по желанию): DAY_JOBS — роликов в сутки на человека (20), DAY_USD — расход моделей в сутки на всю студию ($40),
-//   STOP_USD — пауза Seedance, если баланс BytePlus ниже ($5). Админа лимиты не касаются.
+//   STOP_USD — пауза Seedance, когда от бюджета BytePlus в месяц осталось меньше ($5). Админа лимиты не касаются.
 // Хранилище роликов и голоса: R2 bucket (binding MEDIA). Данные: Firestore (кредиты studio_users/{uid}.credits — общие с aliev-studio-pay).
 //
 // Маршруты (браузер студии, с входом Firebase):
@@ -25,7 +25,7 @@
 //   GET  /voices/library?q=&lang=&gender=&age=&page= → поиск по Voice Library
 //   POST /voices/favorite {role, voiceId, name, owner?}  → голос героя на все серии
 //   POST /voices/clone (multipart: name, consent=yes, files[])  → «Мой голос» (только свой, с согласием)
-//   POST /admin/byteplus-balance {usd}   (админ) → записать текущий баланс BytePlus
+//   POST /admin/byteplus-budget {usd, spent?} (админ) → бюджет BytePlus в месяц (расходы за месяц сервер считает сам)
 //   GET  /pay/config                 → пакеты кредитов для этого человека + MBank (получатель, есть ли QR)
 //   GET  /pay/qr                     → картинка QR MBank (только с входом; в git и на /m/ её нет)
 //   POST /pay/manual {pack}          → заявка «Я оплатил» (MBank), админу в Telegram
@@ -40,7 +40,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.31';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.32';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -432,19 +432,23 @@ async function tgSetupTick(env, D) {
   const chatId = String(m.chat.id);
   await D.commit([upd('studio_meta/tg', { chatId, name: [m.from?.first_name, m.from?.username ? '@' + m.from.username : ''].filter(Boolean).join(' '), at: new Date(), error: null })]);
   TG_CHAT = chatId;
-  await tgSend(env, chatId, 'ALIEV Studio: оповещения подключены ✅ Сюда придут заявки на оплату, низкий баланс BytePlus и сбои.');
+  await tgSend(env, chatId, 'ALIEV Studio: оповещения подключены ✅ Сюда придут заявки на оплату, конец бюджета BytePlus и сбои.');
 }
-// Баланс BytePlus: админ записывает текущий баланс, сервер вычитает реальную стоимость каждой готовой задачи.
-// Ниже $10 — оповещение (один раз до следующего пополнения). API баланса у BytePlus для ключа ModelArk нет —
-// поэтому дополнительно включите оповещение о балансе в консоли BytePlus (Billing → Alerts).
+// Бюджет BytePlus в месяц (решение автора 14.12: постоплата картой, Available balance у BytePlus всегда $0).
+// Админ вписывает лимит на месяц (например $50), сервер сам считает расходы за календарный месяц (по Бишкеку)
+// по реальной стоимости готовых задач. Осталось меньше STOP_USD ($5) → новые ролики Seedance на паузе + одно сообщение в Telegram.
+const monthKey = (d = new Date()) => dayKey(d).slice(0, 7);
+const budgetOf = (doc) => { const d = doc?.data || {}, cur = monthKey();
+  const used = d.month === cur ? Number(d.monthUsd || 0) : 0, budget = d.budgetUsd == null ? null : Number(d.budgetUsd);
+  return { budget, used: Math.round(used * 100) / 100, left: budget == null ? null : Math.round((budget - used) * 100) / 100, month: cur, alerted: d.month === cur && d.alertedMonth === cur }; };
 async function spendByteplus(env, D, usd) {
   try {
-    const m = await D.get('studio_meta/byteplus'); if (!m) return;
-    const left = Math.round((Number(m.data.balanceUsd || 0) - usd) * 10000) / 10000;
-    const alert = left < 10 && !m.data.alerted;
-    await D.commit([upd('studio_meta/byteplus', { balanceUsd: left, spentUsd: Math.round((Number(m.data.spentUsd || 0) + usd) * 10000) / 10000,
-      ...(alert ? { alerted: true } : {}) }, { merge: true })]);
-    if (alert) await notify(env, `баланс BytePlus примерно $${left.toFixed(2)} (меньше $10). Пополните ModelArk.`);
+    const m = await D.get('studio_meta/byteplus'), b = budgetOf(m), cur = monthKey();
+    const used = Math.round((b.used + usd) * 10000) / 10000, left = b.budget == null ? null : b.budget - used;
+    const alert = left != null && left < Number(env.STOP_USD || 5) && !b.alerted;
+    await D.commit([upd('studio_meta/byteplus', { month: cur, monthUsd: used, spentUsd: Math.round((Number(m?.data.spentUsd || 0) + usd) * 10000) / 10000,
+      ...(alert ? { alertedMonth: cur } : {}) }, { merge: true })]);
+    if (alert) await notify(env, `бюджет BytePlus на ${cur}: потрачено $${used.toFixed(2)} из $${b.budget}, осталось $${left.toFixed(2)} (меньше $${Number(env.STOP_USD || 5)}). Новые ролики клиентов на паузе. Поднять бюджет — Профиль студии → «Бюджет в месяц».`);
   } catch (e) { console.log('spend', e.message); }
 }
 const isBalanceError = (err) => /balance|overdue|arrear|insufficient|quota|account.?(?:suspend|frozen)/i.test(String(err?.code || '') + ' ' + String(err?.message || ''));
@@ -1125,7 +1129,7 @@ export default {
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
           tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env), tplModel: tplModelMap(env), tplDrawn: tplDrawnOnly(env) };   // шаблоны с реальными лицами — «Скоро»
-        if (me.admin) { const b = await D.get('studio_meta/byteplus'); out.byteplus = b ? { balanceUsd: b.data.balanceUsd, spentUsd: b.data.spentUsd || 0 } : null; }
+        if (me.admin) { const b = budgetOf(await D.get('studio_meta/byteplus')); out.byteplus = { budgetUsd: b.budget, monthUsd: b.used, leftUsd: b.left, month: b.month, stopUsd: Number(env.STOP_USD || 5) }; }
         try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
         return json(200, out, origin);
       }
@@ -1180,8 +1184,8 @@ export default {
           uLim = await D.get(`studio_users/${me.uid}`);
           const dj = uLim?.data.dayKey === today ? Number(uLim.data.dayJobs || 0) : 0, maxJ = Number(env.DAY_JOBS || 20);
           if (dj + parts > maxJ) return json(429, { error: 'day_limit', limit: maxJ, used: dj }, origin);
-          if (CATALOG[m].prov === 'ark') { const bp = await D.get('studio_meta/byteplus');
-            if (bp && bp.data.balanceUsd !== undefined && Number(bp.data.balanceUsd) < Number(env.STOP_USD || 5)) return json(503, { error: 'paused' }, origin); }
+          if (CATALOG[m].prov === 'ark') { const b = budgetOf(await D.get('studio_meta/byteplus'));   // бюджет BytePlus в месяц
+            if (b.left != null && b.left < Number(env.STOP_USD || 5)) return json(503, { error: 'paused' }, origin); }
           spend = await D.get(`studio_meta/spend-${today}`); const cap = Number(env.DAY_USD || 40);
           if (Number(spend?.data.usd || 0) + estUsd > cap) {
             if (!spend?.data.alerted) { await notify(env, `дневной лимит студии $${cap} исчерпан (${today}). Новые ролики клиентов на паузе до завтра; поднять — DAY_USD в wrangler.toml.`);
@@ -1500,13 +1504,14 @@ export default {
         await D.commit([upd('studio_meta/public', { openDate: d, setAt: new Date(), setBy: me.email }, { merge: true })]);
         return json(200, { ok: true, openDate: d }, origin);
       }
-      if (req.method === 'POST' && path === '/admin/byteplus-balance') {
+      // бюджет BytePlus в месяц: {usd} — лимит, {spent?} — по желанию поправить «уже потрачено в этом месяце» (например, из счёта BytePlus)
+      if (req.method === 'POST' && (path === '/admin/byteplus-budget' || path === '/admin/byteplus-balance')) {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
-        const b = await req.json(); const usd = Number(b.usd);
-        if (!(usd >= 0 && usd < 100000)) return json(400, { error: 'bad_usd' }, origin);
-        await D.commit([upd('studio_meta/byteplus', { balanceUsd: usd, setAt: new Date(), setBy: me.email, alerted: usd < 10 }, { merge: true })]);
-        if (usd < 10) await notify(env, `баланс BytePlus $${usd} — меньше $10.`);
-        return json(200, { ok: true }, origin);
+        const b = await req.json(); const usd = Number(b.usd), spent = b.spent === undefined || b.spent === '' || b.spent === null ? null : Number(b.spent);
+        if (!(usd >= 0 && usd < 100000) || (spent != null && !(spent >= 0 && spent < 100000))) return json(400, { error: 'bad_usd' }, origin);
+        const cur = monthKey(), old = budgetOf(await D.get('studio_meta/byteplus')), used = spent != null ? spent : old.used;
+        await D.commit([upd('studio_meta/byteplus', { budgetUsd: usd, month: cur, monthUsd: used, alertedMonth: null, setAt: new Date(), setBy: me.email }, { merge: true })]);
+        return json(200, { ok: true, byteplus: budgetOf({ data: { budgetUsd: usd, month: cur, monthUsd: used } }) }, origin);
       }
     } catch (e) {
       console.log('error', path, e.message);
