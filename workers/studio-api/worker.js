@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.63';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.64';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -506,6 +506,7 @@ async function tgSend(env, chat, text) {
     body: JSON.stringify({ chat_id: chat, text }) });
   return r.ok;
 }
+export const HW_REVIEW = ['m1-l5', 'm1-l7', 'm1-l8', 'm2-l1', 'm2-l2', 'm2-l3', 'm2-l4', 'm2-l5', 'm3-l1'];   // ДЗ на разбор автору (уроки 5, 7–14)
 // ФИО в подписи против имени в карточке: латиница/кириллица, опечатки до 2 букв. Совпало — если сошлись хотя бы 2 слова (или все, если в карточке одно)
 const CYR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya',ө:'o',ү:'u',ң:'n',і:'i' };
 const nameWords = (s) => String(s || '').toLowerCase().split('').map((ch) => CYR[ch] ?? ch).join('').replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter((w) => w.length > 1);
@@ -1640,6 +1641,8 @@ export default {
         if (h.notifiedKey === key) return json(200, { ok: true, already: true }, origin);
         const rl = await Dh.get(`hw_notify/${me.uid}`); if (rl && Date.now() - Date.parse(rl.data.at || 0) < 60e3) return json(429, { error: 'rate' }, origin);
         const L = (await Dh.get(`lessons/${lid}`))?.data || {}, PL = { mentor: 'С наставником', group: 'Мини-группа' };
+        // на разбор — только уроки 5 и 7–14 (решение автора 15.12); флаг lessons.review, если он есть, главнее списка
+        if (!(L.review === true || (L.review === undefined && HW_REVIEW.includes(lid)))) return json(403, { error: 'no_review' }, origin);
         const text = `📝 ДЗ на разбор\nУченик: ${st.name || '—'} · ${st.email || me.email || '—'} · ${PL[st.plan]}\nУрок: модуль ${L.module ?? h.module ?? '?'}, урок ${L.num ?? h.num ?? '?'} — ${L.title || h.lessonTitle || lid}\nСсылка: ${h.link || '—'}\nКомментарий: ${String(h.comment || '—').slice(0, 1500)}\nПроверить: админка → «Домашки»`;
         await Dh.commit([upd(`hw_notify/${me.uid}`, { at: new Date() }), upd(`homework/${me.uid}_${lid}`, { notifiedKey: key, notifiedAt: new Date() }, { merge: true })]);
         console.log('NOTIFY', text);
