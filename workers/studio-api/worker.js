@@ -40,7 +40,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.30';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.31';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -245,15 +245,16 @@ async function isStudent(D, uid) {
 export const DEV_WINDOW_MS = 864e5, DEV_WARN = 2, DEV_BLOCK = 3;
 const clean = (v, n) => String(v || '').replace(/[^\p{L}\p{N} ._·:-]/gu, '').slice(0, n);
 export function loginStep(st, dev, now = Date.now()) {
-  const log = (Array.isArray(st.loginLog) ? st.loginLog : []).filter((x) => x && x.k && now - Date.parse(x.at) < DEV_WINDOW_MS).slice(-40);
+  const log = (Array.isArray(st.loginLog) ? st.loginLog : []).filter((x) => x && x.k && now - Date.parse(x.at) < DEV_WINDOW_MS).slice(-40).map((x) => ({ k: x.k, at: new Date(x.at) }));   // из базы приходят строки — пишем обратно датами
   log.push({ k: dev.k, at: new Date(now) });
   const n = new Set(log.map((x) => x.k)).size;
   return { log, n, block: n >= DEV_BLOCK, warn: n === DEV_WARN };
 }
 export function mergeDevices(list, dev, where, now = Date.now()) {
-  const arr = (Array.isArray(list) ? list : []).filter((d) => d && d.k && d.k !== dev.k);
+  const asDate = (v) => (v && !isNaN(Date.parse(v)) ? new Date(v) : v);
+  const arr = (Array.isArray(list) ? list : []).filter((d) => d && d.k && d.k !== dev.k).map((d) => ({ ...d, first: asDate(d.first), last: asDate(d.last) }));
   const old = (Array.isArray(list) ? list : []).find((d) => d && d.k === dev.k);
-  arr.unshift({ k: dev.k, os: dev.os, br: dev.br, city: where.city, country: where.country, first: old?.first || new Date(now), last: new Date(now), n: Number(old?.n || 0) + 1 });
+  arr.unshift({ k: dev.k, os: dev.os, br: dev.br, city: where.city, country: where.country, first: asDate(old?.first) || new Date(now), last: new Date(now), n: Number(old?.n || 0) + 1 });
   return arr.slice(0, 10);
 }
 async function authLogin(env, D, me, b, cf, ctx) {

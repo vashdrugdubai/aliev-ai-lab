@@ -534,6 +534,8 @@ await t('один вход: тот же телефон (другой брауз�
   reset({ OPEN: '0' }); put('students/s1', { status: 'active' });
   for (const sid of ['A1', 'A2', 'A3', 'A4']) { const j = await (await W.fetch(req('/auth/login', { sid, k: 'kIPHONE', os: 'iPhone', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, false]); }
   eq(store['students/s1'].data.sessionId, 'A4'); eq(store['students/s1'].data.devices.length, 1); eq(store['students/s1'].data.devices[0].n, 4);
+  eq(mod.loginStep({ loginLog: [{ k: 'a', at: new Date().toISOString() }] }, { k: 'b' }).log[0].at instanceof Date, true, 'даты остаются датами');
+  eq(mod.mergeDevices([{ k: 'a', first: new Date().toISOString(), last: new Date().toISOString() }], { k: 'b' }, {})[1].last instanceof Date, true);
 });
 await t('один вход: 2-е устройство за сутки → warn; 3-е → блок + Telegram', async () => {
   reset({ OPEN: '0' }); put('students/s1', { status: 'active', name: 'Айгерим' });
