@@ -4,7 +4,7 @@
    SALES_OPEN = false: кнопки «Старт продаж скоро» ведут в WhatsApp. Включать только по «ок» автора.
    Для проверки до старта: ?salestest=1 */
 (function () {
-  var SALES_OPEN = false;
+  var SALES_OPEN = true;
   var API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
   var WA = 'https://wa.me/971589300286';
   var IDS = ['basic', 'mentor', 'group'];
