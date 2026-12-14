@@ -326,7 +326,7 @@ button:disabled{opacity:.35;cursor:default}
     <div id="detailBody"></div>
     <div class="modal-actions" style="margin-top:1rem;flex-wrap:wrap">
       <button class="btn btn-sm" onclick="openChangePassword(S.detailId)">Сменить пароль</button>
-      <button class="btn btn-sm" onclick="resetDevice(S.detailId)">Сбросить устройство</button>
+      <button class="btn btn-sm" onclick="resetDevice(S.detailId)">Сбросить устройства</button>
       <button class="btn btn-sm" id="detailBlock" onclick="blockOrUnblock(S.detailId)" style="color:var(--yellow)">Заблокировать</button>
       <button class="btn btn-red btn-sm" id="detailDelete" onclick="toggleDelete(S.detailId)">Удалить</button>
       <button class="btn btn-cyan btn-sm" onclick="openEditStudent(S.detailId)">Редактировать</button>
@@ -447,7 +447,7 @@ const S = window.S = { students: [], creds: {}, lessons: [], plans: {}, editStud
 const $ = id => document.getElementById(id);
 function esc(t) { return t == null ? '' : String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function money(n) { return (Number(n) || 0).toLocaleString('ru-RU').replace(/ /g, ' '); }
-function toMs(ts) { return ts?.toMillis ? ts.toMillis() : (ts?.seconds ? ts.seconds * 1000 : 0); }
+function toMs(ts) { return ts?.toMillis ? ts.toMillis() : (ts?.seconds ? ts.seconds * 1000 : (typeof ts === 'string' ? (Date.parse(ts) || 0) : 0)); }
 function fmtDate(ts) {
   const ms = toMs(ts); if (!ms) return '—';
   return new Date(ms).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
@@ -770,17 +770,27 @@ window.openStudentDetail = function(id) {
   const pwHtml = pw
     ? `<span style="font-family:ui-monospace,Menlo,monospace;user-select:all">${esc(pw)}</span> <button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(pw))}, this)">Скопировать</button>`
     : '<span style="color:var(--muted)">не задан в админке — нажмите «Сменить пароль»</span>';
-  const dev = u.deviceId
-    ? `${esc(u.deviceInfo || 'устройство')}${u.deviceBoundAt ? ` <span style="color:var(--muted)">· привязано ${fmtDate(u.deviceBoundAt)}</span>` : ''}`
-    : '<span style="color:var(--muted)">не привязано (привяжется при первом входе)</span>';
+  // Один активный вход (14.12): последний вход и устройства пишет сервер студии; 3+ устройства за сутки — автоблок
+  const place = (x) => [x?.city, x?.country].filter(Boolean).map(esc).join(', ');
+  const ll = u.lastLogin;
+  const lastHtml = ll && ll.at
+    ? `${fmtDate(ll.at)} <span style="color:var(--muted)">· ${esc([ll.os, ll.br].filter(Boolean).join(' · ') || 'устройство')}${place(ll) ? ' · ' + place(ll) : ''}</span>`
+    : fmtDate(u.lastLoginAt);
+  const day = Date.now() - 864e5;
+  const recentKeys = new Set((u.loginLog || []).filter(x => toMs(x.at) > day).map(x => x.k));
+  const devs = Array.isArray(u.devices) ? u.devices : [];
+  const dev = devs.length
+    ? devs.map(d => `<div style="font-size:12px;padding:2px 0">${recentKeys.has(d.k) ? '🟢' : '⚪️'} ${esc([d.os, d.br].filter(Boolean).join(' · ') || 'устройство')}${place(d) ? ' · ' + place(d) : ''} <span style="color:var(--muted)">· ${fmtDate(d.last)} · входов: ${Number(d.n || 1)}</span></div>`).join('')
+      + `<div style="font-size:11px;color:var(--muted);margin-top:2px">За сутки: ${recentKeys.size} из 3 (с 3-го — автоблок)</div>`
+    : (u.deviceId ? `${esc(u.deviceInfo || 'устройство')} <span style="color:var(--muted)">· старая привязка</span>` : '<span style="color:var(--muted)">ещё нет входов</span>');
   $('detailBody').innerHTML = `
     <div class="detail-row"><div class="dk">Логин</div><div class="dv"><span style="user-select:all">${esc(u.email) || '—'}</span> ${u.email ? `<button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(u.email))}, this)">Скопировать</button>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Пароль</div><div class="dv">${pwHtml}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
     <div class="detail-row"><div class="dk">Модули</div><div class="dv">${u.unlockedModules || 0} / ${MODULES}</div></div>
-    <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}${u.status === 'blocked' && u.blockReason ? `<div style="font-size:12px;color:var(--red);margin-top:4px">Причина: ${esc(u.blockReason)}${u.blockedAt ? ` · ${fmtDate(u.blockedAt)}` : ''}</div>` : ''}</div></div>
-    <div class="detail-row"><div class="dk">Устройство</div><div class="dv">${dev}</div></div>
-    <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${fmtDate(u.lastLoginAt)}</div></div>
+    <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}${u.status === 'blocked' && u.blockReason ? `<div style="font-size:12px;color:var(--red);margin-top:4px">Причина: ${esc(u.blockReason)}${u.blockAuto ? ' (автоматически)' : ''}${u.blockedAt ? ` · ${fmtDate(u.blockedAt)}` : ''}</div>` : ''}</div></div>
+    <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${lastHtml}</div></div>
+    <div class="detail-row" style="align-items:flex-start"><div class="dk">Устройства</div><div class="dv" style="flex:1">${dev}</div></div>
     <div class="detail-row"><div class="dk">Согласие</div><div class="dv">${u.consentAt ? 'принято ' + fmtDate(u.consentAt) : '<span style="color:var(--muted)">ещё нет (спросим перед первым уроком)</span>'}</div></div>
     <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Студия</div><div class="dv" style="flex:1">
@@ -870,10 +880,10 @@ window.changePassword = async function() {
 
 window.resetDevice = async function(id) {
   const u = S.students.find(s => s.id === id); if (!u) return;
-  if (!confirm(`Сбросить устройство у ${u.email}? Ученик сможет войти с нового устройства.`)) return;
+  if (!confirm(`Сбросить устройства у ${u.email}? Список устройств и счёт входов за сутки обнулятся.`)) return;
   try {
-    await updateDoc(doc(db, 'students', id), { deviceId: deleteField(), deviceInfo: deleteField(), deviceBoundAt: deleteField(), sessionId: deleteField(), devices: deleteField() });
-    logActivity(`Сброшено устройство: ${u.email}`);
+    await updateDoc(doc(db, 'students', id), { deviceId: deleteField(), deviceInfo: deleteField(), deviceBoundAt: deleteField(), deviceSelfChangedAt: deleteField(), devices: deleteField(), loginLog: deleteField() });
+    logActivity(`Сброшены устройства: ${u.email}`);
     closeModal('modalStudentDetail'); await loadStudents(); openStudentDetail(id);
   } catch(e) { alert('Ошибка: ' + e.message); }
 };
@@ -886,7 +896,7 @@ window.blockOrUnblock = async function(id) {
   if (u.status === 'blocked') {
     if (!confirm(`Разблокировать ${u.email}?`)) return;
     try {
-      await updateDoc(doc(db, 'students', id), { status: 'active', blockReason: deleteField(), blockedAt: deleteField() });
+      await updateDoc(doc(db, 'students', id), { status: 'active', blockReason: deleteField(), blockedAt: deleteField(), blockAuto: deleteField(), loginLog: deleteField() });
       logActivity(`Разблокирован: ${u.email}`);
       closeModal('modalStudentDetail'); await loadStudents(); renderDashboard(); openStudentDetail(id);
     } catch(e) { alert('Ошибка: ' + e.message); }
@@ -908,7 +918,7 @@ window.saveBlock = async function() {
   if (!reason) { alert('Выберите причину или напишите свою'); return; }
   busy('blkSave', true, 'Блокирую…');
   try {
-    await updateDoc(doc(db, 'students', id), { status: 'blocked', blockReason: reason, blockedAt: serverTimestamp(), sessionId: deleteField() });
+    await updateDoc(doc(db, 'students', id), { status: 'blocked', blockReason: reason, blockedAt: serverTimestamp(), blockAuto: deleteField(), sessionId: deleteField() });
     logActivity(`Заблокирован: ${u.email} — ${reason}`);
     closeModal('modalBlock'); await loadStudents(); renderDashboard(); openStudentDetail(id);
   } catch(e) { alert('Ошибка: ' + e.message); }
