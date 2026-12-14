@@ -30,7 +30,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
       allow update: if isAdmin()
         || (signedIn() && request.auth.uid == uid
-            && changed().hasOnly(['deviceId', 'deviceInfo', 'deviceBoundAt', 'sessionId', 'lastModule', 'lastLesson', 'lastLessonIdx', 'lastLoginAt', 'viewedLessons', 'consentAt', 'deviceSelfChangedAt', 'consentV', 'consentName', 'consentSignedAt'])
+            && changed().hasOnly(['deviceId', 'deviceInfo', 'deviceBoundAt', 'sessionId', 'lastModule', 'lastLesson', 'lastLessonIdx', 'lastLoginAt', 'viewedLessons', 'consentAt', 'deviceSelfChangedAt', 'consentV', 'consentName', 'consentSignedAt', 'startedLessons'])
             && (!changed().hasAny(['deviceId'])
                 || (request.resource.data.deviceId is string
                     && request.resource.data.deviceId.size() <= 64
@@ -65,7 +65,11 @@ service cloud.firestore {
                     && request.resource.data.consentName.size() >= 3 && request.resource.data.consentName.size() <= 120))
             && (!changed().hasAny(['viewedLessons'])
                 || (request.resource.data.viewedLessons is list
-                    && request.resource.data.viewedLessons.size() <= 200)));
+                    && request.resource.data.viewedLessons.size() <= 200))
+            // Начатые уроки (статус «▶ смотрит» в списке уроков)
+            && (!changed().hasAny(['startedLessons'])
+                || (request.resource.data.startedLessons is list
+                    && request.resource.data.startedLessons.size() <= 200)));
     }
 
     // Уроки (videoId Bunny): только вошедший активный ученик, принявший правила защиты уроков,
@@ -111,6 +115,43 @@ service cloud.firestore {
     match /consents_hist/{id} {
       allow read: if isAdmin();
       allow write: if false;
+    }
+
+    // Домашние задания (15.12): homework/{uid}_{lessonId}. Ученик сдаёт своё ДЗ (ссылка + комментарий) на разбор
+    // («Мини-группа», «С наставником») или отмечает выполненным для себя («Базовый»). Проверяет и отвечает только админ;
+    // ответ (reply) ученик видит у себя в уроке. Ученик может сдать заново (ответ админа при этом не трогает).
+    match /homework/{id} {
+      function hwOk() {
+        let d = request.resource.data;
+        let plan = studentDoc().data.get('plan', 'basic');
+        // на разбор — только уроки с флагом hwReview (решение автора 15.12: уроки 5 и 7–14) и только «Мини-группа»/«С наставником»
+        let review = plan != 'basic' && get(/databases/$(database)/documents/lessons/$(d.lessonId)).data.get('hwReview', false) == true;
+        return d.uid == request.auth.uid
+          && d.lessonId is string && d.lessonId.size() > 0 && d.lessonId.size() <= 100
+          && id == request.auth.uid + '_' + d.lessonId
+          && d.status == (review ? 'submitted' : 'done')
+          && d.submittedAt == request.time
+          && d.link is string && d.link.size() <= 500 && (d.link == '' || d.link.matches('^https?://.+'))
+          && d.comment is string && d.comment.size() <= 2000
+          && (d.status == 'done' || d.link != '' || d.comment != '')
+          && d.lessonTitle is string && d.lessonTitle.size() <= 200
+          && d.module is int && d.num is int
+          && d.name is string && d.name.size() <= 120
+          && d.login is string && d.login.size() <= 120
+          && d.plan == plan;
+      }
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isActiveStudent()
+        && request.resource.data.keys().hasOnly(['uid', 'lessonId', 'lessonTitle', 'module', 'num', 'status', 'link', 'comment', 'submittedAt', 'name', 'login', 'plan'])
+        && hwOk();
+      allow update: if (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'checkedAt'])
+          && request.resource.data.status in ['checked', 'submitted', 'done']
+          && request.resource.data.get('reply', '') is string && request.resource.data.get('reply', '').size() <= 4000)
+        || (isActiveStudent() && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lessonTitle', 'module', 'num', 'status', 'link', 'comment', 'submittedAt', 'name', 'login', 'plan'])
+          && hwOk());
+      allow delete: if isAdmin();
     }
 
     // Закрытые настройки для вошедших учеников (ссылка на клуб в Telegram — private/club).

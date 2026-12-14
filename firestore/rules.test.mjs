@@ -211,6 +211,38 @@ await t('гость не создаёт ученика', () => assertFails(setDo
 await t('прочие коллекции закрыты', () => assertFails(getDocs(collection(stu('s1'), 'secrets'))));
 
 
+
+console.log('\nДомашние задания (homework)');
+await seed();
+{
+  await env.withSecurityRulesDisabled(async (ctx) => { await updateDoc(doc(ctx.firestore(), 'lessons', 'm1-l1'), { hwReview: true }); });
+  const HW = (uid, lessonId, over = {}) => ({ uid, lessonId, lessonTitle: 'Урок 1', module: 1, num: 1, status: 'submitted', link: 'https://drive.google.com/x', comment: 'Готово', submittedAt: serverTimestamp(), name: 'Ученик', login: uid, plan: 'mentor', ...over });
+  await t('«Мини-группа» сдаёт ДЗ на разбор', () => assertSucceeds(setDoc(doc(stu('s2'), 'homework', 's2_m1-l1'), HW('s2', 'm1-l1'))));
+  await t('ученик читает своё ДЗ', () => assertSucceeds(getDoc(doc(stu('s2'), 'homework', 's2_m1-l1'))));
+  await t('ученик получает список своих ДЗ (where uid)', () => assertSucceeds(getDocs(query(collection(stu('s2'), 'homework'), where('uid', '==', 's2')))));
+  await t('чужое ДЗ не прочитать', () => assertFails(getDoc(doc(stu('s1'), 'homework', 's2_m1-l1'))));
+  await t('все ДЗ без фильтра ученик не читает', () => assertFails(getDocs(collection(stu('s2'), 'homework'))));
+  await t('ДЗ за другого ученика не сдать', () => assertFails(setDoc(doc(stu('s1'), 'homework', 's2_m1-l2'), HW('s2', 'm1-l2', { plan: 'basic', status: 'done' }))));
+  await t('id документа = uid_урок', () => assertFails(setDoc(doc(stu('s2'), 'homework', 'xxx'), HW('s2', 'm1-l2'))));
+  await t('«Базовый» отмечает выполненным', () => assertSucceeds(setDoc(doc(stu('s1'), 'homework', 's1_m1-l1'), HW('s1', 'm1-l1', { plan: 'basic', status: 'done', link: '', comment: '' }))));
+  await t('«Базовый» не отправляет на разбор', () => assertFails(setDoc(doc(stu('s1'), 'homework', 's1_m1-l1'), HW('s1', 'm1-l1', { plan: 'basic', status: 'submitted' }))));
+  await t('тариф в ДЗ не подделать', () => assertFails(setDoc(doc(stu('s1'), 'homework', 's1_m1-l2'), HW('s1', 'm1-l2', { plan: 'mentor', status: 'submitted' }))));
+  await t('ученик не ставит себе «Проверено»', () => assertFails(setDoc(doc(stu('s2'), 'homework', 's2_m1-l1'), HW('s2', 'm1-l1', { status: 'checked' }))));
+  await t('ссылка только http(s)', () => assertFails(setDoc(doc(stu('s2'), 'homework', 's2_m1-l1'), HW('s2', 'm1-l1', { link: 'javascript:alert(1)' }))));
+  await t('пустое ДЗ на разбор не сдать', () => assertFails(setDoc(doc(stu('s2'), 'homework', 's2_m1-l1'), HW('s2', 'm1-l1', { link: '', comment: '' }))));
+  await t('лишнее поле (reply) ученик не пишет', () => assertFails(setDoc(doc(stu('s2'), 'homework', 's2_m1-l1'), HW('s2', 'm1-l1', { reply: 'Отлично' }))));
+  await t('заблокированный не сдаёт', () => assertFails(setDoc(doc(stu('sb'), 'homework', 'sb_m1-l1'), HW('sb', 'm1-l1', { plan: 'basic', status: 'done' }))));
+  await t('админ видит все ДЗ', () => assertSucceeds(getDocs(collection(admin(), 'homework'))));
+  await t('админ: «Проверено» + ответ', () => assertSucceeds(updateDoc(doc(admin(), 'homework', 's2_m1-l1'), { status: 'checked', reply: 'Хорошо, добавьте музыку', checkedAt: serverTimestamp() })));
+  await t('ученик не меняет ответ админа', () => assertFails(updateDoc(doc(stu('s2'), 'homework', 's2_m1-l1'), { reply: 'Супер!' })));
+  await t('ученик сдаёт заново после проверки', () => assertSucceeds(updateDoc(doc(stu('s2'), 'homework', 's2_m1-l1'), { status: 'submitted', link: 'https://youtu.be/new', comment: 'Исправил', submittedAt: serverTimestamp() })));
+  await t('ученик не удаляет ДЗ', () => assertFails(deleteDoc(doc(stu('s2'), 'homework', 's2_m1-l1'))));
+  await t('гость не читает ДЗ', () => assertFails(getDoc(doc(anon(), 'homework', 's2_m1-l1'))));
+  await t('урок без разбора: «Мини-группа» только отмечает выполненным', () => assertSucceeds(setDoc(doc(stu('s2'), 'homework', 's2_m1-l2'), HW('s2', 'm1-l2', { status: 'done', link: '', comment: '' }))));
+  await t('урок без разбора: на разбор не отправить', () => assertFails(updateDoc(doc(stu('s2'), 'homework', 's2_m1-l2'), { status: 'submitted', link: 'https://x.com/a', comment: '', submittedAt: serverTimestamp() })));
+  await t('ученик пишет «начатые уроки»', () => assertSucceeds(updateDoc(doc(stu('s1'), 'students', 's1'), { startedLessons: arrayUnion('m1-l1') })));
+}
+
 if (!process.env.SKIP_CERT) { // сертификаты ещё не выложены — в их правилах этого раздела нет
 console.log('\nФинальная работа и сертификаты');
 await seed();
