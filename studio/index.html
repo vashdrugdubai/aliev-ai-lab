@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ky">
 <head>
-<script>/* красивый адрес: /admin.html → /admin, /index.html → / (GitHub Pages отдаёт /admin как admin.html) */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
+<script>/* красивый адрес без .html: /kabinet.html → /kabinet, /index.html → / */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -2735,7 +2735,7 @@ if (LOCAL && (qs.has('preview') || location.protocol === 'file:')) {
 </script>
 
 <script type="module">
-// Вход: тот же проект Firebase aliev-ai-lab и те же админы, что в admin.html.
+// Вход: тот же проект Firebase aliev-ai-lab и те же админы, что в админке.
 // Пока студия не запущена, её видят только админы; остальные видят «Скоро откроется».
 const LOCAL = ['localhost','127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
 if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.protocol === 'file:'))) {
