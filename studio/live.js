@@ -69,7 +69,7 @@
   const origVCard = window.vCard;
   window.vCard = vCard = function (x) {
     const h = origVCard(x); if (!x || !tplSoon(x.id)) return h;
-    return h.replace(`class="vt rv" onclick="useTpl('${x.id}')"`, `class="vt rv" style="opacity:.7" onclick="useTpl('${x.id}')"`)   // страница открывается: видна модель, кнопка «Скоро» неактивна
+    return h   // 14.12: карточка «Скоро» — как остальные (без полупрозрачности), только плашка; страница открывается, кнопка неактивна
       .replace('<div class="bdg">', `<div class="bdg"><span class="ser">${esc(t('soon_b'))}</span>`);
   };
   window.liveSoonTpl = function (id) { if (LIVE.me && LIVE.me.admin) return useTpl(id); toast(soonMsg()); };   // админ может проверять
@@ -152,7 +152,7 @@
     if (X && X.fields.some((f) => !f.opts && !S.vals[f.k] && f.k !== 'FRIEND')) { toast(t('fill')); $('tplBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const m = model(S.model), c = cfgFor(m), p = totalCost();
     if (!LIVE.me.admin && p > S.bal) { toast(t('toast_low')); go('balance'); return; }
-    const btns = document.querySelectorAll('[onclick^="startGen"]'); btns.forEach((b) => (b.disabled = true));
+    const btns = document.querySelectorAll('[onclick*="startGen"]'); btns.forEach((b) => (b.disabled = true));
     try {
       const imgs = (await Promise.all([...S.photos, ...(S.custom ? S.refs : [])].slice(0, (LIVE.me.draftTpl || []).includes(S.tpl) ? 7 : 4).map((u) => shrink(u)))).filter(Boolean);
       // фото людей → нужна галочка «это я или человек дал согласие»

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ky">
 <head>
+<script>/* красивый адрес: /admin.html → /admin, /index.html → / (GitHub Pages отдаёт /admin как admin.html) */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -47,6 +48,9 @@ a{color:inherit}
 .tab:hover{color:#fff}
 .tab.on{color:#fff;background:rgba(78,205,196,.1);box-shadow:inset 0 0 0 1px rgba(78,205,196,.25)}
 .top-r{margin-left:auto;display:flex;align-items:center;gap:.9rem}
+/* 14.12: переход на сайт курса в одно нажатие */
+.to-course{display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap;font:600 13px Inter,-apple-system,sans-serif;color:#000;background:#f5f5f7;border-radius:999px;padding:.42rem .85rem;text-decoration:none;transition:background .25s,transform .25s}
+.to-course:hover{background:#fff;transform:scale(1.03)}
 .langs{display:flex;gap:2px}
 .langs button{font-size:11px;letter-spacing:.12em;color:#556;background:none;border:none;border-bottom:1px solid transparent;cursor:pointer;padding:4px 7px}
 .langs button.on{color:var(--cyan);border-bottom-color:var(--cyan)}
@@ -329,7 +333,7 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 #featSec{margin:.6rem 0 2rem}
 /* 14.12: приветственное видео без рамки — на всю ширину (до 1800px), края растворяются в фон страницы */
 /* 14.12 вечер: mask-image на видео в Safari iOS даёт пустой кадр (звук есть) → затухание краёв — слоем градиентов цвета фона ПОВЕРХ видео */
-.welv{position:relative;width:min(100vw,1800px);margin:.6rem 0 0 calc(50% - min(50vw,900px));aspect-ratio:16/9;max-height:84vh;background:transparent;overflow:hidden;--wl:17%;--wt:15%;--wb:20%;--wc:6,13,20}
+.welv{position:relative;width:min(100vw,1800px);margin:.6rem 0 0 calc(50% - min(50vw,900px));aspect-ratio:16/9;max-height:84vh;background:transparent;overflow:hidden;--wl:17%;--wt:15%;--wb:30%;--wc:6,13,20}
 .welv::after{content:'';position:absolute;inset:-1px;z-index:1;pointer-events:none;
   background:linear-gradient(to right,rgb(var(--wc)) 0,rgba(var(--wc),.6) calc(var(--wl) * .35),rgba(var(--wc),0) var(--wl),rgba(var(--wc),0) calc(100% - var(--wl)),rgba(var(--wc),.6) calc(100% - var(--wl) * .35),rgb(var(--wc)) 100%),
     linear-gradient(to bottom,rgb(var(--wc)) 0,rgba(var(--wc),.6) calc(var(--wt) * .35),rgba(var(--wc),0) var(--wt),rgba(var(--wc),0) calc(100% - var(--wb)),rgba(var(--wc),.6) calc(100% - var(--wb) * .35),rgb(var(--wc)) 100%)}
@@ -356,7 +360,7 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .feat.wide video{height:auto;width:calc(100% - clamp(1rem,4vw,3rem));max-height:72vh}
 @media (max-width:720px){
   #featSec{margin:.4rem -1.5rem 1.6rem}
-  .welv{aspect-ratio:9/16;max-height:60vh;margin-top:0;--wl:12%;--wt:12%;--wb:18%}
+  .welv{aspect-ratio:9/16;max-height:60vh;margin-top:0;--wl:12%;--wt:14%;--wb:30%}
   .welsnd{right:14%;bottom:21%;font-size:11px;padding:.28rem .6rem}
   .welv + .home-hero{margin-top:-4.5rem}
   .feat{border-radius:0;height:auto;aspect-ratio:9/16;max-height:88vh;display:block}
@@ -648,6 +652,14 @@ body.cvprint #cvPrint .cvx{width:210mm;min-height:297mm}@page{size:A4;margin:0}b
   .top-r{gap:.5rem}
   .langs button{padding:4px 5px;font-size:10.5px}
   .bal-chip{padding:.4rem .7rem;font-size:12.5px}
+  .to-course{font-size:12px;padding:.38rem .65rem}
+}
+@media (max-width:480px){
+  .logo-s{display:none}
+  .top-r{gap:.4rem}
+  .langs button{padding:4px 3px}
+  .to-course{padding:.36rem .55rem}
+  .bal-chip{padding:.36rem .55rem}
   .me{display:none}
   .wrap{padding:0 1rem}
   .hero{padding:2rem 0 1.4rem}
@@ -796,6 +808,24 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
 .vt .bdg span{background:rgba(6,13,20,.78)}.vt .tx .mdl{background:rgba(6,13,20,.78)}
 .welv{contain:paint}
 @media (hover:none){.top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(6,13,20,.96)!important}}
+
+/* ── 14.12: студия без входа (гость), окно входа ── */
+.btn-login{display:none;font:600 14px Inter,-apple-system,sans-serif;color:#000;background:var(--cyan);border:0;border-radius:999px;padding:.5rem 1.1rem;cursor:pointer;white-space:nowrap}
+body.guest .btn-login{display:inline-flex}
+body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
+.authm{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:1rem;overflow-y:auto}
+.authm.hidden{display:none}
+.authc{position:relative;max-width:410px;padding:2.2rem 1.8rem 1.6rem}
+.authc h2{font-size:1.45rem;margin:.2rem 0 .5rem}
+.authc p{font-size:13.5px;color:var(--muted);line-height:1.5;margin-bottom:1.1rem}
+.auth-g{width:100%;justify-content:center;gap:.6rem;background:#fff;color:#1f1f1f;border:0;font-weight:600;padding:.85rem 1rem;border-radius:12px}
+.auth-g:hover{background:#f1f1f1}
+.auth-or{display:flex;align-items:center;gap:.7rem;color:var(--muted);font-size:12px;margin:1rem 0 .8rem}
+.auth-or::before,.auth-or::after{content:'';flex:1;height:1px;background:var(--line)}
+.auth-inapp{font-size:13px;line-height:1.45;color:#ffe9a8;background:rgba(243,201,105,.1);border:1px solid rgba(243,201,105,.35);border-radius:12px;padding:.75rem .85rem;margin-bottom:.9rem;text-align:left}
+.auth-links{display:flex;justify-content:space-between;gap:.6rem;margin-top:.9rem}
+.auth-links button{background:none;border:0;color:var(--cyan2);font-size:12.5px;cursor:pointer;padding:.2rem 0}
+@media (max-width:480px){.btn-login{font-size:12.5px;padding:.4rem .75rem}}
 </style>
 </head>
 <body>
@@ -834,6 +864,24 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
   </div>
 </div>
 
+<!-- 14.12: окно входа/регистрации — студия открыта без входа, вход нужен для «Создать», «Баланс», «Мои ролики» -->
+<div id="authM" class="authm hidden" onclick="if(event.target===this)closeLogin()">
+  <div class="gate-card authc">
+    <button class="pm-x" onclick="closeLogin()" aria-label="×">×</button>
+    <div class="brand">ALIEV AI LAB · STUDIO</div>
+    <h2 data-i="auth_t">Войдите, чтобы создавать ролики</h2>
+    <p data-i="auth_s">Новый клиент — аккаунт за минуту.</p>
+    <div id="authInapp" class="auth-inapp hidden" data-i="auth_inapp"></div>
+    <button id="authG" class="btn auth-g" onclick="doGoogle()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-i="auth_g">Продолжить с Google</span></button>
+    <div class="auth-or"><span data-i="auth_or">или по email</span></div>
+    <input id="auEmail" type="email" autocomplete="username" placeholder="Email">
+    <input id="auPass" type="password" autocomplete="current-password" data-ip="pass" placeholder="Пароль" onkeydown="if(event.key==='Enter')doAuth()">
+    <button class="btn btn-main" style="width:100%" onclick="doAuth()"><span id="auGo" data-i="auth_in">Войти</span></button>
+    <div class="gate-err" id="auErr"></div>
+    <div class="auth-links"><button onclick="authMode(!AU.reg)" id="auSw" data-i="auth_new">Нет аккаунта? Создать</button><button onclick="doForgot()" id="auFg" data-i="auth_forgot">Забыли пароль?</button></div>
+  </div>
+</div>
+
 <!-- ПРИЛОЖЕНИЕ -->
 <div id="app" class="hidden">
   <header class="top">
@@ -850,7 +898,9 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
         <button class="tab" data-v="profile" onclick="go('profile')"><span data-i="t_prof">Профиль</span></button>
       </nav>
       <div class="top-r">
+        <a class="to-course" href="../" title="ALIEV AI LAB"><span aria-hidden="true">🎓</span> <span data-i="to_course">Курс</span></a>
         <div class="langs"><button data-l="ru" onclick="setLang('ru')">RU</button><button data-l="ky" onclick="setLang('ky')">KY</button><button data-l="en" onclick="setLang('en')">EN</button></div>
+        <button class="btn-login" onclick="askLogin()" data-i="login_top">Войти</button>
         <button class="bal-chip" onclick="go('balance')"><i class="coin"></i><b id="balTop">0</b> <span data-i="cr">кр.</span></button>
         <div class="me" id="me" onclick="toggleMe(event)">A
           <div class="me-menu" id="meMenu"><div class="em" id="meEmail"></div><button onclick="go('library')"><span data-i="t_lib">Мои ролики</span></button><button onclick="go('balance')"><span data-i="t_bal">Баланс</span></button><button onclick="go('profile')"><span data-i="t_prof">Профиль</span></button><button onclick="doLogout()"><span data-i="logout">Выйти</span></button></div>
@@ -968,7 +1018,7 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
             <div class="sum-row"><span data-i="l_vo">Озвучка</span><b id="sVoice"></b></div>
             <div class="sum-row"><span data-i="s_inc">Включено</span><b data-i="s_inc_v">сценарий, голос, музыка, субтитры</b></div>
             <div class="sum-total"><span data-i="s_total">Итого</span><span class="p" id="sPrice">0<small data-i="cr">кр.</small></span></div>
-            <button class="btn btn-main" onclick="startGen()"><span data-i="create_b">Создать ролик</span> <span>→</span></button>
+            <button class="btn btn-main" onclick="GUEST?askLogin('create'):startGen()"><span data-i="create_b">Создать ролик</span> <span>→</span></button>
             <div class="note" id="sNote"></div>
           </div>
         </aside>
@@ -976,7 +1026,7 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
 
       <div style="height:3rem"></div>
     </div>
-    <div class="mbar"><div><div class="p" id="mPrice">0 <small data-i="cr">кр.</small></div><div class="s" id="mSub"></div></div><button class="btn btn-main" onclick="startGen()"><span data-i="create_b">Создать ролик</span></button></div>
+    <div class="mbar"><div><div class="p" id="mPrice">0 <small data-i="cr">кр.</small></div><div class="s" id="mSub"></div></div><button class="btn btn-main" onclick="GUEST?askLogin('create'):startGen()"><span data-i="create_b">Создать ролик</span></button></div>
   </main>
 
   <!-- ГЕНЕРАЦИЯ -->
@@ -1084,7 +1134,7 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
             <div class="seg prof-lang"><button data-l="ru" onclick="setLang('ru')">Русский</button><button data-l="ky" onclick="setLang('ky')">Кыргызча</button><button data-l="en" onclick="setLang('en')">English</button></div>
           </div>
           <div class="panel prof-card prof-links">
-            <a class="prof-row" href="../student.html"><span>🎓</span><b data-i="prof_cab">Вернуться в кабинет курса</b><i>›</i></a>
+            <a class="prof-row" href="../kabinet"><span>🎓</span><b data-i="prof_cab">Вернуться в кабинет курса</b><i>›</i></a>
             <button class="prof-row" onclick="go('cv')"><span>📄</span><b data-i="prof_cv">Резюме и видео-визитка</b><i>›</i></button>
             <button class="prof-row" onclick="go('balance')"><span>🪙</span><b data-i="prof_topup">Пополнить баланс</b><i>›</i></button>
             <button class="prof-row out" onclick="doLogout()"><span>↪</span><b data-i="logout">Выйти</b><i></i></button>
@@ -1165,10 +1215,11 @@ const I = {
 ru:{
   loading:'Загрузка…', err_t:'Не удалось загрузить', err_s:'Студия не загрузилась. Обновите страницу или выйдите и войдите снова.', err_reload:'Обновить', login_t:'Студия ИИ-видео', login_s:'Войдите тем же логином, что и в кабинет курса', pass:'Пароль', login_b:'Войти',
   soon_t:'Скоро откроется', soon_s:'Студия ИИ-видео сейчас в разработке. Мы сообщим, когда можно будет создавать ролики.', to_site:'На главную', logout:'Выйти',
+  login_top:'Войти', auth_t:'Войдите, чтобы создавать ролики', auth_s:'Новый клиент — аккаунт за минуту. Ученики курса входят логином из кабинета.', auth_g:'Продолжить с Google', auth_or:'или по email', auth_reg:'Создать аккаунт', auth_in:'Войти', auth_have:'Уже есть аккаунт? Войти', auth_new:'Нет аккаунта? Создать', auth_forgot:'Забыли пароль?', auth_inapp:'Вход через Google не работает во встроенном браузере Instagram и TikTok. Нажмите ⋯ вверху → «Открыть в браузере» (Safari или Chrome) — или войдите по email ниже.', auth_sent:'Письмо для смены пароля отправлено на {e}', err_weak:'Пароль — минимум 6 символов', err_exists:'Этот email уже зарегистрирован — войдите', err_email:'Проверьте email', err_popup:'Окно Google закрылось. Попробуйте ещё раз.', auth_closed:'Студия скоро откроется для всех. Мы сообщим!',
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Бета-доступ · ролики настоящие, кредиты начисляет администратор', proto_admin:'Режим админа · генерации настоящие и для вас бесплатные · клиентам студия пока закрыта', cr:'кр.', sec:'сек',
   proto:'Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые',
-  wel_on:'Со звуком', wel_off:'Без звука', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
+  to_course:'Курс', wel_on:'Со звуком', wel_off:'Без звука', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
   hero_s:'Выберите шаблон, добавьте фото и имена — сценарий, сцены, голос и музыку студия сделает сама. Без подписки, оплата MBank.',
   l_idea:'Опишите идею', idea_ph:'Например: моя дочка Айлин летит на ракете на день рождения к бабушке, все звёзды поздравляют её…',
   improve:'Улучшить с ИИ', l_photo:'Фото героев', opt:'— по желанию, до 3', add_photo:'Добавить фото', hero_n:'Герой',
@@ -1206,10 +1257,11 @@ ru:{
 ky:{
   loading:'Жүктөлүүдө…', err_t:'Жүктөлгөн жок', err_s:'Студия жүктөлгөн жок. Баракты жаңыртыңыз же чыгып, кайра кириңиз.', err_reload:'Жаңыртуу', login_t:'ИИ-видео студиясы', login_s:'Курстун кабинетине кирген логин менен кириңиз', pass:'Сырсөз', login_b:'Кирүү',
   soon_t:'Жакында ачылат', soon_s:'ИИ-видео студиясы азыр иштелип чыгууда. Ролик жасоо мүмкүн болгондо билдиребиз.', to_site:'Башкы бетке', logout:'Чыгуу',
+  login_top:'Кирүү', auth_t:'Ролик жасоо үчүн кириңиз', auth_s:'Жаңы кардар — аккаунт бир мүнөттө. Курстун окуучулары кабинеттеги логин менен киришет.', auth_g:'Google менен улантуу', auth_or:'же email менен', auth_reg:'Аккаунт түзүү', auth_in:'Кирүү', auth_have:'Аккаунтуңуз барбы? Кирүү', auth_new:'Аккаунтуңуз жокпу? Түзүү', auth_forgot:'Сырсөздү унуттуңузбу?', auth_inapp:'Google менен кирүү Instagram жана TikTok ичиндеги браузерде иштебейт. Жогору жактагы ⋯ → «Браузерде ачуу» (Safari же Chrome) басыңыз — же төмөндө email менен кириңиз.', auth_sent:'Сырсөздү алмаштыруу каты {e} дарегине жөнөтүлдү', err_weak:'Сырсөз — кеминде 6 белги', err_exists:'Бул email катталган — кириңиз', err_email:'Email туурабы, текшериңиз', err_popup:'Google терезеси жабылды. Дагы аракет кылыңыз.', auth_closed:'Студия жакында баарына ачылат. Кабарлайбыз!',
   err_cred:'Логин же сырсөз туура эмес', err_empty:'Email жана сырсөздү жазыңыз',
   t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Тил', prof_cab:'Курстун кабинетине кайтуу', prof_cv:'Резюме жана видео-визитка', prof_topup:'Балансты толуктоо', prof_hist:'Толуктоолордун тарыхы', prof_none:'Азырынча толуктоо жок', proto_beta:'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', proto_admin:'Админ режими · генерациялар чыныгы жана сиз үчүн акысыз · кардарларга студия азырынча жабык', cr:'кр.', sec:'сек',
   proto:'Прототип · администраторго гана көрүнөт · генерация жана төлөм туташкан эмес, маалыматтар сыноо үчүн',
-  wel_on:'Үнү менен', wel_off:'Үнсүз', hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
+  to_course:'Курс', wel_on:'Үнү менен', wel_off:'Үнсүз', hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
   hero_s:'Шаблон тандап, сүрөт жана аттарды кошуңуз — сценарий, сахналар, үн жана музыканы студия өзү жасайт. Жазылуусуз, MBank менен төлөө.',
   l_idea:'Идеяңызды жазыңыз', idea_ph:'Мисалы: кызым Айлин туулган күнүндө чоң апасына ракета менен учуп барат, бардык жылдыздар аны куттуктайт…',
   improve:'ИИ менен жакшыртуу', l_photo:'Каармандардын сүрөтү', opt:'— каалаганча, 3кө чейин', add_photo:'Сүрөт кошуу', hero_n:'Каарман',
@@ -1247,10 +1299,11 @@ ky:{
 en:{
   loading:'Loading…', err_t:'Could not load', err_s:'The studio did not load. Reload the page or sign out and sign in again.', err_reload:'Reload', login_t:'AI Video Studio', login_s:'Sign in with the same login you use for the course', pass:'Password', login_b:'Sign in',
   soon_t:'Coming soon', soon_s:'The AI Video Studio is in development. We will let you know when you can start creating videos.', to_site:'Back to the site', logout:'Sign out',
+  login_top:'Sign in', auth_t:'Sign in to create videos', auth_s:'New here? An account takes a minute. Course students sign in with their cabinet login.', auth_g:'Continue with Google', auth_or:'or with email', auth_reg:'Create account', auth_in:'Sign in', auth_have:'Have an account? Sign in', auth_new:'No account? Create one', auth_forgot:'Forgot password?', auth_inapp:'Google sign-in does not work inside the Instagram or TikTok browser. Tap ⋯ at the top → “Open in browser” (Safari or Chrome), or sign in with email below.', auth_sent:'Password reset email sent to {e}', err_weak:'Password: at least 6 characters', err_exists:'This email is already registered — sign in', err_email:'Check the email', err_popup:'The Google window closed. Try again.', auth_closed:'The studio opens to everyone soon. We will let you know!',
   err_cred:'Wrong login or password', err_empty:'Enter email and password',
   t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', t_prof:'Profile', prof_lang:'Language', prof_cab:'Back to the course account', prof_cv:'CV & video card', prof_topup:'Top up balance', prof_hist:'Top-up history', prof_none:'No top-ups yet', proto_beta:'Beta access · real videos, credits are added by the admin', proto_admin:'Admin mode · real generations, free for you · the studio is still closed to customers', cr:'cr.', sec:'sec',
   proto:'Prototype · visible to admin only · generation and payments are not connected, test data',
-  wel_on:'With sound', wel_off:'Mute', hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
+  to_course:'Course', wel_on:'With sound', wel_off:'Mute', hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
   hero_s:'Pick a template, add photos and names — the studio makes the script, scenes, voice and music.',
   l_idea:'Describe your idea', idea_ph:'For example: my daughter Aylin flies a rocket to her grandma’s on her birthday, and all the stars congratulate her…',
   improve:'Improve with AI', l_photo:'Character photos', opt:'— optional, up to 3', add_photo:'Add photo', hero_n:'Character',
@@ -2388,6 +2441,7 @@ function route(){
 window.addEventListener('popstate', route);
 window.addEventListener('hashchange', () => { if (location.hash !== hashFor(S.view)) route(); });
 function go(v, anchor){
+  if (GUEST && (['library','balance','profile','gen','result'].includes(v) || (v === 'create' && !S.tpl))) { askLogin(v); if (!S.view || $('v-'+S.view)?.classList.contains('hidden') || routing) v = 'home'; else return; }
   if (S.view === 'home' && v !== 'home') S.homeY = scrollY;   // вернёмся к тому же месту ленты
   const back = routing && v === 'home';
   S.view = v;
@@ -2407,6 +2461,22 @@ function go(v, anchor){
   else if (back && S.homeY) requestAnimationFrame(() => window.scrollTo(0, S.homeY));
   else window.scrollTo(0,0);
 }
+/* ── 14.12: студия без входа (решение автора). Гость видит главную, шаблоны, модели, цены и примеры; вход — по «Создать», «Баланс», «Мои ролики» ── */
+let GUEST = false;
+const AU = { reg: false, pend: null };
+const INAPP = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent);
+function showGuest(){
+  GUEST = true; document.body.classList.add('guest');
+  S.bal = 0; S.lib = []; S.hist = []; renderAll();
+  $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.add('has-bnav');
+  if (/^#\/./.test(location.hash)) route(); else go('home');
+}
+function authMode(reg){ AU.reg = !!reg; $('auGo').dataset.i = reg ? 'auth_reg' : 'auth_in'; $('auGo').textContent = t($('auGo').dataset.i);
+  $('auSw').dataset.i = reg ? 'auth_have' : 'auth_new'; $('auSw').textContent = t($('auSw').dataset.i); $('auFg').classList.toggle('hidden', reg);
+  $('auPass').autocomplete = reg ? 'new-password' : 'current-password'; $('auErr').textContent = ''; }
+function askLogin(pend){ AU.pend = pend || null; $('authInapp').classList.toggle('hidden', !INAPP); $('authG').classList.toggle('hidden', INAPP);
+  authMode(false); $('authM').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function closeLogin(){ $('authM').classList.add('hidden'); document.body.style.overflow = ''; }
 function renderProfile(){
   const em = $('meEmail').textContent || '';
   $('profEmail').textContent = em;
@@ -2624,6 +2694,7 @@ const qs = new URLSearchParams(location.search);
 if (LOCAL && (qs.has('preview') || location.protocol === 'file:')) {
   if (qs.get('lang')) setLang(qs.get('lang'));
   if (qs.get('gate')) showGate({login:'gateLogin', soon:'gateSoon'}[qs.get('gate')] || 'gateLogin');
+  else if (qs.has('guest')) showGuest();   // локальная проверка гостевого режима
   else showApp('vashdrugdubai@gmail.com');
 }
 </script>
@@ -2670,7 +2741,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
     setStep(3);
     A.onAuthStateChanged(auth, async u => {
       try {
-        if (!u) { settled = true; return showGate('gateLogin'); }
+        if (!u) { settled = true; return showGuest(); }   // 14.12: без входа — студия открыта для просмотра
         setStep(4);
         const isAdmin = ADMIN_EMAILS.includes(String(u.email || '').toLowerCase());
         // один активный вход (общий с кабинетом): вход здесь выбивает другие устройства, 3+ устройства за сутки — блок
@@ -2680,7 +2751,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
           window._olFresh = false;
           if (r.blocked || r.kicked) {
             settled = true; OL.clearSid(); try { await A.signOut(auth); } catch (e) {}
-            OL.show(r.blocked ? 'blocked' : 'kicked', { onAgain: () => showGate('gateLogin') }); return showGate('gateLogin');
+            OL.show(r.blocked ? 'blocked' : 'kicked', { onAgain: () => askLogin() }); return showGuest();
           }
           if (r.warn) setTimeout(() => OL.show('warn'), 600);
           if (!window._olTimer) {
@@ -2688,17 +2759,19 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
               const cu = auth.currentUser; if (!cu || !OL.sid()) return;
               const c = await OL.check(cu); if (!c.kicked && !c.blocked) return;
               OL.clearSid(); try { await A.signOut(auth); } catch (e) {}
-              OL.show(c.blocked ? 'blocked' : 'kicked', { onAgain: () => showGate('gateLogin') });
+              OL.show(c.blocked ? 'blocked' : 'kicked', { onAgain: () => askLogin() }); location.replace(location.pathname + location.hash);
             };
             window._olTimer = setInterval(tick, 45000);
             document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
           }
         }
         // не админ: пускаем только бета-тестера (галочка «Доступ к студии (бета)» в админке; проверяет сервер)
-        if (!isAdmin) { const beta = window.liveBetaCheck ? await window.liveBetaCheck() : false; if (!beta) { settled = true; return showGate('gateSoon'); } }
+        if (!isAdmin) { const beta = window.liveBetaCheck ? await window.liveBetaCheck() : false; if (!beta) { settled = true; showGuest(); return toast(t('auth_closed')); } }
         setStep(5);
+        GUEST = false; document.body.classList.remove('guest'); closeLogin();
         showApp(u.email);
         settled = true;
+        if (AU.pend) { const pv = AU.pend; AU.pend = null; if (pv !== 'create' || !S.tpl) go(pv); }
       } catch (e) { fail(e); }
     }, e => fail(e));
     window.doLogin = async () => {
@@ -2707,6 +2780,29 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
       // ученики курса входят логином имя@alievacademy.com — можно писать без домена
       const email = em.includes('@') ? em : em + '@alievacademy.com';
       try { window._olFresh = true; await A.signInWithEmailAndPassword(auth, email, pw); } catch (e) { $('lgErr').textContent = t('err_cred') + (e.code && !/invalid|wrong|not-found/.test(e.code) ? ' (' + e.code + ')' : ''); }
+    };
+    // 14.12: вход и регистрация для новых клиентов — email или Google (во встроенных браузерах Instagram/TikTok Google не пускает — там подсказка)
+    const auErr = (e) => { const c = String(e && e.code || ''); $('auErr').textContent = /email-already/.test(c) ? t('err_exists') : /weak-password/.test(c) ? t('err_weak') : /invalid-email/.test(c) ? t('err_email')
+      : /popup-closed|cancelled-popup/.test(c) ? t('err_popup') : t('err_cred') + (c && !/invalid|wrong|not-found/.test(c) ? ' (' + c + ')' : ''); };
+    window.doAuth = async () => {
+      const em = $('auEmail').value.trim(), pw = $('auPass').value; $('auErr').textContent = '';
+      if (!em || !pw) { $('auErr').textContent = t('err_empty'); return; }
+      const email = em.includes('@') ? em : em + '@alievacademy.com';   // ученики курса: логин имя@alievacademy.com можно без домена
+      try { window._olFresh = true;
+        if (AU.reg) { if (pw.length < 6) { $('auErr').textContent = t('err_weak'); return; } await A.createUserWithEmailAndPassword(auth, email, pw); }
+        else await A.signInWithEmailAndPassword(auth, email, pw);
+      } catch (e) { auErr(e); }
+    };
+    window.doGoogle = async () => {
+      $('auErr').textContent = '';
+      try { window._olFresh = true; const pr = new A.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
+        await A.signInWithPopup(auth, pr, A.browserPopupRedirectResolver);   // резолвер только здесь — при загрузке iframe firebaseapp.com не грузим (Safari)
+      } catch (e) { auErr(e); }
+    };
+    window.doForgot = async () => {
+      const em = $('auEmail').value.trim(); if (!em) { $('auErr').textContent = t('err_email'); $('auEmail').focus(); return; }
+      const email = em.includes('@') ? em : em + '@alievacademy.com';
+      try { await A.sendPasswordResetEmail(auth, email); toast(t('auth_sent', { e: email })); } catch (e) { auErr(e); }
     };
     // выход: пробуем штатно, но не ждём дольше 1,5 с — потом всё равно чистим и перезагружаем
     window.doLogout = () => { Promise.race([A.signOut(auth), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).finally(hardLogout); };
