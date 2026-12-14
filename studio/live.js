@@ -374,7 +374,7 @@
   };
   /* ── оплата кредитов MBank через сервер студии: заявка «Я оплатил» → админ проверяет поступление → кредиты ── */
   // Оплата MBank для клиентов включается в день открытия студии ученикам (решение автора): PAY_ON = true. Админ видит её уже сейчас (загрузка QR, проверка).
-  const PAY_ON = false;
+  const PAY_ON = true;
   const payLive = () => LIVE.on && (PAY_ON || LIVE.me.admin);
   let PAYCFG = null;
   const payCfg = async () => PAYCFG || (PAYCFG = await api('/pay/config'));
