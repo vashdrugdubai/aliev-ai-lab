@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.60';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.61';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -1640,6 +1640,10 @@ export default {
           await D.commit([upd(`consents/${me.uid}`, { ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date() }, { merge: true })]);
           // автору в Telegram: «✍ Правила подписаны» + картинка подписи (решение автора 14.12), один раз — вместе с первой записью IP
           try { const st = (await D.get(`students/${me.uid}`))?.data || {}, PL = { basic: 'Базовый', mentor: 'С наставником', group: 'Мини-группа' };
+            // архив: каждая подписанная версия правил хранится отдельно и навсегда (consents_hist/{uid}_{v}) — новая подпись не затирает старую
+            const hid = `consents_hist/${me.uid}_${v.replace(/[^A-Za-z0-9_.-]/g, '_')}`;
+            if (!(await D.get(hid))) await D.commit([upd(hid, { uid: me.uid, name: c.data.name || '', sig: c.data.sig || '', v, text: c.data.text || '', at: c.data.at || new Date(), device: c.data.device || '',
+              ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date(), email: st.email || me.email || '', plan: st.plan || '' })]);
             const when = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             const geo = [cf.city, cf.country].filter(Boolean).join(', ') || '—';
             const cap = `✍ Правила подписаны: ${c.data.name || '—'}, логин ${st.email || me.email || '—'}, тариф ${PL[st.plan] || st.plan || '—'}, ${when} (Дубай), ${geo}`;

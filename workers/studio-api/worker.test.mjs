@@ -780,6 +780,9 @@ await t('правила кабинета: /auth/consent-ip дописывает 
   const ip1 = store['consents/u1'].data.ip; store['consents/u1'].data.ip = 'x';
   eq((await W.fetch(req('/auth/consent-ip', { v: 'r2-2026-12-15' }, 'user'), env)).status, 200); eq(store['consents/u1'].data.ip, 'x', 'второй раз не перезаписывает');
   void ip1; await new Promise((r) => setTimeout(r, 20));
+  const h = store['consents_hist/u1_r2-2026-12-15']; if (!h) throw new Error('нет архива');
+  eq(h.data.name, 'Тест'); eq(h.data.email, 'ivan@alievai.com'); eq(h.data.plan, 'mentor'); eq(h.data.v, 'r2-2026-12-15');
+  console.log('TG-ДЕМО:', tg.join(' | '));
   if (tg.filter((x) => /^PHOTO ✍ Правила подписаны: Тест, логин ivan@alievai.com, тариф С наставником/.test(x)).length !== 1) throw new Error('нет TG: ' + tg.join(' | '));
 });
 
