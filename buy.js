@@ -171,7 +171,7 @@
     if (!open) return;
     var cards = document.querySelectorAll('#plans .plan-card');
     cards.forEach(function (c, i) {
-      var id = c.getAttribute('data-plan') || IDS[i]; var a = c.querySelector('.btn-buy'); if (!a || !id) return;
+      var id = c.getAttribute('data-plan') || IDS[i]; var a = c.querySelector('.btn-buy'); if (!a || !id || a.classList.contains('btn-wait')) return;   // набор закрыт — остаётся лист ожидания
       a.setAttribute('href', '#buy'); a.innerHTML = '<span>' + t('buy') + '</span>';
       a.onclick = function (e) { e.preventDefault(); start(id); };
     });
