@@ -835,8 +835,13 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 .vt .vstl{right:auto;left:10px}
 @media (max-width:720px){
   /* интро на телефоне: 9:16 по ширине экрана без доп. увеличения (лицо целиком), заголовок ниже лица — не поверх рта */
-  .welv{aspect-ratio:9/16!important;max-height:none!important;--wt:6%;--wb:10%}
-  .welv + .home-hero{margin-top:.4rem!important}
+  /* 15.12 (2): интро на телефоне — как на главной курса: тот же вертикальный ролик на весь первый экран, затемнение, заголовок и подзаголовок поверх видео */
+  .welv{width:100vw!important;margin:0 0 0 calc(50% - 50vw)!important;aspect-ratio:auto!important;height:calc(100svh - 128px)!important;max-height:none!important;min-height:460px}
+  .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.15) 30%,rgba(0,0,0,.45) 62%,rgba(6,13,20,.8) 84%,rgb(6,13,20) 100%)!important}
+  .welv + .home-hero{margin-top:calc(-.64 * max(460px,100svh - 128px))!important;padding-top:0!important;text-align:center}
+  .welv + .home-hero > p{display:block!important;color:#e8e8ed;margin:.6rem auto 1.1rem;max-width:30ch;font-size:1rem;line-height:1.45}
+  .welv + .home-hero .h-title{text-shadow:0 2px 18px rgba(0,0,0,.55)}
+  .welv + .home-hero .h-label{color:#e8e8ed;opacity:.85}
   .welsnd.sndb{top:12px;right:12px}
   /* нижнее меню — плотное (сквозь него ничего не видно), тонкая линия сверху; контент не прячется под меню */
   .bnav{background:rgba(6,13,20,.95)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:90!important;isolation:isolate}
@@ -2028,7 +2033,7 @@ function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return; const
 // приветственное видео играет по кругу всегда (без паузы при прокрутке — просьба автора 14.12); пауза только на скрытой вкладке
 (function(){ const v = document.getElementById('welV'); if (!v) return; { const ic = document.getElementById('welIc'); if (ic) ic.innerHTML = sndIc(false); } v.muted = true; v.defaultMuted = true;
   // ролик выбираем сразу (телефон — вертикальная версия)
-  const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v2.jpg'; v.src = ph ? 'tpl/welcome-v2.mp4' : 'tpl/welcome.mp4';
+  const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4';
   const go = () => { if (v.paused && !document.hidden) v.play().catch(()=>{}); };
   go(); v.addEventListener('loadedmetadata', go, { once: true }); v.addEventListener('canplay', go);
   addEventListener('touchstart', go, { once: true, passive: true }); addEventListener('click', go, { once: true });
