@@ -262,7 +262,8 @@
   const STUDIO_API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
   window.openStudio = async function () {
     const d = window._currentUser?.data;
-    if (d && d.studioBeta) { location.href = STUDIO_URL; return; }
+    if (d && (d.studioBeta || window._studioOpen)) { location.href = STUDIO_URL; return; }
+    try { const s = await (await fetch(STUDIO_API + '/public/status')).json(); if (s.open) { location.href = STUDIO_URL; return; } } catch (e) {}   // OPEN=students → открыто всем ученикам
     const m = document.getElementById('studioSoon'), t = document.getElementById('studioSoonText');
     t.textContent = 'Скоро откроется для учеников. Мы сообщим, когда можно будет создавать ролики.';
     m.classList.add('open');
@@ -275,6 +276,8 @@
     const go = document.getElementById('studioCardGo'); if (!go) return;
     go.textContent = data.studioBeta ? 'Открыть студию →' : 'Скоро откроется';
     if (data.studioBeta) document.getElementById('studioCardSub').textContent = 'У вас бета-доступ: генерация видео, озвучка героев и монтаж, вход тем же логином.';
+    if (!data.studioBeta) fetch(STUDIO_API + '/public/status').then((r) => r.json()).then((s) => { if (!s.open) return; window._studioOpen = true;
+      go.textContent = 'Открыть студию →'; document.getElementById('studioCardSub').textContent = 'Студия открыта для учеников курса: генерация видео, озвучка героев и монтаж, вход тем же логином.'; }).catch(() => {});
   }
 
   function loadDashboard(email, data) {

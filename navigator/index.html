@@ -38,6 +38,9 @@ h1 b{color:#6ee0e8;font-weight:700}
 #cClose:focus-visible,.nav button:focus-visible,.go:focus-visible{outline:2px solid #6ee0e8;outline-offset:2px}
 .chip.course{background:#ffd76e;color:#081018}.chip.intro{background:transparent;border:1px solid rgba(255,255,255,.25);color:#c6d2dd}
 .star.course small:before{content:"⭐ "}
+.chip.own{background:linear-gradient(135deg,#ffd76e,#ff8c78);color:#081018}
+.star.own small:before{content:"★ "}.star.own small{color:#ffd76e}.star.own .dot{width:24px;height:24px}
+.plus{margin:12px 0 0;padding:0;list-style:none}.plus li{padding:4px 0 4px 22px;position:relative;color:#e6edf3}.plus li small{display:block;font-size:12.5px;color:#8fa0b2;margin-top:2px}.plus li:before{content:"✓";position:absolute;left:0;color:#78dc96;font-weight:700}
 .grip{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 18px}
 .cat{font-size:12px;letter-spacing:.2em;font-weight:700}
 #cName{font-size:40px;font-weight:800;margin:6px 0 10px}
@@ -78,6 +81,7 @@ const T=[
  ["Claude","text","Пишет длинные сценарии и сюжеты, рекламные тексты, помогает доработать ваши идеи.","Есть бесплатная версия","https://claude.ai",.70,.27],
  ["Midjourney","img","Создаёт красивые кадры и персонажей в стиле мультфильма или кино.","Платная","https://midjourney.com",.16,.47],
  ["Dreamina","img","Создаёт картинки и оживляет их в видео (видео — модель Seedance). Один из главных инструментов курса.","Есть бесплатные кредиты","https://dreamina.capcut.com",.52,.42],
+ ["ALIEV Studio","video","Наша студия ИИ-видео: шаблоны, свои идеи, озвучка героев. Вход тем же логином, что в кабинете курса.","Без подписки · от 39 кр.","../studio/",.40,.53,["Без подписки — платите только за ролики","Оплата через MBank","Интерфейс на кыргызском (и русском, английском)",["От 39 кр. за ролик","4 сек, 480p · ролик 5 сек 720p — 69 кр."],"Модели Seedance 2.0 и 2.5"]],
  ["Kling AI","video","Делает реалистичное видео из картинки или текста с плавными движениями.","Есть бесплатные кредиты","https://klingai.com",.82,.45],
  ["Higgsfield","video","Видео с кинематографичными движениями камеры и эффектами. Отлично для рекламы.","Есть пробные кредиты","https://higgsfield.ai",.66,.58],
  ["ElevenLabs","voice","Озвучка: разные голоса для персонажей и копия вашего собственного голоса.","Есть бесплатный лимит","https://elevenlabs.io",.28,.62],
@@ -86,7 +90,8 @@ const T=[
  ["CapCut","edit","Собирает сцены, озвучку и музыку в готовый ролик. Субтитры, переходы, эффекты.","Есть бесплатная версия","https://www.capcut.com",.82,.80]
 ];
 const COURSE=new Set(['ChatGPT','Claude','Dreamina','ElevenLabs','CapCut']);
-const links=[[0,1],[0,2],[0,3],[1,3],[1,4],[3,5],[4,5],[2,6],[3,6],[6,7],[6,8],[5,8],[8,9],[5,9]];
+const OWN=new Set(['ALIEV Studio']);   // наша студия — пометка «Наш» и кнопка «Открыть студию»
+const links=[[0,1],[0,2],[0,3],[1,3],[1,5],[3,6],[5,6],[2,7],[3,7],[7,8],[7,9],[6,9],[9,10],[6,10],[3,4],[4,6],[4,7]];   // 4 = ALIEV Studio
 const cv=document.getElementById('sky'),x=cv.getContext('2d');let W,H,bg=[],t=0;
 function size(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
  bg=Array.from({length:180},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4*devicePixelRatio,p:Math.random()*6}));place()}
@@ -99,15 +104,16 @@ function draw(){t+=.016;x.clearRect(0,0,W,H);
   gr.addColorStop(0,C[T[a][1]][1]+'55');gr.addColorStop(1,C[T[b][1]][1]+'55');x.strokeStyle=gr;x.beginPath();x.moveTo(p[0]*devicePixelRatio,p[1]*devicePixelRatio);x.lineTo(q[0]*devicePixelRatio,q[1]*devicePixelRatio);x.stroke()});
  requestAnimationFrame(draw)}
 const box=document.getElementById('stars');let els=[];
-T.forEach((s,i)=>{const d=document.createElement('div');d.className='star'+(COURSE.has(s[0])?' course':'');d.style.setProperty('--c',C[s[1]][1]);d.style.animationDelay=(i*.6)+'s';
+T.forEach((s,i)=>{const d=document.createElement('div');d.className='star'+(COURSE.has(s[0])?' course':'')+(OWN.has(s[0])?' own':'');d.style.setProperty('--c',C[s[1]][1]);d.style.animationDelay=(i*.6)+'s';
  d.innerHTML='<div class="dot"></div><small>'+s[0]+'</small>';d.onclick=()=>open(i);box.appendChild(d);els.push(d)});
 function place(){els.forEach((d,i)=>{const[a,b]=pos(i);d.style.left=a+'px';d.style.top=b+'px'})}
 const lg=document.getElementById('legend');Object.values(C).forEach(([n,c])=>{lg.innerHTML+='<span><i style="background:'+c+';box-shadow:0 0 8px '+c+'"></i>'+n+'</span>'});
 let cur=0;const seen=new Set();
 function open(i){cur=i;const s=T[i],[cat,c]=C[s[1]];seen.add(i);els[i].classList.add('seen');
  cCat.textContent=cat;cCat.style.color=c;cName.textContent=s[0];cDesc.textContent=s[2];
- const inC=COURSE.has(s[0]);cCourse.textContent=inC?'⭐ В курсе':'Для знакомства';cCourse.className='chip '+(inC?'course':'intro');
- cPrice.textContent=s[3];cPrice.style.background=s[3]=='Платная'?'#f0c46e':c;cGo.href=s[4];cGo.style.background=c;
+ const own=OWN.has(s[0]);if(own&&s[7]){const ul=document.createElement('ul');ul.className='plus';s[7].forEach(p=>{const li=document.createElement('li');if(Array.isArray(p)){li.textContent=p[0];const sm=document.createElement('small');sm.textContent=p[1];li.appendChild(sm)}else li.textContent=p;ul.appendChild(li)});cDesc.appendChild(ul)}
+ const inC=COURSE.has(s[0]);cCourse.textContent=own?'★ Наш':inC?'⭐ В курсе':'Для знакомства';cCourse.className='chip '+(own?'own':inC?'course':'intro');
+ cPrice.textContent=s[3];cPrice.style.background=s[3]=='Платная'?'#f0c46e':c;cGo.href=s[4];cGo.style.background=c;cGo.textContent=own?'Открыть студию →':'Открыть сайт →';if(own)cGo.removeAttribute('target');else cGo.target='_blank';
  card.classList.add('open');shade.classList.add('open');count.textContent='Изучено '+seen.size+' из '+T.length}
 function close(){card.classList.remove('open');shade.classList.remove('open')}
 shade.onclick=close;cClose.onclick=close;addEventListener('keydown',e=>{if(!card.classList.contains('open'))return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')next.click();else if(e.key==='ArrowLeft')prev.click()});prev.onclick=()=>open((cur+T.length-1)%T.length);next.onclick=()=>open((cur+1)%T.length);
