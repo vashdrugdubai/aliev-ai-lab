@@ -1,3 +1,4 @@
+import { REAL_FACE } from './realface.enc.js';   // проба Kling на реальном фото автора (зашифровано, ключ только на сервере)
 // Cloudflare Worker «aliev-studio»: генерация видео (BytePlus ModelArk / Seedance) и голоса (ElevenLabs) для студии.
 //
 // Ключи — только в секретах Worker (wrangler secret put), в коде и git их нет:
@@ -40,7 +41,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.36';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.37';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -962,6 +963,66 @@ function klingBillHtml(b, kt, esc) {
 <p>Итого списано: ${Math.round(b.detail.reduce((a, d) => a + Number(d.amount || 0), 0) * 100) / 100} units. Остаток после последнего списания: ${last ? last.after : '—'}.</p>
 <p>Пакеты (остаток Kling обновляет с задержкой до 12 ч): ${b.packs.map((p) => `${esc(p.name)} — ${p.left} из ${p.total} (${esc(p.status)})`).join('; ') || '—'}</p>`;
 }
+/* ───────── проба Kling на реальном фото автора (14.12, автор: «моё фото, согласие даю») ─────────
+   Фото не кладём в публичный репозиторий открыто: сервер создаёт пару ключей RSA (закрытый — только в Firestore),
+   отдаёт открытый на GET /facekey, фото шифруется им (AES-GCM + RSA-OAEP) и попадает в код уже зашифрованным.
+   Сервер расшифровывает, кладёт фото в R2 tmp/ на время запроса, после ответа Kling удаляет фото из R2 и закрытый ключ. */
+const SELF_URL = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+const b64u8 = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+export async function faceKey(D) {
+  const d = await D.get('studio_meta/facekey');
+  if (d?.data.pub) return JSON.parse(d.data.pub);
+  const kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+  const pub = await crypto.subtle.exportKey('jwk', kp.publicKey), priv = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  await D.commit([upd('studio_meta/facekey', { pub: JSON.stringify(pub), priv: JSON.stringify(priv), at: new Date() })]);
+  return pub;
+}
+async function faceDecrypt(D, enc) {
+  const d = await D.get('studio_meta/facekey'); if (!d?.data.priv) throw new Error('нет закрытого ключа');
+  const pk = await crypto.subtle.importKey('jwk', JSON.parse(d.data.priv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+  const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64u8(enc.k));
+  const ak = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct)));
+}
+export async function realKlingTick(env, D, enc = REAL_FACE) {
+  if (!env.KLING_API_KEY || !enc) return;
+  const doc = await D.get('studio_meta/realkling');
+  if (!doc) {
+    const r = { startedAt: new Date(), tpl: 'boxing', model: 'kling30', audio: true };
+    try {
+      const img = await faceDecrypt(D, enc), key = `tmp/real-${rand(10)}.jpg`;
+      await env.MEDIA.put(key, img, { httpMetadata: { contentType: 'image/jpeg' } }); r.photoKey = key;
+      let prompt = '';
+      try { const tp = await D.get('studio_prompts/boxing'); prompt = String(tp?.data.prompt || '').replace(/\{(\w+)\}/g, (_, v) => (v === 'NAME' || v === 'HERO' ? 'Aibek' : '')).replace(/\s+/g, ' ').trim(); } catch (e) {}
+      if (prompt.length < 10) prompt = 'The man from the photo is a boxer in the ring: intense focus, gloves up, cinematic light, crowd noise.';
+      r.task = await provCreate(env, 'kling30', { prompt, duration: 5, ratio: '9:16', res: '720p', imageUrl: `${env.SELF_URL || SELF_URL}/m/${key}`, audio: true }); r.status = 'queued';
+      await D.commit([upd(`studio_consents/author-realkling-${Date.now()}`, { kind: 'photo_person', note: 'автор: своё фото, согласие дано в чате 14.12 15:27', tpl: 'boxing', model: 'kling30', at: new Date() })]);
+    } catch (e) { r.status = 'rejected'; r.error = String(e.message || e).slice(0, 500); }
+    if (r.status === 'rejected') await realKlingCleanup(env, D, r);
+    await D.commit([upd('studio_meta/realkling', r)]);
+    if (r.status === 'rejected') await notify(env, 'проба Kling на реальном фото: отказ — ' + r.error);
+    return;
+  }
+  const r = doc.data; if (r.status !== 'queued' && r.status !== 'running') return;
+  let t; try { t = await provGet(env, 'kling30', r.task); } catch (e) { return; }
+  if (t.status === 'succeeded' && t.url) {
+    const vr = await fetch(t.url); if (!vr.ok) return;
+    const key = `selftest/kling-real-boxing-${rand(8)}.mp4`; await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+    Object.assign(r, { status: 'succeeded', key, units: 4.5, doneAt: new Date() });
+  } else if (t.status === 'failed') Object.assign(r, { status: 'failed', error: JSON.stringify(t.error || {}).slice(0, 500), doneAt: new Date() });
+  else { if (t.status !== r.status) { r.status = t.status; await D.commit([upd('studio_meta/realkling', r)]); } return; }
+  await realKlingCleanup(env, D, r);
+  await D.commit([upd('studio_meta/realkling', r)]);
+  await notify(env, `проба Kling на реальном фото: ${r.status === 'succeeded' ? 'готово ✅' : 'отказ — ' + r.error}. Фото удалено. /selftest`);
+}
+async function realKlingCleanup(env, D, r) {
+  try { if (r.photoKey) await env.MEDIA.delete(r.photoKey); r.photoDeleted = true; } catch (e) { r.photoDeleted = false; }
+  try { await D.commit([del('studio_meta/facekey')]); r.keyDeleted = true; } catch (e) {}
+}
+function realKlingHtml(rk, base, esc) {
+  if (!rk) return '';
+  return `<h3>Kling 3.0 на реальном фото (автор, с согласием) — «Бокс», 5 сек, со звуком</h3><p>Статус: ${esc(rk.status)}${rk.error ? ' — ' + esc(rk.error) : ''}. Фото из R2 удалено: ${rk.photoDeleted ? 'да' : rk.status === 'queued' || rk.status === 'running' ? 'после ответа Kling' : 'нет'}.</p>${rk.key ? `<p><a href="${base}/m/${rk.key}">mp4</a><br><video src="${base}/m/${rk.key}" controls playsinline width="220"></video></p>` : ''}`;
+}
 function klingHtml(kt, base, esc) {
   if (!kt) return '<h2>Проба Kling</h2><p>ждём ключ KLING_API_KEY</p>';
   const rows = Object.entries(kt.cases || {}).map(([tpl, r]) => `<tr><td>${esc(tpl)}${r.audio === false ? ' (без звука)' : ''}<br><img src="${esc(r.img)}" width="90"></td><td>${esc(r.status)}</td><td>${r.units ? r.units + ' units ≈ $' + r.costUsd : (r.status === 'rejected' || r.status === 'failed' ? '0' : '')}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="200"></video>` : esc(r.error || '')}</td></tr>`).join('');
@@ -1075,12 +1136,12 @@ function faceHtml(ft, base, esc) {
   return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
 <table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
 }
-function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb) {
+function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -1103,6 +1164,7 @@ export default {
     try { await voiceSamplesTick(env, D); } catch (e) { console.log('samples', e.message); }
     try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
+    try { await realKlingTick(env, D, env.__REAL_FACE || REAL_FACE); } catch (e) { console.log('realkling', e.message); }
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
@@ -1136,14 +1198,17 @@ export default {
         if (id && (await D0.get(`studio_showcase/${id}`))) await D0.commit([inc(`studio_showcase/${id}`, 'views', 1)]); } catch (e) {}
       return json(200, { ok: true }, origin);
     }
+    if (req.method === 'GET' && path === '/facekey') {   // открытый ключ для шифрования фото пробы (закрытый — только на сервере)
+      try { return json(200, { jwk: await faceKey(await getDb()) }, origin); } catch (e) { return json(500, { error: e.message }, origin); }
+    }
     if (req.method === 'GET' && path === '/selftest') {
       let s = null, vs = null, cur = null; try { const D0 = await getDb(); s = (await D0.get('studio_meta/selftest'))?.data; vs = (await D0.get('studio_meta/voice_samples'))?.data; cur = (await D0.get('studio_meta/voices'))?.data.list; } catch (e) {}
       let ft = null; try { ft = (await (await getDb()).get('studio_meta/facetest'))?.data; } catch (e) {}
       let kt = null; try { kt = (await (await getDb()).get('studio_meta/klingtest'))?.data; } catch (e) {}
       let ct = null; try { ct = (await (await getDb()).get('studio_meta/cartoontest'))?.data; } catch (e) {}
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
-      const kb = await klingBilling(env).catch(() => null);
-      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      const kb = await klingBilling(env).catch(() => null); let rk = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; } catch (e) {}
+      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env) }, origin);
 

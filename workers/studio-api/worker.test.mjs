@@ -372,6 +372,23 @@ await t('проба Kling: «balance not enough» → повтор через 5 
   await W.scheduled({}, env, {}); const k = store['studio_meta/klingtest'].data;
   eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 3]]); eq(tg.length, 1);
 });
+await t('проба Kling на реальном фото: шифрование ключом сервера, фото в R2 только до ответа Kling, ключ удаляется', async () => {
+  reset({ KLING_API_KEY: 'k' });
+  const jwk = (await (await W.fetch(req('/facekey', null, null), env)).json()).jwk; eq(jwk.kty, 'RSA'); eq(jwk.d, undefined, 'закрытой части нет');
+  const pub = await crypto.subtle.importKey('jwk', jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+  const ak = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+  const photo = new TextEncoder().encode('JPEGDATA'), b64 = (u) => Buffer.from(u).toString('base64');
+  const enc = { k: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', ak)))), iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, photo))) };
+  env.__REAL_FACE = enc; let poll = 'running';
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'rk1' } }) : Response.json({ data: [{ status: poll, outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
+  await W.scheduled({}, env, {}); const rk = store['studio_meta/realkling'].data; eq(rk.status, 'queued');
+  const post = calls.prov.find((c) => c.method === 'POST' && /tmp\/real-/.test(JSON.stringify(c.body))); const ff = post.body.contents.find((c) => c.type === 'first_frame').url;
+  eq(new TextDecoder().decode(r2.m.get(rk.photoKey).v), 'JPEGDATA'); eq(ff.endsWith('/m/' + rk.photoKey), true); eq(post.body.settings.audio, 'native');
+  poll = 'succeeded'; await W.scheduled({}, env, {}); const d = store['studio_meta/realkling'].data;
+  eq([d.status, d.photoDeleted, d.keyDeleted, r2.m.has(rk.photoKey), !!store['studio_meta/facekey']], ['succeeded', true, true, false, false]);
+  eq(tg.some((m) => /реальном фото: готово/.test(m)), true);
+  await W.scheduled({}, env, {}); eq(calls.prov.filter((c) => c.method === 'POST' && /tmp\/real-/.test(JSON.stringify(c.body))).length, 1, 'один раз');
+});
 await t('бета-тестер: студия закрыта, но ученику с studioBeta открыта; админ ставит галочку и начисляет кредиты; шаблоны с лицами «Скоро»', async () => {
   reset({ OPEN: '0' }); put('students/u1', { status: 'active', name: 'Тест' }); put('studio_meta/facetest', { toonOk: false });
   eq((await W.fetch(req('/me', null, 'user'), env)).status, 403, 'без галочки закрыто');
