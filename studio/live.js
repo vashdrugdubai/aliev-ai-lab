@@ -53,6 +53,16 @@
   const origShowApp = window.showApp;
   window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
 
+  /* ── 14.12: шаблон с лицами + загружено реальное фото → модель Kling 3.0 720p (сервер ставит её сам, /me.tplPhoto). Без фото — модель шаблона ── */
+  function kPhotoModel() {
+    if (!LIVE.on || !LIVE.me || !S.tpl) return false;
+    const pm = (LIVE.me.tplPhoto || {})[S.tpl]; if (!pm || !CATALOG[pm] || !model(pm)) return false;
+    const X = TEMPLATES.find((z) => z.id === S.tpl), want = S.photos.length ? pm : tplModel(X).id;
+    if (S.model === want) return false;
+    S.model = want; S.res = S.photos.length ? '720p' : resOf(S.model, S.res); const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; return true;
+  }
+  const _lvRenderPhotos = renderPhotos; renderPhotos = function () { _lvRenderPhotos(); if (kPhotoModel()) { renderModels(); renderSummary(); } };
+  const _lvRenderSummary = renderSummary; renderSummary = function () { if (kPhotoModel()) renderModels(); _lvRenderSummary(); };
   /* ── шаблоны с реальными лицами: «Скоро», пока BytePlus не принимает фото реальных людей (список с сервера /me.tplSoon) ── */
   const tplSoon = (id) => LIVE.on && ((LIVE.me && LIVE.me.tplSoon) || []).includes(id);
   const soonMsg = () => W('Скоро: шаблоны с реальными лицами временно недоступны. Мультяшные шаблоны работают.', 'Жакында: чыныгы жүздөр менен шаблондор убактылуу жеткиликсиз. Мультфильм шаблондору иштейт.', 'Soon: templates with real faces are temporarily unavailable. Cartoon templates work.');
@@ -160,7 +170,7 @@
         if (e.status === 402) { toast(t('toast_low')); go('balance'); return; }
         if (e.data && e.data.error === 'consent_required') { toast(t('face_ok')); return; }
         if (e.data && e.data.error === 'real_photo') { toast(t('real_photo')); return; }
-        if (e.data && ['day_limit', 'day_cap', 'paused'].includes(e.data.error)) { toast(t('lim_' + e.data.error)); return; }
+        if (e.data && ['day_limit', 'day_cap', 'paused', 'kling_low'].includes(e.data.error)) { toast(t('lim_' + e.data.error)); return; }
         if (e.status === 429) { toast(W('Уже идут 4 ролика — дождитесь готовых.', '4 ролик даярдалып жатат — күтө туруңуз.', '4 videos already in progress.')); return; }
         toast(W('Ошибка сервера: ', 'Сервер катасы: ', 'Server error: ') + e.message); return;
       }
