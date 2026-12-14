@@ -688,6 +688,23 @@ body.cvprint #cvPrint .cvx{width:210mm;min-height:297mm}@page{size:A4;margin:0}b
   .vid .bd b{font-size:13px}
   .vid .bd .pr{float:none;display:block}
 }
+/* 14.12 широкий экран (как у Higgsfield): главная, библиотека, сравнение и шапка почти на всю ширину */
+.top-in,#v-home>.wrap,#v-library>.wrap,#v-compare>.wrap{max-width:1800px;padding-left:clamp(1rem,2.6vw,3rem);padding-right:clamp(1rem,2.6vw,3rem)}
+@media (min-width:1500px){.vgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.strip{grid-auto-columns:calc((100% - 5*1rem)/6)}}
+@media (min-width:2100px){.vgrid{grid-template-columns:repeat(7,minmax(0,1fr))}.strip{grid-auto-columns:calc((100% - 6*1rem)/7)}}
+@media (min-width:1900px){.mgrid{grid-template-columns:repeat(5,1fr)}}
+@media (min-width:2300px){.mgrid{grid-template-columns:repeat(6,1fr)}}
+@media (min-width:1500px){.feat{height:min(720px,72vh)}}
+/* 14.12 карточки «Модели»: фоном короткий пример (на телефоне — первый кадр), сверху затемнение и текст */
+.mcard.mv{overflow:hidden;min-height:250px;display:flex;flex-direction:column;justify-content:flex-end;padding-top:3.4rem;background:#05080d;isolation:isolate}
+.mcard .mbg{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
+.mcard.mv::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,.05) 30%,rgba(0,0,0,.6) 62%,rgba(0,0,0,.9) 100%)}
+@media (hover:hover){.mcard.mv:hover .mbg{transform:scale(1.05)}}
+.mcard.mv .ic{position:absolute;top:.8rem;left:.8rem;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.mcard.mv .v{color:#cfd3d8}.mcard.mv .p{color:#cfd3d8}
+@media (min-width:1500px){.mcard.mv{min-height:300px}}
+@media (max-width:900px) and (min-width:421px){.mcard.mv{min-height:240px}}
+@media (max-width:420px){.mcard.mv{min-height:210px;padding-top:3rem}}
 </style>
 </head>
 <body>
@@ -1847,11 +1864,16 @@ const STUDIO_PUB = 'https://aliev-studio.aliev-ai-lab.workers.dev';
 const HOME_M = ['flash25','seed2','seed25','draft25','fast2','mini','kling30o','kling30'];
 const MBADGE = {flash25:'trend', seed25:'k4', draft25:'new', kling30o:'new'};
 const MNAME = {kling30o:L3('Мультик с вашим лицом','Сиздин жүзүңүз мультфильмде','Cartoon with your face'), kling30:L3('Губы и речь','Эрин жана сүйлөө','Lips and speech')};
+// фон карточки модели: короткий пример 3 сек без звука (previews/models/<id>.mp4, до 160 КБ); на телефоне и при «меньше движения» — только первый кадр
+const MCARD_LITE = matchMedia('(max-width:720px), (hover:none), (prefers-reduced-motion:reduce)').matches;
+function mcardBg(id){ const b = '../previews/models/' + id;
+  return MCARD_LITE ? `<img class="mbg" src="${b}.jpg" alt="" loading="lazy" decoding="async">`
+    : `<video class="mbg" src="${b}.mp4" poster="${b}.jpg" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>`; }
 function renderModelsHome(){
   const el = $('mdlCards'); if (!el) return;
   el.innerHTML = HOME_M.map(id => { const m = model(id); if (!m) return ''; const ok = usable(id), b = ok ? MBADGE[id] : 'soon';
     const nm = m.nm ? tr(m.nm) : MNAME[id] ? tr(MNAME[id]) : m.n, ver = CATALOG[id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : m.n;
-    return `<div class="mcard rv ${ok?'':'off'}" onclick="homeModel('${id}')">${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
+    return `<div class="mcard mv rv ${ok?'':'off'}" onclick="homeModel('${id}')">${mcardBg(id)}${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
       <span class="ic">${CATALOG[id].prov === 'kling' ? '✦' : '◆'}</span><b>${esc(nm)}</b><span class="v">${esc(ver)}</span><span class="c">${esc(t('cap_'+id))}</span>
       ${ok?`<span class="p">${t('m_from15',{p:'<em>'+num(price(m,15,'720p','9:16'))+'</em>'})}</span>`:''}</div>`; }).join('');
 }
