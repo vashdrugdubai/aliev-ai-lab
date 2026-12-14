@@ -57,9 +57,9 @@
   function kPhotoModel() {
     if (!LIVE.on || !LIVE.me || !S.tpl) return false;
     const pm = (LIVE.me.tplPhoto || {})[S.tpl]; if (!pm || !CATALOG[pm] || !model(pm)) return false;
-    const X = TEMPLATES.find((z) => z.id === S.tpl), want = S.photos.length ? pm : tplModel(X).id;
+    const X = TEMPLATES.find((z) => z.id === S.tpl), enough = S.photos.length >= ((LIVE.me.tplPhotoMin || {})[S.tpl] || 1), want = enough ? pm : tplModel(X).id;   // парфюм: Kling только когда есть и флакон, и лицо
     if (S.model === want) return false;
-    S.model = want; S.res = S.photos.length ? '720p' : resOf(S.model, S.res); const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; return true;
+    S.model = want; S.res = enough ? '720p' : resOf(S.model, S.res); const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; return true;
   }
   const _lvRenderPhotos = renderPhotos; renderPhotos = function () { _lvRenderPhotos(); if (kPhotoModel()) { renderModels(); renderSummary(); } };
   const _lvRenderSummary = renderSummary; renderSummary = function () { if (kPhotoModel()) renderModels(); _lvRenderSummary(); };
@@ -154,7 +154,7 @@
     if (!LIVE.me.admin && p > S.bal) { toast(t('toast_low')); go('balance'); return; }
     const btns = document.querySelectorAll('[onclick^="startGen"]'); btns.forEach((b) => (b.disabled = true));
     try {
-      const imgs = (await Promise.all([...S.photos, ...(S.custom ? S.refs : [])].slice(0, 4).map((u) => shrink(u)))).filter(Boolean);
+      const imgs = (await Promise.all([...S.photos, ...(S.custom ? S.refs : [])].slice(0, (LIVE.me.draftTpl || []).includes(S.tpl) ? 7 : 4).map((u) => shrink(u)))).filter(Boolean);
       // фото людей → нужна галочка «это я или человек дал согласие»
       const face = !!imgs.length;
       if (face && !($('faceOkBox') || {}).checked) { toast(t('face_ok')); const fo = $('faceOk'); if (fo) { fo.classList.remove('hidden'); fo.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
