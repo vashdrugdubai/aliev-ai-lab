@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.47';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.48';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -831,7 +831,9 @@ export const jobAudio = (b) => b.audio !== false && !MUTE_TPL.includes(String(b.
 // (BytePlus пропускает нарисованных, реальное фото отклоняет бесплатно и кредиты возвращаются). С ключом Kling — Kling 3.0 Omni и любое фото.
 // «Скоро» — только 16 шаблонов с реальными лицами.
 // 14.12 решение автора: с ключом Kling 16 шаблонов с лицами открыты. Реальное фото клиента → Kling 3.0 (720p), без фото — Seedance как было.
-export function tplSoonList(ft, env, me) { return env?.KLING_API_KEY && (env.KLING_FACES === 'on' || me?.admin || me?.e2e) ? [] : [...FACE_REAL_TPL]; }
+// 14.12: «Одно фото — 10 образов» на Seedance 2.5 — реальные лица «Скоро» у клиентов всегда (пока BytePlus не открыл реальные фото)
+export const SOON_ALWAYS = ['onephoto'];
+export function tplSoonList(ft, env, me) { return [...(me?.admin ? [] : SOON_ALWAYS), ...(env?.KLING_API_KEY && (env.KLING_FACES === 'on' || me?.admin || me?.e2e) ? [] : FACE_REAL_TPL)]; }
 // 14.12 черновики шаблонов (видит и запускает только админ, решение автора): промпт — studio_prompts/<id> (parts — по частям),
 // видео-образец движения — R2 tpl/<id>-ref.mp4. Оба кладёт разовый посев (tplSeedTick) из зашифрованного файла.
 export const DRAFT_TPL = {

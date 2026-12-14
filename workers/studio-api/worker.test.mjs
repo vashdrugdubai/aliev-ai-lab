@@ -414,7 +414,8 @@ await t('шаблон с лицами: с реальным фото → Kling 3.
   eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplSoon.includes('boxing'), true, 'до KLING_FACES=on клиентам ещё «Скоро»');
   eq((await (await W.fetch(req('/me', null), env)).json()).tplSoon.length, 0, 'админу открыто');
   reset({ OPEN: 'students', KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('students/u1', { status: 'active' }); put('studio_users/u1', { credits: 2000 });
-  const me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq([me.tplSoon.length, me.tplPhoto.boxing], [0, 'kling30']);
+  const me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq([me.tplSoon, me.tplPhoto.boxing], [['onephoto'], 'kling30'], 'клиенту «Скоро» только «Одно фото — 10 образов»');
+  eq((await W.fetch(req('/jobs', { ...JOB, model: 'seed25', duration: 15, tpl: 'onephoto' }, 'user'), env)).status, 409);
   provReply = (url, opt) => /billing/.test(url) ? Response.json({ code: 0, data: { result: { detail: [{ task_id: 'x', deduction_time: 1, deduction_amount: 4.5, unit_before_deduction: 88, unit_after_deduction: 83.5 }] } } })
     : /costs/.test(url) ? Response.json({ data: {} }) : opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt1' } }) : Response.json({ data: [{ status: 'running' }] });
   const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', res: '1080p', duration: 15, tpl: 'boxing' }, 'user'), env)).json();

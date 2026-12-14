@@ -327,6 +327,10 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .svid .tx b{font-size:14px}.svid .who{font-size:12px;color:#cfd3d8;margin-top:.25rem;display:block}
 /* большой блок шаблона на всю ширину (после «В тренде») */
 #featSec{margin:.6rem 0 2rem}
+.welv{position:relative;max-width:1100px;margin:1.4rem auto .4rem;border-radius:24px;overflow:hidden;aspect-ratio:16/9;background:#000;box-shadow:0 30px 80px -20px rgba(0,0,0,.8);border:1px solid rgba(255,255,255,.08)}
+.welv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.welsnd{position:absolute;right:16px;bottom:16px;z-index:2;display:inline-flex;align-items:center;gap:.4rem;font:600 14px Inter,-apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:.6rem 1.1rem;cursor:pointer}
+.welsnd.on{color:#5fe1e6;border-color:rgba(95,225,230,.6)}
 .feat{position:relative;overflow:hidden;border-radius:28px;height:min(600px,72vh);background:#05080d;display:grid;grid-template-columns:1fr auto;align-items:center;cursor:pointer;isolation:isolate}
 .feat .fbg{position:absolute;inset:-40px;z-index:-2;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;margin:0;border-radius:0;box-shadow:none;aspect-ratio:auto;filter:blur(28px) brightness(.45);transform:scale(1.1)}
 .feat::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,.25) 60%,rgba(0,0,0,.1) 100%)}
@@ -345,6 +349,8 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .feat.wide video{height:auto;width:calc(100% - clamp(1rem,4vw,3rem));max-height:72vh}
 @media (max-width:720px){
   #featSec{margin:.4rem -1.5rem 1.6rem}
+  .welv{margin:.2rem -1.5rem .4rem;max-width:none;border-radius:0;border:0}
+  .welsnd{right:12px;bottom:12px;font-size:13px;padding:.5rem .9rem}
   .feat{border-radius:0;height:auto;aspect-ratio:9/16;max-height:88vh;display:block}
   .feat .fbg,.feat::before{display:none}
   .feat .fv{position:absolute;inset:0;height:100%}
@@ -773,6 +779,9 @@ body.cvprint #cvPrint .cvx{width:210mm;min-height:297mm}@page{size:A4;margin:0}b
   <!-- ШАБЛОНЫ (главная) -->
   <main id="v-home" class="view">
     <div class="wrap">
+      <!-- 14.12: приветственный ролик автора — вверху главной, без звука, кнопка «со звуком» (на телефоне — на всю ширину) -->
+      <section id="welSec" class="welv"><video id="welV" src="tpl/welcome.mp4" poster="tpl/welcome.jpg" muted loop autoplay playsinline preload="auto"></video>
+        <button class="welsnd" id="welSnd" onclick="welSound()"><span id="welIc">🔊</span> <span id="welTx" data-i="wel_on">Со звуком</span></button></section>
       <section class="hero home-hero">
         <div class="h-label" data-i="hero_l">Студия ИИ-видео</div>
         <h1 class="h-title" data-ih="hero_t">Ваша идея — <span class="ai">готовый ролик</span></h1>
@@ -1075,7 +1084,7 @@ ru:{
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Бета-доступ · ролики настоящие, кредиты начисляет администратор', proto_admin:'Режим админа · генерации настоящие и для вас бесплатные · клиентам студия пока закрыта', cr:'кр.', sec:'сек',
   proto:'Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые',
-  hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
+  wel_on:'Со звуком', wel_off:'Без звука', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
   hero_s:'Выберите шаблон, добавьте фото и имена — сценарий, сцены, голос и музыку студия сделает сама. Без подписки, оплата MBank.',
   l_idea:'Опишите идею', idea_ph:'Например: моя дочка Айлин летит на ракете на день рождения к бабушке, все звёзды поздравляют её…',
   improve:'Улучшить с ИИ', l_photo:'Фото героев', opt:'— по желанию, до 3', add_photo:'Добавить фото', hero_n:'Герой',
@@ -1116,7 +1125,7 @@ ky:{
   err_cred:'Логин же сырсөз туура эмес', err_empty:'Email жана сырсөздү жазыңыз',
   t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Тил', prof_cab:'Курстун кабинетине кайтуу', prof_cv:'Резюме жана видео-визитка', prof_topup:'Балансты толуктоо', prof_hist:'Толуктоолордун тарыхы', prof_none:'Азырынча толуктоо жок', proto_beta:'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', proto_admin:'Админ режими · генерациялар чыныгы жана сиз үчүн акысыз · кардарларга студия азырынча жабык', cr:'кр.', sec:'сек',
   proto:'Прототип · администраторго гана көрүнөт · генерация жана төлөм туташкан эмес, маалыматтар сыноо үчүн',
-  hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
+  wel_on:'Үнү менен', wel_off:'Үнсүз', hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
   hero_s:'Шаблон тандап, сүрөт жана аттарды кошуңуз — сценарий, сахналар, үн жана музыканы студия өзү жасайт. Жазылуусуз, MBank менен төлөө.',
   l_idea:'Идеяңызды жазыңыз', idea_ph:'Мисалы: кызым Айлин туулган күнүндө чоң апасына ракета менен учуп барат, бардык жылдыздар аны куттуктайт…',
   improve:'ИИ менен жакшыртуу', l_photo:'Каармандардын сүрөтү', opt:'— каалаганча, 3кө чейин', add_photo:'Сүрөт кошуу', hero_n:'Каарман',
@@ -1157,7 +1166,7 @@ en:{
   err_cred:'Wrong login or password', err_empty:'Enter email and password',
   t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', t_prof:'Profile', prof_lang:'Language', prof_cab:'Back to the course account', prof_cv:'CV & video card', prof_topup:'Top up balance', prof_hist:'Top-up history', prof_none:'No top-ups yet', proto_beta:'Beta access · real videos, credits are added by the admin', proto_admin:'Admin mode · real generations, free for you · the studio is still closed to customers', cr:'cr.', sec:'sec',
   proto:'Prototype · visible to admin only · generation and payments are not connected, test data',
-  hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
+  wel_on:'With sound', wel_off:'Mute', hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
   hero_s:'Pick a template, add photos and names — the studio makes the script, scenes, voice and music.',
   l_idea:'Describe your idea', idea_ph:'For example: my daughter Aylin flies a rocket to her grandma’s on her birthday, and all the stars congratulate her…',
   improve:'Improve with AI', l_photo:'Character photos', opt:'— optional, up to 3', add_photo:'Add photo', hero_n:'Character',
@@ -1726,6 +1735,19 @@ const NEW_TPLS = [
 ];
 NEW_TPLS.forEach(x => { x.videos = Array.from({length:x.pv}, (_, i) => 'tpl/' + x.id + '-' + (i + 1)); x.video = x.videos[0] + '.mp4'; x.poster = x.videos[0] + '.jpg'; });
 TEMPLATES.push(...NEW_TPLS);
+// 14.12: «Одно фото — 10 образов» (Seedance 2.5, 15 сек 16:9). Реальные лица — «Скоро» (сервер тоже не принимает у клиентов)
+TEMPLATES.push({id:'onephoto', rec:'seed25', cats:['fantasy','trends'], fmt:'cinema', len:15, ar:'h', pa:'16/9', badge:L3('10 образов','10 образ','10 looks'), bg:'linear-gradient(160deg,#0a0a0a 0%,#2a2f33 55%,#7a1a1a 100%)',
+  ic:'<circle cx="12" cy="9" r="5"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/><path d="M9 8h.01M15 8h.01"/>',
+  n:L3('Одно фото — 10 образов','Бир сүрөт — 10 образ','One photo — 10 looks'),
+  d:L3('Ваше лицо превращается в куклу, клоуна, ведьму, вампира…','Жүзүңүз куурчакка, клоунга, жезкемпирге, вампирге айланат…','Your face turns into a doll, a clown, a witch, a vampire…'),
+  idea:L3('Крупный портрет на тёмном фоне: ваше лицо по очереди превращается в фарфоровую куклу, клоуна, упыря, ведьму, вампира, киборга — и снова становится вами. Кинематографичный свет, 15 секунд.','Караңгы фондогу ири портрет: жүзүңүз кезек-кезек фарфор куурчакка, клоунга, желмогузга, жезкемпирге, вампирге, киборгго айланып — кайра өзүңүзгө айланат. Кинодой жарык, 15 секунд.','A close-up portrait on a dark background: your face turns in turn into a porcelain doll, a clown, a ghoul, a witch, a vampire, a cyborg — and back to you. Cinematic light, 15 seconds.'),
+  photos:[{l:L3('Ваше лицо (фото)','Сиздин жүз (сүрөт)','Your face (photo)')}], fields:[], video:'tpl/onephoto-1.mp4', poster:'tpl/onephoto-1.jpg'});
+function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return; const on = v.muted;
+  v.muted = !on; if (on) { v.currentTime = 0; v.volume = 1; v.play().catch(() => { v.muted = true; welUi(); }); } welUi();
+  function welUi(){ b.classList.toggle('on', !v.muted); $('welIc').textContent = v.muted ? '🔊' : '🔇'; const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); } }
+// вне экрана и на других вкладках — пауза; без звука снова играет по кругу
+(function(){ const v = document.getElementById('welV'); if (!v || !('IntersectionObserver' in window)) return; v.muted = true; v.defaultMuted = true;
+  new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(()=>{}); else v.pause(); })).observe(v); })();
 // черновики видит только админ (и локальный просмотр файла / localhost)
 const draftOk = () => (window.LIVE && LIVE.on && LIVE.me && LIVE.me.admin) || /^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
 /* примеры из нашей студии (12.12, Seedance 2.0, 720p, 5 сек, герои уроков) — показываем на странице шаблона под описанием */
@@ -1903,7 +1925,7 @@ function fromPrice(x){ const m = tplShowModel(x); return tplOne(x) ? price(m, x.
 // плашка модели: «Мультфильм · Seedance 2.0», для Kling — «Kling 3.0»
 const cardMdl = m => CATALOG[m.id] && CATALOG[m.id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : mName(m);
 // какие шаблоны «Скоро» и где пока только нарисованный герой: в живой студии — с сервера (/me), в просмотре — как сейчас на сервере
-const FACE_REAL = ['football','penalty','love90','friends90','vizitka','boxing','warrior','witchhunt','fantasy','witch','evil','puppets','legend','fashion','seatbelt','retro'];
+const FACE_REAL = ['onephoto','football','penalty','love90','friends90','vizitka','boxing','warrior','witchhunt','fantasy','witch','evil','puppets','legend','fashion','seatbelt','retro'];
 const FACE_TOON = ['doctor','copydad','makeup','fish','slowdance','homeland','ghost'];
 const liveMe = () => window.LIVE && LIVE.on && LIVE.me;
 const tplSoonP = id => liveMe() ? (LIVE.me.tplSoon || []).includes(id) : FACE_REAL.includes(id);
