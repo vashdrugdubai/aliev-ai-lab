@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.51';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.52';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -1019,6 +1019,27 @@ export async function dollPvTick(env, D) {
   else if (['failed', 'expired', 'cancelled'].includes(t.status)) await D.commit([upd('studio_meta/dollpv', { ...c, status: 'failed', error: JSON.stringify(t.error || {}).slice(0, 300) })]);
   else if (t.status !== c.status) await D.commit([upd('studio_meta/dollpv', { ...c, status: t.status })]);
 }
+// 14.12 вечер, просьба автора: 1 тестовая генерация «Братьев» на ИИ-лицах (кадры из ИИ-роликов автора, probe-media/bt-*.jpg).
+// Итог — публично в R2: selftest/brothers-test.json (статус и точная ошибка BytePlus) и selftest/brothers-test.mp4.
+export async function brothersTestTick(env, D) {
+  if (!env.ARK_API_KEY) return;
+  const doc = await D.get('studio_meta/brotherstest'), c = doc?.data, dt = REF_TPL.brothers;
+  const save = async (o) => { await D.commit([upd('studio_meta/brotherstest', o)]); await env.MEDIA.put('selftest/brothers-test.json', JSON.stringify(o, null, 1), { httpMetadata: { contentType: 'application/json' } }); };
+  if (!c) { const pr = String((await D.get('studio_prompts/brothers'))?.data.prompt || ''); if (pr.length < 20) return;
+    const body = arkBody({ model: dt.model, prompt: pr, duration: dt.dur, ratio: dt.ratio, res: dt.res, audio: dt.audio, images: [PROBE_SRC + 'bt-younger.jpg', PROBE_SRC + 'bt-older.jpg'],
+      refVideo: 'https://aliev-studio.aliev-ai-lab.workers.dev/m/' + dt.video });
+    try { await save({ status: 'queued', task: await arkCreate(env, body), at: new Date().toISOString() }); }
+    catch (e) { await save({ status: 'rejected', error: e.message.slice(0, 800), ark: e.ark || null, at: new Date().toISOString() }); }
+    return; }
+  if (c.status !== 'queued' && c.status !== 'running') return;
+  let t; try { t = await arkGet(env, c.task); } catch (e) { return; }
+  if (t.status === 'succeeded' && t.content?.video_url) { const vr = await fetch(t.content.video_url); if (!vr.ok) return;
+    await env.MEDIA.put('selftest/brothers-test.mp4', await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+    const usd = Math.round(tokensUsd(dt.model, t.usage?.completion_tokens || 0, dt.res) * 10000) / 10000; await spendByteplus(env, D, usd);
+    await save({ ...c, status: 'succeeded', tokens: t.usage?.completion_tokens || 0, costUsd: usd, doneAt: new Date().toISOString() }); }
+  else if (['failed', 'expired', 'cancelled'].includes(t.status)) await save({ ...c, status: 'failed', error: t.error || null });
+  else if (t.status !== c.status) await save({ ...c, status: t.status });
+}
 async function realTestTick(env, D) {
   if (env.SELFTEST !== '1' || !env.ARK_API_KEY) return;
   for (const [path, keys] of Object.entries(REAL_TEST_DOC)) await realTestOne(env, D, path, keys);
@@ -1503,6 +1524,7 @@ export default {
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC' in env ? env.__TPL_ENC : TPL_ENC); } catch (e) { console.log('tplseed', e.message); }
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
+    try { if (!env.__NO_DOLL) await brothersTestTick(env, D); } catch (e) { console.log('brotherstest', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
   },
 
