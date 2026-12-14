@@ -785,7 +785,7 @@ function cvRender(){
 }
 function cvScale(){ const b = $('sheetBox'), sh = $('cvSheet'); if (!b || !sh || !b.offsetWidth) return; const k = b.offsetWidth / 794;
   sh.style.transform = `scale(${k})`; b.style.height = Math.ceil(Math.max(1123, sh.scrollHeight) * k) + 'px'; }
-window.addEventListener('resize', () => { if (S.view === 'cv') { cvScale(); clearTimeout(cvScale.tt); cvScale.tt = setTimeout(() => { const r = $('cvApp'); if (r) cvxThumbs(r); }, 300); } });
+window.addEventListener('resize', () => { if (typeof S !== 'undefined' && S.view === 'cv') { cvScale(); clearTimeout(cvScale.tt); cvScale.tt = setTimeout(() => { const r = $('cvApp'); if (r) cvxThumbs(r); }, 300); } });
 
 /* ── ИИ на сервере: разбор старого резюме и улучшение/перевод. 9 кр., админу бесплатно ── */
 async function cvxAI(mode, payload, btn){
