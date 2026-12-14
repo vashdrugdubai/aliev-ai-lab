@@ -79,7 +79,7 @@
     window._currentUser = { uid: user.uid, email: user.email, data: { plan, unlockedModules: 7, name: 'Предпросмотр' }, preview: true };
     const bar = document.createElement('div');
     bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#f6c90e;color:#000;font-size:12px;text-align:center;padding:6px;font-family:sans-serif';
-    bar.textContent = `Предпросмотр как ученик (тариф: ${({basic:'Базовый',mentor:'С наставником',group:'Мини-группа'})[plan] || plan}). Скрытые уроки помечены «скрыт». Прогресс не сохраняется.`;
+    bar.textContent = `Предпросмотр как ученик (тариф: ${({basic:'Базовый',mentor:'Мини-группа',group:'С наставником'})[plan] || plan}). Скрытые уроки помечены «скрыт». Прогресс не сохраняется.`;
     document.body.appendChild(bar);
     renderLessonList(lesson.module, list, Math.max(0, list.findIndex(x => x.id === lesson.id)));
   }
@@ -1359,7 +1359,7 @@
   // ── Уроки: берём из Firestore (коллекция lessons) только после входа ──
   // Поля урока: module, num, title, videoId, libraryId (+ необязательно description)
   window._lessons = [];
-  // Группа разбора домашних заданий (тарифы «С наставником» и «Мини-группа») и клуб ALIEV AI (для всех)
+  // Группа разбора домашних заданий (тариф «Мини-группа» = mentor; «С наставником» = group — лично в WhatsApp) и клуб ALIEV AI (для всех)
   const HOMEWORK_GROUP_URL = 'https://t.me/+faTieNxdH_U2YThk';
   const CLUB_URL = 'https://t.me/+8aHqdwLtuE84NmM0';
 

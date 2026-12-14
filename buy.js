@@ -16,24 +16,24 @@
       to: 'Получатель:', paid: 'Я оплатил', back: 'Назад', waitT: 'Заявка отправлена', wait: 'Проверяем поступление — обычно до 1 часа (с 9:00 до 22:00). Страницу можно закрыть: когда вернётесь, логин и пароль будут здесь.',
       okT: 'Оплата подтверждена 🎉', ok: 'Ваш доступ к курсу. Сохраните логин и пароль — они понадобятся для входа.', login: 'Логин', pass: 'Пароль', copy: 'Скопировать', copied: 'Скопировано ✓',
       go: 'Войти в кабинет', decT: 'Оплата не найдена', dec: 'Напишите нам в WhatsApp — разберёмся.', wa: 'Написать в WhatsApp', close: 'Закрыть',
-      errName: 'Введите имя', errPhone: 'Введите номер WhatsApp', errSeats: 'Мест в мини-группе не осталось.', errMany: 'Слишком много заявок. Напишите нам в WhatsApp.', errNet: 'Нет связи с сервером. Попробуйте ещё раз.',
+      errName: 'Введите имя', errPhone: 'Введите номер WhatsApp', errSeats: 'Мест в этом тарифе не осталось.', errMany: 'Слишком много заявок. Напишите нам в WhatsApp.', errNet: 'Нет связи с сервером. Попробуйте ещё раз.',
       noQr: 'QR сейчас недоступен — переведите по реквизитам ниже.', myOrder: 'Ваша заявка на курс', cur: 'сом', prog: 'Статус' },
     ky: { buy: 'Сатып алуу', plan: 'Тариф', name: 'Атыңыз жана фамилияңыз', phone: 'Байланыш үчүн WhatsApp', next: 'Төлөмгө өтүү',
       payT: 'MBank аркылуу төлөм', s1: 'MBank ачыңыз → «Төлөмдөр» → QR сканерлеңиз.', s2: 'Сумма:', s3: 'Которуунун комментарийине кодду жазыңыз:',
       to: 'Алуучу:', paid: 'Төлөдүм', back: 'Артка', waitT: 'Арыз жөнөтүлдү', wait: 'Төлөмдү текшерип жатабыз — адатта 1 саатка чейин (9:00дөн 22:00гө чейин). Баракты жаап койсоңуз болот: кайра кайтканда логин жана сырсөз ушул жерде болот.',
       okT: 'Төлөм ырасталды 🎉', ok: 'Курска кирүү маалыматыңыз. Логин менен сырсөздү сактап коюңуз.', login: 'Логин', pass: 'Сырсөз', copy: 'Көчүрүү', copied: 'Көчүрүлдү ✓',
       go: 'Кабинетке кирүү', decT: 'Төлөм табылган жок', dec: 'WhatsApp аркылуу жазыңыз — чечебиз.', wa: 'WhatsApp аркылуу жазуу', close: 'Жабуу',
-      errName: 'Атыңызды жазыңыз', errPhone: 'WhatsApp номериңизди жазыңыз', errSeats: 'Мини-топто орун калган жок.', errMany: 'Арыздар өтө көп. WhatsApp аркылуу жазыңыз.', errNet: 'Сервер менен байланыш жок. Кайра аракет кылыңыз.',
+      errName: 'Атыңызды жазыңыз', errPhone: 'WhatsApp номериңизди жазыңыз', errSeats: 'Бул тарифте орун калган жок.', errMany: 'Арыздар өтө көп. WhatsApp аркылуу жазыңыз.', errNet: 'Сервер менен байланыш жок. Кайра аракет кылыңыз.',
       noQr: 'QR азыр жок — төмөнкү реквизиттер боюнча которуңуз.', myOrder: 'Курска арызыңыз', cur: 'сом', prog: 'Абалы' },
     en: { buy: 'Buy', plan: 'Plan', name: 'Your full name', phone: 'WhatsApp number', next: 'Continue to payment',
       payT: 'Pay with MBank', s1: 'Open MBank → “Payments” → scan the QR.', s2: 'Amount:', s3: 'Write this code in the transfer comment:',
       to: 'Recipient:', paid: 'I have paid', back: 'Back', waitT: 'Request sent', wait: 'We are checking the payment — usually within 1 hour (9:00–22:00). You can close this page: your login and password will be here when you come back.',
       okT: 'Payment confirmed 🎉', ok: 'Your course access. Save your login and password — you will need them to sign in.', login: 'Login', pass: 'Password', copy: 'Copy', copied: 'Copied ✓',
       go: 'Open my course', decT: 'Payment not found', dec: 'Message us on WhatsApp and we will sort it out.', wa: 'Message on WhatsApp', close: 'Close',
-      errName: 'Enter your name', errPhone: 'Enter your WhatsApp number', errSeats: 'No seats left in the mini-group.', errMany: 'Too many requests. Please message us on WhatsApp.', errNet: 'No connection to the server. Please try again.',
+      errName: 'Enter your name', errPhone: 'Enter your WhatsApp number', errSeats: 'No seats left on this plan.', errMany: 'Too many requests. Please message us on WhatsApp.', errNet: 'No connection to the server. Please try again.',
       noQr: 'QR is unavailable right now — use the details below.', myOrder: 'Your course order', cur: 'KGS', prog: 'Status' }
   };
-  var NAMES = { basic: { ru: 'Базовый', ky: 'Базалык', en: 'Basic' }, mentor: { ru: 'С наставником', ky: 'Насаатчы менен', en: 'With a mentor' }, group: { ru: 'Мини-группа', ky: 'Мини-топ', en: 'Mini-group' } };
+  var NAMES = { basic: { ru: 'Базовый', ky: 'Базалык', en: 'Basic' }, mentor: { ru: 'Мини-группа', ky: 'Мини-топ', en: 'Mini-group' }, group: { ru: 'С наставником', ky: 'Устат менен', en: 'With mentor' } };
   function lang() { var l = ''; try { l = localStorage.getItem('lang') || ''; } catch (e) {} return T[l] ? l : 'ru'; }
   function t(k) { return T[lang()][k]; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
