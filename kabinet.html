@@ -340,6 +340,7 @@
   const lockText = (mod, unlocked) => unlocked <= 0 ? 'Откроется после оплаты' : 'Доступно в тарифе Мини-группа / С наставником';
   // длительность урока: поле lessons.duration (секунды) — заполняется в админке
   const durSec = (l) => { const d = l && l.duration; if (typeof d === 'number') return d; const m = String(d || '').match(/^(\d+):(\d{1,2})$/); return m ? (+m[1] * 60 + +m[2]) : 0; };
+  window.durSec = durSec;
   const fmtDur = (s) => s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : '';
   const fmtTotal = (s) => { if (!s) return ''; const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин' : m + ' мин'; };
   const wordLessons = (n) => n % 10 === 1 && n % 100 !== 11 ? 'урок' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'урока' : 'уроков';
@@ -621,6 +622,18 @@
     content: ''; position: absolute; inset: 0;
     background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
   }
+  .hw-box { margin-top: 1.5rem; max-width: 640px; padding: 1.1rem 1.3rem; background: rgba(10,22,35,0.75); border: 1px solid rgba(78,205,196,0.3); border-radius: 12px; }
+  .hw-h { font-size: 15px; color: #e6f6f8; margin-bottom: .5rem; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .hw-st { font-size: 12px; color: #f6c90e; } .hw-st.ok { color: #4ecdc4; }
+  .hw-text { font-size: 13.5px; color: #b9d3da; line-height: 1.65; white-space: pre-line; margin-bottom: .9rem; }
+  .hw-reply { font-size: 13px; color: #dff; background: rgba(78,205,196,.08); border-left: 3px solid #4ecdc4; border-radius: 6px; padding: 9px 12px; margin-bottom: .9rem; white-space: pre-line; }
+  .hw-in { width: 100%; box-sizing: border-box; background: rgba(78,205,196,.06); border: 1px solid rgba(78,205,196,.3); border-radius: 8px; padding: 10px 12px; color: #fff; font-size: 16px; font-family: inherit; outline: none; margin-bottom: 8px; }
+  .hw-btn { font-family: inherit; cursor: pointer; border-radius: 9px; border: 1px solid #4ecdc4; background: rgba(78,205,196,.2); color: #e9fffd; font-size: 14px; padding: 10px 18px; }
+  .hw-btn:disabled { opacity: .5; cursor: default; }
+  .hw-note { font-size: 12px; color: #5f8590; margin-top: 8px; }
+  .hw-club { margin-top: .9rem; font-size: 12.5px; color: #5f8590; } .hw-club a { color: #4ecdc4; }
+  .ls-st { margin-left: auto; font-size: 12px; color: #3a5a62; flex-shrink: 0; }
+  .ls-st.v { color: #4ecdc4; } .ls-st.w { color: #73ecff; }
   .cheat-box { margin-top: 1.2rem; max-width: 640px; padding: 1rem 1.2rem; background: rgba(10,22,35,0.7); border: 1px solid rgba(78,205,196,0.18); border-radius: 12px; }
   .cheat-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #c0dce4; margin-bottom: 0.6rem; }
   .cheat-copy { font-size: 11px; color: #4ecdc4; background: none; border: 1px solid rgba(78,205,196,0.4); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
@@ -1388,11 +1401,8 @@
       <div class="lesson-video" id="lessonVideo"></div>
       <div class="lesson-body" id="lessonBody"></div>
       <div id="lessonExtras"></div>
-      <div id="homeworkBox" style="display:none;margin-top:1.5rem;max-width:600px;padding:1.1rem 1.3rem;background:rgba(10,22,35,0.7);border:1px solid rgba(78,205,196,0.25);border-radius:12px;">
-        <div id="homeworkTitle" style="font-size:14px;color:#c0dce4;margin-bottom:0.4rem;">📝 Сдать на разбор</div>
-        <div id="homeworkHint" style="font-size:12px;color:#4a6a78;line-height:1.6;margin-bottom:0.8rem;">Ваш тариф включает разбор домашних заданий. Сделайте задание и отправьте его в группу на разбор.</div>
-        <a id="homeworkBtn" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.4);border-radius:8px;padding:8px 16px;">Отправить задание →</a>
-      </div>
+      <div id="homeworkBox" class="hw-box" style="display:none"></div>
+      <div id="clubLine" class="hw-club" style="display:none"></div>
       <button class="btn-next" style="display:none"></button>
       <div class="lesson-pager" id="lessonPager">
         <button id="pagerPrev" onclick="pagerGo(-1)">← Предыдущий</button>
@@ -1607,13 +1617,35 @@
     list.forEach((l, i) => {
       const el = document.createElement('div');
       el.className = 'sidebar-item';
-      el.innerHTML = `<span class="lesson-num">${isIntro(l) ? '▶' : escapeHtml(lessonNo(list, i))}</span> ${escapeHtml(l.title)}${l.hidden ? ' <span style="color:#f6c90e;font-size:10px">скрыт</span>' : ''}`;
+      el.innerHTML = `<span class="lesson-num">${isIntro(l) ? '▶' : escapeHtml(lessonNo(list, i))}</span> <span class="ls-t">${escapeHtml(l.title)}${l.hidden ? ' <span style="color:#f6c90e;font-size:10px">скрыт</span>' : ''}</span><span class="ls-st"></span>`;
       el.onclick = () => setLesson(i);
       side.appendChild(el);
     });
     setLesson(startIdx || 0);
+    loadMyHomework().then(() => { refreshSidebar(); if (window._refreshHomework) window._refreshHomework(); });
   }
   window.openCourse = openCourse;
+
+  // Статусы уроков: ○ не начат, ▶ смотрит, ✓ просмотрен (90%), 📝 ДЗ сдано, ✅ ДЗ проверено
+  window._hw = {};
+  async function loadMyHomework() {
+    const u = window._currentUser, fb = window._fb; if (!u || u.preview) return;
+    try { const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'homework'), fb.where('uid', '==', u.uid))); const m = {}; snap.forEach(d => { m[d.data().lessonId] = d.data(); }); window._hw = m; }
+    catch (e) { console.warn('ДЗ не загрузились:', e.code || e.message); }
+  }
+  function lessonStatus(l) {
+    const d = window._currentUser?.data || {}, hw = window._hw[l.id];
+    if (hw && hw.status === 'checked') return ['✅', 'v', 'ДЗ проверено'];
+    if (hw) return ['📝', 'v', hw.status === 'done' ? 'ДЗ выполнено' : 'ДЗ сдано'];
+    if ((d.viewedLessons || []).includes(l.id)) return ['✓', 'v', 'Просмотрен'];
+    if ((d.startedLessons || []).includes(l.id)) return ['▶', 'w', 'Смотрите'];
+    return ['○', '', 'Не начат'];
+  }
+  function refreshSidebar() {
+    const list = window._lessons || [];
+    document.querySelectorAll('#courseSidebar .sidebar-item').forEach((el, i) => { const st = el.querySelector('.ls-st'); if (!st || !list[i]) return; const [ic, c, t] = lessonStatus(list[i]); st.textContent = ic; st.className = 'ls-st ' + c; st.title = t; });
+  }
+  window.refreshSidebar = refreshSidebar;
 
   window.pagerGo = (d) => { const i = (window._lessonIdx || 0) + d; if (window._lessons && window._lessons[i]) setLesson(i); };
 
@@ -1704,7 +1736,15 @@
     try {
       await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), { viewedLessons: fb.arrayUnion(id) });
       u.data.viewedLessons = [...seen, id];
+      refreshSidebar();
     } catch(e) { console.warn('Просмотр не сохранён:', e.code || e.message); }
+  }
+  async function markStarted(id) {
+    const u = window._currentUser, fb = window._fb;
+    if (!u || u.preview || !id) return;
+    const st = u.data.startedLessons || [];
+    if (st.includes(id) || (u.data.viewedLessons || []).includes(id)) return;
+    try { await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), { startedLessons: fb.arrayUnion(id) }); u.data.startedLessons = [...st, id]; refreshSidebar(); } catch (e) {}
   }
 
   // Шпаргалка/промпты и файлы урока
@@ -1745,7 +1785,7 @@
   }
   // правый клик, долгое нажатие и перетаскивание на видео урока — запрещены
   ['contextmenu', 'dragstart', 'selectstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#lessonVideo')) e.preventDefault(); }));
-  function addVideoShield(box, iframe) {
+  function addVideoShield(box, iframe, lesson) {
     const sh = document.createElement('div');
     sh.className = 'video-shield';
     sh.style.cssText = 'position:absolute;left:0;right:0;top:0;bottom:64px;z-index:3;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:transparent';
@@ -1755,6 +1795,10 @@
       if (!window.playerjs) return;
       player = new playerjs.Player(iframe);
       player.on('ready', () => {
+        clearTimeout(window._viewFallback);
+        // «Просмотрен» — когда досмотрел ~90%
+        player.on('timeupdate', (t) => { if (t && t.duration > 0 && t.seconds / t.duration >= 0.9 && window._lessons && window._lessons[window._lessonIdx] === lesson) markViewed(lesson.id); });
+        player.on('ended', () => { if (window._lessons && window._lessons[window._lessonIdx] === lesson) markViewed(lesson.id); });
         player.on('play', () => { playing = true; });
         player.on('pause', () => { playing = false; });
         player.on('ended', () => { playing = false; });
@@ -1763,6 +1807,48 @@
     sh.addEventListener('click', () => { if (player) { playing ? player.pause() : player.play(); } });
     sh.addEventListener('dblclick', (e) => { e.preventDefault(); if (window._videoFsToggle) window._videoFsToggle(); });
   }
+
+  function renderHomework(l, list, idx) {
+    const u = window._currentUser || {}, plan = u.data?.plan || 'basic', box = document.getElementById('homeworkBox');
+    const club = window._clubUrl, cl = document.getElementById('clubLine');
+    cl.style.display = club ? '' : 'none';
+    if (club) cl.innerHTML = 'Вопросы по уроку — в <a href="' + escapeHtml(club) + '" target="_blank" rel="noopener">клубе учеников в Telegram</a>.';
+    const text = String(l.homework || '').trim();
+    if (!text || isIntro(l)) { box.style.display = 'none'; return; }
+    const hw = window._hw[l.id], review = plan !== 'basic' && l.hwReview === true;   // на разбор — только уроки с флагом «ДЗ на разбор»
+    const st = !hw ? '' : hw.status === 'checked' ? '<span class="hw-st ok">✅ Проверено</span>' : hw.status === 'done' ? '<span class="hw-st ok">📝 Выполнено</span>' : '<span class="hw-st">📝 Сдано, ждёт проверки</span>';
+    let h = `<div class="hw-h"><span>📝 Домашнее задание</span>${st}</div><div class="hw-text">${linkify(text)}</div>`;
+    if (hw && hw.reply) h += `<div class="hw-reply"><b>Ответ Айбека:</b><br>${escapeHtml(hw.reply)}</div>`;
+    if (review) {
+      h += `<input id="hwLink" class="hw-in" type="url" inputmode="url" placeholder="Ссылка на ролик или файл (Google Drive, YouTube, Telegram…)" value="${escapeHtml(hw?.link || '')}">
+        <textarea id="hwComment" class="hw-in" rows="2" placeholder="Комментарий (необязательно)">${escapeHtml(hw?.comment || '')}</textarea>
+        <button class="hw-btn" id="hwSend" onclick="submitHomework()">${hw ? 'Сдать заново' : 'Сдать ДЗ'}</button>
+        <div class="hw-note" id="hwMsg">${plan === 'group' ? 'Уходит Айбеку на личный разбор.' : 'Уходит Айбеку на разбор.'} Ответ появится здесь, под уроком.</div>`;
+    } else {
+      const why = plan === 'basic' && l.hwReview ? ' Разбор ДЗ есть в тарифах «Мини-группа» и «С наставником».' : ' Результатом можно поделиться в клубе учеников.';
+      h += hw ? '<div class="hw-note">✓ Отмечено как выполненное.' + why + '</div>'
+        : `<button class="hw-btn" id="hwSend" onclick="submitHomework()">✓ Отметить выполненным</button><div class="hw-note" id="hwMsg">Это задание — для себя.${why}</div>`;
+    }
+    box.innerHTML = h; box.style.display = 'block';
+  }
+  window.submitHomework = async function () {
+    const u = window._currentUser, fb = window._fb, list = window._lessons || [], idx = window._lessonIdx || 0, l = list[idx];
+    if (!u || !l || u.preview) return;
+    const plan = u.data?.plan || 'basic', review = plan !== 'basic' && l.hwReview === true;
+    const link = review ? (document.getElementById('hwLink').value || '').trim() : '', comment = review ? (document.getElementById('hwComment').value || '').trim() : '';
+    const msg = document.getElementById('hwMsg'), btn = document.getElementById('hwSend');
+    if (review && !link && !comment) { msg.textContent = 'Добавьте ссылку на ролик или файл, или комментарий.'; return; }
+    if (link && !/^https?:\/\/\S+$/i.test(link)) { msg.textContent = 'Ссылка должна начинаться с https://'; return; }
+    btn.disabled = true; btn.textContent = 'Отправляю…';
+    const data = { uid: u.uid, lessonId: l.id, lessonTitle: String(l.title || '').slice(0, 200), module: l.module || 1, num: lessonNo(list, idx), status: review ? 'submitted' : 'done',
+      link: link.slice(0, 500), comment: comment.slice(0, 2000), submittedAt: fb.serverTimestamp(), name: String(u.data?.name || '').slice(0, 120), login: String(u.email || '').slice(0, 120), plan };
+    try {
+      await fb.setDoc(fb.doc(fb.db, 'homework', u.uid + '_' + l.id), data, { merge: true });
+      window._hw[l.id] = { ...(window._hw[l.id] || {}), ...data, status: data.status };
+      if (review) { try { const tk = await fb.auth.currentUser.getIdToken(); fetch('https://aliev-studio.aliev-ai-lab.workers.dev/course/homework-notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ lessonId: l.id }) }).catch(() => {}); } catch (e) {} }
+      renderHomework(l, list, idx); refreshSidebar();
+    } catch (e) { btn.disabled = false; btn.textContent = review ? 'Сдать ДЗ' : '✓ Отметить выполненным'; msg.textContent = 'Не удалось отправить, попробуйте ещё раз. (' + (e.code || e.message) + ')'; }
+  };
 
   // Интро (intro:true или num 0) не занимает номер: «Урок N» в кабинете совпадает с «Урок N» в видео
   const isIntro = (l) => !!l && (l.intro === true || l.num === 0);
@@ -1774,23 +1860,14 @@
     if (!l) return;
     window._currentLesson = idx;
     saveProgress({ lastLesson: idx + 1, lastLessonIdx: idx });
-    markViewed(l.id);
+    markStarted(l.id);
     document.getElementById('lessonTag').textContent = (isIntro(l) ? `Модуль ${l.module} · Добро пожаловать` : `Модуль ${l.module} · Урок ${lessonNo(list, idx)}`);
     document.getElementById('lessonTitle').textContent = l.title || '';
     document.getElementById('lessonBody').innerHTML = l.description ? `<p>${linkify(l.description)}</p>` : '';
     renderExtras(l);
-    // «Сдать на разбор»: «Мини-группа» (mentor) — в клубе ALIEV AI в Telegram, «С наставником» (group) — лично Айбеку в WhatsApp
-    const plan = window._currentUser?.data?.plan;
-    const intro = isIntro(l), text = `Домашнее задание: Модуль ${l.module}, Урок ${lessonNo(list, idx)} — ${l.title || ''}`;
-    (window._refreshHomework = function () {
-      const hwBox = document.getElementById('homeworkBox'), btn = document.getElementById('homeworkBtn');
-      const set = (title, hint, href, label) => { document.getElementById('homeworkTitle').textContent = title; document.getElementById('homeworkHint').textContent = hint; btn.href = href; btn.textContent = label; hwBox.style.display = 'block'; };
-      const club = window._clubUrl;
-      if (plan === 'group' && !intro) set('📝 Личный разбор от Айбека', `Ваш тариф включает личный разбор от Айбека. Сделайте задание и отправьте его Айбеку. Подпишите: «${text}».`, 'https://wa.me/971589300286?text=' + encodeURIComponent(text), 'Отправить Айбеку в WhatsApp →');
-      else if (!club) hwBox.style.display = 'none';
-      else if (plan === 'mentor' && !intro) set('📝 Сдать на разбор', `Сделайте задание и отправьте его в клуб ALIEV AI в Telegram — там разбираем домашки «Мини-группы». Подпишите: «${text}».`, club, 'Отправить в клуб в Telegram →');
-      else set('💬 Клуб ALIEV AI', 'Вопросы, поддержка и общение с другими учениками — в нашем клубе в Telegram.', club, 'Клуб ALIEV AI в Telegram →');
-    })();
+    // Домашнее задание под видео (15.12): «Мини-группа»/«С наставником» — «Сдать ДЗ» на разбор автору (админка + Telegram),
+    // «Базовый» — «Отметить выполненным» для себя. Ответ автора виден здесь же.
+    (window._refreshHomework = function () { renderHomework(l, list, idx); })();
 
     const box = document.getElementById('lessonVideo');
     box.innerHTML = '';
@@ -1806,7 +1883,10 @@
       f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;';
       box.appendChild(f);
-      addVideoShield(box, f);
+      addVideoShield(box, f, l);
+      // запасной вариант, если плеер не сообщает время: «просмотрен» после 90% длительности на странице урока
+      clearTimeout(window._viewFallback);
+      window._viewFallback = setTimeout(() => { if (window._lessons && window._lessons[window._lessonIdx] === l && document.getElementById('coursePage').classList.contains('active')) markViewed(l.id); }, Math.max(20, (window.durSec(l) || 600) * 0.9) * 1000);
       addVideoWatermark(box);
     } else {
       box.innerHTML = '<div style="color:#3a5a68;font-size:13px;position:relative;z-index:2">Видео скоро появится</div>';

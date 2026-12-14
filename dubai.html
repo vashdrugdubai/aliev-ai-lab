@@ -230,6 +230,7 @@ button:disabled{opacity:.35;cursor:default}
       <div class="nav-item" onclick="showPage('orders')" data-page="orders"><span class="icon">💰</span> Заявки на курс <span id="ordersBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('students')" data-page="students"><span class="icon">👥</span> Ученики</div>
       <div class="nav-item" onclick="showPage('lessons')" data-page="lessons"><span class="icon">🎬</span> Уроки</div>
+      <div class="nav-item" onclick="showPage('homework')" data-page="homework"><span class="icon">📝</span> Домашки <span id="hwBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('plans')" data-page="plans"><span class="icon">💎</span> Тарифы и цены</div>
       <div class="nav-item" onclick="showPage('activity')" data-page="activity"><span class="icon">⚡</span> Журнал</div>
     </nav>
@@ -322,6 +323,19 @@ button:disabled{opacity:.35;cursor:default}
         <thead><tr><th>Дата</th><th>Покупатель</th><th>Тариф</th><th>Сумма</th><th>Код</th><th>Статус</th><th></th></tr></thead>
         <tbody id="ordersBody"><tr><td colspan="7" class="empty">—</td></tr></tbody>
       </table></div>
+    </div>
+
+    <!-- HOMEWORK: сданные домашние задания (Firestore homework) -->
+    <div id="page-homework" class="page">
+      <div class="page-title">Домашки</div>
+      <div class="page-sub">«Мини-группа» и «С наставником» сдают ДЗ на разбор. Нажмите «Проверено» и напишите ответ — ученик увидит его под уроком. «Базовый» только отмечает выполненным для себя.</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <button class="btn btn-sm" id="hwF-submitted" onclick="renderHomework('submitted')">Ждут проверки</button>
+        <button class="btn btn-sm" id="hwF-checked" onclick="renderHomework('checked')">Проверены</button>
+        <button class="btn btn-sm" id="hwF-done" onclick="renderHomework('done')">Базовый: выполнено</button>
+        <button class="btn btn-sm" id="hwF-all" onclick="renderHomework('all')">Все</button>
+      </div>
+      <div id="hwList"><div class="empty">—</div></div>
     </div>
 
     <!-- ACTIVITY -->
@@ -432,6 +446,8 @@ button:disabled{opacity:.35;cursor:default}
       <div class="form-group"><label>Bunny Library ID</label><input id="lLibrary" placeholder="число из Bunny"></div>
     </div>
     <div class="form-group" style="max-width:220px"><label>Длительность (мин:сек)</label><input id="lDur" placeholder="12:30" inputmode="numeric"></div>
+    <div class="form-group"><label>Домашнее задание (1–3 пункта, каждый с новой строки)</label><textarea id="lHomework" rows="3" placeholder="1. Сделайте…"></textarea></div>
+    <div class="form-group" style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="lHwReview" style="width:auto"><label for="lHwReview" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">ДЗ на разбор («Мини-группа» и «С наставником» сдают мне; без галочки — «Отметить выполненным»)</label></div>
     <div class="form-group"><label>Шпаргалка / промпты (у ученика есть кнопка «Скопировать»)</label><textarea id="lCheat" rows="5" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea></div>
     <div class="form-group"><label>Файлы: по одному на строку «Название | ссылка» (Google Drive, Dropbox и т.п.)</label><textarea id="lFiles" rows="3" placeholder="Шаблон сценария | https://drive.google.com/..."></textarea></div>
     <div class="form-group" style="display:flex;align-items:center;gap:.5rem">
@@ -582,6 +598,50 @@ window.showPage = function(name) {
   if (name === 'activity') loadActivity();
   if (name === 'orders') loadOrders(S.ordersFilter || 'open');
   if (name === 'plans') loadClub();
+  if (name === 'homework') loadHomework();
+};
+
+// ── ДОМАШКИ ──
+async function loadHomework() {
+  $('hwList').innerHTML = '<div class="empty">Загружаю…</div>';
+  try {
+    const snap = await getDocs(collection(db, 'homework'));
+    S.homework = []; snap.forEach(d => S.homework.push({ id: d.id, ...d.data() }));
+    S.homework.sort((a, b) => (b.submittedAt?.seconds || 0) - (a.submittedAt?.seconds || 0));
+    hwBadge(); renderHomework(S.hwFilter || 'submitted');
+  } catch (e) { $('hwList').innerHTML = `<div class="empty">Не удалось загрузить: ${esc(e.code || e.message)}</div>`; }
+}
+function hwBadge() { const n = (S.homework || []).filter(h => h.status === 'submitted').length; const b = $('hwBadge'); b.textContent = n; b.style.display = n ? '' : 'none'; }
+const HW_ST = { submitted: '<span class="badge" style="background:rgba(246,201,14,.15);color:#f6c90e">ждёт проверки</span>', checked: '<span class="badge" style="background:rgba(52,199,89,.15);color:var(--green)">проверено</span>', done: '<span class="badge" style="background:rgba(255,255,255,.08);color:var(--muted)">выполнено (Базовый)</span>' };
+window.renderHomework = function (f) {
+  S.hwFilter = f;
+  ['submitted', 'checked', 'done', 'all'].forEach(k => $('hwF-' + k).classList.toggle('btn-cyan', k === f));
+  const list = (S.homework || []).filter(h => f === 'all' || h.status === f);
+  if (!list.length) { $('hwList').innerHTML = '<div class="empty">Пока ничего нет</div>'; return; }
+  const planName = p => ({ basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником' })[p] || p || '—';
+  $('hwList').innerHTML = list.map(h => `
+    <div class="hw-item" style="border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:rgba(255,255,255,.02)">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
+        <div><b>${esc(h.name || h.login || '—')}</b> <span style="color:var(--muted);font-size:12px">${esc(h.login || '')} · ${esc(planName(h.plan))}</span></div>
+        <div style="font-size:12px;color:var(--muted)">${fmtDate(h.submittedAt)} ${HW_ST[h.status] || ''}</div>
+      </div>
+      <div style="font-size:13px;margin:6px 0">${h.module === 3 ? 'Бонус' : 'Модуль ' + esc(h.module)} · Урок ${esc(h.num)} — ${esc(h.lessonTitle || h.lessonId)}</div>
+      ${h.link ? `<div style="font-size:13px;margin-bottom:4px">🔗 <a href="${esc(h.link)}" target="_blank" rel="noopener" style="color:var(--cyan);word-break:break-all">${esc(h.link)}</a></div>` : ''}
+      ${h.comment ? `<div style="font-size:13px;color:var(--text);white-space:pre-line;margin-bottom:6px">💬 ${esc(h.comment)}</div>` : ''}
+      ${h.status === 'done' ? '' : `<textarea id="hwR-${esc(h.id)}" rows="2" placeholder="Ответ ученику (увидит под уроком)" style="width:100%;box-sizing:border-box;background:rgba(78,205,196,0.06);border:1px solid var(--border);border-radius:8px;padding:.55rem .8rem;color:#fff;font-size:13px;font-family:inherit;margin-top:4px">${esc(h.reply || '')}</textarea>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn btn-sm btn-cyan" onclick="checkHomework('${esc(h.id)}', this)">${h.status === 'checked' ? 'Обновить ответ' : '✓ Проверено'}</button>${h.checkedAt ? `<span style="font-size:12px;color:var(--muted)">проверено ${fmtDate(h.checkedAt)}</span>` : ''}</div>`}
+    </div>`).join('');
+};
+window.checkHomework = async function (id, btn) {
+  const h = (S.homework || []).find(x => x.id === id); if (!h) return;
+  const reply = $('hwR-' + id).value.trim().slice(0, 4000);
+  btn.disabled = true; btn.textContent = 'Сохраняю…';
+  try {
+    await updateDoc(doc(db, 'homework', id), { status: 'checked', reply, checkedAt: serverTimestamp() });
+    Object.assign(h, { status: 'checked', reply, checkedAt: { seconds: Date.now() / 1000 } });
+    logActivity(`ДЗ проверено: ${h.name || h.login}, урок ${h.module}.${h.num}`);
+    hwBadge(); renderHomework(S.hwFilter);
+  } catch (e) { btn.disabled = false; btn.textContent = '✓ Проверено'; alert('Не удалось сохранить: ' + (e.code || e.message)); }
 };
 
 async function loadAll() {
@@ -589,6 +649,7 @@ async function loadAll() {
   await Promise.all([loadLessons(), loadStudents()]);
   renderDashboard();
   pollOrdersBadge();
+  getDocs(collection(db, 'homework')).then(snap => { S.homework = []; snap.forEach(d => S.homework.push({ id: d.id, ...d.data() })); hwBadge(); }).catch(() => {});
 }
 
 // ── PLANS ────────────────────────────────────────────
@@ -1221,9 +1282,10 @@ window.openAddLesson = function() {
   $('modalLessonTitle').textContent = 'Добавить урок';
   const lastMod = S.lessons.length ? Math.max(...S.lessons.map(l => l.module)) : 1;
   $('lModule').value = lastMod;
-  ['lTitle', 'lDesc', 'lVideo', 'lCheat', 'lFiles', 'lDur'].forEach(id => $(id).value = '');
+  ['lTitle', 'lDesc', 'lVideo', 'lCheat', 'lFiles', 'lDur', 'lHomework'].forEach(id => $(id).value = '');
   $('lLibrary').value = defaultLibraryId();
   $('lHidden').checked = true;
+  $('lHwReview').checked = false;
   openModal('modalLesson');
 };
 
@@ -1237,6 +1299,8 @@ window.openEditLesson = function(id) {
   $('lVideo').value = l.videoId || '';
   $('lLibrary').value = l.libraryId || defaultLibraryId();
   $('lCheat').value = l.cheatsheet || '';
+  $('lHomework').value = l.homework || '';
+  $('lHwReview').checked = l.hwReview === true;
   $('lFiles').value = filesToText(l.files);
   $('lDur').value = l.duration ? Math.floor(l.duration / 60) + ':' + String(l.duration % 60).padStart(2, '0') : '';
   $('lHidden').checked = !!l.hidden;
@@ -1255,6 +1319,8 @@ window.saveLesson = async function() {
     videoId: $('lVideo').value.trim(),
     libraryId: $('lLibrary').value.trim(),
     cheatsheet: $('lCheat').value.replace(/\s+$/, ''),
+    homework: $('lHomework').value.replace(/\s+$/, ''),
+    hwReview: $('lHwReview').checked,
     files: textToFiles($('lFiles').value),
     hidden: $('lHidden').checked,
     duration: (() => { const m = $('lDur').value.trim().match(/^(\d+)(?::(\d{1,2}))?$/); return m ? (+m[1]) * (m[2] != null ? 60 : 60) + (m[2] != null ? +m[2] : 0) : 0; })(),   // секунды; «12:30» или «12» (минуты)
