@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.44';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.45';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -748,7 +748,7 @@ export function tplSoonList(ft, env, me) { return env?.KLING_API_KEY && (env.KLI
 export const DRAFT_TPL = {
   // 14.12 17:05 решение автора: только Seedance (Kling для них не использовать). Пока BytePlus не открыл реальные лица — реальное фото не запускаем.
   busstop: { model: 'seed25', parts: 2, dur: 15, res: '720p', audio: true, photos: 5 },
-  dance: { model: 'seed2', parts: 1, dur: 5, res: '720p', audio: false, photos: 2, video: 'tpl/dance-ref.mp4', refSec: 7 },   // образец 7 сек: BytePlus считает и входное видео
+  dance: { model: 'seed2', parts: 1, dur: 5, res: '720p', audio: false, photos: 2, video: 'tpl/dance-ref.mp4', refSec: 4 },   // образец 4 сек (обрезан 14.12 по просьбе автора): BytePlus считает и входное видео
 };
 /* ── 14.12: 16 новых шаблонов автора (по его роликам-примерам). Пока черновик: видит и запускает только админ (клиентам 409 tpl_soon),
    откроет HF_TPL=on. Реальное лицо на фото → Kling 3.0 Omni (фото — референс лица, а не первый кадр; несколько фото: лицо + одежда/товар/второй человек).
@@ -1216,6 +1216,16 @@ async function tplSeedTick(env, D) {
     await notify(env, 'черновики шаблонов готовы: ' + Object.keys(pr).join(', ') + ' (видит только админ)');
   } catch (e) { await D.commit([upd('studio_meta/tplseed', { error: e.message.slice(0, 300), at: new Date() })]); }
 }
+// 14.12 17:26 автор: образец «Танца» обрезать до 4 сек → разовая замена R2 tpl/dance-ref.mp4 (TPL_SEED2="1"), потом ключ удаляем
+async function tplSeed2Tick(env, D) {
+  if (env.TPL_SEED2 !== '1' || (await D.get('studio_meta/tplseed2'))?.data.done) return;
+  if (!(await D.get('studio_meta/facekey'))?.data.priv) return;
+  try { const r = await fetch(PROBE_SRC + 'dance-ref4.mp4.enc.json'); if (!r.ok) throw new Error('dance-ref4 ' + r.status);
+    await env.MEDIA.put('tpl/dance-ref.mp4', await faceDecrypt(D, await r.json()), { httpMetadata: { contentType: 'video/mp4' } });
+    await D.commit([upd('studio_meta/tplseed2', { done: true, at: new Date() }), del('studio_meta/facekey')]);
+    await notify(env, 'образец «Танца» заменён на 4 сек');
+  } catch (e) { await D.commit([upd('studio_meta/tplseed2', { error: e.message.slice(0, 300), at: new Date() })]); }
+}
 function omniProbeHtml(op, base, esc) {
   if (!op) return '';
   const rows = Object.entries(op.cases || {}).map(([id, r]) => `<tr><td>${esc(OMNI_PROBES[id]?.name || id)}<br>${(r.urls?.images || []).map((u) => `<img src="${esc(u)}" width="60">`).join('')}</td><td>${esc(r.status)} ${esc(r.api || '')}<br><small>задача ${esc(r.task || '')}</small></td><td>≈ ${Math.round((OMNI_PROBES[id]?.units || 0) * (OMNI_PROBES[id]?.dur || 0) * 10) / 10} units</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
@@ -1366,6 +1376,7 @@ export default {
     try { await klingE2ETick(env, D, this); } catch (e) { console.log('klinge2e', e.message); }
     try { await omniProbeTick(env, D); } catch (e) { console.log('omniprobe', e.message); }
     try { await tplSeedTick(env, D); } catch (e) { console.log('tplseed', e.message); }
+    try { await tplSeed2Tick(env, D); } catch (e) { console.log('tplseed2', e.message); }
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC' in env ? env.__TPL_ENC : TPL_ENC); } catch (e) { console.log('tplseed', e.message); }
@@ -1416,7 +1427,7 @@ export default {
       let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft' }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
