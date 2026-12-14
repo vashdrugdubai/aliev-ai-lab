@@ -281,21 +281,23 @@ await t('шаблон без звука (fashion) на Kling 3.0: audio off, ц�
   await W.scheduled({}, env, {}); const d = store[`studio_users/admin/jobs/${j.jobs[0].id}`]?.data || Object.entries(store).find(([k]) => /jobs\//.test(k))[1].data; eq(d.costUsd, 0.588); eq(d.audio, false); eq(d.credits, mod.videoPrice('kling30', 10, false, '720p', '9:16', false));
   const pr = await (await W.fetch(req('/prices', null, 'user'), env)).json(); eq(pr.video.kling30.mute['720p'][15], mod.videoPrice('kling30', 15, false, '720p', '9:16', false));
 });
-await t('черновики шаблонов: клиенту 409, админу — Omni; «Остановка» 2×15 с 5 фото и промпты по частям; «Танец» — видео-образец через прежний Omni', async () => {
+await t('черновики шаблонов на Seedance: клиенту 409; «Остановка» 2.5 2×15 с 5 фото и промптами по частям; «Танец» 2.0 с видео-образцом; реальное фото → 422 без списания', async () => {
   reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 2000 }); put('studio_users/admin1', { credits: 0 });
   put('studio_prompts/busstop', { prompt: 'Bus stop comedy, part one', parts: ['Part one Image 1', 'Part two Image 5'] }); put('studio_prompts/dance', { prompt: 'Man Image 1 woman Image 2 dance like REF_VIDEO' });
   const r = await W.fetch(req('/jobs', { ...JOB, tpl: 'busstop' }, 'user'), env); eq(r.status, 409);
-  const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq(me.draftTpl.join(), 'busstop,dance');
+  const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq(me.draftTpl.join(), 'busstop,dance'); eq(me.tplDrawn.join(), 'busstop,dance');
   const meU = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq(meU.draftTpl.length, 0);
-  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'o1', task_id: 'L1' } }) : Response.json({ code: 0, data: { task_status: 'succeed', task_result: { videos: [{ url: 'https://cdn.example/d.mp4' }] } } });
   const j = await (await W.fetch(req('/jobs', { ...JOB, tpl: 'busstop', images: [IMG, IMG, IMG, IMG, IMG, IMG] }, 'admin'), env)).json(); if (!j.jobs) throw new Error(JSON.stringify(j));
-  eq(j.jobs.length, 2); eq(j.jobs[0].model, 'kling30o'); eq(j.jobs[0].duration, 15);
-  const om = calls.prov.filter((x) => /omni-video\/kling-3.0-omni/.test(x.url)); eq(om.length, 2);
-  eq(om[0].body.contents.filter((c) => c.type === 'refer_image').length, 5); eq(om[0].body.contents[0].text, 'Part one @image_1'); eq(om[1].body.contents[0].text, 'Part two @image_5');
+  eq(j.jobs.length, 2); eq(j.jobs[0].model, 'seed25'); eq(j.jobs[0].duration, 15); eq(calls.prov, undefined);
+  eq(calls.ark.length, 2); eq(calls.ark[0].model, 'dreamina-seedance-2-5-260628'); eq(calls.ark[0].content.filter((c) => c.type === 'image_url').length, 5);
+  eq(calls.ark[0].content[0].text, 'Part one Image 1'); eq(calls.ark[1].content[0].text, 'Part two Image 5'); eq(calls.ark[0].generate_audio, true);
   const d = await (await W.fetch(req('/jobs', { ...JOB, tpl: 'dance', images: [IMG, IMG] }, 'admin'), env)).json();
-  const lg = calls.prov.find((x) => /\/v1\/videos\/omni-video$/.test(x.url)); eq(lg.body.video_list[0].video_url, 'https://studio.example/m/tpl/dance-ref.mp4'); eq(lg.body.sound, 'off');
-  eq(lg.body.prompt, 'Man <<<image_1>>> woman <<<image_2>>> dance like <<<video_1>>>'); eq(d.jobs[0].duration, 5);
-  await W.scheduled({}, env, {}); eq(store[`studio_users/admin1/jobs/${d.jobs[0].id}`].data.status, 'succeeded');
+  const a = calls.ark[2]; eq(a.model, 'dreamina-seedance-2-0-260128'); eq(a.duration, 5); eq(a.generate_audio, false);
+  eq(a.content.at(-1), { type: 'video_url', role: 'reference_video', video_url: { url: 'https://studio.example/m/tpl/dance-ref.mp4' } });
+  eq(a.content[0].text, 'Man Image 1 woman Image 2 dance like the reference video (Video 1)'); eq(d.jobs[0].duration, 5);
+  claudeReply = () => Response.json({ content: [{ type: 'text', text: '{"real_person":true}' }], usage: { input_tokens: 10, output_tokens: 5 } });
+  const rr = await W.fetch(req('/jobs', { ...JOB, tpl: 'dance', images: [IMG, IMG] }, 'admin'), env); eq(rr.status, 422); eq((await rr.json()).error, 'real_photo'); eq(calls.ark.length, 3);
+  const cp = await (await W.fetch(req('/check-photo', { image: IMG, tpl: 'busstop' }, 'admin'), env)).json(); eq(cp.real, true);
 });
 await t('Hailuo без фото → 400 needs_photo; LTX текст→видео 9:16 = 720x1280; сбой LTX → кредиты назад', async () => {
   reset({ MINIMAX_API_KEY: 'm', LTX_API_KEY: 'l' }); put('studio_users/u1', { credits: 2000 });

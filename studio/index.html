@@ -1285,14 +1285,14 @@ const TEMPLATES = [
     idea:L3('Ринг 80-х, дым и яркие лампы. Два друга стоят лицом к лицу, камера взлетает над рингом, затем бой в замедлении: джеб, хук, уклон. В конце можно обняться и рассмеяться. Живое кино, плёночное зерно.','80-жылдардын ринги, түтүн жана жарык лампалар. Эки дос бетме-бет турат, камера рингдин үстүнө көтөрүлөт, анан жай кыймылдагы беттеш: джеб, хук, качуу. Аягында кучакташып күлүшсө болот. Жандуу кино, тасма данчасы.','An 80s boxing ring, smoke and bright lights. Two friends face off, the camera rises above the ring, then a slow-motion fight: jab, hook, dodge. They can hug and laugh at the end. Live action, film grain.'),
     photos:[{l:L3('Боец 1','1-мушкер','Fighter 1')},{l:L3('Боец 2','2-мушкер','Fighter 2')}],
     fields:[{k:'SPORT',l:L3('Вид спорта','Спорт түрү','Sport'),opts:[L3('Бокс','Бокс','Boxing'),L3('Борьба','Күрөш','Wrestling'),L3('ММА','ММА','MMA')]},{k:'COLOR 1',l:L3('Шорты бойца 1','1-мушкердин шорту','Fighter 1 shorts'),def:L3('красные','кызыл','red')},{k:'COLOR 2',l:L3('Шорты бойца 2','2-мушкердин шорту','Fighter 2 shorts'),def:L3('синие','көк','blue')}]},
-  {id:'busstop', draft:true, rec:'kling30o', cats:['friends'], fmt:'cinema', len:15, parts:2, ar:'v', bg:'linear-gradient(180deg,#120a1e 0%,#5a2a4a 50%,#f0a060 100%)',
+  {id:'busstop', draft:true, split:true, rec:'seed25', cats:['friends'], fmt:'cinema', len:15, parts:2, ar:'v', bg:'linear-gradient(180deg,#120a1e 0%,#5a2a4a 50%,#f0a060 100%)',
     ic:'<rect x="4" y="4" width="16" height="11" rx="2"/><path d="M6 15v5M18 15v5M4 9h16"/>',
     n:L3('Остановка, 80-е','Аялдама, 80-жылдар','The bus stop, 80s'),
     d:L3('Комедия 30 сек: герой, две девушки и двое друзей','30 сек комедия: каарман, эки кыз жана эки дос','30-sec comedy: a hero, two girls and two friends'),
     idea:L3('Вечер, город 80-х, неон и старые машины. Герой галантно накидывает пальто на одну девушку, но за ней приезжает парень, а вторая уже обиделась. Друзья на остановке медленно хлопают. Живое кино, 9:16, два куска по 15 сек.','Кеч, 80-жылдардын шаары, неон жана эски машиналар. Каарман бир кызга пальтосун жабат, бирок аны жигити алып кетет, экинчиси таарынып калган. Аялдамадагы достор жай кол чабат. Тирүү кино, 9:16, 15 секунддан эки бөлүк.','Evening in an 80s city, neon and old cars. The hero gallantly puts his coat on one girl, but her boyfriend picks her up and the other one is already offended. His friends at the bus stop slow-clap. Live-action, 9:16, two 15-sec parts.'),
     photos:[{l:L3('Друг 1','1-дос','Friend 1')},{l:L3('Друг 2','2-дос','Friend 2')},{l:L3('Герой','Каарман','The hero')},{l:L3('Девушка 1 (получает пальто)','1-кыз (пальтону алат)','Girl 1 (gets the coat)')},{l:L3('Девушка 2 (обиделась)','2-кыз (таарынган)','Girl 2 (offended)')}],
     fields:[]},
-  {id:'dance', draft:true, rec:'kling30o', cats:['love'], fmt:'cinema', len:5, ar:'v', bg:'linear-gradient(180deg,#1a0f08 0%,#6a3a1a 50%,#f2c27a 100%)',
+  {id:'dance', draft:true, refSec:7, rec:'seed2', cats:['love'], fmt:'cinema', len:5, ar:'v', bg:'linear-gradient(180deg,#1a0f08 0%,#6a3a1a 50%,#f2c27a 100%)',
     ic:'<circle cx="9" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><path d="M6 21l2-8 4-3 4 3 2 8"/>',
     n:L3('Танец по образцу','Үлгү боюнча бий','Dance by example'),
     d:L3('Ваша пара повторяет движения танца из ролика','Жубайыңыз ролоктогу бийдин кыймылдарын кайталайт','Your couple repeats the moves of the dance video'),
@@ -1479,10 +1479,11 @@ const CATS = ['all','kids','dad','love','friends','greet','travel','fantasy','fa
 const IS25 = (id) => ['seed25','flash25','draft25'].includes(id);
 function cfgFor(m){
   const X = S.tpl && TEMPLATES.find(z => z.id === S.tpl), res = resOf(m.id, S.res);
+  if (X && X.parts > 1 && X.split) return {len: nearDur(m.id, res, X.len), parts: X.parts};   // свои промпты на каждую часть — не склеиваем в один кусок
   if (X && X.parts > 1) return durOk(m.id, res, X.len * X.parts) ? {len: X.len * X.parts, parts: 1} : {len: nearDur(m.id, res, X.len), parts: X.parts}; // 2×15 → на 2.5 одним куском 30 сек
   return {len: nearDur(m.id, res, S.want || S.len), parts: S.parts || 1};   // S.want — длина, которую выбрал человек
 }
-const cost = (m) => { const c = cfgFor(m); return price(m, c.len) * c.parts; };
+const cost = (m) => { const c = cfgFor(m), X = S.tpl && TEMPLATES.find(z => z.id === S.tpl); return price(m, c.len + (X && X.refSec || 0)) * c.parts; };   // refSec — видео-образец, BytePlus считает и его
 /* ───── озвучка ElevenLabs (ключ только в секретах сервера; здесь только выбор и цена) ─────
    Цена: $0,08 за 1000 символов (Eleven v4 / v3 / Multilingual v2, проверено 11.12.2026) + $0,01 на текст от Claude, × курс × наценка 1,5, вверх до …9. */
 const VO = { perChar: 0.00008, fix: 0.01, cps: 14 };       // cps — символов в секунду речи (для подсказки длины)
@@ -1778,8 +1779,8 @@ function renderSummary(){
 }
 // рекомендуемая модель шаблона по типу ролика (решение автора 12.12): мультфильм → 2.0, простое/тренды → Mini/Fast, реалистичное кино → 2.5 Flash
 const tplModel = (x) => model(usable(x.rec) ? x.rec : 'flash25'); // главная модель по умолчанию — 2.5 Flash (решение автора 12.12)
-const tplOne = (x) => x.parts > 1 && IS25(tplModel(x).id); // 2×15 на 2.5 — одним куском 30 сек
-function fromPrice(x){ const m = tplModel(x); return tplOne(x) ? price(m, x.len * x.parts) : price(m, x.len) * (x.parts || 1); }
+const tplOne = (x) => x.parts > 1 && !x.split && IS25(tplModel(x).id); // 2×15 на 2.5 — одним куском 30 сек
+function fromPrice(x){ const m = tplModel(x); return tplOne(x) ? price(m, x.len * x.parts) : price(m, x.len + (x.refSec || 0)) * (x.parts || 1); }
 // плашка модели: «Мультфильм · Seedance 2.0», для Kling — «Kling 3.0»
 const cardMdl = m => CATALOG[m.id] && CATALOG[m.id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : mName(m);
 // какие шаблоны «Скоро» и где пока только нарисованный герой: в живой студии — с сервера (/me), в просмотре — как сейчас на сервере
