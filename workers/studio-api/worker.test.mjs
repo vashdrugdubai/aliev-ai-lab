@@ -288,7 +288,7 @@ await t('черновики шаблонов на Seedance: клиенту 409; 
   reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 2000 }); put('studio_users/admin1', { credits: 0 });
   put('studio_prompts/busstop', { prompt: 'Bus stop comedy, part one', parts: ['Part one Image 1', 'Part two Image 5'] }); put('studio_prompts/dance', { prompt: 'Man Image 1 woman Image 2 dance like REF_VIDEO' });
   const r = await W.fetch(req('/jobs', { ...JOB, tpl: 'busstop' }, 'user'), env); eq(r.status, 409);
-  const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq(me.draftTpl.join(), 'busstop,dance'); eq(me.tplDrawn.slice(0, 2).join(), 'busstop,dance'); eq(me.tplDrawn.includes('brothers'), true);
+  const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq(me.draftTpl.join(), 'busstop,dance'); eq(me.tplDrawn.slice(0, 2).join(), 'busstop,dance'); eq(me.tplDrawn.includes('brothers'), false); eq(me.tplDrawn.includes('roof'), true);
   const meU = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq(meU.draftTpl.length, 0);
   const j = await (await W.fetch(req('/jobs', { ...JOB, tpl: 'busstop', images: [IMG, IMG, IMG, IMG, IMG, IMG] }, 'admin'), env)).json(); if (!j.jobs) throw new Error(JSON.stringify(j));
   eq(j.jobs.length, 2); eq(j.jobs[0].model, 'seed25'); eq(j.jobs[0].duration, 15); eq(calls.prov, undefined);
@@ -663,20 +663,25 @@ await t('один вход: /auth/check — kicked при чужом sessionId; 
   eq((await W.fetch(req('/auth/login', { sid: '', k: '' }, 'stu'), env)).status, 400);
 });
 
-await t('новые шаблоны 14.12 (вечер): черновик (клиенту 409, админу можно), всё на Seedance, реальное фото → 422 без списания, промпт по числу фото', async () => {
+await t('новые шаблоны 14.12 (19:00): черновик; фотореалистичные с лицом → Kling 3.0 Omni, мультяшные → Seedance (реальное фото 422), без фото — Seedance', async () => {
   reset({ OPEN: '1', KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('studio_users/u1', { credits: 2000 });
   put('studio_prompts/lookbook', { prompt: 'PRIMARY PROMPT', byCount: { '0': 'NO PHOTO VARIANT', '2': '@Image1 wears the outfit from @Image2' } });
   put('studio_prompts/stadium', { prompt: '@Product (@Image1) emblem on a stadium' });
   const me = await (await W.fetch(req('/me', null, 'user'), env)).json();
-  eq([me.tplDraft.includes('lookbook'), me.tplDraft.includes('brothers'), me.tplPhoto.lookbook, me.tplDrawn.includes('witchwolf')], [true, true, undefined, true]);
+  eq([me.tplDraft.includes('lookbook'), me.tplDraft.includes('brothers'), me.tplPhoto.lookbook, me.tplPhoto.witchwolf, me.tplPhoto.roof, me.tplDrawn.includes('witchwolf'), me.tplDrawn.includes('knitdoll')], [true, true, 'kling30o', 'kling30o', undefined, false, true]);
+  put('studio_prompts/knitdoll', { prompt: 'KNIT PRIMARY PROMPT' });
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt1' } }) : new Response('?', { status: 500 });
   eq((await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook' }, 'user'), env)).status, 409, 'клиенту — черновик');
   eq(cr('u1'), 2000);
   eq((await (await W.fetch(req('/me', null), env)).json()).tplDraft.length, 0, 'админу открыто');
   let j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook', images: [IMG, IMG] }), env)).json();
-  eq([j.jobs[0].model, calls.prov], ['flash25', undefined], 'лицо — тоже Seedance, Kling не трогаем');
-  eq(calls.ark.pop().content[0].text, '@Image1 wears the outfit from @Image2');
+  eq([j.jobs[0].model, calls.ark.length], ['kling30o', 0], 'лицо → Kling Omni, Seedance не трогаем');
+  const kc = calls.prov.find((x) => x.method === 'POST' && /omni-video\/kling-3.0-omni/.test(x.url)); eq(kc.body.contents[0].text, '@image_1 wears the outfit from @image_2'); eq(kc.body.contents.filter((x) => x.type === 'refer_image').length, 2);
+  Object.keys(store).filter((k) => k.includes('/jobs/')).forEach((k) => delete store[k]);
+  j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook', images: [IMG] }), env)).json(); eq(j.jobs[0].model, 'kling30o', 'реальное фото на Kling — без проверки «реальный человек»');
+  eq(calls.claude.some((c) => /real_person/.test(JSON.stringify(c))), false);
   claudeReply = () => Response.json({ content: [{ type: 'text', text: '{"real_person":true}' }], usage: { input_tokens: 10, output_tokens: 5 } });
-  const rr = await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'lookbook', images: [IMG] }), env); if (rr.status !== 422) throw new Error(await rr.text()); eq((await rr.json()).error, 'real_photo');
+  const rr = await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'knitdoll', images: [IMG] }), env); if (rr.status !== 422) throw new Error(await rr.text()); eq((await rr.json()).error, 'real_photo');
   claudeReply = PASS;
   Object.keys(store).filter((k) => k.includes('/jobs/')).forEach((k) => delete store[k]);   // лимит 4 активных ролика
   j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'stadium', images: [IMG] }), env)).json(); eq(j.jobs[0].model, 'flash25', 'логотип — Seedance');
@@ -684,13 +689,17 @@ await t('новые шаблоны 14.12 (вечер): черновик (кли�
   reset({ OPEN: '1', KLING_API_KEY: 'k', HF_TPL: 'on' }); eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplDraft.length, 0, 'HF_TPL=on — всем');
   eq([mod.videoPrice('flash25', 5, false, '720p', '9:16'), mod.videoPrice('flash25', 5, true, '720p', '9:16'), mod.videoPrice('seed25', 15), mod.videoPrice('seed25', 15, true), mod.videoPrice('seed25', 10), mod.videoPrice('seed25', 10, true), mod.videoPrice('seed2', 20), mod.videoPrice('seed2', 20, true)],
     [109, 99, 439, 409, 299, 279, 389, 359]);
+  eq([mod.videoPrice('kling30o', 5), mod.videoPrice('kling30o', 5, true), mod.videoPrice('kling30o', 15), mod.videoPrice('kling30o', 15, true)], [69, 59, 169, 149]);
 });
-await t('«Братья»: по видео-образцу 1:1 10 с, 2 фото; скрытый админом шаблон — клиенту 409', async () => {
-  reset({ OPEN: '1', HF_TPL: 'on' }); put('studio_users/u1', { credits: 2000 });
-  put('studio_prompts/brothers', { prompt: 'Recreate the reference video (Video 1): @Image1 younger, @Image2 older' });
+await t('«Братья»: Kling 3.0 Omni по видео-образцу 1:1 10 с, 2 фото (реальные можно), цена как 15 с Omni; скрытый админом шаблон — клиенту 409', async () => {
+  reset({ OPEN: '1', HF_TPL: 'on', KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 2000 });
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { task_id: 'lt1' } }) : new Response('?', { status: 500 });
+  put('studio_prompts/brothers', { prompt: 'Recreate REF_VIDEO exactly: @Image1 younger, @Image2 older' });
   const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'brothers', images: [IMG, IMG], consent: true }, 'user'), env)).json(); if (!j.jobs) throw new Error(JSON.stringify(j));
-  const a = calls.ark.pop(); eq([a.model, a.duration, a.ratio, j.jobs[0].credits], ['dreamina-seedance-2-0-260128', 10, '1:1', mod.videoPrice('seed2', 20, false, '720p', '1:1')]);
-  eq(a.content.at(-1).video_url.url, 'https://studio.example/m/tpl/brothers-ref.mp4');
+  const a = calls.prov.find((x) => x.method === 'POST' && /v1\/videos\/omni-video/.test(x.url)).body;
+  eq([a.model_name, a.duration, a.aspect_ratio, a.sound, j.jobs[0].model, j.jobs[0].credits, j.jobs[0].credits], ['kling-v3-omni', '10', '1:1', 'off', 'kling30o', mod.videoPrice('kling30o', 15), 169]);
+  eq([a.prompt, a.video_list[0].video_url, a.image_list.length], ['Recreate <<<video_1>>> exactly: <<<image_1>>> younger, <<<image_2>>> older', 'https://studio.example/m/tpl/brothers-ref.mp4', 2]);
+  eq(mod.klingUnitsFor('kling30o', 15, 1, false), 12); claudeReply = PASS;
   eq((await W.fetch(req('/admin/tpl-hide', { id: 'brothers', hidden: true }, 'user'), env)).status, 403);
   eq((await (await W.fetch(req('/admin/tpl-hide', { id: 'brothers', hidden: true }), env)).json()).hidden, ['brothers']);
   eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplHidden, ['brothers']);

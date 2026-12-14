@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.52';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.53';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -605,14 +605,14 @@ export async function provCreate(env, m, { prompt, duration, ratio, res, imageUr
     // В промпте «Image N» → «@image_N» (так Omni ссылается на референсы). Док: POST /omni-video/kling-3.0-omni
     const urls = (imageUrls && imageUrls.length ? imageUrls : imageUrl ? [imageUrl] : []).slice(0, refVideo ? 4 : 7);
     if (refVideo) {   // перенос движения: новый формат видео-образец не принял (14.12) → прежний /v1/videos/omni-video, звук выключен
-      const ptxt = prompt.replace(/@image_(\d)|\bimage\s*(\d)\b/gi, (_, a, b2) => `<<<image_${a || b2}>>>`).replace(/@video_1|\bREF_VIDEO\b/g, '<<<video_1>>>').slice(0, 2500);
+      const ptxt = prompt.replace(/@?\bimage[_\s]*(\d)\b/gi, (_, a) => `<<<image_${a}>>>`).replace(/@video_1|\bREF_VIDEO\b/g, '<<<video_1>>>').slice(0, 2500);
       const l = await pjson(await fetch(`${KLING}/v1/videos/omni-video`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: await klingAuth(env) },
         body: JSON.stringify({ model_name: 'kling-v3-omni', prompt: ptxt, image_list: urls.map((u) => ({ image_url: u })), video_list: [{ video_url: refVideo, refer_type: 'feature', keep_original_sound: 'no' }],
           mode: 'std', duration: String(duration), aspect_ratio: ratioOf(m, ratio), sound: 'off', watermark_info: { enabled: false } }) }), 'kling');
       if (l.code && l.code !== 0 || !l.data?.task_id) { const e = new Error('kling ' + (l.message || 'no task')); e.ark = { code: l.code, message: l.message }; throw e; }
       return 'legacy:' + l.data.task_id;
     }
-    const text = prompt.replace(/\bimage\s*(\d)\b/gi, '@image_$1').slice(0, 2500);
+    const text = prompt.replace(/@?\bimage[_\s]*(\d)\b/gi, '@image_$1').slice(0, 2500);
     const contents = [{ type: 'prompt', text }, ...urls.map((url, i) => ({ type: 'refer_image', url, id: `image_${i + 1}` }))];
     const settings = { resolution: resOf(m, res), duration, audio: M.audio && audio !== false ? 'native' : 'off', aspect_ratio: ratioOf(m, ratio), multi_shot: false };
     const j = await pjson(await fetch(`${KLING}/omni-video/${M.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: await klingAuth(env) },
@@ -848,14 +848,20 @@ export const NEW_FACE_TPL = ['lookbook', 'supercar', 'horrorturn', 'darkfairy', 
 export const NEW_FACE_MODEL = 'kling30o';   // больше не используется для новых шаблонов (решение автора 14.12 вечер: все — Seedance)
 // 14.12 вечер, решение автора: новые шаблоны с лицами — только Seedance (как в оригиналах). Реальное фото — «скоро»:
 // до открытия реальных лиц в BytePlus такое фото не запускаем (проверка до списания, кредиты не трогаем), нарисованный герой — можно.
-export const SEED_FACE_TPL = [...NEW_FACE_TPL, 'witchwolf', 'court', 'roof', 'brothers', 'creepydoll'];
+// 14.12 19:00, новое решение автора: фотореалистичные шаблоны с лицами → Kling 3.0 Omni (фото — референс лица, любое фото, остаток units
+// проверяется до списания); мультяшные и без лиц → Seedance (реальное фото там «скоро»). Без фото — Seedance (вариант промпта byCount '0').
+export const KLING_FACE_TPL = ['lookbook', 'supercar', 'horrorturn', 'darkfairy', 'perfumechess', 'pianist', 'butterflies', 'statue', 'bwduo', 'lightdance', 'familybrand', 'witchwolf', 'court'];
+export const SEED_FACE_TPL = ['roof', 'knitdoll', 'creepydoll'];   // мультяшные: реальное фото не запускаем (BytePlus)
+export const seedFaceTpl = (env) => (env?.KLING_API_KEY ? SEED_FACE_TPL : [...SEED_FACE_TPL, ...KLING_FACE_TPL, 'brothers']);
 // шаблон «по видео-образцу»: герои меняются, сцена из ролика-образца (R2 tpl/<id>-ref.mp4) остаётся. Пока черновик (NEW_TPL), потом — всем.
 export const REF_TPL = {
-  brothers: { model: 'seed2', parts: 1, dur: 10, res: '720p', audio: true, photos: 2, video: 'tpl/brothers-ref.mp4', refSec: 10, ratio: '1:1' },
+  // 14.12 19:00 решение автора: «Братья» — Kling 3.0 Omni с видео-образцом (BytePlus отклоняет фотореалистичные лица). Kling с образцом — 1,2 units/с
+  // вместо 0,8 → refSec: 5 (10 с ролика считаются как 15 с Omni: и цена по формуле, и units). Звук Kling здесь выключает (sound: off).
+  brothers: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 2, video: 'tpl/brothers-ref.mp4', refSec: 5, ratio: '1:1' },
 };
 export const PHOTO_MIN = { perfumechess: 2, familybrand: 2 };
 export const newTplDraft = (env, me) => (env?.HF_TPL === 'on' || me?.admin ? [] : [...NEW_TPL]);
-export const tplPhotoMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(FACE_REAL_TPL.map((t) => [t, 'kling30'])) : {});
+export const tplPhotoMap = (env) => (env?.KLING_API_KEY ? { ...Object.fromEntries(FACE_REAL_TPL.map((t) => [t, 'kling30'])), ...Object.fromEntries(KLING_FACE_TPL.map((t) => [t, 'kling30o'])) } : {});
 // промпт шаблона по числу фото: byCount["2"] — если фото два и т. д.; нет такого — основной prompt
 export const tplPromptFor = (data, n) => String(data?.byCount?.[String(n)] || data?.prompt || '');
 /* ── остаток units Kling (пакет предоплаты). Свой счётчик: синхронизация с Kling (/account/billing/package — баланс после последнего списания)
@@ -878,8 +884,8 @@ async function klingLowCheck(env, D, left, k) {
   else if (left >= KLING_LOW_UNITS && k.lowAlerted) await D.commit([upd('studio_meta/kling', { lowAlerted: false }, { merge: true })]);
 }
 export const tplDrawnOnly = (env) => (env?.KLING_API_KEY ? [] : [...FACE_TOON_TPL]);
-export const realCheckTpl = (env) => [...tplDrawnOnly(env), ...Object.keys(DRAFT_TPL), ...SEED_FACE_TPL];   // где реальное фото не запускаем (черновики на Seedance — до открытия лиц BytePlus)
-export const tplModelMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(KLING_TPL.map((t) => [t, KLING_TPL_MODEL])) : {});
+export const realCheckTpl = (env) => [...tplDrawnOnly(env), ...Object.keys(DRAFT_TPL), ...seedFaceTpl(env)];   // где реальное фото не запускаем (черновики на Seedance — до открытия лиц BytePlus)
+export const tplModelMap = (env) => (env?.KLING_API_KEY ? { ...Object.fromEntries(KLING_TPL.map((t) => [t, KLING_TPL_MODEL])), brothers: 'kling30o' } : {});   // «Братья» — всегда Kling (видео-образец)
 export const isRealPersonErr = (msg) => /real person|real human|InputImageSensitiveContentDetected\.PrivacyInformation|PrivacyInformation/i.test(String(msg || ''));
 const REAL_PERSON_RU = 'На фото реальный человек: модель пока не принимает такие фото. Кредиты возвращены.';
 
@@ -1524,7 +1530,6 @@ export default {
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC' in env ? env.__TPL_ENC : TPL_ENC); } catch (e) { console.log('tplseed', e.message); }
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
-    try { if (!env.__NO_DOLL) await brothersTestTick(env, D); } catch (e) { console.log('brotherstest', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
   },
 
@@ -1611,7 +1616,7 @@ export default {
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
-          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplDrawn: me.admin ? realCheckTpl(env) : [...tplDrawnOnly(env), ...SEED_FACE_TPL], tplHidden: await tplHiddenList(D), draftTpl: me.admin ? Object.keys(DRAFT_TPL) : [], tplPhotoMin: PHOTO_MIN, tplDraft: newTplDraft(env, me) };   // шаблоны с реальными лицами — «Скоро»
+          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplPhotoMin: PHOTO_MIN, tplDrawn: me.admin ? realCheckTpl(env) : [...tplDrawnOnly(env), ...seedFaceTpl(env)], tplHidden: await tplHiddenList(D), draftTpl: me.admin ? Object.keys(DRAFT_TPL) : [], tplPhotoMin: PHOTO_MIN, tplDraft: newTplDraft(env, me) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = budgetOf(await D.get('studio_meta/byteplus')); out.byteplus = { budgetUsd: b.budget, monthUsd: b.used, leftUsd: b.left, month: b.month, stopUsd: Number(env.STOP_USD || 5) }; }
         try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
         return json(200, out, origin);
@@ -1687,7 +1692,7 @@ export default {
           }
         }
         // мультяшные шаблоны без Kling: реальное фото не запускаем (решение автора 13.12)
-        if (images.length && (dt || SEED_FACE_TPL.includes(String(b.tpl || '')) || (!me.admin && tplDrawnOnly(env).includes(String(b.tpl || ''))))) {   // черновики — и для админа
+        if (images.length && CATALOG[m].prov === 'ark' && (dt || seedFaceTpl(env).includes(String(b.tpl || '')) || (!me.admin && tplDrawnOnly(env).includes(String(b.tpl || ''))))) {   // черновики — и для админа
           const pr = await photoIsReal(env, images); if (pr.real) return json(422, { error: 'real_photo', reason: REAL_PHOTO_RU, reasonKy: REAL_PHOTO_KY, charged: 0 }, origin);
         }
         // проверка до списания: запрещённое не уходит в BytePlus и не стоит клиенту ни кредита
@@ -1702,7 +1707,7 @@ export default {
         }
         if (streak) await D.commit([upd(`studio_users/${me.uid}`, { blockStreak: 0 }, { merge: true })]);
         const audio = jobAudio(b), total = videoPrice(m, dur + (dt?.refSec || 0), student, res, ratio, audio, parts), each = Math.floor(total / parts);   // части: по each, остаток — первой (возврат по частям в сумме = total)
-        const kNeed = klingUnitsFor(m, dur, parts, audio);
+        const kNeed = klingUnitsFor(m, dur + (dt?.refSec || 0), parts, audio);   // «Братья»: образец Kling — 1,2 units/с (refSec)
         if (kNeed) {   // хватит ли units Kling — до списания кредитов
           const kLeft = await klingUnitsLeft(env, D);
           if (kLeft !== null && kLeft < kNeed) {
