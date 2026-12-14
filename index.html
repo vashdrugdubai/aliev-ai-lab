@@ -186,7 +186,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .points{display:grid;gap:22px;margin-bottom:36px}
 .points b{display:block;font-size:18px;font-weight:600;margin-bottom:4px}
 .points span{color:var(--dim);font-size:16px}
-.astats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.astats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.astats .acmp{grid-column:1/-1}
+.astats .acmp b{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35em}
+.astats .acmp s{color:var(--dim);text-decoration-thickness:2px}
+.astats .acmp i{font-style:normal;color:var(--dim);font-weight:400}
+.astats .acmp em{font-style:normal;color:var(--acc)}
+.astats .acmp span{font-size:14px}
 .astats div{background:var(--bg3);border-radius:20px;padding:20px 16px}
 .astats b{display:block;font-size:30px;font-weight:700;letter-spacing:-.03em}
 .astats span{font-size:13px;color:var(--dim)}
@@ -473,10 +479,10 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
         <div class="points">
           <div class="rv"><b><span data-i18n="author_point1_title">Обучался в Hugency Academy, Дубай</span></b><span data-i18n="author_point1_desc">Индивидуальный курс «Creating hyper-realistic content with AI» — октябрь-ноябрь 2025</span></div>
           <div class="rv d1"><b><span data-i18n="author_point2_title">Те же знания — в 5-25 раз доступнее</span></b><span data-i18n="author_point2_desc">Я решил передать всё, что узнал, чтобы каждый мог освоить ИИ и довести свой ролик до результата</span></div>
-          <div class="rv d2"><b><span data-i18n="author_point3_title">Практик, не теоретик</span></b><span data-i18n="author_point3_desc">В работе использую больше 10 AI-сервисов, а в курсе вы делаете ролики в нашей студии ALIEV AI Studio на русском, кыргызском или английском. Также научу работать в популярных сервисах: Dreamina, CapCut и других</span></div>
+          <div class="rv d2"><b><span data-i18n="author_point3_title">Практик, не теоретик</span></b><span data-i18n="author_point3_desc">В работе использую больше 10 AI-сервисов, а в курсе вы делаете ролики в нашей студии ALIEV AI Studio на русском, кыргызском или английском. Научу выбирать нужную модель под задачу (Seedance, Kling и др.), делать озвучку и монтаж — и не сливать деньги на лишние генерации и подписки.</span></div>
         </div>
         <div class="astats rv">
-          <div><b>$2500</b><span data-i18n="stat_paid">заплатил за обучение</span></div>
+          <div class="acmp"><b><s>$2500</s><i>→</i><em data-i18n="stat_from">от 4 999 сом</em></b><span data-i18n="stat_paid">я заплатил — вы получаете то же в разы дешевле</span></div>
           <div><b>10+</b><span data-i18n="stat_tools">AI-инструментов</span></div>
           <div><b>14</b><span data-i18n="stat2">видеоуроков</span></div>
         </div>
@@ -660,8 +666,8 @@ const i18n = {
     author_point2_title: 'Те же знания — в 5-25 раз доступнее',
     author_point2_desc: 'Я решил передать всё, что узнал, чтобы каждый мог освоить ИИ и довести свой ролик до результата',
     author_point3_title: 'Практик, не теоретик',
-    author_point3_desc: 'В работе использую больше 10 AI-сервисов, а в курсе вы делаете ролики в нашей студии ALIEV AI Studio на русском, кыргызском или английском. Также научу работать в популярных сервисах: Dreamina, CapCut и других',
-    stat_paid: 'заплатил за обучение', stat_tools: 'AI-инструментов',
+    author_point3_desc: 'В работе использую больше 10 AI-сервисов, а в курсе вы делаете ролики в нашей студии ALIEV AI Studio на русском, кыргызском или английском. Научу выбирать нужную модель под задачу (Seedance, Kling и др.), делать озвучку и монтаж — и не сливать деньги на лишние генерации и подписки.',
+    stat_paid: 'я заплатил — вы получаете то же в разы дешевле', stat_from: 'от 4 999 сом', stat_tools: 'AI-инструментов',
     help_response: 'Обычное время ответа: 15–30 минут',
     pr_label: 'Что вы сделаете на курсе',
     pr1_when: '1 неделя',
@@ -740,8 +746,8 @@ const i18n = {
     author_point2_title: 'Ошол эле билим — 5-25 эсе жеткиликтүү',
     author_point2_desc: 'Мен үйрөнгөнүмдүн баарын берүүгө чечтим, ар ким AIди өздөштүрүп, өз роликин жыйынтыкка жеткире алсын деп',
     author_point3_title: 'Практик, теоретик эмес',
-    author_point3_desc: 'Иште 10дон ашык AI-сервисин колдоном, ал эми курста роликтерди биздин ALIEV AI Studio студиябызда орусча, кыргызча же англисче жасайсыз. Ошондой эле популярдуу сервистерде иштөөнү да үйрөтөм: Dreamina, CapCut жана башкалар',
-    stat_paid: 'окутууга төлөдүм', stat_tools: 'AI-куралдары',
+    author_point3_desc: 'Иште 10дон ашык AI-сервисин колдоном, ал эми курста роликтерди биздин ALIEV AI Studio студиябызда орусча, кыргызча же англисче жасайсыз. Тапшырмага жараша туура моделди тандоону (Seedance, Kling ж.б.), үн коюуну жана монтажды үйрөтөм — ашыкча генерацияларга жана жазылууларга акча коротпойсуз.',
+    stat_paid: 'мен төлөдүм — сиз ошол эле билимди бир нече эсе арзан аласыз', stat_from: '4 999 сомдон', stat_tools: 'AI-куралдары',
     help_response: 'Адаттагы жооп убактысы: 15–30 мүнөт',
     pr_label: 'Курста эмне жасайсыз',
     pr1_when: '1 жума',
@@ -820,8 +826,8 @@ const i18n = {
     author_point2_title: 'Same knowledge — 5-25x more affordable',
     author_point2_desc: 'I decided to pass on everything I learned so everyone can master AI and take their own video all the way to a finished result',
     author_point3_title: 'Practitioner, not theorist',
-    author_point3_desc: 'I use more than 10 AI services in my work, and in the course you make your videos in our own ALIEV AI Studio, in Russian, Kyrgyz or English. I also teach popular services: Dreamina, CapCut and others',
-    stat_paid: 'paid for training', stat_tools: 'AI tools',
+    author_point3_desc: 'I use more than 10 AI services in my work, and in the course you make your videos in our own ALIEV AI Studio, in Russian, Kyrgyz or English. I'll teach you to pick the right model for each task (Seedance, Kling and more), handle voice-over and editing — and not waste money on extra generations and subscriptions.',
+    stat_paid: 'I paid it — you get the same for a fraction of the price', stat_from: 'from 4,999 som', stat_tools: 'AI tools',
     help_response: 'Average response time: 15–30 minutes',
     pr_label: 'What you will make',
     pr1_when: '1 week',
