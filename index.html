@@ -301,6 +301,21 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
   .scroll-hint::after{animation:none}
   .hero-media,.hero-copy,.story-bg,.author-photo img{transform:none!important}
 }
+/* 15.12: кнопка звука — маленькая, правый верхний угол ролика, не поверх лица; белый динамик в полупрозрачном кружке */
+.sndb{display:inline-flex;align-items:center;gap:6px;font:500 11.5px/1 Inter,-apple-system,sans-serif;letter-spacing:0;color:#fff!important;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.22)!important;border-radius:999px;padding:3px 10px 3px 3px;cursor:pointer}
+.sndb .sic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18)}
+.sndb.on{color:#fff!important}
+.hero-media .sound{position:absolute;top:66px;right:max(16px,calc((100vw - 1080px)/2));z-index:3;margin:0}
+/* 15.12: телефон вертикально — интро 9:16 по ширине экрана без доп. увеличения (лицо целиком), текст ниже ролика, не поверх рта */
+@media (orientation: portrait) and (max-width: 820px){
+  .hero{height:auto;min-height:0;padding-top:52px}
+  .hero::after{display:none}
+  .hero-media{position:relative;inset:auto;width:100%;aspect-ratio:9/16}
+  .hero-media::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 14%,rgba(0,0,0,0) 80%,#000 100%)}
+  .hero-media .sound{top:12px;right:12px}
+  .hero-copy{height:auto;padding:14px 22px 44px}
+  .hero .scroll-hint{display:none}
+}
 </style>
 </head>
 <body>
@@ -347,8 +362,9 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
     <!-- 15.12: картинка-заставка поверх видео убрана: она лежала над роликом (position:absolute) и закрывала его — ролик шёл под ней. Заставка теперь только poster у видео, как в студии -->
-    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512"></video>
+    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v2.mp4?v=1512" data-poster-v="ahaa-v2.jpg?v=1512"></video>
     <button class="hero-play" id="heroPlay" aria-label="Play">▶</button>
+    <button id="soundBtn" class="sound sndb" onclick="toggleMusic()"><span class="sic" id="soundIcon"></span><span id="soundLabel"><span data-i18n="sound_on">Включить звук</span></span></button>
   </div>
   <div class="hero-copy" id="heroCopy">
     <div class="eyebrow"><span data-i18n="tagline">Лаборатория искусственного интеллекта</span></div>
@@ -358,7 +374,6 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       <a class="btn btn-p" href="#plans"><span data-i18n="nav_plans">Тарифы</span></a>
       <a class="btn btn-l" href="#program"><span data-i18n="btn_program">Смотреть программу</span></a>
     </div>
-    <button id="soundBtn" class="sound" onclick="toggleMusic()"><span id="soundIcon">🔇</span><span id="soundLabel"><span data-i18n="sound_on">Включить звук</span></span></button>
   </div>
 </section>
 
@@ -611,6 +626,9 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 
 <script>
 // ── Звук hero-трейлера ──
+// 15.12: значок звука — белый динамик в полупрозрачном кружке (без красного перечёркнутого): выкл — 🔈, вкл — 🔊
+function sndIc(on){ return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M15.5 10a3 3 0 0 1 0 4"/>') + '</svg>'; }
+document.addEventListener('DOMContentLoaded', () => { const ic = document.getElementById('soundIcon'); if (ic) ic.innerHTML = sndIc(false); });
 function toggleMusic() {
   const v = document.getElementById('heroVideo');
   const btn = document.getElementById('soundBtn');
@@ -623,10 +641,10 @@ function toggleMusic() {
     const lang = (function () { try { return localStorage.getItem('lang') || 'ru'; } catch (e) { return 'ru'; } })();
     const t = (typeof i18n !== 'undefined' && (i18n[lang] || i18n.ru)) || {};
     const key = v.muted ? 'sound_on' : 'sound_off';
-    document.getElementById('soundIcon').textContent = v.muted ? '🔇' : '🔊';
+    document.getElementById('soundIcon').innerHTML = sndIc(!v.muted);
     const lbl = document.querySelector('#soundLabel [data-i18n]');
     lbl.setAttribute('data-i18n', key);
-    lbl.textContent = t[key] || (v.muted ? 'Включить звук' : 'Выключить звук');
+    lbl.textContent = t[key] || (v.muted ? 'Включить звук' : 'Выключить');
     btn.classList.toggle('on', !v.muted);
     btn.setAttribute('aria-pressed', String(!v.muted));
   }
@@ -639,7 +657,7 @@ const i18n = {
     tagline: 'Лаборатория искусственного интеллекта',
     subtitle: 'Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели',
     btn_pricing: 'ТАРИФЫ', btn_program: 'Смотреть программу',
-    sound_on: 'Включить звук', sound_off: 'Выключить звук', soon: 'скоро',
+    sound_on: 'Включить звук', sound_off: 'Выключить', soon: 'скоро',
     about_title: 'От идеи до готового мультфильма — на реальных инструментах ИИ',
     about_p1: 'ALIEV AI Lab — онлайн-курс, где вы шаг за шагом делаете свои ролики: пишете сценарий, создаёте героев, оживляете их, озвучиваете и монтируете. Только инструменты, на которых реально делают видео, и практика в каждом уроке.',
     about_p2: 'За первую неделю вы сделаете короткий мультик на 15–30 секунд, за 2 недели — фильм на 1–2 минуты. В бонусе — explainer-видео и презентации.',
@@ -719,7 +737,7 @@ const i18n = {
     tagline: 'Жасалма интеллект лабораториясы',
     subtitle: 'Өзүңүздүн AI-мультфильмиңизди тартыңыз: биринчи ролик бир жумада, 1–2 мүнөттүк фильм эки жумада',
     btn_pricing: 'ТАРИФТЕР', btn_program: 'Программаны көрүү',
-    sound_on: 'Үнүн күйгүзүү', sound_off: 'Үнүн өчүрүү', soon: 'жакында',
+    sound_on: 'Үнүн күйгүзүү', sound_off: 'Өчүрүү', soon: 'жакында',
     about_title: 'Идеядан даяр мультфильмге чейин — чыныгы AI куралдары менен',
     about_p1: 'ALIEV AI Lab — роликтериңизди кадам сайын жасай турган онлайн-курс: сценарий жазасыз, каармандарды түзөсүз, аларды жандандырасыз, үн бересиз жана монтаждайсыз. Видео чындап жасалган куралдар гана жана ар бир сабакта практика.',
     about_p2: 'Биринчи жумада 15–30 секунддук кыска мультик, эки жумада 1–2 мүнөттүк фильм жасайсыз. Бонус катары — explainer-видео жана презентациялар.',
@@ -799,7 +817,7 @@ const i18n = {
     tagline: 'Artificial Intelligence Laboratory',
     subtitle: 'Make your own AI cartoon: a first clip in one week, a 1–2 minute film in two weeks',
     btn_pricing: 'PRICING', btn_program: 'View program',
-    sound_on: 'Enable sound', sound_off: 'Mute sound', soon: 'soon',
+    sound_on: 'Turn sound on', sound_off: 'Turn off', soon: 'soon',
     about_title: 'From idea to finished cartoon — with real AI tools',
     about_p1: 'ALIEV AI Lab is an online course where you make your own videos step by step: write the script, create characters, bring them to life, voice them and edit. Only the tools real videos are made with, and practice in every lesson.',
     about_p2: 'In the first week you make a 15–30 second cartoon, in two weeks a 1–2 minute film. Bonus: explainer videos and presentations.',

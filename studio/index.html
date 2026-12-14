@@ -826,6 +826,22 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 .auth-links{display:flex;justify-content:space-between;gap:.6rem;margin-top:.9rem}
 .auth-links button{background:none;border:0;color:var(--cyan2);font-size:12.5px;cursor:pointer;padding:.2rem 0}
 @media (max-width:480px){.btn-login{font-size:12.5px;padding:.4rem .75rem}}
+/* 15.12: кнопка звука — маленькая, в правом верхнем углу ролика, не поверх лиц; белый динамик в полупрозрачном кружке */
+.sndb{display:inline-flex;align-items:center;gap:6px;font:500 11.5px/1 Inter,-apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px 3px 3px;cursor:pointer;opacity:.9}
+.sndb .sic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18)}
+.sndb.on{opacity:1}
+.welsnd.sndb{position:absolute;top:max(12px,7%);right:max(12px,19%);bottom:auto;left:auto;z-index:3;font-size:11.5px!important;padding:3px 10px 3px 3px!important;gap:6px!important;color:#fff!important;border-color:rgba(255,255,255,.22)!important;background:rgba(0,0,0,.42)!important}
+.vt .vsnd{position:absolute;top:10px;right:10px;z-index:3;pointer-events:none}
+.vt .vstl{right:auto;left:10px}
+@media (max-width:720px){
+  /* интро на телефоне: 9:16 по ширине экрана без доп. увеличения (лицо целиком), заголовок ниже лица — не поверх рта */
+  .welv{aspect-ratio:9/16!important;max-height:none!important;--wt:6%;--wb:10%}
+  .welv + .home-hero{margin-top:.4rem!important}
+  .welsnd.sndb{top:12px;right:12px}
+  /* нижнее меню — плотное (сквозь него ничего не видно), тонкая линия сверху; контент не прячется под меню */
+  .bnav{background:rgba(6,13,20,.95)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:90!important;isolation:isolate}
+  body.has-bnav{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+}
 </style>
 </head>
 <body>
@@ -915,7 +931,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
     <div class="wrap">
       <!-- 14.12: приветственный ролик автора — вверху главной, без звука, кнопка «со звуком» (на телефоне — на всю ширину) -->
       <section id="welSec" class="welv"><video id="welV" poster="tpl/welcome.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
-        <button class="welsnd" id="welSnd" onclick="welSound()"><span id="welIc">🔊</span> <span id="welTx" data-i="wel_on">Со звуком</span></button></section>
+        <button class="welsnd sndb" id="welSnd" onclick="welSound()"><span class="sic" id="welIc"></span><span id="welTx" data-i="wel_on">Включить звук</span></button></section>
       <section class="hero home-hero">
         <div class="h-label" data-i="hero_l">Студия ИИ-видео</div>
         <h1 class="h-title" data-ih="hero_t">Ваша идея — <span class="ai">готовый ролик</span></h1>
@@ -1219,7 +1235,7 @@ ru:{
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Бета-доступ · ролики настоящие, кредиты начисляет администратор', proto_admin:'Режим админа · генерации настоящие и для вас бесплатные · клиентам студия пока закрыта', cr:'кр.', sec:'сек',
   proto:'Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые',
-  to_course:'Курс', wel_on:'Со звуком', wel_off:'Без звука', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
+  to_course:'Курс', wel_on:'Включить звук', wel_off:'Выключить', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
   hero_s:'Выберите шаблон, добавьте фото и имена — сценарий, сцены, голос и музыку студия сделает сама. Без подписки, оплата MBank.',
   l_idea:'Опишите идею', idea_ph:'Например: моя дочка Айлин летит на ракете на день рождения к бабушке, все звёзды поздравляют её…',
   improve:'Улучшить с ИИ', l_photo:'Фото героев', opt:'— по желанию, до 3', add_photo:'Добавить фото', hero_n:'Герой',
@@ -1261,7 +1277,7 @@ ky:{
   err_cred:'Логин же сырсөз туура эмес', err_empty:'Email жана сырсөздү жазыңыз',
   t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Тил', prof_cab:'Курстун кабинетине кайтуу', prof_cv:'Резюме жана видео-визитка', prof_topup:'Балансты толуктоо', prof_hist:'Толуктоолордун тарыхы', prof_none:'Азырынча толуктоо жок', proto_beta:'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', proto_admin:'Админ режими · генерациялар чыныгы жана сиз үчүн акысыз · кардарларга студия азырынча жабык', cr:'кр.', sec:'сек',
   proto:'Прототип · администраторго гана көрүнөт · генерация жана төлөм туташкан эмес, маалыматтар сыноо үчүн',
-  to_course:'Курс', wel_on:'Үнү менен', wel_off:'Үнсүз', hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
+  to_course:'Курс', wel_on:'Үнүн күйгүзүү', wel_off:'Өчүрүү', hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
   hero_s:'Шаблон тандап, сүрөт жана аттарды кошуңуз — сценарий, сахналар, үн жана музыканы студия өзү жасайт. Жазылуусуз, MBank менен төлөө.',
   l_idea:'Идеяңызды жазыңыз', idea_ph:'Мисалы: кызым Айлин туулган күнүндө чоң апасына ракета менен учуп барат, бардык жылдыздар аны куттуктайт…',
   improve:'ИИ менен жакшыртуу', l_photo:'Каармандардын сүрөтү', opt:'— каалаганча, 3кө чейин', add_photo:'Сүрөт кошуу', hero_n:'Каарман',
@@ -1303,7 +1319,7 @@ en:{
   err_cred:'Wrong login or password', err_empty:'Enter email and password',
   t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', t_prof:'Profile', prof_lang:'Language', prof_cab:'Back to the course account', prof_cv:'CV & video card', prof_topup:'Top up balance', prof_hist:'Top-up history', prof_none:'No top-ups yet', proto_beta:'Beta access · real videos, credits are added by the admin', proto_admin:'Admin mode · real generations, free for you · the studio is still closed to customers', cr:'cr.', sec:'sec',
   proto:'Prototype · visible to admin only · generation and payments are not connected, test data',
-  to_course:'Course', wel_on:'With sound', wel_off:'Mute', hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
+  to_course:'Course', wel_on:'Turn sound on', wel_off:'Turn off', hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
   hero_s:'Pick a template, add photos and names — the studio makes the script, scenes, voice and music.',
   l_idea:'Describe your idea', idea_ph:'For example: my daughter Aylin flies a rocket to her grandma’s on her birthday, and all the stars congratulate her…',
   improve:'Improve with AI', l_photo:'Character photos', opt:'— optional, up to 3', add_photo:'Add photo', hero_n:'Character',
@@ -2003,13 +2019,15 @@ TEMPLATES.push({id:'onephoto', rec:'seed25', cats:['fantasy','trends'], fmt:'cin
   d:L3('Ваше лицо превращается в куклу, клоуна, ведьму, вампира…','Жүзүңүз куурчакка, клоунга, жезкемпирге, вампирге айланат…','Your face turns into a doll, a clown, a witch, a vampire…'),
   idea:L3('Крупный портрет на тёмном фоне: ваше лицо по очереди превращается в фарфоровую куклу, клоуна, упыря, ведьму, вампира, киборга — и снова становится вами. Кинематографичный свет, 15 секунд.','Караңгы фондогу ири портрет: жүзүңүз кезек-кезек фарфор куурчакка, клоунга, желмогузга, жезкемпирге, вампирге, киборгго айланып — кайра өзүңүзгө айланат. Кинодой жарык, 15 секунд.','A close-up portrait on a dark background: your face turns in turn into a porcelain doll, a clown, a ghoul, a witch, a vampire, a cyborg — and back to you. Cinematic light, 15 seconds.'),
   photos:[{l:L3('Ваше лицо (фото)','Сиздин жүз (сүрөт)','Your face (photo)')}], fields:[], video:'tpl/onephoto-1.mp4', poster:'tpl/onephoto-1.jpg'});
+// 15.12: значок звука везде один — белый динамик в полупрозрачном кружке (без красного перечёркнутого): выкл — 🔈, вкл — 🔊
+function sndIc(on){ return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M15.5 10a3 3 0 0 1 0 4"/>') + '</svg>'; }
 function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return; const on = v.muted;
   v.muted = !on; if (on) { v.currentTime = 0; v.volume = 1; v.play().catch(() => { v.muted = true; welUi(); }); } welUi();
-  function welUi(){ b.classList.toggle('on', !v.muted); $('welIc').textContent = v.muted ? '🔊' : '🔇'; const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); } }
+  function welUi(){ b.classList.toggle('on', !v.muted); $('welIc').innerHTML = sndIc(!v.muted); const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); } }
 // приветственное видео играет по кругу всегда (без паузы при прокрутке — просьба автора 14.12); пауза только на скрытой вкладке
-(function(){ const v = document.getElementById('welV'); if (!v) return; v.muted = true; v.defaultMuted = true;
+(function(){ const v = document.getElementById('welV'); if (!v) return; { const ic = document.getElementById('welIc'); if (ic) ic.innerHTML = sndIc(false); } v.muted = true; v.defaultMuted = true;
   // ролик выбираем сразу (телефон — вертикальная версия)
-  const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4';
+  const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v2.jpg'; v.src = ph ? 'tpl/welcome-v2.mp4' : 'tpl/welcome.mp4';
   const go = () => { if (v.paused && !document.hidden) v.play().catch(()=>{}); };
   go(); v.addEventListener('loadedmetadata', go, { once: true }); v.addEventListener('canplay', go);
   addEventListener('touchstart', go, { once: true, passive: true }); addEventListener('click', go, { once: true });
@@ -2346,12 +2364,13 @@ function renderShow(){
   if (!SHOW || !SHOW.length) { sec.classList.add('hidden'); return; }
   sec.classList.remove('hidden');
   $('show').innerHTML = SHOW.map(w => `<div class="vt svid rv" onclick="playShow(this,'${esc(w.id)}')"><div class="media"><video data-src="${esc(STUDIO_PUB + w.video)}" ${w.poster?`poster="${esc(STUDIO_PUB + w.poster)}"`:''} muted loop playsinline preload="none"></video></div>
-    ${w.views?`<span class="vst">👁 ${cnum(w.views)}</span>`:''}<div class="tx"><b>${esc(w.title || '')}</b><span class="who">${esc(w.name)}</span></div></div>`).join('');
+    ${w.views?`<span class="vst vstl">👁 ${cnum(w.views)}</span>`:''}<span class="sndb vsnd"><span class="sic">${sndIc(false)}</span><span class="sl">${esc(t('wel_on'))}</span></span><div class="tx"><b>${esc(w.title || '')}</b><span class="who">${esc(w.name)}</span></div></div>`).join('');
   wireVideos(sec);
 }
 function playShow(card, id){
   const v = card.querySelector('video'); if (!v.src) v.src = v.dataset.src;
-  v.muted = !v.muted; v.controls = !v.muted; v.play().catch(()=>{});
+  v.muted = !v.muted; v.play().catch(()=>{}); const sb = card.querySelector('.vsnd');
+  if (sb) { sb.classList.toggle('on', !v.muted); sb.querySelector('.sic').innerHTML = sndIc(!v.muted); sb.querySelector('.sl').textContent = t(v.muted ? 'wel_on' : 'wel_off'); }
   if (!card._seen) { card._seen = 1; fetch(STUDIO_PUB + '/public/showcase/view', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id})}).catch(()=>{}); }
 }
 // большой блок на всю ширину: шаблон «Love story 90-х» (решение автора 13.12)
