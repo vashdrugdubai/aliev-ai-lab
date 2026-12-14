@@ -326,8 +326,12 @@ button:disabled{opacity:.35;cursor:default}
     <div class="form-group" id="sPassGroup"><label>Пароль (от 8 символов, постоянный)</label>
       <div style="display:flex;gap:6px"><input id="sPass" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace"><button class="btn btn-sm" type="button" onclick="$('sPass').value=generatePassword(10)">Сгенерировать</button></div>
     </div>
-    <div class="form-group"><label>Тариф</label><select id="sPlan"></select></div>
+    <div class="form-group"><label>Тариф</label><select id="sPlan" onchange="syncCreditField()"></select></div>
     <div class="form-group"><label>Открыто модулей (0 — доступ закрыт)</label><input id="sUnlocked" type="number" min="0" max="7" value="1"></div>
+    <div class="form-group" id="sPayGroup"><label>Оплата</label><select id="sPay"><option value="free">Бесплатно (друг)</option><option value="paid">Оплатил</option></select></div>
+    <div class="form-group" id="sCreditGroup"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="sCreditOn" onchange="syncCreditField()" style="width:18px;height:18px"> Начислить кредиты по тарифу</label>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:6px"><input id="sCreditAmt" type="number" min="1" max="100000" step="1" disabled oninput="this.dataset.touched=1" style="max-width:140px"><span style="font-size:12px;color:var(--muted)">кредитов в ALIEV AI Studio (можно своё число)</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">По умолчанию 0: без галочки кредиты не начисляются.</div></div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('modalStudent')">Отмена</button>
       <button class="btn btn-cyan" id="sSave" onclick="saveStudent()">Сохранить</button>
@@ -660,7 +664,7 @@ window.renderStudents = function() {
   const body = $('studentsTable');
   if (!list.length) { body.innerHTML = '<tr><td colspan="8" class="empty">Никого не найдено</td></tr>'; return; }
   body.innerHTML = list.map(u => `<tr class="row-open" onclick="rowOpen(event,'${esc(u.id)}')">
-    <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span></td>
+    <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span><div style="margin-top:3px">${payBadge(u)}</div></td>
     <td style="color:var(--muted);font-size:12px">${esc(u.email) || '—'}</td>
     <td>${planBadge(u.plan)}</td>
     <td>${u.unlockedModules > 0 ? `${u.unlockedModules} / ${MODULES}` : '<span style="color:var(--muted)">0</span>'}</td>
@@ -696,6 +700,8 @@ window.openAddStudent = function() {
   $('sDomain').style.display = ''; $('sPassGroup').style.display = '';
   $('sPass').value = generatePassword(10);
   $('sPlan').value = 'basic'; $('sUnlocked').value = 1;
+  $('sPay').value = 'free'; $('sPayGroup').style.display = '';
+  $('sCreditGroup').style.display = ''; $('sCreditOn').checked = false; delete $('sCreditAmt').dataset.touched; syncCreditField();
   openModal('modalStudent');
 };
 
@@ -708,6 +714,7 @@ window.openEditStudent = function(id) {
   $('sPassGroup').style.display = 'none';
   $('sPlan').value = PLAN_IDS.includes(u.plan) ? u.plan : 'basic';
   $('sUnlocked').value = u.unlockedModules ?? 0;
+  $('sPay').value = payTypeOf(u); $('sPayGroup').style.display = ''; $('sCreditGroup').style.display = 'none';
   closeModal('modalStudentDetail');
   openModal('modalStudent');
 };
@@ -732,12 +739,15 @@ window.saveStudent = async function() {
   const name = $('sName').value.trim();
   const plan = $('sPlan').value;
   const unlockedModules = Math.max(0, Math.min(MODULES, parseInt($('sUnlocked').value, 10) || 0));
+  const payType = S.pendingOrder ? 'paid' : $('sPay').value;
+  const addCredits = !S.editStudentId && !S.pendingOrder && $('sCreditOn').checked ? Math.max(0, parseInt($('sCreditAmt').value, 10) || 0) : 0;
   if (!name) { alert('Введите имя'); return; }
+  if (!S.editStudentId && !S.pendingOrder && $('sCreditOn').checked && !addCredits) { alert('Укажите, сколько кредитов начислить, или снимите галочку'); return; }
   busy('sSave', true, 'Сохраняю…');
   try {
     if (S.editStudentId) {
-      await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, unlockedModules });
-      logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модулей ${unlockedModules}`);
+      await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, unlockedModules, payType });
+      logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модулей ${unlockedModules}, ${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'}`);
       closeModal('modalStudent');
       await loadStudents(); renderDashboard();
     } else {
@@ -749,7 +759,7 @@ window.saveStudent = async function() {
       const old = S.students.find(s => (s.email || '').toLowerCase() === email);
       if (old) {
         if (old.status !== 'deleted') { alert('Такой логин уже занят'); busy('sSave', false, 'Сохранить'); return; }
-        await updateDoc(doc(db, 'students', old.id), { name, plan, status: 'active', unlockedModules, deletedAt: deleteField() });
+        await updateDoc(doc(db, 'students', old.id), { name, plan, status: 'active', unlockedModules, payType, deletedAt: deleteField() });
         logActivity(`Восстановлен ученик ${email}`);
         closeModal('modalStudent');
         alert('Этот ученик был удалён, карточка восстановлена с прежним паролем. Новый можно задать кнопкой «Сменить пароль».');
@@ -758,9 +768,13 @@ window.saveStudent = async function() {
         const cred = await createUserWithEmailAndPassword(studentAuth, email, password);
         const uid = cred.user.uid;
         await signOut(studentAuth);
-        await setDoc(doc(db, 'students', uid), { name, email, plan, status: 'active', unlockedModules, createdAt: serverTimestamp() });
+        await setDoc(doc(db, 'students', uid), { name, email, plan, status: 'active', unlockedModules, payType, createdAt: serverTimestamp() });
         await savePassword(uid, password);
-        logActivity(`Добавлен ученик ${email}`);
+        logActivity(`Добавлен ученик ${email} (${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'})`);
+        if (addCredits) {
+          try { await studioApi('/admin/credits', { uid, amount: addCredits, note: `При добавлении, тариф «${planName(plan)}»` }); logActivity(`Студия: +${addCredits} кредитов — ${email} (при добавлении)`); }
+          catch (e) { alert('Ученик добавлен, но кредиты не начислились: ' + e.message + '\nНачислите кнопкой «Начислить кредиты» в карточке.'); }
+        }
         closeModal('modalStudent');
         if (S.pendingOrder) await finishOrder(uid, email, password);
         await loadStudents(); renderDashboard(); openStudentDetail(uid);
@@ -807,6 +821,7 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Логин</div><div class="dv"><span style="user-select:all">${esc(u.email) || '—'}</span> ${u.email ? `<button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(u.email))}, this)">Скопировать</button>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Пароль</div><div class="dv">${pwHtml}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
+    <div class="detail-row"><div class="dk">Оплата</div><div class="dv">${payBadge(u)}${u.paidAmount ? ` <span style="font-size:12px;color:var(--muted)">· ${money(u.paidAmount)} сом${u.paidAt ? ', ' + fmtDate(u.paidAt) : ''} · MBank</span>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Модули</div><div class="dv">${u.unlockedModules || 0} / ${MODULES}</div></div>
     <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}${u.status === 'blocked' && u.blockReason ? `<div style="font-size:12px;color:var(--red);margin-top:4px">Причина: ${esc(u.blockReason)}${u.blockAuto ? ' (автоматически)' : ''}${u.blockedAt ? ` · ${fmtDate(u.blockedAt)}` : ''}</div>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${lastHtml}</div></div>
@@ -829,6 +844,16 @@ window.openStudentDetail = function(id) {
 // ── ЗАЯВКИ НА КУРС (MBank QR, сервер студии /admin/course-*) ──
 // Тариф → модули: Базовый — модуль 1; С наставником — модули 1+2 и бонус (3); Мини-группа — всё (3) + кредиты студии (даёт сервер)
 const COURSE_MODULES = { basic: 1, mentor: 3, group: 3 };
+const COURSE_CREDITS = { basic: 1000, mentor: 1000, group: 3000 };   // как на сервере: автоматически только при подтверждении оплаты MBank
+const payTypeOf = u => u.payType || (u.paidAt || u.courseOrder ? 'paid' : 'free');
+const payBadge = u => payTypeOf(u) === 'paid'
+  ? '<span class="badge" style="background:rgba(52,199,89,.15);color:var(--green)">оплатил</span>'
+  : '<span class="badge" style="background:rgba(255,255,255,.08);color:var(--muted)">бесплатно (друг)</span>';
+window.syncCreditField = function() {
+  const on = $('sCreditOn').checked, f = $('sCreditAmt');
+  f.disabled = !on;
+  if (!f.dataset.touched) f.value = on ? (COURSE_CREDITS[$('sPlan').value] || 0) : '';
+};
 const ORDER_ST = { new: ['Не оплатил', 'badge'], pending: ['Ждёт проверки', 'badge badge-red'], paid: ['Оплачено', 'badge badge-green'], declined: ['Отклонено', 'badge'] };
 window.loadOrders = async function(f) {
   S.ordersFilter = f || 'open';
@@ -862,6 +887,7 @@ window.confirmOrder = function(id) {
   $('sName').value = o.name || ''; suggestLogin();
   $('sPlan').value = o.plan; $('sUnlocked').value = COURSE_MODULES[o.plan] || 1;
   $('sSave').textContent = 'Подтвердить и открыть доступ';
+  $('sPay').value = 'paid'; $('sPayGroup').style.display = 'none'; $('sCreditGroup').style.display = 'none';
 };
 window.declineOrder = async function(id) {
   const note = prompt('Почему отклоняете? (покупатель увидит этот текст)', 'Оплата не найдена'); if (note === null) return;
@@ -908,7 +934,9 @@ window.toggleStudioBeta = async function(uid, chk) {
 window.openCredits = async function(uid) {
   const v = prompt('Сколько кредитов начислить? (минус — списать)', '100'); if (v === null) return;
   const amount = parseInt(v, 10); if (!amount) { alert('Введите целое число, например 100 или -50'); return; }
-  const note = prompt('Комментарий (необязательно)', 'бета-тест') || '';
+  const note = prompt('Комментарий для журнала (необязательно)', '') || '';
+  const who = S.students.find(s => s.id === uid);
+  if (!confirm(`${amount > 0 ? 'Начислить' : 'Списать'} ${Math.abs(amount)} кредитов ученику ${who?.email || uid}?${note ? '\nКомментарий: ' + note : ''}\nЗапись попадёт в журнал.`)) return;
   $('studioMsg').textContent = 'Начисляю…';
   try {
     const j = await studioApi('/admin/credits', { uid, amount, note });
