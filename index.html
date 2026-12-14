@@ -557,7 +557,7 @@ function toggleMusic() {
   const on = v.muted;                      // было без звука → включаем
   if (!v.src) { v.src = v.dataset.src || 'hero.mp4'; }
   v.muted = !on;
-  if (on) { v.volume = 1; v.currentTime = 0;   // озвучку слышно с начала v.play().catch(() => { v.muted = true; setSoundUi(); }); }
+  if (on) { v.volume = 1; v.currentTime = 0; /* озвучку слышно с начала */ v.play().catch(() => { v.muted = true; setSoundUi(); }); }
   setSoundUi();
   function setSoundUi() {
     const lang = (function () { try { return localStorage.getItem('lang') || 'ru'; } catch (e) { return 'ru'; } })();
