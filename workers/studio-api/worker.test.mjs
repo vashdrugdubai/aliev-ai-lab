@@ -268,7 +268,18 @@ await t('Kling 3.0: фото в R2 → first_frame ссылкой, cron заби
   const c = calls.prov[0]; eq(c.url, 'https://api-singapore.klingai.com/image-to-video/kling-3.0');
   const ff = c.body.contents.find((x) => x.type === 'first_frame').url; if (!/^https:\/\/studio\.example\/m\/tmp\//.test(ff)) throw new Error(ff);
   eq(r2.m.has(decodeURIComponent(ff.split('/m/')[1])), true); eq(c.body.settings.duration, 10); eq(j.charged, mod.videoPrice('kling30', 10));
-  await W.scheduled({}, env, {}); const d = store[`studio_users/u1/jobs/${j.jobs[0].id}`].data; eq(d.status, 'succeeded'); eq(d.costUsd, 1.26);
+  await W.scheduled({}, env, {}); const d = store[`studio_users/u1/jobs/${j.jobs[0].id}`].data; eq(d.status, 'succeeded'); eq(d.costUsd, 0.882);
+  eq(c.body.settings.audio, 'native'); eq(d.audio, true);
+});
+await t('шаблон без звука (fashion) на Kling 3.0: audio off, цена и расход по 0,6 units/с; /me отдаёт цены «без звука»', async () => {
+  reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 2000 });
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt1' } })
+    : Response.json({ data: [{ status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
+  const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'kling30', duration: 10, tpl: 'fashion', consent: true }, 'admin'), env)).json();
+  eq(calls.prov[0].body.settings.audio, 'off');
+  eq(mod.videoPrice('kling30', 15, false, '720p', '9:16', false) < mod.videoPrice('kling30', 15), true);
+  await W.scheduled({}, env, {}); const d = store[`studio_users/admin/jobs/${j.jobs[0].id}`]?.data || Object.entries(store).find(([k]) => /jobs\//.test(k))[1].data; eq(d.costUsd, 0.588); eq(d.audio, false); eq(d.credits, mod.videoPrice('kling30', 10, false, '720p', '9:16', false));
+  const pr = await (await W.fetch(req('/prices', null, 'user'), env)).json(); eq(pr.video.kling30.mute['720p'][15], mod.videoPrice('kling30', 15, false, '720p', '9:16', false));
 });
 await t('Hailuo без фото → 400 needs_photo; LTX текст→видео 9:16 = 720x1280; сбой LTX → кредиты назад', async () => {
   reset({ MINIMAX_API_KEY: 'm', LTX_API_KEY: 'l' }); put('studio_users/u1', { credits: 2000 });
@@ -344,7 +355,7 @@ await t('проба Kling: 3 шаблона один раз, фото из пр�
   eq(posts[0].body.contents[0].text, 'Aibek boxes in the ring'); eq(posts[0].body.contents[1].url, 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg');
   eq([posts[0].body.settings.audio, posts[0].body.options.watermark_info.enabled], ['native', false]);
   await W.scheduled({}, env, {}); const k = store['studio_meta/klingtest'].data;
-  eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 4.5], ['succeeded', 4.5]]);
+  eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 3], ['succeeded', 4.5]]); eq(posts[1].body.settings.audio, 'off');
   eq(k.notified, true); eq(tg.some((m) => /проба Kling готова: boxing — ок, fashion — ок, love90 — ок/.test(m)), true);
   await W.scheduled({}, env, {}); eq(calls.prov.filter((c) => c.method === 'POST').length, 3, 'второй раз не запускаем');
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Проба Kling/.test(html) || !/4.5 units/.test(html)) throw new Error('нет на странице');

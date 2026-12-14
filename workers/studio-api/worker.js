@@ -40,7 +40,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.33';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.34';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -65,7 +65,7 @@ export const CATALOG = {
   mini:     { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-mini-260615', name: 'Seedance 2.0 Mini', mk: 1.5, rates: { '480p': 0.04, '720p': 0.076 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   fast2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-fast-260128', name: 'Seedance 2.0 Fast', mk: 1.5, rates: { '480p': 0.06, '720p': 0.12 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   seed2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-260128', name: 'Seedance 2.0', mk: 1.4, rates: { '480p': 0.07, '720p': 0.152, '1080p': 0.37, '4k': 0.78 }, cap: { '720p': { 10: 199 } }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
-  kling30:  { prov: 'kling', id: 'kling-3.0', name: 'Kling 3.0', mk: 1.5, rates: { '720p': 0.126, '1080p': 0.168, '4k': 0.42 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'first' },
+  kling30:  { prov: 'kling', id: 'kling-3.0', name: 'Kling 3.0', mk: 1.5, rates: { '720p': 0.0882, '1080p': 0.168, '4k': 0.42 }, mute: { '720p': 0.0588 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'first' },
   kling30o: { prov: 'kling', id: 'kling-3.0-omni', name: 'Kling 3.0 Omni', mk: 1.5, rates: { '720p': 0.0784, '1080p': 0.098, '4k': 0.294 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dmin: 3, dmax: 15, audio: true, lips: true, ref: 'omni' },
   kling26:  { prov: 'kling', id: 'kling-2.6', name: 'Kling 2.6', mk: 1.5, rates: { '720p': 0.042, '1080p': 0.07 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dlist: [5, 10], audio: false, lips: false, ref: 'first' },
   hailuo23f:{ prov: 'minimax', id: 'MiniMax-Hailuo-2.3-Fast', name: 'Hailuo 2.3 Fast', mk: 1.5, rates: { '768p': 0.032, '1080p': 0.055 }, def: '768p', ratios: ['photo'], dlist: [6, 10], dmaxBy: { '1080p': 6 }, audio: false, lips: false, ref: 'first', needsImage: true },
@@ -82,9 +82,10 @@ const px = (fam, res, ratio) => { if (fam === '25' && res === '480p' && (ratio =
 export const resOf = (m, res) => (CATALOG[m].rates[res] !== undefined ? res : CATALOG[m].def);
 export const ratioOf = (m, ratio) => (CATALOG[m].ratios.includes(ratio) ? ratio : CATALOG[m].ratios[0]);
 // $ за секунду с учётом качества и формата
-export function rateOf(m, res, ratio) {
+// audio === false и у модели есть цена «без звука» (Kling 3.0: 0,6 units/с вместо 0,9) → дешевле
+export function rateOf(m, res, ratio, audio) {
   const M = CATALOG[m]; res = resOf(m, res); ratio = ratioOf(m, ratio);
-  const r = M.rates[res];
+  const r = audio === false && M.mute?.[res] !== undefined ? M.mute[res] : M.rates[res];
   return M.prov === 'ark' ? r * px(M.fam, res, ratio) / px(M.fam, res, '16:9') : r;
 }
 export function durOk(m, res, sec) {
@@ -96,9 +97,9 @@ export const USD_RATE = 87.5, FIX = 0.11, STUDENT_MK = 1.3, MIN_LEN = 4;
 export const XI_USD_PER_CHAR = 0.00008;  // $0.08 / 1000 символов (eleven_v4/v3), elevenlabs.io/pricing/api, 12.12.2026
 export const XI_MODEL = 'eleven_v4';
 const round9 = (v) => Math.ceil((v - 9) / 10) * 10 + 9;
-export function videoPrice(m, sec, student, res, ratio) {
+export function videoPrice(m, sec, student, res, ratio, audio) {
   const M = CATALOG[m]; const mk = student ? STUDENT_MK : M.mk;
-  const v = round9((rateOf(m, res || M.def, ratio || M.ratios[0]) * sec + FIX) * USD_RATE * mk);
+  const v = round9((rateOf(m, res || M.def, ratio || M.ratios[0], audio) * sec + FIX) * USD_RATE * mk);
   return Math.min(v, M.cap?.[resOf(m, res || M.def)]?.[sec] ?? v);   // ручная цена автора (2.0 10 сек = 199)
 }
 export function voicePrice(chars, student) {
@@ -588,7 +589,7 @@ export async function advanceJob(env, D, uid, id, doc) {
     let frameKey = null;
     if (t.frameUrl) { try { const fr = await fetch(t.frameUrl); if (fr.ok) { frameKey = `f/${uid}/${id}-${rand(6)}.jpg`; await env.MEDIA.put(frameKey, await fr.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } }); } } catch (e) {} }
     const ark = CATALOG[j.model].prov === 'ark', tokens = t.tokens || 0;
-    const costUsd = Math.round((ark ? tokensUsd(j.model, tokens, j.res) : rateOf(j.model, j.res, j.ratio) * j.duration) * 10000) / 10000;
+    const costUsd = Math.round((ark ? tokensUsd(j.model, tokens, j.res) : rateOf(j.model, j.res, j.ratio, j.audio) * j.duration) * 10000) / 10000;
     const fields = { status: 'succeeded', videoKey: key, frameKey, tokens, costUsd, doneAt: new Date() };
     try { await D.commit([upd(jobPath(uid, id), fields, { merge: true, updateTime: doc.updateTime }), del(`studio_active/${id}`)]); }
     catch (e) { await env.MEDIA.delete(key); return j; } // кто-то уже довёл задачу параллельно
@@ -719,6 +720,9 @@ export const FACE_TOON_TPL = ['doctor', 'copydad', 'makeup', 'fish', 'slowdance'
 // 7 «мультяшных» шаблонов (фото клиента → мультяшный герой) идут на Kling 3.0 Omni, как только есть KLING_API_KEY (решение автора 12.12 18:00).
 // Без ключа — «Скоро». Модель для них сервер ставит сам (клиент не может отправить их на Seedance).
 export const KLING_TPL = FACE_TOON_TPL, KLING_TPL_MODEL = 'kling30o';
+// 14.12 решение автора: шаблоны, где звук не нужен или подкладываем свою музыку, генерируем без звука (на Kling это дешевле: 0,6 units/с вместо 0,9)
+export const MUTE_TPL = ['fashion'];
+export const jobAudio = (b) => b.audio !== false && !MUTE_TPL.includes(String(b.tpl || ''));
 // 13.12 решение автора: 7 мультяшных шаблонов открыты уже сейчас — на Seedance 2.0 с нарисованным героем
 // (BytePlus пропускает нарисованных, реальное фото отклоняет бесплатно и кредиты возвращаются). С ключом Kling — Kling 3.0 Omni и любое фото.
 // «Скоро» — только 16 шаблонов с реальными лицами.
@@ -887,7 +891,7 @@ function cartoonHtml(ct, base, esc) {
 }
 // Проба Kling (по просьбе автора 12.12): 3 шаблона с лицами, Kling 3.0, 5 сек, 720p, 9:16, со звуком. Один раз, как только есть KLING_API_KEY.
 export const KLING_TEST_TPL = ['boxing', 'fashion', 'love90'];   // 14.12: три шаблона с реальными лицами (Kling — основная модель для них)
-const KLING_UNITS_PER_SEC = 0.9, KLING_USD_PER_UNIT = 0.098;   // Kling 3.0 со звуком 720p, пакет Advanced Trial
+const KLING_UNITS_PER_SEC = 0.9, KLING_UNITS_MUTE = 0.6, KLING_USD_PER_UNIT = 0.098;   // Kling 3.0 720p со звуком / без звука, пакет Advanced Trial
 async function klingTestTick(env, D) {
   if (!env.KLING_API_KEY) return;
   const doc = await D.get('studio_meta/klingtest');
@@ -899,7 +903,7 @@ async function klingTestTick(env, D) {
       try { const tp = await D.get(`studio_prompts/${tpl}`); prompt = String(tp?.data.prompt || '').replace(/\{(\w+)\}/g, (_, v) => (v === 'NAME' || v === 'HERO' ? 'Aibek' : '')).replace(/\s+/g, ' ').trim(); } catch (e) {}
       if (prompt.length < 10) prompt = 'The person from the photo comes to life: natural movement, smiles at the camera, cinematic light.';
       const pm = KLING_TPL.includes(tpl) ? KLING_TPL_MODEL : 'kling30';   // мультяшный шаблон — Omni (фото как референс лица)
-      try { k.cases[tpl] = { status: 'queued', img, model: pm, task: await provCreate(env, pm, { prompt, duration: 5, ratio: '9:16', res: '720p', imageUrl: img, audio: true }) }; }
+      try { k.cases[tpl] = { status: 'queued', img, model: pm, audio: !MUTE_TPL.includes(tpl), task: await provCreate(env, pm, { prompt, duration: 5, ratio: '9:16', res: '720p', imageUrl: img, audio: !MUTE_TPL.includes(tpl) }) }; }
       catch (e) { k.cases[tpl] = { status: 'rejected', img, error: e.message.slice(0, 300) }; }
     }
     await D.commit([upd('studio_meta/klingtest', k)]);
@@ -912,7 +916,7 @@ async function klingTestTick(env, D) {
     if (t.status === 'succeeded' && t.url) {
       const vr = await fetch(t.url); if (!vr.ok) continue;
       const key = `selftest/kling-${tpl}-${rand(6)}.mp4`; await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
-      const units = (r.model === KLING_TPL_MODEL ? 0.8 : KLING_UNITS_PER_SEC) * 5; k.cases[tpl] = { ...r, status: 'succeeded', key, units, costUsd: Math.round(units * KLING_USD_PER_UNIT * 1000) / 1000 }; changed = true;
+      const units = Math.round((r.model === KLING_TPL_MODEL ? 0.8 : r.audio === false ? KLING_UNITS_MUTE : KLING_UNITS_PER_SEC) * 5 * 10) / 10; k.cases[tpl] = { ...r, status: 'succeeded', key, units, costUsd: Math.round(units * KLING_USD_PER_UNIT * 1000) / 1000 }; changed = true;
     } else if (t.status === 'failed') { k.cases[tpl] = { ...r, status: 'failed', error: JSON.stringify(t.error || {}).slice(0, 300) }; changed = true; }
     else if (t.status !== r.status) { k.cases[tpl].status = t.status; changed = true; }
   }
@@ -925,8 +929,8 @@ async function klingTestTick(env, D) {
 }
 function klingHtml(kt, base, esc) {
   if (!kt) return '<h2>Проба Kling</h2><p>ждём ключ KLING_API_KEY</p>';
-  const rows = Object.entries(kt.cases || {}).map(([tpl, r]) => `<tr><td>${esc(tpl)}<br><img src="${esc(r.img)}" width="90"></td><td>${esc(r.status)}</td><td>${r.units ? r.units + ' units ≈ $' + r.costUsd : (r.status === 'rejected' || r.status === 'failed' ? '0' : '')}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="200"></video>` : esc(r.error || '')}</td></tr>`).join('');
-  return `<h2>Проба Kling 3.0 (5 сек, 720p, 9:16, со звуком)</h2><p>Начата: ${esc(kt.startedAt)}. Фото — кадр из превью шаблона.</p><table><tr><th>Шаблон</th><th>Статус</th><th>Списано</th><th>Ролик</th></tr>${rows}</table>`;
+  const rows = Object.entries(kt.cases || {}).map(([tpl, r]) => `<tr><td>${esc(tpl)}${r.audio === false ? ' (без звука)' : ''}<br><img src="${esc(r.img)}" width="90"></td><td>${esc(r.status)}</td><td>${r.units ? r.units + ' units ≈ $' + r.costUsd : (r.status === 'rejected' || r.status === 'failed' ? '0' : '')}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="200"></video>` : esc(r.error || '')}</td></tr>`).join('');
+  return `<h2>Проба Kling 3.0 (5 сек, 720p, 9:16; со звуком 0,9 units/с, без звука 0,6)</h2><p>Начата: ${esc(kt.startedAt)}. Фото — кадр из превью шаблона.</p><table><tr><th>Шаблон</th><th>Статус</th><th>Списано</th><th>Ролик</th></tr>${rows}</table>`;
 }
 async function selftestTick(env, D) {
   if (env.SELFTEST !== '1') return;
@@ -1147,7 +1151,8 @@ export default {
       }
       if (req.method === 'GET' && path === '/prices') {
         const out = {}; for (const m of Object.keys(CATALOG)) { const M = CATALOG[m]; out[m] = {};
-          for (const r of Object.keys(M.rates)) { out[m][r] = {}; for (const s of (M.dlist || [5, 10, 15, 20, 25, 30])) if (durOk(m, r, s)) out[m][r][s] = videoPrice(m, s, student, r, M.ratios[0]); } }
+          for (const r of Object.keys(M.rates)) { out[m][r] = {}; for (const s of (M.dlist || [5, 10, 15, 20, 25, 30])) if (durOk(m, r, s)) out[m][r][s] = videoPrice(m, s, student, r, M.ratios[0]); }
+            if (M.mute) { out[m].mute = {}; for (const r of Object.keys(M.mute)) { out[m].mute[r] = {}; for (const s of (M.dlist || [5, 10, 15])) if (durOk(m, r, s)) out[m].mute[r][s] = videoPrice(m, s, student, r, M.ratios[0], false); } } }
         return json(200, { video: out, voice: { per1000: voicePrice(1000, student), min: 9 }, student }, origin);
       }
 
@@ -1213,10 +1218,10 @@ export default {
             ...(n >= 3 ? { warning: true, rules: MOD_RULES_RU, rulesKy: MOD_RULES_KY } : {}) }, origin);
         }
         if (streak) await D.commit([upd(`studio_users/${me.uid}`, { blockStreak: 0 }, { merge: true })]);
-        const each = videoPrice(m, dur, student, res, ratio), total = each * parts;
+        const audio = jobAudio(b), each = videoPrice(m, dur, student, res, ratio, audio), total = each * parts;
         const group = newId('g'), title = String(b.title || '').slice(0, 80);
         const jobs = Array.from({ length: parts }, (_, i) => ({ id: newId('j'), data: { uid: me.uid, group, part: i + 1, parts, model: m, duration: dur, ratio, res,
-          title, tpl: String(b.tpl || ''), ...(draft ? { fromDraft: draft.id } : {}), status: 'submitted', credits: each, free: me.admin, createdAt: new Date(),
+          title, tpl: String(b.tpl || ''), ...(draft ? { fromDraft: draft.id } : {}), status: 'submitted', credits: each, audio, free: me.admin, createdAt: new Date(),
           prompt: (parts > 1 ? `Part ${i + 1} of ${parts}${i ? ', continuing the same story and the same characters' : ''}. ` : '') + prompt } }));
         let left;
         try { left = await chargeAndCreate(D, me.uid, total, jobs, me.admin); }
@@ -1244,7 +1249,7 @@ export default {
         // waitUntil: отправка доходит до конца, даже если клиент закрыл вкладку (иначе задача повиснет без taskId)
         const submitAll = async () => { for (const J of jobs) {
           try {
-            const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, imageUrls, audio: b.audio !== false, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null });
+            const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, imageUrls, audio, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null });
             const d = await D.get(jobPath(me.uid, J.id));
             await D.commit([upd(jobPath(me.uid, J.id), { taskId, status: 'queued' }, { merge: true, updateTime: d.updateTime })]);
             J.data.status = 'queued';
