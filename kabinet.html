@@ -620,15 +620,18 @@
   #lessonVideo, #lessonVideo * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   .video-wm {
     position: absolute; z-index: 3; pointer-events: none; user-select: none;
-    font-size: 14px; color: rgba(255,255,255,0.22); white-space: nowrap; font-weight: 500; letter-spacing: .04em;
-    transition: opacity .8s ease; text-shadow: 0 0 2px rgba(0,0,0,0.35);
+    font-size: 14px; color: #fff; opacity: .3; white-space: nowrap; font-weight: 600; letter-spacing: .04em; line-height: 1.3;
+    transition: opacity .8s ease; text-shadow: 0 0 3px rgba(0,0,0,0.6); z-index: 6;
   }
-  .lesson-video:fullscreen .video-wm { font-size: 18px; }
+  .lesson-video:fullscreen .video-wm, .lesson-video:-webkit-full-screen .video-wm, .lesson-video.fake-fs .video-wm { font-size: 18px; }
+  .video-wm-layer { position: absolute; z-index: 6; pointer-events: none; overflow: hidden; }
+  .video-fs-trap { position: absolute; right: 0; bottom: 0; width: 56px; height: 64px; z-index: 5; cursor: pointer; background: transparent; }
   .video-fs {
     position: absolute; z-index: 4; right: 10px; top: 10px; width: 32px; height: 32px;
     border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.45);
-    color: #fff; font-size: 16px; cursor: pointer; opacity: 0.7;
+    color: #fff; font-size: 16px; cursor: pointer; opacity: 0.7; z-index: 7;
   }
+  .lesson-video.fake-fs .video-fs, .lesson-video:fullscreen .video-fs { width: auto; padding: 0 12px; font-size: 14px; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
   .video-fs:hover { opacity: 1; }
   .lesson-video:fullscreen { border-radius: 0; border: 0; }
   .play-btn {
@@ -688,13 +691,13 @@
     .sidebar-item.active { color: #fff; border-left-color: #4ecdc4; background: rgba(78,205,196,.08); }
     .sidebar-title { padding: 0 1rem; }
     #watermark-grid { opacity: 0.02; }
-    .video-wm { color: rgba(255,255,255,0.2); font-size: 12px; }
+    .video-wm { font-size: 12px; }
   }
-  /* Полный экран там, где браузер не умеет (iPhone): видео на весь экран, в портрете поворачиваем */
-  .lesson-video.fake-fs { position: fixed !important; inset: 0; z-index: 10000; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: #000; aspect-ratio: auto; width: 100vw !important; height: 100vh; height: 100dvh; }
-  @media (orientation: portrait) {
-    .lesson-video.fake-fs { inset: auto; top: 50%; left: 50%; width: 100vh !important; width: 100dvh !important; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
-  }
+  /* Псевдо-полный экран (iPhone: div нельзя развернуть через requestFullscreen) — обёртка с видео и водяным знаком на весь экран.
+     Вертикально видео по ширине с чёрными полями, горизонтально — на весь экран. */
+  .lesson-video.fake-fs { position: fixed !important; inset: 0 !important; z-index: 10000; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: #000; aspect-ratio: auto !important; width: 100vw !important; height: 100vh !important; height: 100dvh !important; order: 0 !important; }
+  .lesson-video.fake-fs::after { display: none; }
+  .lesson-video:fullscreen::after { display: none; }
   body.fs-lock { overflow: hidden; }
 
   /* ── WELCOME SCREEN ── */
@@ -1540,33 +1543,60 @@
 
   // ── Бледный водяной знак с email поверх плеера, медленно меняет позицию ──
   function addVideoWatermark(box) {
-    const email = String(window._currentUser?.email || '').replace(/@(alievai|alievacademy)\.com$/i, '');   // логин ученика
+    const u = window._currentUser || {};
+    const login = String(u.email || '').replace(/@(alievai|alievacademy)\.com$/i, '');   // логин ученика
+    const code = 'ID ' + String(u.uid || '').slice(0, 6).toUpperCase();                    // код ученика (начало uid — по нему найдём в админке)
     const wm = document.createElement('div');
     wm.className = 'video-wm';
-    wm.textContent = email;
-    box.appendChild(wm);
+    wm.textContent = login + ' · ' + code;
+    // слой ровно по кадру 16:9 внутри обёртки: в полном экране на телефоне вертикально знак не уезжает на чёрные поля
+    const layer = document.createElement('div');
+    layer.className = 'video-wm-layer';
+    layer.appendChild(wm);
+    box.appendChild(layer);
+    const fit = () => { const W = box.clientWidth, H = box.clientHeight; let w = W, h = W * 9 / 16; if (h > H) { h = H; w = H * 16 / 9; }
+      layer.style.width = w + 'px'; layer.style.height = h + 'px'; layer.style.left = (W - w) / 2 + 'px'; layer.style.top = (H - h) / 2 + 'px'; place(); };
+    if (window._wmRO) window._wmRO.disconnect();
+    window._wmRO = new ResizeObserver(fit); window._wmRO.observe(box);
     const fs = document.createElement('button');
     fs.className = 'video-fs';
     fs.title = 'Во весь экран';
     fs.textContent = '⛶';
-    fs.onclick = () => {
-      if (box.classList.contains('fake-fs')) { box.classList.remove('fake-fs'); document.body.classList.remove('fs-lock'); fs.textContent = '⛶'; return; }
+    // Во весь экран разворачиваем ОБЁРТКУ (видео + водяной знак), а не само видео.
+    // ПК/Android/iPad — requestFullscreen на div; iPhone — псевдо-полный экран (position:fixed на весь экран).
+    const isFs = () => (document.fullscreenElement || document.webkitFullscreenElement) === box;
+    const label = () => { const on = isFs() || box.classList.contains('fake-fs'); fs.textContent = on ? '✕ Свернуть' : '⛶'; fs.title = on ? 'Свернуть' : 'Во весь экран'; };
+    const fakeOn = () => { box.classList.add('fake-fs'); document.body.classList.add('fs-lock'); label(); };
+    const fakeOff = () => { box.classList.remove('fake-fs'); document.body.classList.remove('fs-lock'); label(); };
+    const toggle = () => {
+      if (box.classList.contains('fake-fs')) { fakeOff(); return; }
       if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
       const req = box.requestFullscreen || box.webkitRequestFullscreen;
       const iphone = /iPhone|iPod/.test(navigator.userAgent);
-      if (req && !iphone) { try { const r = req.call(box); if (r && r.catch) r.catch(() => fakeFs()); } catch (e) { fakeFs(); } }
-      else fakeFs();
-      function fakeFs() { box.classList.add('fake-fs'); document.body.classList.add('fs-lock'); fs.textContent = '✕'; try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
+      if (req && !iphone) { try { const r = req.call(box); if (r && r.catch) r.catch(fakeOn); } catch (e) { fakeOn(); } }
+      else fakeOn();
     };
+    window._videoFsToggle = toggle;
+    fs.onclick = (e) => { e.stopPropagation(); toggle(); };
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, label));
+    if (!window._fakeFsEsc) { window._fakeFsEsc = true; document.addEventListener('keydown', e => { const b = document.querySelector('.lesson-video.fake-fs'); if (e.key === 'Escape' && b) { b.classList.remove('fake-fs'); document.body.classList.remove('fs-lock'); const f = b.querySelector('.video-fs'); if (f) f.textContent = '⛶'; } }); }
     box.appendChild(fs);
-    // меняет место каждые 20–30 сек; только по краям кадра (верх/низ/бока), не закрывает центр
-    const ZONES = [[4, 6, 50, 14], [40, 6, 50, 14], [4, 68, 50, 12], [40, 68, 50, 12], [3, 35, 10, 25], [72, 35, 10, 25]];   // left, top, ширина, высота в %
-    const place = () => { const z = ZONES[Math.floor(Math.random() * ZONES.length)];
-      wm.style.left = (z[0] + Math.random() * z[2] * 0.5) + '%'; wm.style.top = (z[1] + Math.random() * z[3]) + '%'; };
-    const move = () => { wm.style.opacity = '0'; setTimeout(() => { place(); wm.style.opacity = '1'; }, 800); };
-    place();
+    // Ловушка над кнопкой полного экрана самого плеера Bunny (правый край нижней панели): разворачивает обёртку, а не видео
+    const trap = document.createElement('div');
+    trap.className = 'video-fs-trap'; trap.title = 'Во весь экран';
+    trap.addEventListener('click', (e) => { e.preventDefault(); toggle(); });
+    box.appendChild(trap);
+    // меняет место каждые 10–20 сек; только по краям кадра (верх/низ/бока), не закрывает центр
+    const ZONES = [[4, 6, 50, 14], [40, 6, 45, 14], [4, 68, 50, 12], [40, 68, 45, 12], [3, 35, 10, 25], [62, 35, 10, 25]];   // left, top, ширина, высота в %
+    let zone = ZONES[0];
+    const place = (newZone) => { if (newZone) zone = ZONES[Math.floor(Math.random() * ZONES.length)];
+      const W = layer.clientWidth, H = layer.clientHeight, ww = wm.offsetWidth, wh = wm.offsetHeight;
+      const x = W * (zone[0] + Math.random() * zone[2] * 0.5) / 100, y = H * (zone[1] + Math.random() * zone[3]) / 100;
+      wm.style.left = Math.max(6, Math.min(x, W - ww - 6)) + 'px'; wm.style.top = Math.max(6, Math.min(y, H - wh - 6)) + 'px'; };
+    const move = () => { wm.style.opacity = '0'; setTimeout(() => { place(true); wm.style.opacity = ''; }, 800); };
+    requestAnimationFrame(() => { fit(); place(true); });
     clearTimeout(window._wmTimer);
-    const loop = () => { window._wmTimer = setTimeout(() => { move(); loop(); }, 20000 + Math.random() * 10000); };
+    const loop = () => { window._wmTimer = setTimeout(() => { move(); loop(); }, 10000 + Math.random() * 10000); };
     loop();
   }
 
@@ -1636,7 +1666,7 @@
       });
     });
     sh.addEventListener('click', () => { if (player) { playing ? player.pause() : player.play(); } });
-    sh.addEventListener('dblclick', () => { const fs = box.querySelector('.video-fs'); if (fs) fs.click(); });
+    sh.addEventListener('dblclick', (e) => { e.preventDefault(); if (window._videoFsToggle) window._videoFsToggle(); });
   }
 
   // Интро (intro:true или num 0) не занимает номер: «Урок N» в кабинете совпадает с «Урок N» в видео
@@ -1671,10 +1701,12 @@
     box.innerHTML = '';
     if (l.videoId && l.libraryId) {
       const f = document.createElement('iframe');
-      f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(l.videoId)}?autoplay=false&preload=true&responsive=true`;
+      f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(l.videoId)}?autoplay=false&preload=true&responsive=true&playsinline=true&disableIosPlayer=true&disableAirPlay=true&nativeHls=off`;
       // Полноэкранный режим делаем у контейнера (кнопка ⛶), чтобы водяной знак оставался поверх видео
-      // Без picture-in-picture в allow: браузер не даёт вынести видео в отдельное окно («картинка в картинке»)
+      // Без picture-in-picture и fullscreen в allow и без allowfullscreen: плеер не может сам уйти в полный экран
+      // или «картинку в картинке» (там водяного знака нет). iPhone: playsinline + disableIosPlayer — без нативного плеера iOS.
       f.setAttribute('allow', 'accelerometer; gyroscope; encrypted-media');
+      f.removeAttribute('allowfullscreen');
       f.setAttribute('loading', 'lazy');
       f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;';
