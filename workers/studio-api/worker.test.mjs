@@ -81,7 +81,7 @@ let env;
 function reset(extra = {}) {
   store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; tgUpdates = []; arkReply = okArk; provReply = () => new Response('?', { status: 500 }); claudeReply = PASS; r2 = R2();
   arkTask = () => ({ status: 'running' });
-  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', ...extra };
+  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, ...extra };
 }
 const put = (k, data) => { store[k] = { data, updateTime: 't' + (++tick) }; };
 const cr = (uid) => store[`studio_users/${uid}`]?.data.credits;

@@ -1164,7 +1164,7 @@ export default {
     try { await voiceSamplesTick(env, D); } catch (e) { console.log('samples', e.message); }
     try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
-    try { await realKlingTick(env, D, env.__REAL_FACE || REAL_FACE); } catch (e) { console.log('realkling', e.message); }
+    try { await realKlingTick(env, D, '__REAL_FACE' in env ? env.__REAL_FACE : REAL_FACE); } catch (e) { console.log('realkling', e.message); }
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
