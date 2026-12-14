@@ -7,7 +7,8 @@
 <meta name="claude:search" content="Интерактивная звёздная карта нейросетей для креаторов. Каждая нейросеть — светящаяся звезда в созвездии; нажатие открывает карточку с описанием, ценой и ссылкой. Тёмный космический стиль, цвета по категориям: тексты, картинки, видео, голос, музыка, монтаж.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}.pnote{margin-top:6px;text-align:center;font-size:11px;color:#8b98a5;opacity:.8}
+</style>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#070b16;color:#e8eef4;font-family:-apple-system,"Inter","Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -72,8 +73,10 @@ h1 b{color:#6ee0e8;font-weight:700}
  <div id="cDesc"></div>
  <div class="row"><span class="chip" id="cCourse"></span><span class="chip" id="cPrice"></span></div>
  <a class="go" id="cGo" target="_blank" rel="noopener">Открыть сайт →</a>
+ <div class="pnote" id="cNote" hidden>партнёрская ссылка</div>
  <div class="nav"><button id="prev">← Назад</button><button id="next">Дальше →</button></div>
 </div>
+<script src="../partner-links.js"></script>
 <script>
 const C={text:["ТЕКСТЫ И КАРТИНКИ","#6ee0e8"],img:["КАРТИНКИ И ВИДЕО","#b08cff"],video:["ВИДЕО","#ff8c78"],voice:["ГОЛОС И АВАТАРЫ","#78dc96"],music:["МУЗЫКА","#ffbe5a"],edit:["МОНТАЖ","#6eaaff"]};
 const T=[
@@ -113,7 +116,7 @@ function open(i){cur=i;const s=T[i],[cat,c]=C[s[1]];seen.add(i);els[i].classList
  cCat.textContent=cat;cCat.style.color=c;cName.textContent=s[0];cDesc.textContent=s[2];
  const own=OWN.has(s[0]);if(own&&s[7]){const ul=document.createElement('ul');ul.className='plus';s[7].forEach(p=>{const li=document.createElement('li');if(Array.isArray(p)){li.textContent=p[0];const sm=document.createElement('small');sm.textContent=p[1];li.appendChild(sm)}else li.textContent=p;ul.appendChild(li)});cDesc.appendChild(ul)}
  const inC=COURSE.has(s[0]);cCourse.textContent=own?'★ Наш':inC?'⭐ В курсе':'Для знакомства';cCourse.className='chip '+(own?'own':inC?'course':'intro');
- cPrice.textContent=s[3];cPrice.style.background=s[3]=='Платная'?'#f0c46e':c;cGo.href=s[4];cGo.style.background=c;cGo.textContent=own?'Открыть студию →':'Открыть сайт →';if(own)cGo.removeAttribute('target');else cGo.target='_blank';
+ cPrice.textContent=s[3];cPrice.style.background=s[3]=='Платная'?'#f0c46e':c;const pl=window.partnerLink?partnerLink(s[4]):{href:s[4],partner:false};cGo.href=pl.href;cNote.hidden=!pl.partner;cGo.rel=pl.partner?'noopener sponsored':'noopener';cGo.style.background=c;cGo.textContent=own?'Открыть студию →':'Открыть сайт →';if(own)cGo.removeAttribute('target');else cGo.target='_blank';
  card.classList.add('open');shade.classList.add('open');count.textContent='Изучено '+seen.size+' из '+T.length}
 function close(){card.classList.remove('open');shade.classList.remove('open')}
 shade.onclick=close;cClose.onclick=close;addEventListener('keydown',e=>{if(!card.classList.contains('open'))return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')next.click();else if(e.key==='ArrowLeft')prev.click()});prev.onclick=()=>open((cur+T.length-1)%T.length);next.onclick=()=>open((cur+1)%T.length);

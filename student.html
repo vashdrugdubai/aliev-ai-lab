@@ -8,6 +8,7 @@
 
 <!-- Firebase SDK -->
 <script src="onelogin.js"></script>
+<script src="partner-links.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -1370,8 +1371,13 @@
     return safe.replace(/(?<![@\w.\/])((?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<]*)?)/gi, (m) => {
       const trail = (m.match(/[.,;:!?)»]+$/) || [''])[0];
       const url = trail ? m.slice(0, -trail.length) : m;
-      const href = /^https?:\/\//i.test(url) ? url : 'https://' + url;
-      return `<a href="${href}" target="_blank" rel="noopener" style="color:#4ecdc4">${url}</a>${trail}`;
+      const raw = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+      // Партнёрские ссылки — из partner-links.js (один файл настроек на весь сайт)
+      const plain = raw.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+      const pl = window.partnerLink ? window.partnerLink(plain) : { href: plain, partner: false };
+      const href = escapeHtml(pl.href);
+      const note = pl.partner ? ` <small style="font-size:10px;color:#8b98a5;opacity:.85">(${window.partnerNote('ru')})</small>` : '';
+      return `<a href="${href}" target="_blank" rel="noopener${pl.partner ? ' sponsored' : ''}" style="color:#4ecdc4">${url}</a>${note}${trail}`;
     });
   }
 
