@@ -10,6 +10,7 @@
 <!-- Firebase SDK -->
 <script src="onelogin.js"></script>
 <script src="partner-links.js"></script>
+<script src="js/qrcode.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -608,6 +609,7 @@
   .cs-box { width:100%; max-width:540px; margin:auto 0; background:#0b0f12; border:1px solid rgba(246,201,14,.45); border-radius:14px; padding:24px 22px; color:#ddd; font-size:14px; line-height:1.6; }
   .cs-h { font-size:1.2rem; color:#fff; margin-bottom:.7rem; }
   .cs-text { white-space:pre-line; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:12px 14px; margin-bottom:14px; color:#e8e8e8; }
+  .cs-warn { font-size: 12.5px; line-height: 1.55; color: #e6c96a; background: rgba(246,201,14,.06); border: 1px solid rgba(246,201,14,.3); border-radius: 10px; padding: 10px 12px; margin: -4px 0 14px; }
   .cs-chk { display:flex; gap:10px; align-items:flex-start; cursor:pointer; margin-bottom:14px; color:#fff; }
   .cs-chk input { width:20px; height:20px; flex:0 0 20px; margin-top:1px; accent-color:#4ecdc4; }
   .cs-lbl { display:block; font-size:12px; color:#8aa8b5; margin:0 0 6px; letter-spacing:.02em; }
@@ -621,9 +623,13 @@
   .video-wm {
     position: absolute; z-index: 3; pointer-events: none; user-select: none;
     font-size: 14px; color: #fff; opacity: .3; white-space: nowrap; font-weight: 600; letter-spacing: .04em; line-height: 1.3;
-    transition: opacity .8s ease; text-shadow: 0 0 3px rgba(0,0,0,0.6); z-index: 6;
+    transition: left 2.5s ease-in-out, top 2.5s ease-in-out, opacity .8s ease; text-shadow: 0 0 3px rgba(0,0,0,0.6); z-index: 6;
+    display: flex; align-items: center; gap: 7px;
   }
   .lesson-video:fullscreen .video-wm, .lesson-video:-webkit-full-screen .video-wm, .lesson-video.fake-fs .video-wm { font-size: 18px; }
+  .video-wm canvas { width: 44px; height: 44px; border-radius: 3px; flex: 0 0 auto; image-rendering: pixelated; }
+  .lesson-video:fullscreen .video-wm canvas, .lesson-video.fake-fs .video-wm canvas { width: 64px; height: 64px; }
+  @media (max-width:600px) { .video-wm canvas { width: 34px; height: 34px; } }
   .video-wm-layer { position: absolute; z-index: 6; pointer-events: none; overflow: hidden; }
   .video-fs-trap { position: absolute; right: 0; bottom: 0; width: 56px; height: 64px; z-index: 5; cursor: pointer; background: transparent; }
   .video-fs {
@@ -1099,6 +1105,7 @@
   <div class="cs-box">
     <div class="cs-h">Правила курса</div>
     <div id="consentText" class="cs-text"></div>
+    <div class="cs-warn"><b>⚠ Внимание:</b> все материалы курса защищены авторским правом © 2026 ALIEV AI LAB.<br>На каждом кадре — ваш личный QR-код и логин. Любая запись экрана, скриншот или перепост будет отслежен до вашего аккаунта за минуты.<br>Передача доступа, копирование или публикация уроков = блокировка без возврата денег и обращение по закону.</div>
     <label class="cs-chk"><input type="checkbox" id="csAgree" onchange="csCheck()"> Я прочитал(а) правила и согласен(на)</label>
     <label class="cs-lbl" for="csName">Ваше полное ФИО</label>
     <input id="csName" class="cs-in" placeholder="Фамилия Имя Отчество" autocomplete="name" oninput="csCheck()">
@@ -1282,11 +1289,7 @@
   <div style="background:#02070d;border-top:1px solid rgba(220,80,80,0.15);padding:1.2rem 2.5rem;display:flex;align-items:flex-start;gap:12px;">
     <div style="font-size:16px;flex-shrink:0">⚠️</div>
     <div style="font-size:11px;color:#4a6a78;line-height:1.7;">
-      <span style="color:#c06060;font-weight:600;">Внимание:</span> Все материалы курса защищены авторским правом © 2026 ALIEV AI Lab. 
-      Копирование, распространение, передача третьим лицам или публикация материалов в любом виде 
-      <span style="color:#c06060;">преследуется по закону</span>. 
-      Каждый урок содержит уникальный цифровой водяной знак с вашим email-адресом — 
-      нарушитель будет идентифицирован автоматически.
+      <span style="color:#c06060;font-weight:600;">Внимание:</span> все материалы курса защищены авторским правом © 2026 ALIEV AI LAB.<br>На каждом кадре — ваш личный QR-код и логин. Любая запись экрана, скриншот или перепост будет отслежен до вашего аккаунта за минуты.<br>Передача доступа, копирование или публикация уроков = блокировка без возврата денег и обращение по закону.
     </div>
   </div>
   <div class="dash-footer-bottom">© 2026 ALIEV AI Lab. Все права защищены.</div>
@@ -1313,7 +1316,7 @@
     <div class="course-main">
       <div class="lesson-tag" id="lessonTag"></div>
       <div class="lesson-title" id="lessonTitle">Загрузка…</div>
-      <div class="lesson-warn" id="lessonWarn" onclick="this.classList.toggle('open')"><span class="lw-short">⚠ Запись экрана и передача уроков запрещены <u>подробнее</u></span><span class="lw-full">⚠️ Видео помечено вашими личными данными. Запись экрана, скачивание и передача уроков запрещены.</span></div>
+      <div class="lesson-warn" id="lessonWarn" onclick="this.classList.toggle('open')"><span class="lw-short">⚠ Запись экрана и передача уроков запрещены <u>подробнее</u></span><span class="lw-full"><b>⚠ Внимание:</b> все материалы курса защищены авторским правом © 2026 ALIEV AI LAB.<br>На каждом кадре — ваш личный QR-код и логин. Любая запись экрана, скриншот или перепост будет отслежен до вашего аккаунта за минуты.<br>Передача доступа, копирование или публикация уроков = блокировка без возврата денег и обращение по закону.</span></div>
       <div class="lesson-video" id="lessonVideo"></div>
       <div class="lesson-body" id="lessonBody"></div>
       <div id="lessonExtras"></div>
@@ -1427,6 +1430,8 @@
 
   // Правила курса с подписью (решение автора 15.12). При изменении текста — поменять CONSENT_V: ученики подпишут заново.
   const CONSENT_V = 'r2-2026-12-15';
+  // Короткое предупреждение (15.12): показывается под правилами и сохраняется вместе с ними в consents.text (версию не меняли — заново не подписывают)
+  const WARN_TEXT = '⚠ Внимание: все материалы курса защищены авторским правом © 2026 ALIEV AI LAB.\nНа каждом кадре — ваш личный QR-код и логин. Любая запись экрана, скриншот или перепост будет отслежен до вашего аккаунта за минуты.\nПередача доступа, копирование или публикация уроков = блокировка без возврата денег и обращение по закону.';
   const PROTECT_TEXT = 'Доступ к курсу — только для вас.\n• Нельзя передавать логин и пароль другим людям.\n• Вход одновременно только с одного устройства — система видит все входы и устройства.\n• Нельзя копировать, скачивать, записывать экран и выкладывать уроки.\n• На каждом видео виден ваш логин.\n• При нарушении доступ закрывается без возврата денег.';
   document.getElementById('consentText').textContent = PROTECT_TEXT;
   let _consentMod = null, _sigInk = 0;
@@ -1461,7 +1466,7 @@
       const fb = window._fb, name = document.getElementById('csName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
       const sig = document.getElementById('csSig').toDataURL('image/png');
       const device = [navigator.userAgent, screen.width + '×' + screen.height, (Intl.DateTimeFormat().resolvedOptions().timeZone || '')].join(' | ').slice(0, 300);
-      await fb.setDoc(fb.doc(fb.db, 'consents', u.uid), { name, sig, v: CONSENT_V, text: PROTECT_TEXT, at: fb.serverTimestamp(), device });
+      await fb.setDoc(fb.doc(fb.db, 'consents', u.uid), { name, sig, v: CONSENT_V, text: PROTECT_TEXT + '\n\n' + WARN_TEXT, at: fb.serverTimestamp(), device });
       const f = { consentV: CONSENT_V, consentName: name, consentSignedAt: fb.serverTimestamp() };
       if (!u.data.consentAt) f.consentAt = fb.serverTimestamp();
       await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), f);
@@ -1548,7 +1553,22 @@
     const code = 'ID ' + String(u.uid || '').slice(0, 6).toUpperCase();                    // код ученика (начало uid — по нему найдём в админке)
     const wm = document.createElement('div');
     wm.className = 'video-wm';
-    wm.textContent = login + ' · ' + code;
+    // маленький QR: ID ученика, логин и время просмотра (обновляется при каждом переезде)
+    const qrC = document.createElement('canvas'); qrC.width = qrC.height = 1;
+    const txt = document.createElement('span'); txt.textContent = login + ' · ' + code;
+    wm.append(qrC, txt);
+    const drawQr = () => {
+      if (!window.qrcode) { qrC.style.display = 'none'; return; }
+      const t = new Date(), pad = n => String(n).padStart(2, '0');
+      const when = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes());
+      try {
+        const q = qrcode(0, 'L'); q.addData('ALIEV AI LAB|' + (u.uid || '') + '|' + login + '|' + when); q.make();
+        const n = q.getModuleCount(), sc = 3, m = 2; qrC.width = qrC.height = (n + m * 2) * sc;
+        const g = qrC.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, qrC.width, qrC.height); g.fillStyle = '#000';
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + m) * sc, (r + m) * sc, sc, sc);
+      } catch (e) { qrC.style.display = 'none'; }
+    };
+    drawQr();
     // слой ровно по кадру 16:9 внутри обёртки: в полном экране на телефоне вертикально знак не уезжает на чёрные поля
     const layer = document.createElement('div');
     layer.className = 'video-wm-layer';
@@ -1593,10 +1613,10 @@
       const W = layer.clientWidth, H = layer.clientHeight, ww = wm.offsetWidth, wh = wm.offsetHeight;
       const x = W * (zone[0] + Math.random() * zone[2] * 0.5) / 100, y = H * (zone[1] + Math.random() * zone[3]) / 100;
       wm.style.left = Math.max(6, Math.min(x, W - ww - 6)) + 'px'; wm.style.top = Math.max(6, Math.min(y, H - wh - 6)) + 'px'; };
-    const move = () => { wm.style.opacity = '0'; setTimeout(() => { place(true); wm.style.opacity = ''; }, 800); };
+    const move = () => { drawQr(); place(true); };   // плавно переезжает (transition left/top)
     requestAnimationFrame(() => { fit(); place(true); });
     clearTimeout(window._wmTimer);
-    const loop = () => { window._wmTimer = setTimeout(() => { move(); loop(); }, 10000 + Math.random() * 10000); };
+    const loop = () => { window._wmTimer = setTimeout(() => { move(); loop(); }, 15000 + Math.random() * 5000); };
     loop();
   }
 
