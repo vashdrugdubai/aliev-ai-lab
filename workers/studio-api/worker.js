@@ -41,7 +41,7 @@ import { REAL_FACE } from './realface.enc.js';   // проба Kling на реа
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.37';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.38';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -727,7 +727,28 @@ export const jobAudio = (b) => b.audio !== false && !MUTE_TPL.includes(String(b.
 // 13.12 решение автора: 7 мультяшных шаблонов открыты уже сейчас — на Seedance 2.0 с нарисованным героем
 // (BytePlus пропускает нарисованных, реальное фото отклоняет бесплатно и кредиты возвращаются). С ключом Kling — Kling 3.0 Omni и любое фото.
 // «Скоро» — только 16 шаблонов с реальными лицами.
-export function tplSoonList(ft, env) { return [...FACE_REAL_TPL]; }
+// 14.12 решение автора: с ключом Kling 16 шаблонов с лицами открыты. Реальное фото клиента → Kling 3.0 (720p), без фото — Seedance как было.
+export function tplSoonList(ft, env, me) { return env?.KLING_API_KEY && (env.KLING_FACES === 'on' || me?.admin || me?.e2e) ? [] : [...FACE_REAL_TPL]; }
+export const tplPhotoMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(FACE_REAL_TPL.map((t) => [t, 'kling30'])) : {});
+/* ── остаток units Kling (пакет предоплаты). Свой счётчик: синхронизация с Kling (/account/billing/package — баланс после последнего списания)
+   раз в 5 минут, между синхронизациями вычитаем запущенные задачи. Не хватает — не запускаем и не списываем кредиты. < 30 — одно оповещение. */
+export const KLING_LOW_UNITS = 30;
+export const klingUnitsFor = (m, dur, parts, audio) => (m === 'kling30o' ? 0.8 : audio === false ? 0.6 : 0.9) * dur * parts * (CATALOG[m]?.prov === 'kling' ? 1 : 0);
+async function klingUnitsLeft(env, D, force) {
+  const doc = await D.get('studio_meta/kling'), k = doc?.data || {};
+  if (!force && k.left !== undefined && Date.now() - Date.parse(k.syncAt || 0) < 300e3) return Number(k.left);
+  let left = null;
+  try { const b = await klingBilling(env); const last = (b?.detail || []).reduce((a, d) => (!a || Number(d.at) > Number(a.at) ? d : a), null);
+    left = last ? Number(last.after) : (b?.packs || []).filter((p) => p.status === 'online').reduce((a, p) => a + Number(p.left || 0), 0) || null; } catch (e) {}
+  if (left === null) return k.left !== undefined ? Number(k.left) : null;   // Kling не ответил — не блокируем по незнанию
+  await D.commit([upd('studio_meta/kling', { left, syncAt: new Date() }, { merge: true })]);
+  await klingLowCheck(env, D, left, k);
+  return left;
+}
+async function klingLowCheck(env, D, left, k) {
+  if (left < KLING_LOW_UNITS && !k.lowAlerted) { await D.commit([upd('studio_meta/kling', { lowAlerted: true }, { merge: true })]); await notify(env, `Kling: осталось ${left} units (меньше ${KLING_LOW_UNITS}). Пора докупить пакет.`); }
+  else if (left >= KLING_LOW_UNITS && k.lowAlerted) await D.commit([upd('studio_meta/kling', { lowAlerted: false }, { merge: true })]);
+}
 export const tplDrawnOnly = (env) => (env?.KLING_API_KEY ? [] : [...FACE_TOON_TPL]);
 export const tplModelMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(KLING_TPL.map((t) => [t, KLING_TPL_MODEL])) : {});
 export const isRealPersonErr = (msg) => /real person|real human|InputImageSensitiveContentDetected\.PrivacyInformation|PrivacyInformation/i.test(String(msg || ''));
@@ -984,6 +1005,32 @@ async function faceDecrypt(D, enc) {
   const ak = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct)));
 }
+/* ── проверка шаблона с лицами через настоящий путь заказа (14.12, просьба автора «проверь на 1 шаблоне»):
+   cron один раз отправляет POST /jobs от тестового клиента e2e-kling (не админ, обычная цена ×1,5, свои кредиты),
+   шаблон «Бокс», фото — ИИ-лицо из превью шаблона, галочка согласия. Токен разовый, лежит только в Firestore. */
+async function e2eMe(D, tok) {
+  const d = await D.get('studio_meta/klinge2e');
+  return d?.data.token && d.data.token === tok && !d.data.used ? { uid: 'e2e-kling', email: 'e2e-kling@studio.test', admin: false, e2e: true } : null;
+}
+export async function klingE2ETick(env, D, self) {
+  if (env.KLING_E2E !== '1' || !env.KLING_API_KEY) return;
+  const d = await D.get('studio_meta/klinge2e');
+  if (d) {
+    if (d.data.job && !d.data.done) { const j = await D.get(`studio_users/e2e-kling/jobs/${d.data.job}`);
+      if (j && ['succeeded', 'failed', 'refunded'].includes(j.data.status)) { const u = await D.get('studio_users/e2e-kling');
+        await D.commit([upd('studio_meta/klinge2e', { done: true, status: j.data.status, videoKey: j.data.videoKey || null, error: j.data.errorText || null, creditsAfter: Number(u?.data.credits || 0) }, { merge: true })]);
+        await notify(env, `проверка шаблона «Бокс» на Kling (тестовый клиент): ${j.data.status}. /selftest`); } }
+    return;
+  }
+  const token = 'e2e:' + rand(24);
+  await D.commit([upd('studio_meta/klinge2e', { token, at: new Date() }), upd('studio_users/e2e-kling', { credits: 200 }, { merge: true })]);
+  const img = await fetch('https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg'); const buf = new Uint8Array(await img.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+  const body = { model: 'flash25', res: '720p', duration: 5, ratio: '9:16', parts: 1, tpl: 'boxing', vals: { NAME: 'Aibek' }, prompt: 'Boxing template test', title: 'Проверка: Бокс на Kling', images: ['data:image/jpeg;base64,' + btoa(bin)], consent: true, audio: true };
+  const r = await self.fetch(new Request(`${env.SELF_URL || SELF_URL}/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, Origin: 'https://vashdrugdubai.github.io' }, body: JSON.stringify(body) }), env, { waitUntil: () => {} });
+  const out = await r.json().catch(() => ({}));
+  await D.commit([upd('studio_meta/klinge2e', { used: true, httpStatus: r.status, resp: JSON.stringify(out).slice(0, 500), job: out.jobs?.[0]?.id || null, model: out.jobs?.[0]?.model || null, charged: out.charged ?? null, done: !out.jobs }, { merge: true })]);
+}
 export async function realKlingTick(env, D, enc = REAL_FACE) {
   if (!env.KLING_API_KEY || !enc) return;
   const doc = await D.get('studio_meta/realkling');
@@ -1018,6 +1065,10 @@ export async function realKlingTick(env, D, enc = REAL_FACE) {
 async function realKlingCleanup(env, D, r) {
   try { if (r.photoKey) await env.MEDIA.delete(r.photoKey); r.photoDeleted = true; } catch (e) { r.photoDeleted = false; }
   try { await D.commit([del('studio_meta/facekey')]); r.keyDeleted = true; } catch (e) {}
+}
+function e2eHtml(e, base, esc) {
+  if (!e) return '';
+  return `<h3>Проверка шаблона «Бокс» через заказ клиента (тестовый клиент, не админ)</h3><p>Ответ /jobs: ${esc(e.httpStatus)} · модель ${esc(e.model)} · списано ${esc(e.charged)} кр. · статус ${esc(e.status || 'в работе')}${e.error ? ' — ' + esc(e.error) : ''} · кредитов после: ${esc(e.creditsAfter ?? '')}</p>${e.videoKey ? `<p><a href="${base}/m/${e.videoKey}">mp4</a><br><video src="${base}/m/${e.videoKey}" controls playsinline width="220"></video></p>` : ''}<p style="opacity:.6">${esc(e.resp || '')}</p>`;
 }
 function realKlingHtml(rk, base, esc) {
   if (!rk) return '';
@@ -1136,12 +1187,12 @@ function faceHtml(ft, base, esc) {
   return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
 <table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
 }
-function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk) {
+function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -1165,6 +1216,7 @@ export default {
     try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
     try { await realKlingTick(env, D, '__REAL_FACE' in env ? env.__REAL_FACE : REAL_FACE); } catch (e) { console.log('realkling', e.message); }
+    try { await klingE2ETick(env, D, this); } catch (e) { console.log('klinge2e', e.message); }
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
@@ -1207,13 +1259,14 @@ export default {
       let kt = null; try { kt = (await (await getDb()).get('studio_meta/klingtest'))?.data; } catch (e) {}
       let ct = null; try { ct = (await (await getDb()).get('studio_meta/cartoontest'))?.data; } catch (e) {}
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
-      const kb = await klingBilling(env).catch(() => null); let rk = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; } catch (e) {}
-      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; } catch (e) {}
+      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env) }, origin);
 
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
-    let me; try { me = await whoAmI((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')); } catch (e) { me = null; }
+    const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    let me; try { me = tok.startsWith('e2e:') ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
     try { await getDb(); } catch (e) { return json(500, { error: 'no_service_account' }, origin); }
     // один активный вход: кабинет и студия зовут при входе (/auth/login) и проверяют сессию (/auth/check) — до проверки «студия закрыта»
@@ -1230,7 +1283,7 @@ export default {
     // бета-тестер: админ ставит ученику students/{uid}.studioBeta = true → студия открыта ему, даже когда закрыта для остальных
     // OPEN="students": открыто каждому ученику курса (запись в students есть только у купивших — её создаёт админ)
     const student = !me.admin && await isStudent(D, me.uid), mode = openMode(env);
-    if (!me.admin && mode !== 'all' && !(mode === 'students' && student)) { me.beta = await isBeta(D, me.uid); if (!me.beta) return json(403, { error: 'studio_closed' }, origin); }
+    if (!me.admin && !me.e2e && mode !== 'all' && !(mode === 'students' && student)) { me.beta = await isBeta(D, me.uid); if (!me.beta) return json(403, { error: 'studio_closed' }, origin); }
 
     try {
       if (req.method === 'GET' && path === '/me') {
@@ -1238,7 +1291,7 @@ export default {
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
-          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env), tplModel: tplModelMap(env), tplDrawn: tplDrawnOnly(env) };   // шаблоны с реальными лицами — «Скоро»
+          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplDrawn: tplDrawnOnly(env) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = budgetOf(await D.get('studio_meta/byteplus')); out.byteplus = { budgetUsd: b.budget, monthUsd: b.used, leftUsd: b.left, month: b.month, stopUsd: Number(env.STOP_USD || 5) }; }
         try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
         return json(200, out, origin);
@@ -1266,8 +1319,11 @@ export default {
           if (!draft || draft.data.model !== 'draft25' || draft.data.status !== 'succeeded' || !draft.data.taskId) return json(400, { error: 'bad_draft' }, origin);
           Object.assign(b, { model: 'seed25', res: '720p', duration: draft.data.duration, parts: 1, ratio: draft.data.ratio, prompt: draft.data.prompt, title: draft.data.title, tpl: '', images: [] });
         }
-        if (b.tpl && !me.admin && tplSoonList((await D.get('studio_meta/facetest'))?.data, env).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);
-        const m = tplModelMap(env)[String(b.tpl || '')] || b.model;   // мультяшные шаблоны → Kling 3.0 Omni (если есть ключ)
+        if (b.tpl && !me.admin && tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);
+        const hasPhoto = Array.isArray(b.images) && b.images.some((u) => typeof u === 'string' && /^data:image\//.test(u));
+        const photoM = hasPhoto ? tplPhotoMap(env)[String(b.tpl || '')] : null;   // шаблон с лицами + реальное фото → Kling 3.0 720p
+        if (photoM) b.res = '720p';
+        const m = photoM || tplModelMap(env)[String(b.tpl || '')] || b.model;   // мультяшные шаблоны → Kling 3.0 Omni (если есть ключ)
         if (m !== b.model && b.res && !CATALOG[m].rates[b.res]) b.res = CATALOG[m].def; if (!CATALOG[m]) return json(400, { error: 'bad_model' }, origin);
         if (!provKey(env, m)) return json(503, { error: 'provider_not_configured', prov: CATALOG[m].prov }, origin);
         const res = resOf(m, String(b.res || CATALOG[m].def)), ratio = ratioOf(m, String(b.ratio || '9:16'));
@@ -1320,6 +1376,15 @@ export default {
         }
         if (streak) await D.commit([upd(`studio_users/${me.uid}`, { blockStreak: 0 }, { merge: true })]);
         const audio = jobAudio(b), each = videoPrice(m, dur, student, res, ratio, audio), total = each * parts;
+        const kNeed = klingUnitsFor(m, dur, parts, audio);
+        if (kNeed) {   // хватит ли units Kling — до списания кредитов
+          const kLeft = await klingUnitsLeft(env, D);
+          if (kLeft !== null && kLeft < kNeed) {
+            const k = (await D.get('studio_meta/kling'))?.data || {};
+            if (Date.now() - Date.parse(k.lowRunAt || 0) > 3600e3) { await D.commit([upd('studio_meta/kling', { lowRunAt: new Date() }, { merge: true })]); await notify(env, `Kling: мало units — осталось ${kLeft}, ролику нужно ${kNeed}. Ролики на Kling временно недоступны, кредиты клиентам не списаны.`); }
+            return json(503, { error: 'kling_low', charged: 0 }, origin);
+          }
+        }
         const group = newId('g'), title = String(b.title || '').slice(0, 80);
         const jobs = Array.from({ length: parts }, (_, i) => ({ id: newId('j'), data: { uid: me.uid, group, part: i + 1, parts, model: m, duration: dur, ratio, res,
           title, tpl: String(b.tpl || ''), ...(draft ? { fromDraft: draft.id } : {}), status: 'submitted', credits: each, audio, free: me.admin, createdAt: new Date(),
@@ -1327,6 +1392,8 @@ export default {
         let left;
         try { left = await chargeAndCreate(D, me.uid, total, jobs, me.admin); }
         catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: total, credits: e.credits }, origin); throw e; }
+        if (kNeed) { try { const k = (await D.get('studio_meta/kling'))?.data || {}; const nl = Math.round((Number(k.left ?? 0) - kNeed) * 10) / 10;
+          if (k.left !== undefined) { await D.commit([upd('studio_meta/kling', { left: nl }, { merge: true })]); await klingLowCheck(env, D, nl, k); } } catch (e) {} }
         if (b.tpl && !draft) { try { await D.commit([inc('studio_meta/tplstats', `uses.${String(b.tpl).replace(/[^a-z0-9_]/gi, '').slice(0, 30)}`, parts)]); } catch (e) {} }
         if (!me.admin) { try { const u1 = await D.get(`studio_users/${me.uid}`), dj = u1?.data.dayKey === today ? Number(u1.data.dayJobs || 0) : 0;
           await D.commit([upd(`studio_users/${me.uid}`, { dayKey: today, dayJobs: dj + parts }, { merge: true }),

@@ -265,7 +265,7 @@ await t('Kling 3.0: фото в R2 → first_frame ссылкой, cron заби
   provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt1' } })
     : Response.json({ data: [{ status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
   const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'kling30', duration: 10 }, 'user'), env)).json();
-  const c = calls.prov[0]; eq(c.url, 'https://api-singapore.klingai.com/image-to-video/kling-3.0');
+  const c = calls.prov.find((x) => /image-to-video/.test(x.url)); eq(c.url, 'https://api-singapore.klingai.com/image-to-video/kling-3.0');
   const ff = c.body.contents.find((x) => x.type === 'first_frame').url; if (!/^https:\/\/studio\.example\/m\/tmp\//.test(ff)) throw new Error(ff);
   eq(r2.m.has(decodeURIComponent(ff.split('/m/')[1])), true); eq(c.body.settings.duration, 10); eq(j.charged, mod.videoPrice('kling30', 10));
   await W.scheduled({}, env, {}); const d = store[`studio_users/u1/jobs/${j.jobs[0].id}`].data; eq(d.status, 'succeeded'); eq(d.costUsd, 0.882);
@@ -276,7 +276,7 @@ await t('шаблон без звука (fashion) на Kling 3.0: audio off, ц�
   provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt1' } })
     : Response.json({ data: [{ status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
   const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'kling30', duration: 10, tpl: 'fashion', consent: true }, 'admin'), env)).json();
-  eq(calls.prov[0].body.settings.audio, 'off');
+  eq(calls.prov.find((x) => /image-to-video/.test(x.url)).body.settings.audio, 'off');
   eq(mod.videoPrice('kling30', 15, false, '720p', '9:16', false) < mod.videoPrice('kling30', 15), true);
   await W.scheduled({}, env, {}); const d = store[`studio_users/admin/jobs/${j.jobs[0].id}`]?.data || Object.entries(store).find(([k]) => /jobs\//.test(k))[1].data; eq(d.costUsd, 0.588); eq(d.audio, false); eq(d.credits, mod.videoPrice('kling30', 10, false, '720p', '9:16', false));
   const pr = await (await W.fetch(req('/prices', null, 'user'), env)).json(); eq(pr.video.kling30.mute['720p'][15], mod.videoPrice('kling30', 15, false, '720p', '9:16', false));
@@ -388,6 +388,37 @@ await t('проба Kling на реальном фото: шифрование �
   eq([d.status, d.photoDeleted, d.keyDeleted, r2.m.has(rk.photoKey), !!store['studio_meta/facekey']], ['succeeded', true, true, false, false]);
   eq(tg.some((m) => /реальном фото: готово/.test(m)), true);
   await W.scheduled({}, env, {}); eq(calls.prov.filter((c) => c.method === 'POST' && /tmp\/real-/.test(JSON.stringify(c.body))).length, 1, 'один раз');
+});
+await t('шаблон с лицами: с реальным фото → Kling 3.0 720p по цене Kling, без фото → Seedance; без ключа — «Скоро»', async () => {
+  reset({ OPEN: 'students' }); put('students/u1', { status: 'active' }); put('studio_users/u1', { credits: 2000 });
+  eq((await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 15, tpl: 'boxing' }, 'user'), env)).status, 409, 'без ключа Kling — «Скоро»');
+  reset({ OPEN: 'students', KLING_API_KEY: 'k' }); put('students/u1', { status: 'active' }); put('studio_users/u1', { credits: 2000 });
+  eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplSoon.includes('boxing'), true, 'до KLING_FACES=on клиентам ещё «Скоро»');
+  eq((await (await W.fetch(req('/me', null), env)).json()).tplSoon.length, 0, 'админу открыто');
+  reset({ OPEN: 'students', KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('students/u1', { status: 'active' }); put('studio_users/u1', { credits: 2000 });
+  const me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq([me.tplSoon.length, me.tplPhoto.boxing], [0, 'kling30']);
+  provReply = (url, opt) => /billing/.test(url) ? Response.json({ code: 0, data: { result: { detail: [{ task_id: 'x', deduction_time: 1, deduction_amount: 4.5, unit_before_deduction: 88, unit_after_deduction: 83.5 }] } } })
+    : /costs/.test(url) ? Response.json({ data: {} }) : opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt1' } }) : Response.json({ data: [{ status: 'running' }] });
+  const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', res: '1080p', duration: 15, tpl: 'boxing' }, 'user'), env)).json();
+  eq([j.jobs[0].model, j.jobs[0].res, j.charged], ['kling30', '720p', 169]);
+  eq(calls.prov.some((c) => /image-to-video\/kling-3\.0/.test(c.url)), true); eq(store['studio_meta/kling'].data.left, 70);
+  const n = calls.prov.length, j2 = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 15, tpl: 'boxing', images: [] }, 'user'), env)).json();
+  eq(j2.jobs[0].model, 'flash25'); eq(calls.prov.length, n, 'без фото Kling не вызываем');
+  eq(mod.videoPrice('kling30', 5), 79); eq(mod.videoPrice('kling30', 10), 139); eq(mod.videoPrice('kling30', 15), 189);
+  eq(mod.videoPrice('kling30', 5, true), 69); eq(mod.videoPrice('kling30', 10, true), 119); eq(mod.videoPrice('kling30', 15, true), 169);
+});
+await t('Kling: мало units → 503 kling_low, кредиты не списаны, Telegram «Kling: мало units» (раз в час); < 30 — оповещение один раз', async () => {
+  reset({ KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('studio_users/u1', { credits: 2000 }); put('studio_meta/kling', { left: 10, syncAt: new Date().toISOString() });
+  provReply = () => Response.json({ code: 0, data: { id: 'kt1' } });
+  const r = await W.fetch(req('/jobs', { ...JOB, model: 'kling30', duration: 15, tpl: 'boxing' }, 'user'), env);
+  eq(r.status, 503); eq((await r.json()).error, 'kling_low'); eq(cr('u1'), 2000); eq(tg.filter((m) => /Kling: мало units/.test(m)).length, 1);
+  await W.fetch(req('/jobs', { ...JOB, model: 'kling30', duration: 15, tpl: 'boxing' }, 'user'), env); eq(tg.filter((m) => /мало units/.test(m)).length, 1, 'не чаще раза в час');
+  eq((calls.prov || []).some((c) => /image-to-video/.test(c.url)), false);
+  reset({ KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('studio_users/u1', { credits: 2000 }); put('studio_meta/kling', { left: 40, syncAt: new Date().toISOString() });
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt1' } }) : Response.json({ data: [{ status: 'failed', task_status_msg: 'x' }] });
+  await W.fetch(req('/jobs', { ...JOB, model: 'kling30', duration: 15, tpl: 'boxing' }, 'user'), env);
+  eq(store['studio_meta/kling'].data.left, 26.5); eq(tg.filter((m) => /меньше 30/.test(m)).length, 1);
+  await W.scheduled({}, env, {}); eq(cr('u1'), 2000, 'сбой Kling → кредиты вернулись');
 });
 await t('бета-тестер: студия закрыта, но ученику с studioBeta открыта; админ ставит галочку и начисляет кредиты; шаблоны с лицами «Скоро»', async () => {
   reset({ OPEN: '0' }); put('students/u1', { status: 'active', name: 'Тест' }); put('studio_meta/facetest', { toonOk: false });
