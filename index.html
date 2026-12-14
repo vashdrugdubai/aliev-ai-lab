@@ -12,9 +12,7 @@
 <meta property="og:description" content="Первый мультик за неделю, фильм 1–2 минуты за 2 недели. Только реальные инструменты и готовый результат.">
 <meta property="og:image" content="https://alievai.com/top-bg.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="/fonts/inter.css?v=1512" rel="stylesheet">
 <style>
 /* VOICE: apple.com — коротко, крупно, много воздуха; тёмный космос, но строго.
    IDEA: главная как кинотрейлер курса: видео, затем «кадры» прокрутки.
@@ -305,17 +303,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 .sndb{display:inline-flex;align-items:center;gap:6px;font:500 11.5px/1 Inter,-apple-system,sans-serif;letter-spacing:0;color:#fff!important;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.22)!important;border-radius:999px;padding:3px 10px 3px 3px;cursor:pointer}
 .sndb .sic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18)}
 .sndb.on{color:#fff!important}
-.hero-media .sound{position:absolute;top:66px;right:max(16px,calc((100vw - 1080px)/2));z-index:3;margin:0}
-/* 15.12: телефон вертикально — интро 9:16 по ширине экрана без доп. увеличения (лицо целиком), текст ниже ролика, не поверх рта */
-@media (orientation: portrait) and (max-width: 820px){
-  .hero{height:auto;min-height:0;padding-top:52px}
-  .hero::after{display:none}
-  .hero-media{position:relative;inset:auto;width:100%;aspect-ratio:9/16}
-  .hero-media::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 14%,rgba(0,0,0,0) 80%,#000 100%)}
-  .hero-media .sound{top:12px;right:12px}
-  .hero-copy{height:auto;padding:14px 22px 44px}
-  .hero .scroll-hint{display:none}
-}
+.hero-media .sound{position:absolute;top:64px;right:max(16px,calc((100vw - 1080px)/2));z-index:3;margin:0}
 </style>
 </head>
 <body>
@@ -362,7 +350,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
     <!-- 15.12: картинка-заставка поверх видео убрана: она лежала над роликом (position:absolute) и закрывала его — ролик шёл под ней. Заставка теперь только poster у видео, как в студии -->
-    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v2.mp4?v=1512" data-poster-v="ahaa-v2.jpg?v=1512"></video>
+    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512"></video>
     <button class="hero-play" id="heroPlay" aria-label="Play">▶</button>
     <button id="soundBtn" class="sound sndb" onclick="toggleMusic()"><span class="sic" id="soundIcon"></span><span id="soundLabel"><span data-i18n="sound_on">Включить звук</span></span></button>
   </div>
