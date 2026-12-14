@@ -98,6 +98,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .slide .when{font-size:clamp(64px,14vw,180px);font-weight:700;letter-spacing:-.045em;line-height:.95;margin-bottom:22px}
 .slide .what{font-size:clamp(24px,3.4vw,40px);font-weight:600;letter-spacing:-.02em;margin-bottom:14px;text-wrap:balance}
 .slide p{font-size:clamp(17px,1.8vw,21px);color:var(--dim);max-width:560px}
+/* 14.12: звёзды + появление строк (Apple-easing) */
+.story-stars{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.story-bg{z-index:0}.story-label,.slide{z-index:2}
+.slide>*{opacity:0;transform:translate3d(0,30px,0);transition:opacity .9s cubic-bezier(.25,.1,.25,1),transform 1s cubic-bezier(.16,1,.3,1)}
+.slide .when{transform:translate3d(0,30px,0) scale(.96);background-size:220% 100%;background-position:100% 0;transition:opacity .9s cubic-bezier(.25,.1,.25,1),transform 1s cubic-bezier(.16,1,.3,1),background-position 1.6s cubic-bezier(.16,1,.3,1)}
+.slide.show>*{opacity:1;transform:none}
+.slide.show .when{background-position:0 0}
+.slide.show>:nth-child(2){transition-delay:.12s}.slide.show>:nth-child(3){transition-delay:.24s}
+.slide .when.grad{background-image:linear-gradient(90deg,#fff 0%,var(--acc) 30%,var(--acc2) 48%,rgba(255,255,255,.08) 62%,rgba(255,255,255,.08) 100%)}
 .dots{position:absolute;bottom:9vh;left:0;right:0;display:flex;gap:10px;justify-content:center;z-index:2}
 .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .4s,transform .4s}
 .dots i.on{background:var(--ink);transform:scale(1.2)}
@@ -170,12 +179,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .astats span{font-size:13px;color:var(--dim)}
 .certs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:48px}
 .cert{position:relative;display:block;border-radius:22px;overflow:hidden;background:var(--bg3);text-decoration:none}
-.cert img{width:100%;aspect-ratio:4/3;object-fit:cover;opacity:.9;transition:transform 1s var(--ease)}
+.cert{cursor:zoom-in}
+.cert .cert-img{display:block;padding:14px;background:#0b0d10}
+.cert img{display:block;width:100%;height:auto;object-fit:contain;border-radius:8px;transition:transform 1s var(--ease)}
 .cert:hover img{transform:scale(1.03)}
 .cert div{padding:16px 20px;display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
 .cert b{font-size:15px;font-weight:600}.cert small{display:block;font-size:13px;color:var(--dim)}
 .cert em{font-style:normal;font-size:13px;color:var(--acc)}
-.cert .badge{position:absolute;top:14px;left:14px;font-size:11px;font-weight:600;letter-spacing:.06em;color:#000;background:var(--acc);border-radius:999px;padding:4px 10px}
+.cert .badge{position:absolute;z-index:1;top:22px;left:22px;font-size:11px;font-weight:600;letter-spacing:.06em;color:#000;background:var(--acc);border-radius:999px;padding:4px 10px}
 @media(max-width:860px){.author-grid{grid-template-columns:1fr;gap:40px}.author-photo{max-width:440px}}
 
 /* plans */
@@ -200,7 +211,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .payment-section{margin-top:56px;text-align:center}
 .payment-title{font-size:15px;font-weight:600;margin-bottom:16px}
 .payment-methods{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.pay-badge{font-size:14px;color:#d2d2d7;background:var(--bg3);border-radius:999px;padding:9px 16px;white-space:nowrap}
+.pay-badge{font-size:14px;color:#d2d2d7;background:var(--bg3);border-radius:999px;padding:9px 16px;white-space:nowrap;border:1px solid transparent;font:inherit;cursor:pointer;transition:border-color .3s,color .3s,transform .3s var(--ease)}
+.pay-badge:hover,.pay-badge:focus-visible{border-color:rgba(95,225,230,.55);color:#fff}
+.pay-badge:active{transform:scale(.97)}
+.pay-badge em{font-style:normal;color:var(--acc);margin-left:8px}
+/* просмотр сертификата на весь экран */
+.lb{position:fixed;inset:0;z-index:1000;background:#000;display:none;flex-direction:column}
+.lb.open{display:flex}
+.lb-bar{display:flex;justify-content:flex-end;gap:10px;padding:max(12px,env(safe-area-inset-top)) 14px 10px}
+.lb-bar a,.lb-bar button{font:inherit;font-size:14px;color:#fff;background:rgba(255,255,255,.12);border-radius:999px;padding:8px 14px;text-decoration:none}
+.lb-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:grid;place-items:center;touch-action:pan-x pan-y pinch-zoom}
+.lb-scroll img{display:block;max-width:96vw;max-height:84vh;width:auto;height:auto;transition:width .3s,max-width .3s,max-height .3s;cursor:zoom-in}
+.lb.zoom .lb-scroll{place-items:start}
+.lb.zoom .lb-scroll img{max-width:none;max-height:none;width:240vw;cursor:zoom-out}
+@media(min-width:900px){.lb.zoom .lb-scroll img{width:180vw}}
 .pay-note{font-size:13px;color:var(--mute);margin-top:16px}
 @media(max-width:960px){.pricing-grid{grid-template-columns:1fr;max-width:480px;margin-left:auto;margin-right:auto;gap:28px}}
 
@@ -241,10 +265,13 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
   .slide{position:relative;opacity:1;transform:none;padding:48px 22px}
   .dots{display:none}
   .astats b{font-size:24px}
+  .scroll-hint{display:none}
+  .certs{margin-left:-10px;margin-right:-10px}.cert .cert-img{padding:8px}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .rv,.slide{opacity:1!important;transform:none!important;transition:none!important}
+  .rv,.slide,.slide>*{opacity:1!important;transform:none!important;transition:none!important}
+  .slide .when{background-position:0 0!important}
   .story{height:auto}.story-stick{position:relative;height:auto;display:block;padding:120px 0}
   .story-label{position:static;margin-bottom:24px}.slide{position:relative;padding:48px 22px}.dots{display:none}
   .scroll-hint::after{animation:none}
@@ -314,6 +341,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
 <section class="story" id="story">
   <div class="story-stick">
     <div class="story-bg" id="storyBg"></div>
+    <canvas class="story-stars" id="storyStars" aria-hidden="true"></canvas>
     <div class="story-label"><div class="eyebrow"><span data-i18n="pr_label">Что вы сделаете на курсе</span></div></div>
     
     <div class="slide on"><div class="when grad"><span data-i18n="pr1_when">1 неделя</span></div><div class="what"><span data-i18n="pr1_title">Короткий мультик 15–30 секунд</span></div><p><span data-i18n="pr1_desc">Идея, герой, анимация, голос и монтаж. Первый готовый ролик — уже в конце первой недели.</span></p></div>
@@ -438,14 +466,14 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
       </div>
     </div>
     <div class="certs">
-      <a class="cert rv" href="certificate-dubai.pdf" target="_blank" rel="noopener">
+      <a class="cert rv" href="certificate-dubai.pdf" target="_blank" rel="noopener" data-img="certificate-dubai.jpg">
         <span class="badge" data-i18n="cert_badge">✓ СЕРТИФИКАТ</span>
-        <img src="certificate-dubai.jpg" alt="1 Million Prompters — Dubai Future Foundation" loading="lazy">
+        <span class="cert-img"><img src="certificate-dubai.jpg" width="1600" height="1132" alt="1 Million Prompters — Dubai Future Foundation" loading="lazy"></span>
         <div><span><b>1 Million Prompters</b><small>Dubai Future Foundation</small></span><em data-i18n="cert_open_pdf">Открыть PDF ↗</em></div>
       </a>
-      <a class="cert rv d1" href="certificate-hugency.jpg" target="_blank" rel="noopener">
+      <a class="cert rv d1" href="certificate-hugency.jpg" target="_blank" rel="noopener" data-img="certificate-hugency.jpg">
         <span class="badge" data-i18n="cert_badge">✓ СЕРТИФИКАТ</span>
-        <img src="certificate-hugency.jpg" alt="Hugency Academy — Creating hyper-realistic content with AI" loading="lazy">
+        <span class="cert-img"><img src="certificate-hugency.jpg" width="2000" height="1219" alt="Hugency Academy — Creating hyper-realistic content with AI" loading="lazy"></span>
         <div><span><b>Creating hyper-realistic content with AI</b><small>Hugency Academy · 2025</small></span><em data-i18n="cert_open">Открыть ↗</em></div>
       </a>
     </div>
@@ -515,12 +543,18 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
     <div class="payment-section">
       <div class="payment-title"><span data-i18n="pay_title">Способы оплаты</span></div>
       <div class="payment-methods">
-        <div class="pay-badge">🏦 MBank · QR</div>
+        <button type="button" class="pay-badge" id="payBadge">🏦 MBank · QR<em data-i18n="pay_tap">Купить →</em></button>
       </div>
       <div class="pay-note"><span data-i18n="pay_note">Разовая оплата через MBank: отсканируйте QR и нажмите «Я оплатил». После проверки логин и пароль от кабинета появятся на этой же странице.</span></div>
     </div>
   </div>
 </section>
+
+<!-- Сертификат на весь экран -->
+<div class="lb" id="certLb" role="dialog" aria-modal="true">
+  <div class="lb-bar"><a id="lbOpen" href="#" target="_blank" rel="noopener" data-i18n="cert_open">Открыть ↗</a><button type="button" id="lbZoom">＋</button><button type="button" id="lbClose" aria-label="✕">✕</button></div>
+  <div class="lb-scroll" id="lbScroll"><img id="lbImg" alt=""></div>
+</div>
 
 <!-- FAQ -->
 <section class="sec faq" id="faq">
@@ -597,7 +631,7 @@ const i18n = {
     f2_1: 'Всё из тарифа «Базовый»', f2_2: 'Разбор домашних заданий в группе', f2_3: 'Мастер-класс', f_group: 'Группа для вопросов и поддержки', f_club: '🎁 Месяц в Клубе ALIEV AI',
     f3_1: 'Всё из тарифа «Мини-группа»', f3_2: 'Zoom-занятия в мини-группе до 3 человек + личный разбор каждой домашки', f3_3: 'Живые занятия в Zoom (по согласованному графику)', f3_4: 'Месяц занятий', f3_5: 'Делаем ваши проекты вместе',
     buy_105: 'Старт продаж скоро', buy_205: 'Старт продаж скоро', buy_500: 'Старт продаж скоро', cur: 'сом',
-    pay_title: 'Способы оплаты', pay_wa: 'Перевод через WhatsApp', pay_note: 'Разовая оплата через MBank: отсканируйте QR и нажмите «Я оплатил». После проверки логин и пароль от кабинета появятся на этой же странице.',
+    pay_title: 'Способы оплаты', pay_tap: 'Купить →', pay_wa: 'Перевод через WhatsApp', pay_note: 'Разовая оплата через MBank: отсканируйте QR и нажмите «Я оплатил». После проверки логин и пароль от кабинета появятся на этой же странице.',
     stat1: 'недели · 14 уроков', stat2: 'видеоуроков', stat3: 'доступ к урокам навсегда',
     modules_title: 'Что вас ждёт',
     author_label: 'Об авторе', author_title: 'Почему именно я?', author_role: 'AI-эксперт · Дубай',
@@ -675,7 +709,7 @@ const i18n = {
     f2_1: '«Базалык» тарифтин баары', f2_2: 'Үй тапшырмаларды топто талдоо', f2_3: 'Мастер-класс', f_group: 'Суроолор жана колдоо үчүн топ', f_club: '🎁 ALIEV AI Клубунда бир ай',
     f3_1: '«Мини-топ» тарифтин баары', f3_2: '3 кишиге чейинки мини-топто Zoom-сабактар + ар бир үй тапшырманы жеке талдоо', f3_3: 'Zoom аркылуу жандуу сабактар (макулдашылган график боюнча)', f3_4: 'Бир ай бою сабактар', f3_5: 'Долбоорлоруңузду бирге жасайбыз',
     buy_105: 'Сатуу жакында башталат', buy_205: 'Сатуу жакында башталат', buy_500: 'Сатуу жакында башталат', cur: 'сом',
-    pay_title: 'Төлөм ыкмалары', pay_wa: 'WhatsApp аркылуу которуу', pay_note: 'MBank аркылуу бир жолку төлөм: QR сканерлеп, «Төлөдүм» баскычын басыңыз. Текшергенден кийин кабинеттин логини жана сырсөзү ушул эле баракта чыгат.',
+    pay_title: 'Төлөм ыкмалары', pay_tap: 'Сатып алуу →', pay_wa: 'WhatsApp аркылуу которуу', pay_note: 'MBank аркылуу бир жолку төлөм: QR сканерлеп, «Төлөдүм» баскычын басыңыз. Текшергенден кийин кабинеттин логини жана сырсөзү ушул эле баракта чыгат.',
     stat1: 'жума · 14 сабак', stat2: 'видеосабак', stat3: 'сабактарга түбөлүк кирүү',
     modules_title: 'Сизди эмне күтүп жатат',
     author_label: 'Автор жөнүндө', author_title: 'Эмне үчүн мен?', author_role: 'AI-эксперт · Дубай',
@@ -753,7 +787,7 @@ const i18n = {
     f2_1: 'Everything in Basic', f2_2: 'Homework reviews in the group', f2_3: 'Master class', f_group: 'Group for questions and support', f_club: '🎁 One month in the ALIEV AI Club',
     f3_1: 'Everything in Mini-group', f3_2: 'Zoom sessions in a mini-group of up to 3 people + personal review of every homework', f3_3: 'Live Zoom sessions (on an agreed schedule)', f3_4: 'One month of sessions', f3_5: 'We build your projects together',
     buy_105: 'Sales open soon', buy_205: 'Sales open soon', buy_500: 'Sales open soon', cur: 'KGS',
-    pay_title: 'Payment methods', pay_wa: 'Transfer via WhatsApp', pay_note: 'One-time payment via MBank: scan the QR and tap “I have paid”. After we check it, your login and password appear right on this page.',
+    pay_title: 'Payment methods', pay_tap: 'Buy →', pay_wa: 'Transfer via WhatsApp', pay_note: 'One-time payment via MBank: scan the QR and tap “I have paid”. After we check it, your login and password appear right on this page.',
     stat1: 'weeks · 14 lessons', stat2: 'video lessons', stat3: 'lifetime access to lessons',
     modules_title: 'What awaits you',
     author_label: 'About the author', author_title: 'Why me?', author_role: 'AI expert · Dubai',
@@ -924,15 +958,86 @@ const WORKS = [
     if (sticky) {
       const pr = Math.min(Math.max(-r.top / total, 0), .999);
       const idx = Math.floor(pr * slides.length);
-      if (idx !== cur) { cur = idx; slides.forEach((s, i) => s.classList.toggle('on', i === idx)); dots.forEach((d, i) => d.classList.toggle('on', i === idx)); }
+      if (idx !== cur) { cur = idx; slides.forEach((s, i) => { s.classList.toggle('on', i === idx); s.classList.toggle('show', i === idx); }); dots.forEach((d, i) => d.classList.toggle('on', i === idx)); }
     }
     if (ar) {
       if (ar.top < h && ar.bottom > 0) aimg.style.transform = `translate3d(0,${(ar.top + ar.height / 2 - h / 2) * -.06}px,0) scale(1.08)`;
     }
   }
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
-  addEventListener('resize', () => { cur = -1; if (!stickyOn()) slides.forEach(s => s.classList.add('on')); frame(); });
-  if (!stickyOn()) slides.forEach(s => s.classList.add('on'));
+  // Телефон / узкий экран: блоки «1 неделя», «2 недели», «Бонус» выезжают снизу один раз при появлении
+  const sio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('show'); sio.unobserve(e.target); } }), { threshold: .3 });
+  const flat = () => { slides.forEach(s => { s.classList.add('on'); if (reduce) s.classList.add('show'); else if (!s.classList.contains('show')) sio.observe(s); }); };
+  addEventListener('resize', () => { cur = -1; if (!stickyOn()) flat(); frame(); });
+  if (!stickyOn()) flat();
+
+  // Звёздный фон секции «Что вы сделаете»: canvas, рисуем только когда секция видна; 3 слоя глубины для параллакса
+  (function stars() {
+    const cv = document.getElementById('storyStars'); if (!cv || !cv.getContext) return;
+    const ctx = cv.getContext('2d'), DPR = Math.min(devicePixelRatio || 1, 2);
+    let W = 0, H = 0, S = [], C = [], vis = false, raf = 0, t0 = performance.now(), last = 0;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    function build() {
+      const r = cv.getBoundingClientRect(); W = r.width; H = r.height; if (!W || !H) return;
+      cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      const n = Math.min(220, Math.round(W * H / 5200));
+      S = Array.from({ length: n }, () => { const z = Math.random(); return { x: rnd(0, W), y: rnd(0, H), z, r: .4 + z * 1.1, a: rnd(.25, .9), f: rnd(.4, 1.6), p: rnd(0, 6.28), vx: rnd(-.6, .6) * (.3 + z), vy: rnd(-.25, .25) * (.3 + z) }; });
+      // 3 созвездия: по 4–6 ближайших звёзд, линии едва видны
+      C = [];
+      for (let k = 0; k < 3; k++) {
+        const c0 = S[Math.floor(Math.random() * S.length)];
+        const grp = S.slice().sort((a, b) => Math.hypot(a.x - c0.x, a.y - c0.y) - Math.hypot(b.x - c0.x, b.y - c0.y)).slice(0, 4 + Math.floor(Math.random() * 3));
+        C.push(grp);
+      }
+    }
+    function draw(now) {
+      raf = vis ? requestAnimationFrame(draw) : 0;
+      if (now - last < 15) return; last = now;
+      const t = (now - t0) / 1000;
+      const sy = reduce ? 0 : story.getBoundingClientRect().top;   // параллакс: дальние звёзды сдвигаются меньше
+      ctx.clearRect(0, 0, W, H);
+      const pos = st => { let x = (st.x + (reduce ? 0 : st.vx * t)) % W; if (x < 0) x += W; let y = (st.y + (reduce ? 0 : st.vy * t) - sy * (.04 + st.z * .12)) % H; if (y < 0) y += H; return [x, y]; };
+      ctx.lineWidth = .6;
+      for (const g of C) {
+        ctx.strokeStyle = `rgba(150,230,235,${.05 + .025 * Math.sin(t * .5)})`;
+        ctx.beginPath(); g.forEach((st, i) => { const [x, y] = pos(st); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+      }
+      for (const st of S) {
+        const [x, y] = pos(st);
+        const tw = reduce ? st.a : st.a * (.55 + .45 * Math.sin(t * st.f + st.p));
+        ctx.fillStyle = `rgba(${st.z > .7 ? '200,245,248' : '255,255,255'},${tw})`;
+        ctx.beginPath(); ctx.arc(x, y, st.r, 0, 6.283); ctx.fill();
+      }
+      if (reduce) { cancelAnimationFrame(raf); raf = 0; }
+    }
+    build();
+    new IntersectionObserver(es => es.forEach(e => { vis = e.isIntersecting; if (vis && !raf) raf = requestAnimationFrame(draw); })).observe(cv);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { vis = false; } });
+    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 200); });
+  })();
+
+  // Сертификаты: целиком, по нажатию — на весь экран, «＋» / двойное касание — приблизить
+  (function certs() {
+    const lb = document.getElementById('certLb'), img = document.getElementById('lbImg'), op = document.getElementById('lbOpen'), zb = document.getElementById('lbZoom');
+    const close = () => { lb.classList.remove('open', 'zoom'); zb.textContent = '＋'; document.documentElement.style.overflow = ''; };
+    const zoom = () => { const z = lb.classList.toggle('zoom'); zb.textContent = z ? '－' : '＋'; };
+    document.querySelectorAll('.cert[data-img]').forEach(a => a.addEventListener('click', e => {
+      e.preventDefault();
+      img.src = a.dataset.img; img.alt = a.querySelector('img')?.alt || ''; op.href = a.getAttribute('href');
+      op.textContent = /\.pdf$/i.test(a.getAttribute('href')) ? 'PDF ↗' : '↗';
+      lb.classList.add('open'); document.documentElement.style.overflow = 'hidden';
+    }));
+    zb.onclick = zoom; img.addEventListener('click', zoom);
+    document.getElementById('lbClose').onclick = close;
+    document.getElementById('lbScroll').addEventListener('click', e => { if (e.target.id === 'lbScroll') close(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && lb.classList.contains('open')) close(); });
+  })();
+
+  // «Способ оплаты MBank» нажимается: продажи открыты — к тарифам; пока закрыты — WhatsApp
+  document.getElementById('payBadge').addEventListener('click', () => {
+    if (window.AALBuy && window.AALBuy.open) document.getElementById('plans').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    else window.open('https://wa.me/971589300286?text=' + encodeURIComponent('Хочу купить курс ALIEV AI LAB'), '_blank', 'noopener');
+  });
   frame();
 })();
 </script>
