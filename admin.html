@@ -900,7 +900,7 @@ async function finishOrder(uid, email, password) {
   try {
     const j = await studioApi('/admin/course/confirm', { order: o.order, uid, login: email, password });
     logActivity(`Оплата курса подтверждена: ${email}, ${planName(o.plan)}, ${money(o.amount)} сом${j.credits ? `, +${j.credits} кр. студии` : ''}`);
-    const msg = `Здравствуйте, ${o.name}! Оплата получена, доступ к курсу ALIEV AI LAB открыт.\nСайт: https://vashdrugdubai.github.io/aliev-ai-lab/student.html\nЛогин: ${email.replace('@' + LOGIN_DOMAIN, '')}\nПароль: ${password}`;
+    const msg = `Здравствуйте, ${o.name}! Оплата получена, доступ к курсу ALIEV AI LAB открыт.\nСайт: https://alievai.com/student.html\nЛогин: ${email.replace('@' + LOGIN_DOMAIN, '')}\nПароль: ${password}`;
     if (confirm(`Готово: доступ открыт${j.credits ? `, начислено ${j.credits} кредитов студии` : ''}. Покупатель увидит логин и пароль на сайте.\n\nОтправить ему логин и пароль ещё и в WhatsApp?`))
       window.open('https://wa.me/' + String(o.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank');
   } catch (e) { alert('Ученик создан, но заявку отметить не получилось: ' + e.message + '. Нажмите «Подтвердить» ещё раз позже или напишите покупателю логин и пароль сами.'); }

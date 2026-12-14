@@ -25,11 +25,11 @@
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
-const ALLOWED_ORIGINS = ['https://vashdrugdubai.github.io', 'https://alievacademy.com', 'https://www.alievacademy.com'];
+const ALLOWED_ORIGINS = ['https://vashdrugdubai.github.io', 'https://alievacademy.com', 'https://www.alievacademy.com', 'https://alievai.com', 'https://www.alievai.com'];
 const IDT = 'https://identitytoolkit.googleapis.com/v1';
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 const FP_API = 'https://api.freedompay.kg';
-const SITE = 'https://vashdrugdubai.github.io/aliev-ai-lab/studio/';
+const SITE = 'https://alievai.com/studio/';
 
 // Пакеты задаются только здесь (цене из браузера не доверяем). price — в сомах, credits — сколько начислить.
 export const PACKS = {
