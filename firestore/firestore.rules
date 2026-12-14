@@ -93,7 +93,7 @@ service cloud.firestore {
     // Пишет сам ученик (свой документ, заново — только при новой версии правил); IP дописывает сервер студии.
     // Читают ученик (свой) и админ.
     match /consents/{uid} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow read: if isAdmin();   // подпись видит только админ (решение автора 15.12); кабинет consents не читает
       allow create, update: if isActiveStudent() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'sig', 'v', 'text', 'at', 'device'])
         && request.resource.data.at == request.time
@@ -105,6 +105,12 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() <= 3000
         && request.resource.data.device is string && request.resource.data.device.size() <= 300;
       allow delete: if isAdmin();
+    }
+
+    // Архив подписей правил: каждая подписанная версия отдельно (consents_hist/{uid}_{v}). Пишет только сервер студии, читает админ.
+    match /consents_hist/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // Закрытые настройки для вошедших учеников (ссылка на клуб в Telegram — private/club).

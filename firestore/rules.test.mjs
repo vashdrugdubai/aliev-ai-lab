@@ -125,7 +125,10 @@ await t('ФИО и версию той же версии не переписат
 await t('новая версия правил — можно подписать заново', () => assertSucceeds(setDoc(doc(stu('s2'), 'consents', 's2'), okConsent('r3'))));
 await t('чужую подпись не написать', () => assertFails(setDoc(doc(stu('s1'), 'consents', 's2'), okConsent('r9'))));
 await t('чужую подпись не прочитать', () => assertFails(getDoc(doc(stu('s1'), 'consents', 's2'))));
-await t('свою подпись прочитать можно', () => assertSucceeds(getDoc(doc(stu('s2'), 'consents', 's2'))));
+await t('свою подпись ученик тоже не читает (только админ)', () => assertFails(getDoc(doc(stu('s2'), 'consents', 's2'))));
+await t('архив подписей: ученик не читает и не пишет', () => assertFails(getDoc(doc(stu('s2'), 'consents_hist', 's2_r2'))));
+await t('архив подписей: ученик не пишет', () => assertFails(setDoc(doc(stu('s2'), 'consents_hist', 's2_r2'), okConsent())));
+await t('архив подписей: админ читает', () => assertSucceeds(getDoc(doc(admin(), 'consents_hist', 's2_r2'))));
 await t('админ читает подпись', () => assertSucceeds(getDoc(doc(admin(), 'consents', 's2'))));
 await t('не PNG вместо подписи — нельзя', () => assertFails(setDoc(doc(stu('s1'), 'consents', 's1'), { ...okConsent(), sig: 'javascript:alert(1)' })));
 await t('без ФИО — нельзя', () => assertFails(setDoc(doc(stu('s1'), 'consents', 's1'), { ...okConsent(), name: '' })));
