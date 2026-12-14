@@ -806,7 +806,7 @@ await t('ДЗ: /course/homework-notify — только mentor/group, тольк
   const n = tg.length; eq((await (await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l5' }, 'user'), env)).json()).already, true); eq(tg.length, n, 'повтор не шлём');
   store['homework/u1_m1-l5'].data.link = 'https://x/2'; eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l5' }, 'user'), env)).status, 429, 'раз в минуту');
   put('homework/u1_m2-l1', { status: 'draft' }); eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm2-l1' }, 'user'), env)).status, 409);
-  put('lessons/m1-l4', { review: true }); put('homework/u1_m1-l4', { status: 'submitted', link: 'y' }); delete store['hw_notify/u1'];
+  put('lessons/m1-l4', { hwReview: true }); put('homework/u1_m1-l4', { status: 'submitted', link: 'y' }); delete store['hw_notify/u1'];
   eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l4' }, 'user'), env)).status, 200, 'флаг review главнее списка');
 });
 
