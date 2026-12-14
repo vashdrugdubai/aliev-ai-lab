@@ -1472,9 +1472,9 @@ const ALLM = [...MODELS.prem, ...MODELS.fast];
 const usable = id => CATALOG[id] && MODELS.prem.some(m => m.id === id);
 function setLiveModels(ids){ (ids || []).forEach(id => { const i = MODELS.fast.findIndex(m => m.id === id); if (i >= 0) { const m = MODELS.fast.splice(i, 1)[0]; m.soon = false; MODELS.prem.push(m); } }); }
 // цена в кредитах = (модель $/сек при выбранном качестве и кадре × сек + постоянная часть $0,11) × курс × наценка, вверх до …9
-function price(m, len, res, ratio){ const rate = CATALOG[m.id] ? rateOf(m.id, res || S.res, ratio || S.ratio) : m.rate;
-  const v = Math.ceil(((rate * len + FIX) * USD * (STU_MK || m.mk || MARKUP) - 9) / 10) * 10 + 9;
-  const cap = CATALOG[m.id]?.cap?.[resOf(m.id, res || S.res)]?.[len]; return cap ? Math.min(v, cap) : v; }   // ручная цена автора (2.0 10 сек = 199)
+function price(m, len, res, ratio, parts){ const rate = CATALOG[m.id] ? rateOf(m.id, res || S.res, ratio || S.ratio) : m.rate, n = parts || 1;   // n частей — итог округляем целиком до …9 (как сервер)
+  const v = Math.ceil(((rate * len + FIX) * n * USD * (STU_MK || m.mk || MARKUP) - 9) / 10) * 10 + 9;
+  const cap = n === 1 && CATALOG[m.id]?.cap?.[resOf(m.id, res || S.res)]?.[len]; return cap ? Math.min(v, cap) : v; }   // ручная цена автора (2.0 10 сек = 199)
 const CATS = ['all','kids','dad','love','friends','greet','travel','fantasy','fashion','biz','trends'];
 // Seedance 2.5 по API — от 4 до 30 сек одним куском (BytePlus ModelArk), 2.0 / Fast / Mini — до 15 сек
 const IS25 = (id) => ['seed25','flash25','draft25'].includes(id);
@@ -1484,7 +1484,7 @@ function cfgFor(m){
   if (X && X.parts > 1) return durOk(m.id, res, X.len * X.parts) ? {len: X.len * X.parts, parts: 1} : {len: nearDur(m.id, res, X.len), parts: X.parts}; // 2×15 → на 2.5 одним куском 30 сек
   return {len: nearDur(m.id, res, S.want || S.len), parts: S.parts || 1};   // S.want — длина, которую выбрал человек
 }
-const cost = (m) => { const c = cfgFor(m), X = S.tpl && TEMPLATES.find(z => z.id === S.tpl); return price(m, c.len + (X && X.refSec || 0)) * c.parts; };   // refSec — видео-образец, BytePlus считает и его
+const cost = (m) => { const c = cfgFor(m), X = S.tpl && TEMPLATES.find(z => z.id === S.tpl); return price(m, c.len + (X && X.refSec || 0), null, null, c.parts); };   // refSec — видео-образец, BytePlus считает и его
 /* ───── озвучка ElevenLabs (ключ только в секретах сервера; здесь только выбор и цена) ─────
    Цена: $0,08 за 1000 символов (Eleven v4 / v3 / Multilingual v2, проверено 11.12.2026) + $0,01 на текст от Claude, × курс × наценка 1,5, вверх до …9. */
 const VO = { perChar: 0.00008, fix: 0.01, cps: 14 };       // cps — символов в секунду речи (для подсказки длины)
@@ -1899,7 +1899,7 @@ function renderSummary(){
 const tplModel = (x) => model(usable(x.rec) ? x.rec : 'flash25'); // главная модель по умолчанию — 2.5 Flash (решение автора 12.12)
 const tplOne = (x) => x.parts > 1 && !x.split && IS25(tplModel(x).id); // 2×15 на 2.5 — одним куском 30 сек
 const tplShowModel = x => x.photoRec && CATALOG[x.photoRec] ? model(x.photoRec) : tplModel(x);   // 14.12: шаблон с лицом — цена и модель при фото (Kling)
-function fromPrice(x){ const m = tplShowModel(x); return tplOne(x) ? price(m, x.len * x.parts) : price(m, x.len + (x.refSec || 0)) * (x.parts || 1); }
+function fromPrice(x){ const m = tplShowModel(x); return tplOne(x) ? price(m, x.len * x.parts) : price(m, x.len + (x.refSec || 0), null, null, x.parts || 1); }
 // плашка модели: «Мультфильм · Seedance 2.0», для Kling — «Kling 3.0»
 const cardMdl = m => CATALOG[m.id] && CATALOG[m.id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : mName(m);
 // какие шаблоны «Скоро» и где пока только нарисованный герой: в живой студии — с сервера (/me), в просмотре — как сейчас на сервере

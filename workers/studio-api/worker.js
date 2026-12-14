@@ -99,10 +99,10 @@ export const USD_RATE = 87.5, FIX = 0.11, STUDENT_MK = 1.3, MIN_LEN = 4;
 export const XI_USD_PER_CHAR = 0.00008;  // $0.08 / 1000 символов (eleven_v4/v3), elevenlabs.io/pricing/api, 12.12.2026
 export const XI_MODEL = 'eleven_v4';
 const round9 = (v) => Math.ceil((v - 9) / 10) * 10 + 9;
-export function videoPrice(m, sec, student, res, ratio, audio) {
+export function videoPrice(m, sec, student, res, ratio, audio, parts = 1) {   // parts > 1: итог шаблона округляем целиком до …9 (решение автора 14.12)
   const M = CATALOG[m]; const mk = student ? STUDENT_MK : M.mk;
-  const v = round9((rateOf(m, res || M.def, ratio || M.ratios[0], audio) * sec + FIX) * USD_RATE * mk);
-  return Math.min(v, M.cap?.[resOf(m, res || M.def)]?.[sec] ?? v);   // ручная цена автора (2.0 10 сек = 199)
+  const v = round9((rateOf(m, res || M.def, ratio || M.ratios[0], audio) * sec + FIX) * parts * USD_RATE * mk);
+  return parts > 1 ? v : Math.min(v, M.cap?.[resOf(m, res || M.def)]?.[sec] ?? v);   // ручная цена автора (2.0 10 сек = 199)
 }
 export function voicePrice(chars, student) {
   if (!chars) return 0;
@@ -1545,7 +1545,7 @@ export default {
             ...(n >= 3 ? { warning: true, rules: MOD_RULES_RU, rulesKy: MOD_RULES_KY } : {}) }, origin);
         }
         if (streak) await D.commit([upd(`studio_users/${me.uid}`, { blockStreak: 0 }, { merge: true })]);
-        const audio = jobAudio(b), each = videoPrice(m, dur + (dt?.refSec || 0), student, res, ratio, audio), total = each * parts;
+        const audio = jobAudio(b), total = videoPrice(m, dur + (dt?.refSec || 0), student, res, ratio, audio, parts), each = Math.floor(total / parts);   // части: по each, остаток — первой (возврат по частям в сумме = total)
         const kNeed = klingUnitsFor(m, dur, parts, audio);
         if (kNeed) {   // хватит ли units Kling — до списания кредитов
           const kLeft = await klingUnitsLeft(env, D);
@@ -1557,7 +1557,7 @@ export default {
         }
         const group = newId('g'), title = String(b.title || '').slice(0, 80);
         const jobs = Array.from({ length: parts }, (_, i) => ({ id: newId('j'), data: { uid: me.uid, group, part: i + 1, parts, model: m, duration: dur, ratio, res,
-          title, tpl: String(b.tpl || ''), ...(draft ? { fromDraft: draft.id } : {}), status: 'submitted', credits: each, audio, free: me.admin, createdAt: new Date(),
+          title, tpl: String(b.tpl || ''), ...(draft ? { fromDraft: draft.id } : {}), status: 'submitted', credits: i ? each : total - each * (parts - 1), audio, free: me.admin, createdAt: new Date(),
           prompt: partPrompts && partPrompts[i] ? partPrompts[i] : (parts > 1 ? `Part ${i + 1} of ${parts}${i ? ', continuing the same story and the same characters' : ''}. ` : '') + prompt } }));
         let left;
         try { left = await chargeAndCreate(D, me.uid, total, jobs, me.admin); }
