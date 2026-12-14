@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&display=swap" rel="stylesheet">
 
 <!-- Firebase SDK -->
+<script src="onelogin.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -82,78 +83,19 @@
     renderLessonList(lesson.module, list, Math.max(0, list.findIndex(x => x.id === lesson.id)));
   }
 
-  // ── Генерируем уникальный ID этого браузера/устройства ──
-  function getDeviceId() {
-    let id = localStorage.getItem('_did');
-    if (!id) {
-      id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      localStorage.setItem('_did', id);
-    }
-    return id;
-  }
-
   const LOGIN_DOMAIN = 'alievacademy.com';
+  const OL = window.OneLogin;
 
-  // Экран «Доступ закрыт»: kind 'device' — другое устройство, 'blocked' — заблокирован админом (с причиной)
-  function showBlocked(kind, reason) {
-    const t = document.getElementById('blockedTitle'), sub = document.getElementById('blockedSub');
-    if (kind === 'blocked') {
-      t.textContent = 'Доступ к курсу заблокирован';
-      sub.innerHTML = (reason ? 'Причина: <b style="color:#ddd">' + String(reason).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</b><br>' : '') + 'Свяжитесь с администратором.';
-    } else {
-      t.textContent = 'Курс открыт на другом устройстве';
-      sub.innerHTML = 'Курс уже открыт на другом устройстве или браузере.<br>Откройте в том же браузере или напишите в поддержку.';
-    }
-    // Смена устройства самим учеником: раз в 30 дней
-    const box = document.getElementById('newDevBox'), wait = document.getElementById('newDevWait');
-    box.style.display = 'none'; wait.style.display = 'none';
-    if (kind === 'device' && window._pendingDevice) {
-      const last = window._pendingDevice.data.deviceSelfChangedAt;
-      const lastMs = last && last.toMillis ? last.toMillis() : 0;
-      const next = lastMs + 30 * 864e5;
-      if (!lastMs || Date.now() > next) {
-        box.style.display = '';
-        document.getElementById('newDevNote').textContent = 'Купили новый телефон или ноутбук? Подтвердите, и курс будет открываться здесь. На прежнем устройстве вход закроется. Самостоятельно — раз в 30 дней.';
-      } else {
-        wait.style.display = '';
-        wait.textContent = 'Сменить устройство самостоятельно можно снова с ' + new Date(next).toLocaleDateString('ru-RU') + '. Раньше — через поддержку.';
-      }
-    }
-    showPage('blockedPage');
+  // Блокировка: админом (с причиной) или автоматически (3+ устройства за сутки). Экран KY/RU/EN + WhatsApp
+  function showBlocked(kind, reason, auto) {
+    showPage('loginPage');
+    OL.show('blocked', { reason: auto ? '' : (reason || ''), onAgain: () => showPage('loginPage') });
   }
   window.showBlocked = showBlocked;
-
-  window.claimNewDevice = async function () {
-    const pd = window._pendingDevice; if (!pd) return;
-    if (!confirm('Курс будет открываться на этом устройстве, а на прежнем вход закроется.\nСамостоятельно сменить устройство можно раз в 30 дней. Продолжить?')) return;
-    const btn = document.getElementById('newDevBtn'); btn.disabled = true; btn.textContent = 'Сохраняю…';
-    const ref = doc(db, 'students', pd.user.uid);
-    try {
-      await updateDoc(ref, { deviceId: getDeviceId(), deviceInfo: describeDevice(), deviceBoundAt: serverTimestamp(), deviceSelfChangedAt: serverTimestamp() });
-      const fresh = (await getDoc(ref)).data();
-      window._pendingDevice = null;
-      window._currentUser = { uid: pd.user.uid, email: pd.user.email, data: fresh };
-      window._freshLogin = true;
-      await claimSession(pd.user);
-      loadDashboard(pd.user.email, fresh);
-    } catch (e) {
-      btn.disabled = false; btn.textContent = 'Это моё новое устройство';
-      document.getElementById('newDevNote').textContent = 'Не получилось сменить устройство. Напишите в поддержку.';
-    }
-  };
   window.backToLogin = async function () {
-    window._pendingDevice = null;
     try { if (auth.currentUser) await signOut(auth); } catch (e) {}
     showPage('loginPage');
   };
-
-  // Что за устройство: для карточки ученика в админке
-  function describeDevice() {
-    const ua = navigator.userAgent;
-    const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Устройство';
-    const br = /Edg\//.test(ua) ? 'Edge' : /YaBrowser/.test(ua) ? 'Яндекс' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'браузер';
-    return (os + ' · ' + br).slice(0, 100);
-  }
 
   window.submitAuth = function() { window.doLogin(); };
 
@@ -190,7 +132,6 @@
   // ── Проверка лимита устройств ──
   async function handleDeviceCheck(user) {
     if (PREVIEW && ADMIN_EMAILS.includes(user.email)) { window._loginInProgress = false; return startPreview(user); }
-    const deviceId = getDeviceId();
     const ref = doc(db, 'students', user.uid);
     let snap;
     try { snap = await getDoc(ref); }
@@ -225,15 +166,14 @@
       showBlocked('blocked', data.blockReason);
       return;
     }
-    // Одно устройство на ученика: первое устройство запоминаем, с другого — блок
-    if (!data.deviceId) {
-      await updateDoc(ref, { deviceId, deviceInfo: describeDevice(), deviceBoundAt: serverTimestamp() });
-    } else if (data.deviceId !== deviceId) {
-      // Не выходим сразу: ученик может подтвердить «Это моё новое устройство»
+    // Один активный вход: новая сессия выбивает прежнюю, сервер считает устройства (3+ за сутки — блок)
+    const lr = await OL.login(user);
+    if (lr.blocked || lr.deleted) {
+      await signOut(auth);
       window._loginInProgress = false;
       document.getElementById('btn-login-text').textContent = 'Войти';
-      window._pendingDevice = { user, data };
-      showBlocked('device');
+      if (lr.deleted) { document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.'; return; }
+      showBlocked('blocked', lr.reason, lr.auto);
       return;
     }
 
@@ -243,50 +183,38 @@
     window._loginInProgress = false;
     window._currentUser = { uid: user.uid, email: user.email, data: freshData };
     window._freshLogin = true;
-    await claimSession(user);
+    await claimSession(user, lr.offline);
     loadDashboard(user.email, freshData);
+    if (lr.warn) OL.show('warn');
   }
 
-  // ── Одна активная сессия: последняя открытая вкладка/окно выбивает предыдущую ──
-  function getSessionId() {
-    let sid = sessionStorage.getItem('_sid');
-    if (!sid) {
-      sid = 'ses_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      sessionStorage.setItem('_sid', sid);
-    }
-    return sid;
-  }
-
-  async function claimSession(user) {
-    const sid = getSessionId();
+  // ── Одна активная сессия: вход в другом браузере/на другом устройстве завершает эту (вкладки одного браузера — одна сессия) ──
+  async function claimSession(user, writeSelf) {
+    const sid = OL.sid() || OL.newSid();
     const ref = doc(db, 'students', user.uid);
-    try { await updateDoc(ref, { sessionId: sid, lastLoginAt: serverTimestamp() }); } catch(e) { console.warn('Сессия не сохранена:', e.code || e.message); }
+    // сервер недоступен — записываем сессию сами (без подсчёта устройств)
+    if (writeSelf) { try { await updateDoc(ref, { sessionId: sid, lastLoginAt: serverTimestamp() }); } catch(e) { console.warn('Сессия не сохранена:', e.code || e.message); } }
     if (window._sessionUnsub) window._sessionUnsub();
     window._sessionUnsub = onSnapshot(ref, async (snap) => {
       if (!snap.exists()) return;
       const d = snap.data();
-      let msg = '';
-      if (d.status === 'blocked') {
-        if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; }
-        await signOut(auth); window._currentUser = null;
-        showBlocked('blocked', d.blockReason);
+      const stop = async () => { if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; } await signOut(auth); window._currentUser = null; };
+      if (d.status === 'blocked') { await stop(); showBlocked('blocked', d.blockReason, d.blockAuto); return; }
+      if (d.status === 'deleted') { await stop(); showPage('loginPage'); document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.'; return; }
+      if (d.sessionId && d.sessionId !== OL.sid()) {
+        await stop(); OL.clearSid(); showPage('loginPage');
+        document.getElementById('loginError').textContent = OL.t('kicked');
+        OL.show('kicked', { onAgain: () => document.getElementById('loginEmail')?.focus() });
         return;
       }
-      if (d.sessionId && d.sessionId !== sid) msg = 'Курс открыт в другом окне или вкладке. Здесь вы вышли.';
-      else if (d.status === 'deleted') msg = 'Аккаунт не найден. Обратитесь к администратору.';
-      else if (d.deviceId && d.deviceId !== getDeviceId()) msg = 'Курс открыт на другом устройстве. Напишите администратору в группу.';
-      if (!msg) { if (window._currentUser) window._currentUser.data = d; return; }
-      if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; }
-      await signOut(auth);
-      window._currentUser = null;
-      showPage('loginPage');
-      document.getElementById('loginError').textContent = msg;
+      if (window._currentUser) window._currentUser.data = d;
     }, () => {});
   }
 
   // ── Выход ──
   window.doLogout = async function() {
     if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; }
+    OL.clearSid();
     await signOut(auth);
     showPage('loginPage');
     document.getElementById('btn-login-text').textContent = 'Войти';
@@ -301,30 +229,31 @@
     if (IN_APP) { if (user) await signOut(auth); return; }
     if (user && PREVIEW && ADMIN_EMAILS.includes(user.email)) { startPreview(user); return; }
     if (user) {
-      const deviceId = getDeviceId();
       const ref = doc(db, 'students', user.uid);
       const snap = await getDoc(ref);
-      if (snap.exists()) {
-        const data = snap.data();
-        if (data.status === 'blocked') {
-          await signOut(auth);
-          showBlocked('blocked', data.blockReason);
-        } else if (data.status === 'deleted') {
-          await signOut(auth);
-          showPage('loginPage');
-          document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.';
-        } else if (data.deviceId === deviceId) {
-          window._currentUser = { uid: user.uid, email: user.email, data };
-          await claimSession(user);
-          loadDashboard(user.email, data);
-        } else if (data.deviceId) {
-          window._pendingDevice = { user, data };
-          showBlocked('device');
-        } else {
-          await signOut(auth);
-          showPage('loginPage');
-        }
+      if (!snap.exists()) { await signOut(auth); showPage('loginPage'); return; }
+      const data = snap.data();
+      if (data.status === 'blocked') { await signOut(auth); showBlocked('blocked', data.blockReason, data.blockAuto); return; }
+      if (data.status === 'deleted') {
+        await signOut(auth); showPage('loginPage');
+        document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.'; return;
       }
+      let writeSelf = false;
+      if (!OL.sid()) {
+        // вход сохранён, а сессии ещё нет (первый заход после обновления сайта) — считаем это входом
+        const lr = await OL.login(user);
+        if (lr.blocked) { await signOut(auth); showBlocked('blocked', lr.reason, lr.auto); return; }
+        writeSelf = !!lr.offline;
+        if (lr.warn) setTimeout(() => OL.show('warn'), 300);
+      } else if (data.sessionId && data.sessionId !== OL.sid()) {
+        // пока страница была закрыта, вошли с другого устройства
+        await signOut(auth); OL.clearSid(); showPage('loginPage');
+        document.getElementById('loginError').textContent = OL.t('kicked');
+        OL.show('kicked'); return;
+      }
+      window._currentUser = { uid: user.uid, email: user.email, data };
+      await claimSession(user, writeSelf);
+      loadDashboard(user.email, data);
     }
   });
 
@@ -1105,8 +1034,6 @@
     <div class="blocked-icon">🔒</div>
     <div class="blocked-title" id="blockedTitle">Курс открыт на другом устройстве</div>
     <div class="blocked-sub" id="blockedSub">Курс уже открыт на другом устройстве или браузере. Откройте в том же браузере или напишите в поддержку.</div>
-    <div id="newDevBox" style="display:none"><button class="newdev-btn" id="newDevBtn" onclick="claimNewDevice()">Это моё новое устройство</button><div class="newdev-note" id="newDevNote"></div></div>
-    <div class="newdev-note" id="newDevWait" style="display:none"></div>
     <a class="blocked-wa" href="https://wa.me/971589300286" target="_blank">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="#25d366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
       Написать администратору

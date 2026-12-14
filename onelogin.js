@@ -1,0 +1,99 @@
+/* Один активный вход — общий для кабинета (student.html) и студии (studio/).
+   Решение автора 14.12: вместо привязки к браузеру — одна активная сессия. Новый вход с другого браузера/устройства
+   сразу завершает старый. Устройство считается по системе, экрану и часовому поясу (не по браузеру и не по адресу сайта):
+   Safari/Chrome/приватный режим на одном телефоне — одно устройство, переезд на свой домен ничего не меняет.
+   2 устройства за сутки — предупреждение, 3 и больше — сервер студии временно блокирует и пишет автору в Telegram. */
+(function () {
+  const API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  const WA = 'https://wa.me/971589300286';
+  const SID = '_asid', DK = '_adk';
+  const T = {
+    ru: { kicked: 'Вы вошли на другом устройстве. Здесь вход завершён.',
+      warn: 'Доступ к курсу — только для вас. Если вход будет с 3 разных устройств за сутки, аккаунт временно заблокируется.',
+      warnT: 'Новое устройство', blockT: 'Аккаунт временно заблокирован', blockS: 'Напишите администратору.',
+      reason: 'Причина: ', wa: 'Написать в WhatsApp', ok: 'Понятно', login: 'Войти снова' },
+    ky: { kicked: 'Сиз башка түзмөктөн кирдиңиз. Бул жерде кирүү аяктады.',
+      warn: 'Курска кирүү — сиз үчүн гана. Бир суткада 3 башка түзмөктөн кирсеңиз, аккаунт убактылуу бөгөттөлөт.',
+      warnT: 'Жаңы түзмөк', blockT: 'Аккаунт убактылуу бөгөттөлдү', blockS: 'Администраторго жазыңыз.',
+      reason: 'Себеби: ', wa: 'WhatsApp аркылуу жазуу', ok: 'Түшүндүм', login: 'Кайра кирүү' },
+    en: { kicked: 'You signed in on another device. This session has ended.',
+      warn: 'Course access is for you only. If you sign in from 3 different devices within 24 hours, the account will be temporarily blocked.',
+      warnT: 'New device', blockT: 'Account temporarily blocked', blockS: 'Please contact the administrator.',
+      reason: 'Reason: ', wa: 'Message on WhatsApp', ok: 'Got it', login: 'Sign in again' },
+  };
+  const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
+  function lang() {
+    const q = new URLSearchParams(location.search).get('lang'); const s = q || ls.get('lang') || (/^ky/.test(navigator.language || '') ? 'ky' : 'ru');   // по умолчанию RU, как кабинет
+    return /^ky/.test(s) ? 'ky' : /^en/.test(s) ? 'en' : 'ru';
+  }
+  let L = lang();
+  const t = (k) => (T[L] || T.ru)[k];
+
+  function info() {
+    const ua = navigator.userAgent;
+    const ipadDesk = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+    const os = /iPhone/.test(ua) ? 'iPhone' : (/iPad/.test(ua) || ipadDesk) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
+    const br = /Edg/.test(ua) ? 'Edge' : /YaBrowser/.test(ua) ? 'Yandex' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser';
+    return { os, br };
+  }
+  function hash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
+  // ключ устройства: без браузера и без адреса сайта; запоминаем, чтобы масштаб страницы на ПК не менял его
+  function deviceKey() {
+    let k = ls.get(DK); if (k) return k;
+    const { os } = info(); let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    const a = Math.round(Math.min(screen.width, screen.height)), b = Math.round(Math.max(screen.width, screen.height));
+    k = 'd' + hash([os, a, b, tz].join('|')); ls.set(DK, k); return k;
+  }
+  const sid = () => ls.get(SID) || '';
+  const newSid = () => { const s = 's' + Math.random().toString(36).slice(2) + Date.now().toString(36); ls.set(SID, s); return s; };
+
+  async function call(path, token, body) {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await fetch(API + path, { method: body ? 'POST' : 'GET', signal: ctl.signal,
+        headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      if (!r.ok) return { offline: true, status: r.status };
+      return await r.json();
+    } catch (e) { return { offline: true }; } finally { clearTimeout(to); }
+  }
+  // новый вход: новая сессия (старые выбиваются), учёт устройства. {ok,warn} | {blocked,auto,reason} | {offline} (сервер недоступен)
+  async function login(user) {
+    const s = newSid(); const i = info();
+    const r = await call('/auth/login', await user.getIdToken(), { sid: s, k: deviceKey(), os: i.os, br: i.br });
+    r.sid = s; return r;
+  }
+  async function check(user) { return call('/auth/check?sid=' + encodeURIComponent(sid()), await user.getIdToken()); }
+
+  /* ── экраны поверх страницы ── */
+  const CSS = '#olBox{position:fixed;inset:0;z-index:100000;background:rgba(5,7,10,.86);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}'
+    + '#olBox .ol-c{background:#12151b;border:1px solid #262b35;border-radius:18px;max-width:400px;width:100%;padding:28px 24px 22px;text-align:center;color:#e8ebf0;box-shadow:0 20px 60px rgba(0,0,0,.5)}'
+    + '#olBox .ol-i{font-size:40px;line-height:1;margin-bottom:12px}#olBox h3{margin:0 0 10px;font-size:20px;font-weight:700}'
+    + '#olBox p{margin:0 0 18px;font-size:15px;line-height:1.5;color:#aab2bf}#olBox p b{color:#e8ebf0}'
+    + '#olBox .ol-b{display:block;width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;margin-top:8px}'
+    + '#olBox .ol-wa{background:#25d366;color:#04210f}#olBox .ol-ok{background:#2dd4bf;color:#042a26}#olBox .ol-2{background:transparent;color:#aab2bf;border:1px solid #2c323d}'
+    + '#olBox .ol-l{margin-top:16px;display:flex;gap:6px;justify-content:center}#olBox .ol-l button{background:none;border:1px solid #2c323d;color:#8b93a1;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}#olBox .ol-l button.on{color:#e8ebf0;border-color:#4b5563}';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let last = null;
+  function show(kind, opt = {}) {
+    last = [kind, opt];
+    if (!document.getElementById('olCss')) { const st = document.createElement('style'); st.id = 'olCss'; st.textContent = CSS; document.head.appendChild(st); }
+    let box = document.getElementById('olBox'); if (!box) { box = document.createElement('div'); box.id = 'olBox'; document.body.appendChild(box); }
+    box.setAttribute('role', 'dialog'); box.dataset.kind = kind;
+    let h = '';
+    if (kind === 'warn') h = `<div class="ol-i">🔐</div><h3>${t('warnT')}</h3><p>${t('warn')}</p><button class="ol-b ol-ok" data-a="close">${t('ok')}</button>`;
+    else if (kind === 'kicked') h = `<div class="ol-i">📱</div><h3>${t('kicked')}</h3><p></p><button class="ol-b ol-ok" data-a="again">${t('login')}</button>`;
+    else h = `<div class="ol-i">🔒</div><h3>${t('blockT')}</h3><p>${opt.reason ? t('reason') + '<b>' + esc(opt.reason) + '</b><br>' : ''}${t('blockS')}</p>`
+      + `<a class="ol-b ol-wa" href="${WA}" target="_blank" rel="noopener">${t('wa')}</a><button class="ol-b ol-2" data-a="again">${t('login')}</button>`;
+    h += `<div class="ol-l">${['ky', 'ru', 'en'].map((x) => `<button data-l="${x}" class="${x === L ? 'on' : ''}">${x === 'ky' ? 'KY' : x.toUpperCase()}</button>`).join('')}</div>`;
+    box.innerHTML = `<div class="ol-c">${h}</div>`;
+    box.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.l) { L = b.dataset.l; ls.set('lang', L); show(...last); return; }
+      if (b.dataset.a === 'close') hide();
+      if (b.dataset.a === 'again') { hide(); if (opt.onAgain) opt.onAgain(); }
+    };
+  }
+  function hide() { const b = document.getElementById('olBox'); if (b) b.remove(); }
+
+  window.OneLogin = { login, check, sid, newSid, clearSid: () => ls.del(SID), deviceKey, info, t, show, hide, lang: () => L, API, WA };
+})();
