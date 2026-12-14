@@ -40,7 +40,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.34';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.35';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -904,12 +904,23 @@ async function klingTestTick(env, D) {
       if (prompt.length < 10) prompt = 'The person from the photo comes to life: natural movement, smiles at the camera, cinematic light.';
       const pm = KLING_TPL.includes(tpl) ? KLING_TPL_MODEL : 'kling30';   // мультяшный шаблон — Omni (фото как референс лица)
       try { k.cases[tpl] = { status: 'queued', img, model: pm, audio: !MUTE_TPL.includes(tpl), task: await provCreate(env, pm, { prompt, duration: 5, ratio: '9:16', res: '720p', imageUrl: img, audio: !MUTE_TPL.includes(tpl) }) }; }
-      catch (e) { k.cases[tpl] = { status: 'rejected', img, error: e.message.slice(0, 300) }; }
+      catch (e) { k.cases[tpl] = { status: 'rejected', img, model: pm, audio: !MUTE_TPL.includes(tpl), at: new Date().toISOString(), error: e.message.slice(0, 300) }; }
     }
     await D.commit([upd('studio_meta/klingtest', k)]);
     return;
   }
   const k = doc.data; let changed = false;
+  // 14.12: ключ вписали раньше, чем пакет units стал активен → Kling ответил «balance not enough». Повторяем раз в 5 минут, до 12 раз (отказ бесплатный).
+  for (const [tpl, r] of Object.entries(k.cases || {})) {
+    if (r.status !== 'rejected' || !/balance/i.test(r.error || '') || (r.tries || 0) >= 12 || Date.now() - Date.parse(r.at || k.startedAt || 0) < 300e3) continue;
+    const audio = !MUTE_TPL.includes(tpl), base = { img: r.img, model: r.model || 'kling30', audio, tries: (r.tries || 0) + 1, at: new Date().toISOString() };
+    let prompt = '';
+    try { const tp = await D.get(`studio_prompts/${tpl}`); prompt = String(tp?.data.prompt || '').replace(/\{(\w+)\}/g, (_, v) => (v === 'NAME' || v === 'HERO' ? 'Aibek' : '')).replace(/\s+/g, ' ').trim(); } catch (e) {}
+    if (prompt.length < 10) prompt = 'The person from the photo comes to life: natural movement, smiles at the camera, cinematic light.';
+    try { k.cases[tpl] = { ...base, status: 'queued', task: await provCreate(env, base.model, { prompt, duration: 5, ratio: '9:16', res: '720p', imageUrl: r.img, audio }) }; }
+    catch (e) { k.cases[tpl] = { ...base, status: 'rejected', error: e.message.slice(0, 300) }; }
+    k.notified = false; changed = true;
+  }
   for (const [tpl, r] of Object.entries(k.cases || {})) {
     if (r.status !== 'queued' && r.status !== 'running') continue;
     let t; try { t = await provGet(env, r.model || 'kling30', r.task); } catch (e) { continue; }
@@ -921,7 +932,7 @@ async function klingTestTick(env, D) {
     else if (t.status !== r.status) { k.cases[tpl].status = t.status; changed = true; }
   }
   const all = Object.values(k.cases || {});
-  if (!k.notified && all.length && all.every((r) => !['queued', 'running'].includes(r.status))) {
+  if (!k.notified && all.length && all.every((r) => !['queued', 'running'].includes(r.status) && !(r.status === 'rejected' && /balance/i.test(r.error || '') && (r.tries || 0) < 12))) {
     k.notified = true; changed = true;
     await notify(env, 'проба Kling готова: ' + Object.entries(k.cases).map(([t, r]) => `${t} — ${r.status === 'succeeded' ? 'ок' : 'отказ'}`).join(', ') + '. Ролики: /selftest');
   }

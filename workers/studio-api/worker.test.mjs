@@ -361,6 +361,17 @@ await t('проба Kling: 3 шаблона один раз, фото из пр�
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Проба Kling/.test(html) || !/4.5 units/.test(html)) throw new Error('нет на странице');
 });
 
+await t('проба Kling: «balance not enough» → повтор через 5 минут, Fashion без звука', async () => {
+  reset({ KLING_API_KEY: 'k' }); const old = new Date(Date.now() - 600e3).toISOString();
+  put('studio_meta/klingtest', { startedAt: old, model: 'kling30', cases: { boxing: { status: 'rejected', img: 'https://x/b.jpg', error: 'kling 429 Account balance not enough' },
+    fashion: { status: 'rejected', img: 'https://x/f.jpg', error: 'kling 429 Account balance not enough' } } });
+  let n = 0; provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kr' + (++n) } })
+    : Response.json({ data: [{ status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
+  await W.scheduled({}, env, {}); const posts = calls.prov.filter((c) => c.method === 'POST'); eq(posts.length, 2);
+  eq([posts[0].body.settings.audio, posts[1].body.settings.audio], ['native', 'off']);
+  await W.scheduled({}, env, {}); const k = store['studio_meta/klingtest'].data;
+  eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 3]]); eq(tg.length, 1);
+});
 await t('бета-тестер: студия закрыта, но ученику с studioBeta открыта; админ ставит галочку и начисляет кредиты; шаблоны с лицами «Скоро»', async () => {
   reset({ OPEN: '0' }); put('students/u1', { status: 'active', name: 'Тест' }); put('studio_meta/facetest', { toonOk: false });
   eq((await W.fetch(req('/me', null, 'user'), env)).status, 403, 'без галочки закрыто');
