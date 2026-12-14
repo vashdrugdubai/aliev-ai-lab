@@ -833,6 +833,16 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 .welsnd.sndb{position:absolute;top:max(12px,7%);right:max(12px,19%);bottom:auto;left:auto;z-index:3;font-size:11.5px!important;padding:3px 10px 3px 3px!important;gap:6px!important;color:#fff!important;border-color:rgba(255,255,255,.22)!important;background:rgba(0,0,0,.42)!important}
 .vt .vsnd{position:absolute;top:10px;right:10px;z-index:3;pointer-events:none}
 .vt .vstl{right:auto;left:10px}
+/* 15.12 (3): ПК — интро как на главной курса: ролик на весь первый экран, затемнение, заголовок и подзаголовок по центру поверх видео, звук в правом верхнем углу */
+@media (min-width:721px){
+  .welv{width:100vw!important;margin:0 0 0 calc(50% - 50vw)!important;aspect-ratio:auto!important;height:calc(100vh - 64px)!important;max-height:none!important;min-height:520px}
+  .welv::after{background:linear-gradient(180deg,rgba(0,0,0,0) calc(100% - 240px),rgba(6,13,20,.6) calc(100% - 110px),rgb(6,13,20) 100%),linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.15) 35%,rgba(0,0,0,.35) 70%,rgba(0,0,0,0) 100%)!important}
+  .welv + .home-hero{margin-top:calc(-.6 * max(520px,100vh - 64px))!important;padding-top:0!important;text-align:center;position:relative;z-index:2}
+  .welv + .home-hero > p{margin-left:auto!important;margin-right:auto!important}
+  .welv + .home-hero .h-title{text-shadow:0 2px 24px rgba(0,0,0,.5)}
+  .welv + .home-hero .h-label{color:#e8e8ed;opacity:.85}
+  .welsnd.sndb{top:18px!important;right:max(18px,calc((100vw - 1080px)/2))!important}
+}
 @media (max-width:720px){
   /* интро на телефоне: 9:16 по ширине экрана без доп. увеличения (лицо целиком), заголовок ниже лица — не поверх рта */
   /* 15.12 (2): интро на телефоне — как на главной курса: тот же вертикальный ролик на весь первый экран, затемнение, заголовок и подзаголовок поверх видео */
