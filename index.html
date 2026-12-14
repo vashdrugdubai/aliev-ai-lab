@@ -339,7 +339,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
     <img class="hero-poster" src="ahaa.jpg" alt="" fetchpriority="high">
-    <video id="heroVideo" muted loop playsinline webkit-playsinline preload="auto" poster="ahaa.jpg" aria-hidden="true" data-src="ahaa.mp4" data-src-v="ahaa-v.mp4" data-poster-v="ahaa-v.jpg"></video>
+    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" poster="ahaa.jpg" aria-hidden="true" data-src="ahaa.mp4" data-src-v="ahaa-v.mp4" data-poster-v="ahaa-v.jpg"></video>
   </div>
   <div class="hero-copy" id="heroCopy">
     <div class="eyebrow"><span data-i18n="tagline">Лаборатория искусственного интеллекта</span></div>
@@ -958,7 +958,15 @@ const WORKS = [
     tryPlay();
     // если браузер в режиме энергосбережения не дал запустить — запуск при первом касании
     addEventListener('touchstart', tryPlay, { once: true, passive: true });
-    new IntersectionObserver(es => es.forEach(e => { if (e.intersectionRatio >= .15) { if (hv.paused) tryPlay(); } else if (!hv.paused) hv.pause(); }), { threshold: [0, .15, .3] }).observe(document.querySelector('.hero'));
+    // запуск надёжно: когда файл готов, при возврате на вкладку и при первом касании/прокрутке/клике
+    hv.addEventListener('loadedmetadata', tryPlay, { once: true });
+    hv.addEventListener('canplay', () => { if (hv.paused && scrollY < innerHeight * .85) tryPlay(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && scrollY < innerHeight * .85) tryPlay(); });
+    addEventListener('click', tryPlay, { once: true });
+    // пауза/продолжение по положению прокрутки (без IntersectionObserver: на iPhone первый ответ мог прийти раньше раскладки и ставить видео на паузу)
+    let heroOn = true;
+    const heroCheck = () => { const on = scrollY < innerHeight * .85; if (on !== heroOn) { heroOn = on; on ? tryPlay() : hv.pause(); } };
+    addEventListener('scroll', heroCheck, { passive: true });
   }
 
   // Появление при прокрутке
