@@ -40,7 +40,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.32';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.33';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -886,7 +886,7 @@ function cartoonHtml(ct, base, esc) {
   return `<h2>Мультяшные герои уроков (Seedance 2.0, 720p, 5 сек, 9:16, без звука)</h2><p>Начат: ${esc(ct.startedAt || '')}</p><table><tr><th>Герой</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table>`;
 }
 // Проба Kling (по просьбе автора 12.12): 3 шаблона с лицами, Kling 3.0, 5 сек, 720p, 9:16, со звуком. Один раз, как только есть KLING_API_KEY.
-export const KLING_TEST_TPL = ['boxing', 'fashion', 'copydad'];
+export const KLING_TEST_TPL = ['boxing', 'fashion', 'love90'];   // 14.12: три шаблона с реальными лицами (Kling — основная модель для них)
 const KLING_UNITS_PER_SEC = 0.9, KLING_USD_PER_UNIT = 0.098;   // Kling 3.0 со звуком 720p, пакет Advanced Trial
 async function klingTestTick(env, D) {
   if (!env.KLING_API_KEY) return;
@@ -915,6 +915,11 @@ async function klingTestTick(env, D) {
       const units = (r.model === KLING_TPL_MODEL ? 0.8 : KLING_UNITS_PER_SEC) * 5; k.cases[tpl] = { ...r, status: 'succeeded', key, units, costUsd: Math.round(units * KLING_USD_PER_UNIT * 1000) / 1000 }; changed = true;
     } else if (t.status === 'failed') { k.cases[tpl] = { ...r, status: 'failed', error: JSON.stringify(t.error || {}).slice(0, 300) }; changed = true; }
     else if (t.status !== r.status) { k.cases[tpl].status = t.status; changed = true; }
+  }
+  const all = Object.values(k.cases || {});
+  if (!k.notified && all.length && all.every((r) => !['queued', 'running'].includes(r.status))) {
+    k.notified = true; changed = true;
+    await notify(env, 'проба Kling готова: ' + Object.entries(k.cases).map(([t, r]) => `${t} — ${r.status === 'succeeded' ? 'ок' : 'отказ'}`).join(', ') + '. Ролики: /selftest');
   }
   if (changed) await D.commit([upd('studio_meta/klingtest', k)]);
 }

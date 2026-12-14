@@ -340,11 +340,12 @@ await t('проба Kling: 3 шаблона один раз, фото из пр�
   let n = 0; provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt' + (++n) } })
     : Response.json({ data: [{ status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
   await W.scheduled({}, env, {});
-  const posts = calls.prov.filter((c) => c.method === 'POST'); eq(posts.length, 3); eq(/omni-video\/kling-3\.0-omni$/.test(posts[2].url), true);
+  const posts = calls.prov.filter((c) => c.method === 'POST'); eq(posts.length, 3); eq(posts.some((p) => /omni-video/.test(p.url)), false, 'все три — Kling 3.0, реальные лица');
   eq(posts[0].body.contents[0].text, 'Aibek boxes in the ring'); eq(posts[0].body.contents[1].url, 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg');
   eq([posts[0].body.settings.audio, posts[0].body.options.watermark_info.enabled], ['native', false]);
   await W.scheduled({}, env, {}); const k = store['studio_meta/klingtest'].data;
-  eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 4.5], ['succeeded', 4]]);
+  eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 4.5], ['succeeded', 4.5]]);
+  eq(k.notified, true); eq(tg.some((m) => /проба Kling готова: boxing — ок, fashion — ок, love90 — ок/.test(m)), true);
   await W.scheduled({}, env, {}); eq(calls.prov.filter((c) => c.method === 'POST').length, 3, 'второй раз не запускаем');
   const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Проба Kling/.test(html) || !/4.5 units/.test(html)) throw new Error('нет на странице');
 });
