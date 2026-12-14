@@ -327,10 +327,15 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .svid .tx b{font-size:14px}.svid .who{font-size:12px;color:#cfd3d8;margin-top:.25rem;display:block}
 /* большой блок шаблона на всю ширину (после «В тренде») */
 #featSec{margin:.6rem 0 2rem}
-.welv{position:relative;max-width:1100px;margin:1.4rem auto .4rem;border-radius:24px;overflow:hidden;aspect-ratio:16/9;background:#000;box-shadow:0 30px 80px -20px rgba(0,0,0,.8);border:1px solid rgba(255,255,255,.08)}
+/* 14.12: приветственное видео без рамки — на всю ширину (до 1800px), края растворяются в фон страницы */
+.welv{position:relative;width:min(100vw,1800px);margin:.6rem 0 0 calc(50% - min(50vw,900px));aspect-ratio:16/9;max-height:84vh;background:transparent;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 17%,#000 83%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 15%,#000 80%,transparent 100%);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 17%,#000 83%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 15%,#000 80%,transparent 100%);mask-composite:intersect}
 .welv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.welsnd{position:absolute;right:16px;bottom:16px;z-index:2;display:inline-flex;align-items:center;gap:.4rem;font:600 14px Inter,-apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:.6rem 1.1rem;cursor:pointer}
-.welsnd.on{color:#5fe1e6;border-color:rgba(95,225,230,.6)}
+.welsnd{position:absolute;right:19%;bottom:23%;z-index:2;display:inline-flex;align-items:center;gap:.3rem;font:500 12px Inter,-apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:.32rem .7rem;cursor:pointer;opacity:.72;transition:opacity .2s}
+.welsnd:hover,.welsnd.on{opacity:1}
+.welsnd.on{color:#5fe1e6;border-color:rgba(95,225,230,.5)}
+.welv + .home-hero{position:relative;z-index:2;margin-top:-6.5rem;padding-top:0}
 .feat{position:relative;overflow:hidden;border-radius:28px;height:min(600px,72vh);background:#05080d;display:grid;grid-template-columns:1fr auto;align-items:center;cursor:pointer;isolation:isolate}
 .feat .fbg{position:absolute;inset:-40px;z-index:-2;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;margin:0;border-radius:0;box-shadow:none;aspect-ratio:auto;filter:blur(28px) brightness(.45);transform:scale(1.1)}
 .feat::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,.25) 60%,rgba(0,0,0,.1) 100%)}
@@ -349,8 +354,11 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .feat.wide video{height:auto;width:calc(100% - clamp(1rem,4vw,3rem));max-height:72vh}
 @media (max-width:720px){
   #featSec{margin:.4rem -1.5rem 1.6rem}
-  .welv{margin:.2rem -1.5rem .4rem;max-width:none;border-radius:0;border:0}
-  .welsnd{right:12px;bottom:12px;font-size:13px;padding:.5rem .9rem}
+  .welv{aspect-ratio:9/16;max-height:60vh;margin-top:0;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 12%,#000 82%,transparent 100%);
+    mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 12%,#000 82%,transparent 100%)}
+  .welsnd{right:14%;bottom:21%;font-size:11px;padding:.28rem .6rem}
+  .welv + .home-hero{margin-top:-4.5rem}
   .feat{border-radius:0;height:auto;aspect-ratio:9/16;max-height:88vh;display:block}
   .feat .fbg,.feat::before{display:none}
   .feat .fv{position:absolute;inset:0;height:100%}
@@ -1747,6 +1755,7 @@ function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return; const
   function welUi(){ b.classList.toggle('on', !v.muted); $('welIc').textContent = v.muted ? '🔊' : '🔇'; const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); } }
 // вне экрана и на других вкладках — пауза; без звука снова играет по кругу
 (function(){ const v = document.getElementById('welV'); if (!v || !('IntersectionObserver' in window)) return; v.muted = true; v.defaultMuted = true;
+  if (matchMedia('(max-width:720px)').matches) { v.poster = 'tpl/welcome-v.jpg'; v.src = 'tpl/welcome-v.mp4'; }   // телефон — вертикальная версия
   new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(()=>{}); else v.pause(); })).observe(v); })();
 // черновики видит только админ (и локальный просмотр файла / localhost)
 const draftOk = () => (window.LIVE && LIVE.on && LIVE.me && LIVE.me.admin) || /^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
