@@ -64,7 +64,7 @@ globalThis.fetch = async (url, opt = {}) => {
     if (opt.method === 'DELETE') return Response.json({ status: 'ok' });
     return new Response('?', { status: 500 }); }
   if (url.startsWith('https://cdn.example/')) return new Response(new Uint8Array([0, 0, 0, 1, 2, 3]));
-  if (url === 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg') return new Response(new Uint8Array([255, 216, 255]), { headers: { 'content-type': 'image/jpeg' } });
+  if (url === 'https://alievai.com/previews/boxing.jpg') return new Response(new Uint8Array([255, 216, 255]), { headers: { 'content-type': 'image/jpeg' } });
   if (url === 'https://ark.ap-southeast.bytepluses.com/api/v3/images/generations') { (calls.seedream ||= []).push(JSON.parse(opt.body)); return Response.json({ data: [{ url: 'https://cdn.example/toon.jpg' }] }); }
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
   if (url.startsWith('https://api.telegram.org/') && url.includes('/getUpdates')) { calls.tgUpd = (calls.tgUpd || 0) + 1; return Response.json({ ok: true, result: tgUpdates }); }
@@ -373,7 +373,7 @@ await t('проба Kling: 3 шаблона один раз, фото из пр�
     : Response.json({ data: [{ status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.example/k.mp4' }] }] });
   await W.scheduled({}, env, {});
   const posts = calls.prov.filter((c) => c.method === 'POST'); eq(posts.length, 3); eq(posts.some((p) => /omni-video/.test(p.url)), false, 'все три — Kling 3.0, реальные лица');
-  eq(posts[0].body.contents[0].text, 'Aibek boxes in the ring'); eq(posts[0].body.contents[1].url, 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg');
+  eq(posts[0].body.contents[0].text, 'Aibek boxes in the ring'); eq(posts[0].body.contents[1].url, 'https://alievai.com/previews/boxing.jpg');
   eq([posts[0].body.settings.audio, posts[0].body.options.watermark_info.enabled], ['native', false]);
   await W.scheduled({}, env, {}); const k = store['studio_meta/klingtest'].data;
   eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 3], ['succeeded', 4.5]]); eq(posts[1].body.settings.audio, 'off');
