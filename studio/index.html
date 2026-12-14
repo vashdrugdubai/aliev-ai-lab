@@ -788,6 +788,7 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
   .home-hero > p,.hero p{font-size:clamp(18px,1.45vw,24px);color:#e6e6ea;max-width:min(860px,60vw);line-height:1.5}
   .welsnd{font-size:clamp(14px,1.05vw,17px);padding:.5rem 1.05rem;gap:.45rem;opacity:.92;background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.35)}
 }
+.stp{font-size:.88em;color:#d6d6db;font-weight:500}.stp em{font-style:normal;color:#9fe8ff;font-weight:600}
 </style>
 </head>
 <body>
@@ -1192,7 +1193,7 @@ ru:{
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
   c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', draft_b:'Черновик', draft_no:'Этот шаблон пока в разработке.', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
   cap_mini:'быстро и дёшево', cap_fast2:'быстро', cap_seed2:'мультфильмы', cap_seed25:'реализм, кино', cap_flash25:'лучшее цена/качество', cap_draft25:'черновик, дёшево', cap_kling30:'реальное фото, губы и речь', cap_kling30o:'ваше лицо в мультике', cap_kling26:'без речи, дёшево', cap_hailuo23f:'из фото, самый дешёвый', cap_ltx23f:'трейлеры, дёшево', l_q:'Качество', avail_on:'Доступно на {m}', rec_tpl:'рекомендуем', cmp_b:'Сравнить', cmp_lbl:'Сравнение моделей', cmp_t:'Один промпт — шесть моделей', cmp_page:'Открыть отдельной страницей', cmp_pick:'Выбрать эту модель', cmp_prompt:'Ролики по 5 сек, 720p, сделаны в студии по одному промпту:', save_hint:'Этот шаблон отлично получается на модели «{m}» — сэкономите <b>{n} кр.</b> Нажмите, чтобы выбрать.', len_max:'На этой модели: {l} сек', ar_photo:'Формат как у фото', est_4k:'Цена 4K примерная — уточним по первому ролику', needs_photo:'Hailuo делает видео из фото — добавьте фото', len_set:'Эта модель делает {l} сек — длина изменена', first_frame:'Фото станет первым кадром (лицо может немного отличаться)', soon_models:'Скоро', all_tpl:'Все шаблоны', custom_b:'Свой промпт', custom_t:'Свой промпт для продвинутых', custom_s:'Промпт собран автоматически из шаблона и ваших полей. Можно править текст и добавить свои референсы — студия отправит его в модель как есть.', refs:'Свои референсы', photos_roles:'Фото по ролям', required:'обязательно', proto_prompt:'Прототип: полный промпт автора будет загружаться с сервера.', ref_add:'Референс',
-  optional:'по желанию', hid_hide:'Скрыть шаблон', hid_show:'Показать шаблон', hid_ok:'Шаблон скрыт от клиентов', hid_off:'Шаблон снова виден клиентам', soon:'скоро', soon_b:'Скоро', real_photo:'Это похоже на реальное фото. Сейчас подходят только нарисованные персонажи — реальные фото скоро.', lim_day_limit:'На сегодня лимит роликов исчерпан. Продолжим завтра.', lim_day_cap:'Студия сегодня очень загружена — новые ролики завтра. Кредиты не списаны.', lim_paused:'Студия на коротком обслуживании. Кредиты не списаны, попробуйте позже.', lim_kling_low:'Ролики с реальным фото временно недоступны. Кредиты не списаны, попробуйте позже.', mdl_t:'Модели', mdl_s:'на чём снимать', trend_t:'В тренде', show_t:'Работы учеников', show_s:'сделано в нашей студии', b_new:'Новое', b_4k:'4K', b_trend:'В тренде', rep_b:'Повторить', st_views:'просмотров', st_uses:'повторов', m_from15:'от {p} кр. · 15 сек', promo_left:'До конца акции', show_on:'★ В витрину', show_off:'✓ В витрине', show_name:'Как подписать ролик в «Работах учеников»? (имя, можно только имя)', show_ok:'Ролик показан в «Работах учеников»', show_rm:'Ролик убран из витрины', cta_photo:'Загрузите своё фото и создайте по этому шаблону', cta_drawn:'Загрузите картинку героя и создайте по этому шаблону', cta_drawn_n:'Сейчас подходит только нарисованный персонаж. Реальные фото — скоро.', cta_soon:'Скоро', cta_soon_n:'Шаблоны с реальными лицами скоро откроются.', cta_go:'Создать по этому шаблону', m_on:'Модель', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
+  optional:'по желанию', stu_p:'ученик', hid_hide:'Скрыть шаблон', hid_show:'Показать шаблон', hid_ok:'Шаблон скрыт от клиентов', hid_off:'Шаблон снова виден клиентам', soon:'скоро', soon_b:'Скоро', real_photo:'Это похоже на реальное фото. Сейчас подходят только нарисованные персонажи — реальные фото скоро.', lim_day_limit:'На сегодня лимит роликов исчерпан. Продолжим завтра.', lim_day_cap:'Студия сегодня очень загружена — новые ролики завтра. Кредиты не списаны.', lim_paused:'Студия на коротком обслуживании. Кредиты не списаны, попробуйте позже.', lim_kling_low:'Ролики с реальным фото временно недоступны. Кредиты не списаны, попробуйте позже.', mdl_t:'Модели', mdl_s:'на чём снимать', trend_t:'В тренде', show_t:'Работы учеников', show_s:'сделано в нашей студии', b_new:'Новое', b_4k:'4K', b_trend:'В тренде', rep_b:'Повторить', st_views:'просмотров', st_uses:'повторов', m_from15:'от {p} кр. · 15 сек', promo_left:'До конца акции', show_on:'★ В витрину', show_off:'✓ В витрине', show_name:'Как подписать ролик в «Работах учеников»? (имя, можно только имя)', show_ok:'Ролик показан в «Работах учеников»', show_rm:'Ролик убран из витрины', cta_photo:'Загрузите своё фото и создайте по этому шаблону', cta_drawn:'Загрузите картинку героя и создайте по этому шаблону', cta_drawn_n:'Сейчас подходит только нарисованный персонаж. Реальные фото — скоро.', cta_soon:'Скоро', cta_soon_n:'Шаблоны с реальными лицами скоро откроются.', cta_go:'Создать по этому шаблону', m_on:'Модель', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
 },
 ky:{
@@ -1211,7 +1212,7 @@ ky:{
   s_fmt:'Формат', s_len:'Узундугу', s_model:'Модель', s_inc:'Кошулган', s_inc_v:'сценарий, үн, музыка, субтитр', s_total:'Жалпы',
   create_b:'Ролик түзүү', note_ok:'Төлөгөндөн кийин {n} кр. калат', note_low:'{n} кр. жетпейт — балансты толуктаңыз',
   sound:'өз үнү', fast:'тез', hd:'Full HD',
-  tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
+  stu_p:'окуучу', tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
   gen_t:'Роликтиңизди түзүп жатабыз…', gen_foot:'Баракты жапсаңыз болот — даяр ролик «Менин роликтеримде» пайда болот. Ката чыкса, кредиттер автоматтык түрдө кайтарылат.', cancel:'Жокко чыгаруу',
   st1:'Сценарий жазып жатабыз', st2:'Сүрөт менен текстти текшерүү', st3:'Сахналарды түзүү', st4:'Үн жана музыка', st5:'Монтаж жана субтитр',
   t_cv:'Резюме', cv_t:'Резюме, сүрөт жана видео-визитка', cv_c1:'Резюме конструктору', cv_c1d:'Форма → ИИ текстти жакшыртат → 3 шаблон → PDF. Тилдер KY / RU / EN.', cv_c2:'Резюме үчүн сүрөт', cv_c2d:'Селфиден — иштиктүү сүрөт: костюм, таза фон. 2–4 вариант.', cv_c3:'Видео-визитка', cv_c3d:'15 сек: иш берүүчүгө өзүңүздү тааныштырасыз.',
@@ -1252,7 +1253,7 @@ en:{
   s_fmt:'Format', s_len:'Length', s_model:'Model', s_inc:'Included', s_inc_v:'script, voice, music, subtitles', s_total:'Total',
   create_b:'Create video', note_ok:'{n} cr. will remain after payment', note_low:'You need {n} more cr. — top up your balance',
   sound:'own sound', fast:'fast', hd:'Full HD',
-  tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
+  stu_p:'student', tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
   gen_t:'Creating your video…', gen_foot:'You can close this page — the finished video will appear in “My videos”. If something goes wrong, credits are refunded automatically.', cancel:'Cancel',
   st1:'Writing the script', st2:'Checking photos and text', st3:'Generating scenes', st4:'Voice and music', st5:'Editing and subtitles',
   t_cv:'CV', cv_t:'CV, photo and video intro', cv_c1:'CV builder', cv_c1d:'Form → AI polishes the text → 3 templates → PDF. KY / RU / EN.', cv_c2:'CV photo', cv_c2d:'From a selfie to a business photo: suit, clean background. 2–4 options.', cv_c3:'Video intro', cv_c3d:'15 sec: you introduce yourself to an employer.',
@@ -1698,7 +1699,12 @@ function setLang(l){
 const VIDS = ['football','penalty','copydad','warrior','doctor','makeup','fish','love90','friends90','homeland','witchhunt','fantasy','witch','evil','puppets','seatbelt','retro','mystic','fashion','ghost','legend','slowdance','boxing'];
 // 14.12 правило автора: рамка = пропорции самого ролика (без обрезки и полос). Превью перекодированы из оригиналов в исходных пропорциях: ../previews/ar/<id>
 const PA = {boxing:'16/9',copydad:'9/16',doctor:'9/16',evil:'16/9',fantasy:'16/9',fashion:'9/16',fish:'9/16',football:'16/9',friends90:'16/9',ghost:'9/16',homeland:'9/16',legend:'16/9',love90:'16/9',makeup:'9/16',mystic:'9/16',penalty:'16/9',puppets:'9/16',retro:'426/640',seatbelt:'426/640',slowdance:'9/16',warrior:'16/9',witch:'16/9',witchhunt:'16/9'};
-TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/ar/' + x.id + '.mp4'; x.poster = '../previews/ar/' + x.id + '.jpg'; x.pa = x.pa || PA[x.id]; } });
+// 14.12 «ок» автора: примеры из нашей студии как превью — «Бокс» (Kling 3.0, фото автора с его согласием) первым, Fashion (Kling 3.0) вторым роликом
+const SRV_EX = 'https://aliev-studio.aliev-ai-lab.workers.dev/m/selftest/';
+const EX_PV = { boxing: { first: SRV_EX + 'kling-real-boxing-243632d1f1228816', pa: '9/16' }, fashion: { second: SRV_EX + 'kling-fashion-caf7e9235627' } };
+TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/ar/' + x.id + '.mp4'; x.poster = '../previews/ar/' + x.id + '.jpg'; x.pa = x.pa || PA[x.id];
+  const e = EX_PV[x.id]; if (e && e.first) { x.videos = [e.first, '../previews/ar/' + x.id]; x.video = e.first + '.mp4'; x.poster = '../previews/ex/' + x.id + '-real.jpg'; x.pa = e.pa; x.gridOne = 1; }
+  if (e && e.second) x.videos = ['../previews/ar/' + x.id, e.second]; } });
 /* ───── рамки и masonry (14.12) ─────
    paR('16/9') → высота/ширина. masonry(): раскладывает карточки по колонкам (в самую короткую), без дыр между рядами.
    На телефоне (2 колонки) широкие ролики идут на всю ширину — между «выровненными» кусками сетки. */
@@ -2127,6 +2133,10 @@ const cardMdl = m => CATALOG[m.id] && CATALOG[m.id].prov === 'kling' ? m.n.repla
 const FACE_REAL = ['onephoto','football','penalty','love90','friends90','vizitka','boxing','warrior','witchhunt','fantasy','witch','evil','puppets','legend','fashion','seatbelt','retro'];
 const FACE_TOON = ['doctor','copydad','makeup','fish','slowdance','homeland','ghost'];
 const liveMe = () => window.LIVE && LIVE.on && LIVE.me;
+// 14.12 «ок» автора: админ видит обе цены — клиента и ученика (ученик ×1,3)
+function dualP(f){ if (!(liveMe() && LIVE.me.admin) && !/[?&]dual\b/.test(location.search)) return num(f());
+  const keep = STU_MK; STU_MK = null; const c = f(); STU_MK = (liveMe() && LIVE.me.markup) || 1.3; const u = f(); STU_MK = keep;
+  return `${num(c)}</em><small class="stp"> · ${esc(t('stu_p'))} <em>${num(u)}</em></small><em hidden>`; }
 // 14.12: админ может скрыть любой шаблон (/admin/tpl-hide); клиенты его не видят, админ видит с пометкой
 const tplHid = id => !!(liveMe() && (LIVE.me.tplHidden || []).includes(id));
 const tplShown = x => !tplHid(x.id) || !!(liveMe() && LIVE.me.admin);
@@ -2138,7 +2148,7 @@ function tplCta(x){
   const m = tplShowModel(x), soon = tplSoonP(x.id), photo = x.photos && x.photos.length, drawn = tplDrawnP(x.id);
   const lbl = soon ? t('cta_soon') : !photo ? t('cta_go') : drawn ? t('cta_drawn') : t('cta_photo');
   const note = soon ? t('cta_soon_n') : drawn && photo ? t('cta_drawn_n') : '';
-  return `<div class="tplcta"><div class="mline">${esc(t('m_on'))}: <b>${esc(cardMdl(m))}</b> · ${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</div>
+  return `<div class="tplcta"><div class="mline">${esc(t('m_on'))}: <b>${esc(cardMdl(m))}</b> · ${t('from')?esc(t('from'))+' ':''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('cr'))}</div>
     <button class="btn btn-gold" ${soon?'disabled':''} onclick="tplCtaGo()">${soon?'🔒 ':''}${esc(lbl)}</button>${note?`<small>${esc(note)}</small>`:''}${liveMe() && LIVE.me.admin ? `<button class="btn btn-ghost" style="margin-top:.5rem;font-size:12px" onclick="tplHideToggle('${x.id}')">${tplHid(x.id) ? '👁 ' + esc(t('hid_show')) : '🙈 ' + esc(t('hid_hide'))}</button>` : ''}</div>`;
 }
 function tplCtaGo(){
@@ -2148,9 +2158,9 @@ function tplCtaGo(){
 }
 function vCard(x){
   return `<div class="vt rv${paR(x.pa) < 1 ? ' wd' : ''}" style="aspect-ratio:${x.pa || '9/16'}" onclick="useTpl('${x.id}')">
-    <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
+    <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1&&!x.gridOne?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
     <div class="bdg">${x.draft?`<span class="drf">${esc(t('draft_b'))}</span>`:''}${tplHid(x.id)?`<span class="drf">🙈</span>`:``}${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
-    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplShowModel(x)))}</span></div></div>`;
+    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplShowModel(x)))}</span></div></div>`;
 }
 function tplMatch(x, q){
   if (!q) return true;
@@ -2247,7 +2257,7 @@ function renderModelsHome(){
     const nm = m.nm ? tr(m.nm) : MNAME[id] ? tr(MNAME[id]) : m.n, ver = CATALOG[id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : m.n;
     return {r: paR(MPA[id]), html: `<div class="mcard mv rv ${ok?'':'off'}${paR(MPA[id]) < 1 ? ' wd' : ''}" style="aspect-ratio:${MPA[id] || '9/16'}" onclick="homeModel('${id}')">${mcardBg(id)}${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
       <span class="ic">${CATALOG[id].prov === 'kling' ? '✦' : '◆'}</span><b>${esc(nm)}</b><span class="v">${esc(ver)}</span><span class="c">${esc(t('cap_'+id))}</span>
-      ${ok?`<span class="p">${t('m_from15',{p:'<em>'+num(price(m,15,'720p','9:16'))+'</em>'})}</span>`:''}</div>`}; }).filter(Boolean);
+      ${ok?`<span class="p">${t('m_from15',{p:'<em>'+dualP(() => price(m,15,'720p','9:16'))+'</em>'})}</span>`:''}</div>`}; }).filter(Boolean);
   rhythm(el, items, {after: reveal});
 }
 function homeModel(id){ if (!usable(id)) { toast(t('soon_b')); return; } clearTpl(); go('create'); pickModel(id); }
