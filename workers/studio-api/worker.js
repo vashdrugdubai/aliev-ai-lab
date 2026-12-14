@@ -40,7 +40,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.35';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.36';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -938,6 +938,30 @@ async function klingTestTick(env, D) {
   }
   if (changed) await D.commit([upd('studio_meta/klingtest', k)]);
 }
+// Реальные списания Kling (14.12, просьба автора): POST /account/billing/package (по задачам) + GET /account/costs (остаток пакета, задержка до 12 ч). Бесплатно, QPS ≤ 1.
+export async function klingBilling(env) {
+  if (!env.KLING_API_KEY) return null;
+  const end = Date.now(), start = end - 30 * 86400e3, auth = await klingAuth(env), out = { detail: [], packs: [] };
+  try {
+    const j = await (await fetch(`${KLING}/account/billing/package`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth }, body: JSON.stringify({ start_time: start, end_time: end, limit: 100 }) })).json();
+    out.detail = (j?.data?.result?.detail || []).map((d) => ({ task: d.task_id, model: d.model_name, res: d.resolution, at: d.deduction_time, amount: d.deduction_amount, before: d.unit_before_deduction, after: d.unit_after_deduction }));
+    if (j?.code && j.code !== 0) out.error = 'billing: ' + (j.message || j.code);
+  } catch (e) { out.error = 'billing: ' + e.message; }
+  try {
+    const c = await (await fetch(`${KLING}/account/costs?start_time=${start}&end_time=${end}`, { headers: { Authorization: auth } })).json();
+    out.packs = (c?.data?.resource_pack_subscribe_infos || []).map((p) => ({ name: p.resource_pack_name, total: p.total_quantity, left: p.remaining_quantity, status: p.status }));
+  } catch (e) { out.error = (out.error ? out.error + '; ' : '') + 'costs: ' + e.message; }
+  return out;
+}
+function klingBillHtml(b, kt, esc) {
+  if (!b) return '';
+  const tpl = Object.fromEntries(Object.entries(kt?.cases || {}).map(([t, r]) => [r.task, t]));
+  const rows = b.detail.map((d) => `<tr><td>${esc(new Date(Number(d.at)).toISOString().slice(0, 16).replace('T', ' '))}</td><td>${esc(tpl[d.task] || d.task)}</td><td>${esc(d.model)} ${esc(d.res)}</td><td>${d.amount}</td><td>${d.before} → ${d.after}</td></tr>`).join('');
+  const last = b.detail.reduce((a, d) => (!a || Number(d.at) > Number(a.at) ? d : a), null);
+  return `<h3>Kling: реальные списания (из Kling)</h3>${b.error ? `<p>${esc(b.error)}</p>` : ''}<table><tr><th>Когда (UTC)</th><th>Ролик</th><th>Модель</th><th>Units</th><th>Баланс</th></tr>${rows || '<tr><td colspan=5>списаний нет</td></tr>'}</table>
+<p>Итого списано: ${Math.round(b.detail.reduce((a, d) => a + Number(d.amount || 0), 0) * 100) / 100} units. Остаток после последнего списания: ${last ? last.after : '—'}.</p>
+<p>Пакеты (остаток Kling обновляет с задержкой до 12 ч): ${b.packs.map((p) => `${esc(p.name)} — ${p.left} из ${p.total} (${esc(p.status)})`).join('; ') || '—'}</p>`;
+}
 function klingHtml(kt, base, esc) {
   if (!kt) return '<h2>Проба Kling</h2><p>ждём ключ KLING_API_KEY</p>';
   const rows = Object.entries(kt.cases || {}).map(([tpl, r]) => `<tr><td>${esc(tpl)}${r.audio === false ? ' (без звука)' : ''}<br><img src="${esc(r.img)}" width="90"></td><td>${esc(r.status)}</td><td>${r.units ? r.units + ' units ≈ $' + r.costUsd : (r.status === 'rejected' || r.status === 'failed' ? '0' : '')}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="200"></video>` : esc(r.error || '')}</td></tr>`).join('');
@@ -1051,12 +1075,12 @@ function faceHtml(ft, base, esc) {
   return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
 <table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
 }
-function selftestPage(s, base, vs, cur, ft, kt, ct, rt) {
+function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -1118,7 +1142,8 @@ export default {
       let kt = null; try { kt = (await (await getDb()).get('studio_meta/klingtest'))?.data; } catch (e) {}
       let ct = null; try { ct = (await (await getDb()).get('studio_meta/cartoontest'))?.data; } catch (e) {}
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
-      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      const kb = await klingBilling(env).catch(() => null);
+      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env) }, origin);
 
