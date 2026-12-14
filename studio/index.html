@@ -2730,7 +2730,7 @@ if (LOCAL && (qs.has('preview') || location.protocol === 'file:')) {
   if (qs.get('lang')) setLang(qs.get('lang'));
   if (qs.get('gate')) showGate({login:'gateLogin', soon:'gateSoon'}[qs.get('gate')] || 'gateLogin');
   else if (qs.has('guest')) showGuest();   // локальная проверка гостевого режима
-  else showApp('vashdrugdubai@gmail.com');
+  else showApp('aybek.alliev@gmail.com');
 }
 </script>
 
@@ -2769,7 +2769,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
       import("./fb/firebase-auth.js"),
     ]);
     setStep(2);
-    const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
+    const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];
     const app = initializeApp({ apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs", authDomain: "alievai.com", projectId: "aliev-ai-lab" });   // authDomain = свой домен (helper-файлы в /__/auth/), окно Google пишет alievai.com. Приложение по умолчанию [DEFAULT] — общий вход с кабинетом (student.html) на том же сайте
     // Без popup/redirect-резолвера (он грузит iframe с firebaseapp.com, Safari его режет) и с localStorage на первом месте
     const auth = A.initializeAuth(app, { persistence: [A.browserLocalPersistence, A.indexedDBLocalPersistence, A.inMemoryPersistence] });
