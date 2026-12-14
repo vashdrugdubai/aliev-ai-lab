@@ -284,8 +284,21 @@
       go.textContent = 'Открыть студию →'; document.getElementById('studioCardSub').textContent = 'Студия открыта для учеников курса: генерация видео, озвучка героев и монтаж, вход тем же логином.'; }).catch(() => {});
   }
 
+  // Ссылка на клуб ALIEV AI (Telegram) — не в коде публичного сайта: лежит в Firestore private/club,
+  // читают только вошедшие ученики (правила). Клуб — для всех тарифов; там же разбор ДЗ «Мини-группы».
+  async function loadClub() {
+    try {
+      const s = await getDoc(doc(db, 'private', 'club'));
+      const url = s.exists() ? String(s.data().url || '') : '';
+      if (!/^https:\/\/t\.me\//.test(url)) return;
+      window._clubUrl = url;
+      document.querySelectorAll('[data-club]').forEach(a => { a.href = url; a.style.display = a.tagName === 'A' && a.closest('.dash-hero-sub-fu') ? 'inline-block' : ''; });
+      if (window._refreshHomework) window._refreshHomework();
+    } catch (e) { console.warn('Клуб: ссылка недоступна', e.code || e.message); }
+  }
   function loadDashboard(email, data) {
     updateStudioCard(data);
+    loadClub();
     document.getElementById('userEmail').textContent = email;
     const wmEl = document.getElementById('userEmailWm');
     if (wmEl) wmEl.textContent = email;
@@ -293,7 +306,7 @@
     const unlocked = data.unlockedModules ?? 0;
     const subEl = document.querySelector('.dash-hero-sub-fu');
     if (subEl) subEl.innerHTML = unlocked > 0
-      ? 'Продолжай обучение — ты на правильном пути<br><a href="https://t.me/+8aHqdwLtuE84NmM0" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.35);border-radius:8px;padding:6px 14px;font-size:13px;">🎁 Клуб ALIEV AI в Telegram →</a>'
+      ? 'Продолжай обучение — ты на правильном пути<br><a data-club href="' + (window._clubUrl || '#') + '" target="_blank" rel="noopener" style="display:' + (window._clubUrl ? 'inline-block' : 'none') + ';margin-top:10px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.35);border-radius:8px;padding:6px 14px;font-size:13px;">💬 Клуб ALIEV AI в Telegram →</a>'
       : 'Аккаунт создан. Модули откроются после оплаты — <a href="https://wa.me/971589300286" target="_blank" style="color:#4ecdc4">напишите нам в WhatsApp</a>';
     renderModules(unlocked);
     updateProgress(unlocked);
@@ -793,6 +806,10 @@
   .fu-logout-btn:hover { color: #c0dce4; }
   .fu-studio-btn { background: linear-gradient(135deg, #4ecdc4, #2a9d95); color: #031012; border: none; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; box-shadow: 0 0 18px rgba(78,205,196,.25); }
   .fu-studio-btn.sm { padding: 6px 12px; font-size: 12px; }
+  .fu-club-btn { color: #c0f0ec; border: 1px solid rgba(78,205,196,.45); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; font-family: inherit; }
+  .fu-club-btn:hover { background: rgba(78,205,196,.12); color: #fff; }
+  .fu-club-btn.sm { padding: 5px 11px; font-size: 12px; }
+  @media (max-width: 480px) { .fu-user-email { display: none; } .fu-logo-text { display: none; } .fu-club-btn { padding: 6px 10px; font-size: 12px; } }
   .dash-studio-wrap { padding: 2rem 2.5rem 0; background: #03090c; }
   .dash-studio-card { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 1.2rem; cursor: pointer; padding: 1.3rem 1.5rem; border-radius: 16px; border: 1px solid rgba(78,205,196,.35); background: radial-gradient(ellipse at 0% 0%, rgba(78,205,196,.16), rgba(10,22,32,.9) 60%); }
   .dsc-ico { font-size: 2rem; }
@@ -1075,6 +1092,7 @@
       <span class="fu-logo-text">Aliev&nbsp;&nbsp;AI&nbsp;&nbsp;Lab</span>
     </div>
     <div class="fu-nav-right">
+      <a class="fu-club-btn" data-club href="#" target="_blank" rel="noopener" style="display:none">💬 Клуб</a>
       <button class="fu-studio-btn" onclick="openStudio()">🎬 Студия</button>
       <span id="userEmail" class="fu-user-email"></span>
       <button class="fu-logout-btn" onclick="doLogout()">Выйти</button>
@@ -1262,7 +1280,7 @@
   <nav class="course-nav">
     <button class="btn-back" onclick="showPage('dashboardPage')">← Назад</button>
     <div class="dash-logo">ALIEV AI LAB</div>
-    <button class="fu-studio-btn sm" onclick="openStudio()">🎬 Студия</button>
+    <div style="display:flex;gap:6px;align-items:center"><a class="fu-club-btn sm" data-club href="#" target="_blank" rel="noopener" style="display:none">💬 Клуб</a><button class="fu-studio-btn sm" onclick="openStudio()">🎬 Студия</button></div>
   </nav>
   <div class="course-body">
     <div class="course-sidebar" id="courseSidebar">
@@ -1360,9 +1378,8 @@
   // ── Уроки: берём из Firestore (коллекция lessons) только после входа ──
   // Поля урока: module, num, title, videoId, libraryId (+ необязательно description)
   window._lessons = [];
-  // Группа разбора домашних заданий (тариф «Мини-группа» = mentor; «С наставником» = group — лично в WhatsApp) и клуб ALIEV AI (для всех)
-  const HOMEWORK_GROUP_URL = 'https://t.me/+faTieNxdH_U2YThk';
-  const CLUB_URL = 'https://t.me/+8aHqdwLtuE84NmM0';
+  // Клуб ALIEV AI (для всех тарифов) — он же группа разбора ДЗ «Мини-группы» (mentor); «С наставником» (group) — лично в WhatsApp.
+  // Ссылка приходит из Firestore после входа (window._clubUrl), в коде сайта её нет.
 
   function escapeHtml(t) {
     return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1584,27 +1601,18 @@
     document.getElementById('lessonTitle').textContent = l.title || '';
     document.getElementById('lessonBody').innerHTML = l.description ? `<p>${linkify(l.description)}</p>` : '';
     renderExtras(l);
-    // «Сдать на разбор» (решение автора 14.12): Стандарт (mentor) — в общей группе, Индивидуальный (group) — лично Айбеку в WhatsApp
+    // «Сдать на разбор»: «Мини-группа» (mentor) — в клубе ALIEV AI в Telegram, «С наставником» (group) — лично Айбеку в WhatsApp
     const plan = window._currentUser?.data?.plan;
-    const hwBox = document.getElementById('homeworkBox');
-    if ((plan === 'mentor' || plan === 'group') && !isIntro(l)) {
-      const text = `Домашнее задание: Модуль ${l.module}, Урок ${lessonNo(list, idx)} — ${l.title || ''}`;
-      const personal = plan === 'group';
-      document.getElementById('homeworkBtn').href = personal ? 'https://wa.me/971589300286?text=' + encodeURIComponent(text) : HOMEWORK_GROUP_URL;
-      document.getElementById('homeworkBtn').textContent = personal ? 'Отправить Айбеку в WhatsApp →' : 'Отправить в группу в Telegram →';
-      document.getElementById('homeworkHint').textContent = personal
-        ? `Ваш тариф включает личный разбор от Айбека. Сделайте задание и отправьте его Айбеку. Подпишите: «${text}».`
-        : `Сделайте задание и отправьте его в общую группу на разбор. Подпишите: «${text}».`;
-      document.getElementById('homeworkTitle').textContent = personal ? '📝 Личный разбор от Айбека' : '📝 Сдать на разбор';
-      hwBox.style.display = 'block';
-    } else {
-      // Тариф без разбора (Базовый или не указан): только ссылка на клуб, без «Сдать на разбор»
-      document.getElementById('homeworkTitle').textContent = '🎁 Клуб ALIEV AI';
-      document.getElementById('homeworkHint').textContent = 'Вопросы, поддержка и общение с другими учениками — в нашем клубе.';
-      document.getElementById('homeworkBtn').href = CLUB_URL;
-      document.getElementById('homeworkBtn').textContent = 'Клуб ALIEV AI в Telegram →';
-      hwBox.style.display = 'block';
-    }
+    const intro = isIntro(l), text = `Домашнее задание: Модуль ${l.module}, Урок ${lessonNo(list, idx)} — ${l.title || ''}`;
+    (window._refreshHomework = function () {
+      const hwBox = document.getElementById('homeworkBox'), btn = document.getElementById('homeworkBtn');
+      const set = (title, hint, href, label) => { document.getElementById('homeworkTitle').textContent = title; document.getElementById('homeworkHint').textContent = hint; btn.href = href; btn.textContent = label; hwBox.style.display = 'block'; };
+      const club = window._clubUrl;
+      if (plan === 'group' && !intro) set('📝 Личный разбор от Айбека', `Ваш тариф включает личный разбор от Айбека. Сделайте задание и отправьте его Айбеку. Подпишите: «${text}».`, 'https://wa.me/971589300286?text=' + encodeURIComponent(text), 'Отправить Айбеку в WhatsApp →');
+      else if (!club) hwBox.style.display = 'none';
+      else if (plan === 'mentor' && !intro) set('📝 Сдать на разбор', `Сделайте задание и отправьте его в клуб ALIEV AI в Telegram — там разбираем домашки «Мини-группы». Подпишите: «${text}».`, club, 'Отправить в клуб в Telegram →');
+      else set('💬 Клуб ALIEV AI', 'Вопросы, поддержка и общение с другими учениками — в нашем клубе в Telegram.', club, 'Клуб ALIEV AI в Telegram →');
+    })();
 
     const box = document.getElementById('lessonVideo');
     box.innerHTML = '';

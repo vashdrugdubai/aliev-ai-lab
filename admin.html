@@ -70,6 +70,7 @@ nav{flex:1;padding:1rem 0}
 .btn-red{background:rgba(255,77,106,0.1);border-color:rgba(255,77,106,0.3);color:var(--red)}
 .btn-red:hover{background:rgba(255,77,106,0.2)}
 .btn-sm{padding:.3rem .7rem;font-size:11px}
+.club-box{margin-top:1.2rem;padding:1rem;border:1px solid var(--border);border-radius:12px;background:rgba(78,205,196,0.03)}
 .btn:not(.btn-cyan):not(.btn-red){background:rgba(255,255,255,0.04);border-color:var(--border);color:var(--muted)}
 .btn:not(.btn-cyan):not(.btn-red):hover:not(:disabled){color:var(--text);border-color:rgba(78,205,196,0.35)}
 .table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -287,6 +288,13 @@ button:disabled{opacity:.35;cursor:default}
       <div class="page-title">Тарифы и цены</div>
       <div class="page-sub">Сайт показывает тарифы отсюда на трёх языках. Оферту правьте отдельно: там цены записаны текстом.</div>
       <div class="plans-grid" id="plansGrid"><div class="empty"><span class="loader"></span></div></div>
+      <div class="club-box">
+        <div style="font-weight:600;margin-bottom:.3rem">💬 Клуб учеников (Telegram)</div>
+        <div class="page-sub" style="margin:0 0 .6rem">Кнопка «Клуб» в кабинете у всех тарифов; там же разбор ДЗ «Мини-группы». Ссылку видят только вошедшие ученики, на открытом сайте её нет.</div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap"><input id="clubUrl" type="url" placeholder="https://t.me/+…" style="flex:1;min-width:220px;background:rgba(78,205,196,0.06);border:1px solid var(--border);border-radius:8px;padding:.55rem .8rem;color:#fff;font-size:13px;outline:none">
+        <button class="btn btn-cyan" id="clubSave" onclick="saveClub()">Сохранить</button></div>
+        <div id="clubMsg" class="page-sub" style="margin:.4rem 0 0"></div>
+      </div>
     </div>
 
     <!-- ORDERS: заявки на курс (MBank QR) -->
@@ -552,6 +560,7 @@ window.showPage = function(name) {
   window.scrollTo(0, 0);
   if (name === 'activity') loadActivity();
   if (name === 'orders') loadOrders(S.ordersFilter || 'open');
+  if (name === 'plans') loadClub();
 };
 
 async function loadAll() {
@@ -562,6 +571,19 @@ async function loadAll() {
 }
 
 // ── PLANS ────────────────────────────────────────────
+// Ссылка на клуб учеников: Firestore private/club (читают только админ и вошедшие ученики)
+async function loadClub() {
+  try { const s = await getDoc(doc(db, 'private', 'club')); $('clubUrl').value = s.exists() ? (s.data().url || '') : ''; } catch (e) { $('clubMsg').textContent = 'Не удалось прочитать: ' + (e.code || e.message); }
+}
+window.saveClub = async function() {
+  const url = $('clubUrl').value.trim();
+  if (url && !/^https:\/\/t\.me\/\S+$/.test(url)) { $('clubMsg').textContent = 'Нужна ссылка вида https://t.me/+…'; return; }
+  busy('clubSave', true, 'Сохраняю…');
+  try { await setDoc(doc(db, 'private', 'club'), { url, updatedAt: serverTimestamp() }); logActivity('Ссылка на клуб учеников обновлена'); $('clubMsg').textContent = url ? 'Сохранено — кнопка «Клуб» в кабинете ведёт сюда.' : 'Ссылка убрана — кнопка «Клуб» скрыта.'; }
+  catch (e) { $('clubMsg').textContent = 'Ошибка: ' + (e.code || e.message); }
+  busy('clubSave', false, 'Сохранить');
+};
+
 async function loadPlans() {
   try {
     const snap = await getDocs(collection(db, 'plans'));
