@@ -2845,7 +2845,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
     };
     window.doForgot = async () => {
       const em = $('auEmail').value.trim(); if (!em) { $('auErr').textContent = t('err_email'); $('auEmail').focus(); return; }
-      const email = em.includes('@') ? em : em + '@alievacademy.com';
+      const email = em.includes('@') ? em : em + '@alievai.com';
       try { await A.sendPasswordResetEmail(auth, email); toast(t('auth_sent', { e: email })); } catch (e) { auErr(e); }
     };
     // выход: пробуем штатно, но не ждём дольше 1,5 с — потом всё равно чистим и перезагружаем

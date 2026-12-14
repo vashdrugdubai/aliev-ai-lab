@@ -257,7 +257,7 @@ export default {
           pg_description: `ALIEV AI LAB Studio: ${pack.credits} credits`,
           pg_result_url: `${base}/pay/result`, pg_request_method: 'POST',
           pg_success_url: `${SITE}?paid=${id}`, pg_failure_url: `${SITE}?payfail=${id}`,
-          pg_user_id: me.uid, pg_user_contact_email: me.email.endsWith('@alievacademy.com') ? '' : me.email,
+          pg_user_id: me.uid, pg_user_contact_email: /@(alievai|alievacademy)\.com$/i.test(me.email) ? '' : me.email,
           pg_language: ['ru', 'en', 'kg'].includes(body.lang) ? body.lang : 'ru',
           pg_lifetime: 3600, pg_testing_mode: cardMode === 'test' ? 1 : 0,
         });
