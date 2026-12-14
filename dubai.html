@@ -882,8 +882,7 @@ window.openStudentDetail = function(id) {
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Согласие</div><div class="dv" style="flex:1" id="consentBox">${u.consentV ? 'загружаю…' : (u.consentAt ? '<span style="color:var(--orange,#f6a609)">старое «Я согласен» ' + fmtDate(u.consentAt) + ' — правила с подписью ещё не подписаны</span>' : '<span style="color:var(--muted)">ещё не подписано (окно правил при входе)</span>')}</div></div>
     <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Студия</div><div class="dv" style="flex:1">
-      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="studioBetaChk" ${u.studioBeta ? 'checked' : ''} onchange="toggleStudioBeta('${esc(u.id)}', this)" style="width:18px;height:18px"> Доступ к студии (бета)</label>
-      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)">Кредиты: <b id="studioCredits" style="color:var(--text)">…</b></span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)">Открыта всем ученикам · кредиты: <b id="studioCredits" style="color:var(--text)">…</b></span>
         <button class="btn btn-sm btn-cyan" onclick="openCredits('${esc(u.id)}')">Начислить кредиты</button></div>
       <div id="studioMsg" style="font-size:11px;color:var(--muted);margin-top:4px"></div></div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Просмотрено ${viewedText(u)}</div><div class="dv" style="flex:1">${lessonsHtml}</div></div>`;
@@ -1015,7 +1014,7 @@ async function finishOrder(uid, email, password) {
 }
 setInterval(() => { if (auth.currentUser) pollOrdersBadge(); }, 60000);
 
-// ── СТУДИЯ (бета): доступ и кредиты через сервер студии ──
+// ── СТУДИЯ: открыта всем ученикам; здесь — кредиты через сервер студии ──
 const STUDIO_URL = 'https://aliev-studio.aliev-ai-lab.workers.dev';
 async function studioApi(path, body) {
   const token = await auth.currentUser.getIdToken();
@@ -1034,7 +1033,7 @@ window.toggleStudioBeta = async function(uid, chk) {
     await studioApi('/admin/beta', { uid, on });
     const u = S.students.find(s => s.id === uid); if (u) u.studioBeta = on;
     $('studioMsg').textContent = on ? 'Ученик может входить в студию своим логином курса.' : 'Доступ к студии закрыт.';
-    logActivity(`Студия (бета): ${on ? 'доступ открыт' : 'доступ закрыт'} — ${u?.email || uid}`);
+    logActivity(`Студия: ${on ? 'доступ открыт' : 'доступ закрыт'} — ${u?.email || uid}`);
   } catch (e) { chk.checked = !on; $('studioMsg').textContent = 'Не получилось: ' + e.message; }
   chk.disabled = false;
 };

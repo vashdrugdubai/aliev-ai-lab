@@ -48,8 +48,8 @@
       console.log('studio api off:', e.message);
     }
   }
-  // пускать ли не-админа: сервер отвечает на /me (бета-тестер, ученик при OPEN=students, все при OPEN=1), а не 403 studio_closed
-  window.liveBetaCheck = async function () { try { await api('/me'); return true; } catch (e) { return false; } };   // сервер сам решает: бета, ученик (OPEN=students) или все
+  // пускать ли не-админа: сервер отвечает на /me (все при OPEN=1), а не 403 studio_closed
+  window.liveBetaCheck = async function () { try { await api('/me'); return true; } catch (e) { return false; } };   // сервер сам решает
   const origShowApp = window.showApp;
   window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
 
