@@ -720,6 +720,33 @@ body.cvprint #cvPrint .cvx{width:210mm;min-height:297mm}@page{size:A4;margin:0}b
 @media (min-width:1500px){.mcard.mv{min-height:300px}}
 @media (max-width:900px) and (min-width:421px){.mcard.mv{min-height:240px}}
 @media (max-width:420px){.mcard.mv{min-height:210px;padding-top:3rem}}
+/* ═════ 14.12 правило автора: рамка = пропорции ролика (без обрезки и полос), сетки masonry ═════ */
+.msn{display:block!important;--g:1rem}
+.msn-row{display:flex;gap:var(--g);align-items:flex-start}
+.msn>*+*{margin-top:var(--g)}
+.msn-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--g)}
+.msn-col>*,.msn-full>*{width:100%;box-sizing:border-box}
+#mdlCards.msn{margin:.2rem 0 1.6rem}
+#mdlCards .mcard.mv{min-height:0}
+.mcard.mv.wd{padding-top:2.4rem}
+@media (min-width:901px){.mcard.mv.wd .c{display:none}}
+#pop.strip,#show.strip{display:flex;align-items:center}
+.strip .vt{flex:0 0 auto;height:clamp(300px,28vw,460px);width:auto}
+.player{width:min(100%,calc(78vh * var(--r,1.7778)));margin:0 auto}
+.player.v{max-width:none}
+@media (max-width:560px){
+  .msn{--g:.6rem}
+  .strip .vt{height:68vw}
+  .strip .vt.wd{width:calc(100vw - 2.6rem);height:auto}
+  .player{width:100%}
+}
+.jst{display:block!important;--g:.8rem}
+.jrow{display:flex;gap:var(--g)}.jrow+.jrow{margin-top:var(--g)}
+.jit{flex:0 0 auto;height:100%;min-width:0}.jit>*{width:100%;height:100%;box-sizing:border-box}
+#mdlCards.jst .mcard.mv{aspect-ratio:auto!important}
+@media (max-width:560px){.jst{--g:.55rem}}
+body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
+.tplhead.wide .pv{max-width:620px;width:100%}
 </style>
 </head>
 <body>
@@ -1628,7 +1655,56 @@ function setLang(l){
 
 /* превью-ролики автора: ../previews/<id>.mp4 (+ .jpg постер). Нет ролика — заглушка */
 const VIDS = ['football','penalty','copydad','warrior','doctor','makeup','fish','love90','friends90','homeland','witchhunt','fantasy','witch','evil','puppets','seatbelt','retro','mystic','fashion','ghost','legend','slowdance','boxing'];
-TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/' + x.id + '.mp4'; x.poster = '../previews/' + x.id + '.jpg'; } });
+// 14.12 правило автора: рамка = пропорции самого ролика (без обрезки и полос). Превью перекодированы из оригиналов в исходных пропорциях: ../previews/ar/<id>
+const PA = {boxing:'16/9',copydad:'9/16',doctor:'9/16',evil:'16/9',fantasy:'16/9',fashion:'9/16',fish:'9/16',football:'16/9',friends90:'16/9',ghost:'9/16',homeland:'9/16',legend:'16/9',love90:'16/9',makeup:'9/16',mystic:'9/16',penalty:'16/9',puppets:'9/16',retro:'426/640',seatbelt:'426/640',slowdance:'9/16',warrior:'16/9',witch:'16/9',witchhunt:'16/9'};
+TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/ar/' + x.id + '.mp4'; x.poster = '../previews/ar/' + x.id + '.jpg'; x.pa = x.pa || PA[x.id]; } });
+/* ───── рамки и masonry (14.12) ─────
+   paR('16/9') → высота/ширина. masonry(): раскладывает карточки по колонкам (в самую короткую), без дыр между рядами.
+   На телефоне (2 колонки) широкие ролики идут на всю ширину — между «выровненными» кусками сетки. */
+const cssPx = v => { v = String(v || '').trim(); const n = parseFloat(v); return isNaN(n) ? 16 : /rem$/.test(v) ? n * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) : n; };
+const paR = pa => { const m = String(pa || '9/16').split(/[\/:]/).map(Number); return m[0] && m[1] ? m[1] / m[0] : 16 / 9; };
+const ratioPa = r => ({'9:16':'9/16','16:9':'16/9','1:1':'1/1','4:3':'4/3','3:4':'3/4','21:9':'21/9','4:5':'4/5','2:3':'2/3'})[r] || '9/16';
+const colsTpl = w => w <= 560 ? 2 : w <= 900 ? 3 : w <= 1180 ? 4 : w < 1500 ? 5 : w < 2100 ? 6 : 7;
+function masonry(el, items, o = {}){
+  if (!el) return; o.cols = o.cols || colsTpl; el._msn = {items, o}; el.classList.add('msn');
+  const W = el.clientWidth || innerWidth, n = o.cols(innerWidth), g = cssPx(getComputedStyle(el).getPropertyValue('--g')), cw = (W - g * (n - 1)) / n;
+  el._msnN = n;
+  if (!items.length) { el.innerHTML = o.empty || ''; return; }
+  const out = []; let cols, hs, wait = [];
+  const start = () => { cols = Array.from({length: n}, () => []); hs = Array(n).fill(0); };
+  const flush = () => { if (cols.some(c => c.length)) out.push(`<div class="msn-row">${cols.map(c => `<div class="msn-col">${c.join('')}</div>`).join('')}</div>`); start(); };
+  const put = it => { const i = hs.indexOf(Math.min(...hs)); cols[i].push(it.html); hs[i] += cw * it.r + (o.extra || 0) + g; };
+  const full = o.wideFull && n === 2;
+  start();
+  for (const it of items) {
+    if (full && it.r < 1) { wait.push(it); }
+    else put(it);
+    // широкий — на всю ширину, как только колонки сравнялись (иначе ждёт, чтобы не было дыры)
+    while (wait.length && Math.abs(hs[0] - hs[1]) < cw * .35) { flush(); out.push(`<div class="msn-full">${wait.shift().html}</div>`); }
+  }
+  flush(); wait.forEach(it => out.push(`<div class="msn-full">${it.html}</div>`));
+  el.innerHTML = out.join('');
+  if (o.after) o.after(el);
+}
+// ряды одинаковой высоты на всю ширину (как галерея фото): рамка каждого ролика — его пропорции, без дыр
+function justify(el, items, o = {}){
+  if (!el) return; el._msn = {items, o, j: 1}; el.classList.add('jst');
+  const W = el.clientWidth || innerWidth, g = cssPx(getComputedStyle(el).getPropertyValue('--g')), H = (o.h || (w => w <= 560 ? 300 : w < 1500 ? 330 : 400))(innerWidth);
+  el._msnN = W; const rows = []; let row = [], sum = 0;
+  const hOf = (n, sm) => (W - g * (n - 1)) / sm;
+  for (const it of items) { const a = 1 / it.r;
+    if (row.length && (sum + a) * H + g * row.length >= W) {   // ряд полон: берём вариант, где высота ближе к желаемой
+      const hWith = hOf(row.length + 1, sum + a), hNo = hOf(row.length, sum);
+      if (Math.abs(Math.log(hNo / H)) < Math.abs(Math.log(hWith / H))) { rows.push({row, h: hNo}); row = [it]; sum = a; continue; }
+      row.push(it); rows.push({row, h: hWith}); row = []; sum = 0; continue; }
+    row.push(it); sum += a; }
+  if (row.length) rows.push({row, h: Math.min(H, (W - g * (row.length - 1)) / sum)});
+  el.innerHTML = rows.map(r => `<div class="jrow" style="height:${r.h.toFixed(1)}px">${r.row.map(it => `<div class="jit" style="width:${(r.h / it.r).toFixed(1)}px">${it.html}</div>`).join('')}</div>`).join('');
+  if (o.after) o.after(el);
+  if (!el._ro && 'ResizeObserver' in window) { el._ro = new ResizeObserver(() => { const w = el.clientWidth; if (w && Math.abs(w - el._msnN) > 2) { clearTimeout(el._rt); el._rt = setTimeout(() => justify(el, el._msn.items, el._msn.o), 60); } }); el._ro.observe(el); }
+}
+let msnT = null;
+addEventListener('resize', () => { clearTimeout(msnT); msnT = setTimeout(() => document.querySelectorAll('.msn,.jst').forEach(el => { const m = el._msn; if (!m || !el.offsetParent) return; if (m.j) { if (Math.abs(el.clientWidth - el._msnN) > 2) justify(el, m.items, m.o); } else if (m.o.cols(innerWidth) !== el._msnN) masonry(el, m.items, m.o); }), 200); });
 /* ═════ 14.12: 16 новых шаблонов автора (по его роликам-примерам). ЧЕРНОВИК: видит только админ (и локальный просмотр).
    Реальное лицо на фото → Kling 3.0 (сервер ставит сам), только товар/логотип → Seedance. Настоящие промпты — на сервере.
    pv — превью (tpl/<id>-N.mp4, 3–4 с без звука), pa — пропорции превью (рамка карточки по ролику). ═════ */
@@ -1790,7 +1866,7 @@ function renderTplBox(){
   if (!x) { b.classList.add('hidden'); b.innerHTML = ''; S.custom = false; renderCustom(); return; }
   b.classList.remove('hidden');
   b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}${x.badge?' · '+esc(tr(x.badge)):''}</small></div><button class="x" onclick="clearTpl();go('home')">← ${esc(t('all_tpl'))}</button></div>
-    <div class="tplhead"><div class="pv"${x.pa?` style="aspect-ratio:${x.pa}"`:''}>${art(x.id)}${x.video?`<video src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1?`data-list="${x.videos.join(',')}"`:'loop'} muted autoplay playsinline></video>`:'<span class="pbar"><i></i></span>'}</div>
+    <div class="tplhead${paR(x.pa) < 1 ? ' wide' : ''}"><div class="pv"${x.pa?` style="aspect-ratio:${x.pa}"`:''}>${art(x.id)}${x.video?`<video src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1?`data-list="${x.videos.join(',')}"`:'loop'} muted autoplay playsinline></video>`:'<span class="pbar"><i></i></span>'}</div>
       <div><b style="font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-size:1.6rem;font-weight:400;color:#fff;line-height:1.15;display:block">${esc(tr(x.n))}</b>
         <p>${esc(tr(x.idea))}</p>
         ${tplCta(x)}<div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div>${exHtml(x.id)}</div></div>
@@ -1952,7 +2028,7 @@ function tplCtaGo(){
   else ($('tplBox').nextElementSibling || $('tplBox')).scrollIntoView({behavior:'smooth', block:'start'});
 }
 function vCard(x){
-  return `<div class="vt rv"${x.pa?` style="aspect-ratio:${x.pa}"`:''} onclick="useTpl('${x.id}')">
+  return `<div class="vt rv${paR(x.pa) < 1 ? ' wd' : ''}" style="aspect-ratio:${x.pa || '9/16'}" onclick="useTpl('${x.id}')">
     <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
     <div class="bdg">${x.draft?`<span class="drf">${esc(t('draft_b'))}</span>`:''}${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
     <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplShowModel(x)))}</span></div></div>`;
@@ -1978,12 +2054,13 @@ function reveal(root){ // мягкое появление карточек: по
 function nextOnEnd(v){ if (v._nx) return; v._nx = 1; const L = v.dataset.list.split(','); let i = 0;
   // рамка по пропорциям ролика: на странице шаблона рамка меняется под ролик; в карточке ленты (рамка постоянная) ролик другого формата — целиком, с полями
   v.addEventListener('loadedmetadata', () => { if (!v.videoWidth) return; const r = v.videoWidth / v.videoHeight, box = v.closest('.pv');
-    if (box) box.style.aspectRatio = v.videoWidth + '/' + v.videoHeight;
-    else { const c = v.closest('.vt'), cr = c ? c.clientWidth / c.clientHeight : r; v.style.objectFit = Math.abs(r / cr - 1) > .15 ? 'contain' : ''; v.style.background = '#000'; } });
+    if (box) { box.style.aspectRatio = v.videoWidth + '/' + v.videoHeight; box.closest('.tplhead')?.classList.toggle('wide', r > 1); }
+    else { const c = v.closest('.vt'); if (c) { c.style.aspectRatio = v.videoWidth + '/' + v.videoHeight; c.classList.toggle('wd', r > 1); } } });   // 14.12: рамка всегда по ролику, без полос
   v.addEventListener('ended', () => { i = (i + 1) % L.length; v.poster = L[i] + '.jpg'; v.src = L[i] + '.mp4'; if (v.dataset.src) v.dataset.src = v.src; v.play().catch(()=>{}); }); }
 function wireVideos(root){
   reveal(root);
   root.querySelectorAll('.vt').forEach(c => { const v = c.querySelector('video'); if (!v || c._w) return; c._w = 1;
+    if (c.classList.contains('svid')) v.addEventListener('loadedmetadata', () => { if (v.videoWidth) { c.style.aspectRatio = v.videoWidth + '/' + v.videoHeight; c.classList.toggle('wd', v.videoWidth > v.videoHeight); } });   // работы учеников: пропорции из ролика
     if (v.getAttribute('poster')) v.classList.add('on'); // обложка видна сразу, ролик стартует поверх неё
     v.addEventListener('playing', () => v.classList.add('on'));
     if (v.dataset.list) nextOnEnd(v);
@@ -2041,16 +2118,18 @@ const MBADGE = {flash25:'trend', seed25:'k4', draft25:'new', kling30o:'new'};
 const MNAME = {kling30o:L3('Мультик с вашим лицом','Сиздин жүзүңүз мультфильмде','Cartoon with your face'), kling30:L3('Губы и речь','Эрин жана сүйлөө','Lips and speech')};
 // фон карточки модели: короткий пример 3 сек без звука (previews/models/<id>.mp4, до 160 КБ); на телефоне и при «меньше движения» — только первый кадр
 const MCARD_LITE = matchMedia('(max-width:720px), (hover:none), (prefers-reduced-motion:reduce)').matches;
-function mcardBg(id){ const b = '../previews/models/' + id;
+const MPA = {flash25:'9/16', seed2:'9/16', seed25:'16/9', draft25:'16/9', fast2:'9/16', mini:'426/640', kling30o:'9/16', kling30:'16/9'};   // пропорции роликов карточек (previews/models-ar)
+function mcardBg(id){ const b = '../previews/models-ar/' + id;
   return MCARD_LITE ? `<img class="mbg" src="${b}.jpg" alt="" loading="lazy" decoding="async">`
     : `<video class="mbg" src="${b}.mp4" poster="${b}.jpg" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>`; }
 function renderModelsHome(){
   const el = $('mdlCards'); if (!el) return;
-  el.innerHTML = HOME_M.map(id => { const m = model(id); if (!m) return ''; const ok = usable(id), b = ok ? MBADGE[id] : 'soon';
+  const items = HOME_M.map(id => { const m = model(id); if (!m) return null; const ok = usable(id), b = ok ? MBADGE[id] : 'soon';
     const nm = m.nm ? tr(m.nm) : MNAME[id] ? tr(MNAME[id]) : m.n, ver = CATALOG[id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : m.n;
-    return `<div class="mcard mv rv ${ok?'':'off'}" onclick="homeModel('${id}')">${mcardBg(id)}${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
+    return {r: paR(MPA[id]), html: `<div class="mcard mv rv ${ok?'':'off'}${paR(MPA[id]) < 1 ? ' wd' : ''}" style="aspect-ratio:${MPA[id] || '9/16'}" onclick="homeModel('${id}')">${mcardBg(id)}${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
       <span class="ic">${CATALOG[id].prov === 'kling' ? '✦' : '◆'}</span><b>${esc(nm)}</b><span class="v">${esc(ver)}</span><span class="c">${esc(t('cap_'+id))}</span>
-      ${ok?`<span class="p">${t('m_from15',{p:'<em>'+num(price(m,15,'720p','9:16'))+'</em>'})}</span>`:''}</div>`; }).join('');
+      ${ok?`<span class="p">${t('m_from15',{p:'<em>'+num(price(m,15,'720p','9:16'))+'</em>'})}</span>`:''}</div>`}; }).filter(Boolean);
+  justify(el, items, {after: reveal});
 }
 function homeModel(id){ if (!usable(id)) { toast(t('soon_b')); return; } clearTpl(); go('create'); pickModel(id); }
 let TREND = null, SHOW = null;
@@ -2122,16 +2201,16 @@ function renderTpls(){
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
   const list = TEMPLATES.filter(x => (tplVis(x) || draftOk()) && (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q));
   $('tplCount').textContent = t('n_tpl',{n:list.length});
-  $('tpls').innerHTML = list.length ? list.map(vCard).join('') : `<div class="nofound">${esc(t('nofound'))}</div>`;
+  masonry($('tpls'), list.map(x => ({html: vCard(x), r: paR(x.pa)})), {wideFull: true, empty: `<div class="nofound">${esc(t('nofound'))}</div>`, after: el => wireVideos(el)});
   wireVideos($('v-home'));
 }
 function stBadge(st){ return st==='ready'?`<span class="st ready">● ${esc(t('s_ready'))}</span>`:st==='work'?`<span class="st work">◌ ${esc(t('s_work'))}</span>`:`<span class="st err">● ${esc(t('s_err'))}</span>`; }
 function renderLib(){
   $('filters').innerHTML = ['all','ready','work'].map(f => `<button class="${S.filter===f?'on':''}" onclick="S.filter='${f}';renderLib()">${esc(t('f_'+f))}</button>`).join('');
   const list = S.lib.filter(v => S.filter==='all' || v.st===S.filter);
-  $('lib').innerHTML = list.map((v,i) => `<div class="vid" onclick="openVid(${S.lib.indexOf(v)})">
-    <div class="th">${art(v.tpl,true)}${v.st==='work'?'<div class="shim"></div>':''}${stBadge(v.st)}<span class="len">0:${String(v.len).padStart(2,'0')}</span></div>
-    <div class="bd"><b>${esc(tr(v.t))}</b><span>${esc(fmtName(v.fmt))} · ${esc(model(v.m).nm ? tr(model(v.m).nm) : model(v.m).n)} · ${esc(t(v.when))}</span><span class="pr">${v.st==='err'?'0':'−'+num(v.p)} ${esc(t('cr'))}</span></div></div>`).join('');
+  masonry($('lib'), list.map((v,i) => ({r: paR(v.ratio ? ratioPa(v.ratio) : v.ar === 'v' ? '9/16' : '16/9'), html: `<div class="vid" data-i="${i}" onclick="openVid(${S.lib.indexOf(v)})">
+    <div class="th" style="aspect-ratio:${v.ratio ? ratioPa(v.ratio) : v.ar === 'v' ? '9/16' : '16/9'}">${art(v.tpl,true)}${v.st==='work'?'<div class="shim"></div>':''}${stBadge(v.st)}<span class="len">0:${String(v.len).padStart(2,'0')}</span></div>
+    <div class="bd"><b>${esc(tr(v.t))}</b><span>${esc(fmtName(v.fmt))} · ${esc(model(v.m).nm ? tr(model(v.m).nm) : model(v.m).n)} · ${esc(t(v.when))}</span><span class="pr">${v.st==='err'?'0':'−'+num(v.p)} ${esc(t('cr'))}</span></div></div>`})), {extra: 74, wideFull: true, cols: w => w <= 560 ? 2 : w <= 900 ? 3 : w < 1500 ? 4 : w < 2100 ? 5 : 6});
 }
 function renderBalance(){
   $('balBig').textContent = num(S.bal);
@@ -2246,9 +2325,11 @@ function finishGen(){
   S.hist.unshift({k:'h_gen', t:titleObj, v:-L.p, when:'min_ago'});
   renderLib(); renderBalance(); showResult(L);
 }
+// рамка плеера = пропорции ролика (до загрузки — из заказа, после — из самого видео)
+function setPlayerAr(pa){ const p = $('player'); p.style.aspectRatio = pa; p.style.setProperty('--r', 1 / paR(pa)); }
 function showResult(L){
   $('resArt').innerHTML = L.img ? `<img src="${L.img}" alt="" style="width:100%;height:100%;object-fit:cover">` : art(L.tpl);
-  $('player').classList.toggle('v', L.ar === 'v');
+  $('player').classList.toggle('v', L.ar === 'v'); setPlayerAr(L.ratio ? ratioPa(L.ratio) : L.ar === 'v' ? '9/16' : '16/9');
   $('resTitle').textContent = L.title;
   $('rFmt').textContent = fmtName(L.fmt); $('rLen').textContent = ((L.parts||1) > 1 ? L.parts + ' × ' : '') + L.len + ' ' + t('sec') + ' · ' + (L.ar==='v'?'9:16':'16:9');
   $('rModel').textContent = model(L.m).n; $('rPrice').textContent = num(L.p) + ' ' + t('cr');
