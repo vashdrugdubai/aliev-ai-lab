@@ -18,7 +18,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
   const PARTNER_LINKS = {
-    elevenlabs: { name: 'ElevenLabs', ref: '', param: '',
+    elevenlabs: { name: 'ElevenLabs', ref: 'https://try.elevenlabs.io/r2xlrlpmbumc', param: '',
       domains: ['elevenlabs.io'],
       где: 'elevenlabs.io/affiliates (PartnerStack), 22% 12 мес.' },
     heygen:     { name: 'HeyGen', ref: '', param: '',
