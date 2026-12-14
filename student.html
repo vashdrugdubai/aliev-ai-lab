@@ -1449,7 +1449,7 @@
     list.forEach((l, i) => {
       const el = document.createElement('div');
       el.className = 'sidebar-item';
-      el.innerHTML = `<span class="lesson-num">${escapeHtml(i + 1)}</span> ${escapeHtml(l.title)}${l.hidden ? ' <span style="color:#f6c90e;font-size:10px">скрыт</span>' : ''}`;
+      el.innerHTML = `<span class="lesson-num">${isIntro(l) ? '▶' : escapeHtml(lessonNo(list, i))}</span> ${escapeHtml(l.title)}${l.hidden ? ' <span style="color:#f6c90e;font-size:10px">скрыт</span>' : ''}`;
       el.onclick = () => setLesson(i);
       side.appendChild(el);
     });
@@ -1557,6 +1557,10 @@
     sh.addEventListener('dblclick', () => { const fs = box.querySelector('.video-fs'); if (fs) fs.click(); });
   }
 
+  // Интро (intro:true или num 0) не занимает номер: «Урок N» в кабинете совпадает с «Урок N» в видео
+  const isIntro = (l) => !!l && (l.intro === true || l.num === 0);
+  const lessonNo = (list, idx) => list.slice(0, idx + 1).filter(x => !isIntro(x)).length;
+  window.isIntro = isIntro; window.lessonNo = lessonNo;
   function setLesson(idx) {
     const list = window._lessons;
     const l = list[idx];
@@ -1564,15 +1568,15 @@
     window._currentLesson = idx;
     saveProgress({ lastLesson: idx + 1, lastLessonIdx: idx });
     markViewed(l.id);
-    document.getElementById('lessonTag').textContent = `Модуль ${l.module} · Урок ${idx + 1}`;
+    document.getElementById('lessonTag').textContent = (isIntro(l) ? `Модуль ${l.module} · Добро пожаловать` : `Модуль ${l.module} · Урок ${lessonNo(list, idx)}`);
     document.getElementById('lessonTitle').textContent = l.title || '';
     document.getElementById('lessonBody').innerHTML = l.description ? `<p>${linkify(l.description)}</p>` : '';
     renderExtras(l);
     // «Сдать на разбор» — только для тарифов «С наставником» и «Мини-группа»
     const plan = window._currentUser?.data?.plan;
     const hwBox = document.getElementById('homeworkBox');
-    if (plan === 'mentor' || plan === 'group') {
-      const text = `Домашнее задание: Модуль ${l.module}, Урок ${idx + 1} — ${l.title || ''}`;
+    if ((plan === 'mentor' || plan === 'group') && !isIntro(l)) {
+      const text = `Домашнее задание: Модуль ${l.module}, Урок ${lessonNo(list, idx)} — ${l.title || ''}`;
       document.getElementById('homeworkBtn').href = HOMEWORK_GROUP_URL;
       document.getElementById('homeworkBtn').textContent = 'Отправить в группу в Telegram →';
       document.getElementById('homeworkHint').textContent = `Сделайте задание и отправьте его в группу на разбор. Подпишите: «${text}».`;
