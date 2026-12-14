@@ -895,13 +895,37 @@ window.openStudentDetail = function(id) {
   if (u.consentV) loadConsent(id);
 };
 
+// «Скачать согласие (PDF)»: печатная страница (текст правил, ФИО, подпись, дата, IP, город) → «Сохранить как PDF» в окне печати
+const CONSENTS = {};
+window.consentPdf = function(id) {
+  const c = CONSENTS[id]; if (!c) return;
+  const ok = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.sig || ''), geo = [c.city, c.country].filter(Boolean).join(', ');
+  const w = window.open('', '_blank'); if (!w) { alert('Разрешите всплывающие окна для этого сайта'); return; }
+  w.document.write(`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Согласие с правилами — ${esc(c.name || '')}</title>
+<style>body{font-family:-apple-system,Segoe UI,Arial,sans-serif;color:#111;max-width:720px;margin:32px auto;padding:0 24px;line-height:1.55;font-size:14px}
+h1{font-size:20px;margin:0 0 4px}.sub{color:#555;font-size:12px;margin-bottom:18px}.rules{white-space:pre-line;border:1px solid #ddd;border-radius:8px;padding:14px 16px;margin:12px 0 18px}
+table{border-collapse:collapse;width:100%}td{padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top}td:first-child{color:#555;width:190px}
+.sig{max-width:320px;border:1px solid #ddd;border-radius:8px;margin-top:4px}@media print{body{margin:0 auto}}</style></head><body>
+<h1>Согласие с правилами курса ALIEV AI LAB</h1><div class="sub">Подписано в личном кабинете ученика электронной подписью</div>
+<div class="rules">${esc(c.text || '')}</div>
+<table><tr><td>ФИО</td><td><b>${esc(c.name || '—')}</b></td></tr>
+<tr><td>Согласие</td><td>Я прочитал(а) правила и согласен(на)</td></tr>
+<tr><td>Дата и время</td><td>${fmtDate(c.at)}</td></tr>
+<tr><td>IP-адрес</td><td>${esc(c.ip || '—')}</td></tr>
+<tr><td>Город, страна</td><td>${esc(geo || '—')}</td></tr>
+<tr><td>Устройство</td><td style="font-size:12px;word-break:break-all">${esc(c.device || '—')}</td></tr>
+<tr><td>Версия правил</td><td>${esc(c.v || '—')}</td></tr>
+<tr><td>Подпись</td><td>${ok ? `<img class="sig" src="${c.sig}" alt="Подпись">` : '—'}</td></tr></table>
+<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+  w.document.close();
+};
 // Правила с подписью: consents/{uid} (ФИО, PNG подписи, дата, устройство, IP — пишет сервер студии)
 async function loadConsent(id) {
   const box = $('consentBox'); if (!box) return;
   try {
     const s = await getDoc(doc(db, 'consents', id));
     if (!s.exists()) { box.textContent = 'нет записи'; return; }
-    const c = s.data();
+    const c = s.data(); CONSENTS[id] = c;
     const ok = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.sig || '');
     const geo = [c.city, c.country].filter(Boolean).join(', ');
     box.innerHTML = `<div style="font-size:13px;line-height:1.6">
@@ -909,6 +933,7 @@ async function loadConsent(id) {
       <span style="color:var(--muted);font-size:12px">Версия правил: ${esc(c.v || '—')} · IP: ${esc(c.ip || '—')}${geo ? ' (' + esc(geo) + ')' : ''}</span><br>
       <span style="color:var(--muted);font-size:11px;word-break:break-all">Устройство: ${esc(c.device || '—')}</span></div>
       ${ok ? `<img src="${c.sig}" alt="Подпись" style="display:block;margin-top:6px;width:100%;max-width:320px;background:#f4f7f8;border-radius:8px">` : ''}
+      <button class="btn" type="button" style="margin-top:8px" onclick="consentPdf('${esc(id)}')">Скачать согласие (PDF)</button>
       ${c.text ? `<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Текст правил, который подписан</summary><div style="white-space:pre-line;font-size:12px;margin-top:4px">${esc(c.text)}</div></details>` : ''}`;
   } catch (e) { box.textContent = 'не удалось прочитать: ' + (e.code || e.message); }
 }
