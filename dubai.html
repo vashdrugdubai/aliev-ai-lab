@@ -879,7 +879,7 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}${u.status === 'blocked' && u.blockReason ? `<div style="font-size:12px;color:var(--red);margin-top:4px">Причина: ${esc(u.blockReason)}${u.blockAuto ? ' (автоматически)' : ''}${u.blockedAt ? ` · ${fmtDate(u.blockedAt)}` : ''}</div>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${lastHtml}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Устройства</div><div class="dv" style="flex:1">${dev}</div></div>
-    <div class="detail-row"><div class="dk">Согласие</div><div class="dv">${u.consentAt ? 'принято ' + fmtDate(u.consentAt) : '<span style="color:var(--muted)">ещё нет (спросим перед первым уроком)</span>'}</div></div>
+    <div class="detail-row" style="align-items:flex-start"><div class="dk">Согласие</div><div class="dv" style="flex:1" id="consentBox">${u.consentV ? 'загружаю…' : (u.consentAt ? '<span style="color:var(--orange,#f6a609)">старое «Я согласен» ' + fmtDate(u.consentAt) + ' — правила с подписью ещё не подписаны</span>' : '<span style="color:var(--muted)">ещё не подписано (окно правил при входе)</span>')}</div></div>
     <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Студия</div><div class="dv" style="flex:1">
       <label style="display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="studioBetaChk" ${u.studioBeta ? 'checked' : ''} onchange="toggleStudioBeta('${esc(u.id)}', this)" style="width:18px;height:18px"> Доступ к студии (бета)</label>
@@ -892,7 +892,26 @@ window.openStudentDetail = function(id) {
   $('detailDelete').textContent = u.status === 'deleted' ? 'Восстановить' : 'Удалить';
   openModal('modalStudentDetail');
   loadStudioCredits(id);
+  if (u.consentV) loadConsent(id);
 };
+
+// Правила с подписью: consents/{uid} (ФИО, PNG подписи, дата, устройство, IP — пишет сервер студии)
+async function loadConsent(id) {
+  const box = $('consentBox'); if (!box) return;
+  try {
+    const s = await getDoc(doc(db, 'consents', id));
+    if (!s.exists()) { box.textContent = 'нет записи'; return; }
+    const c = s.data();
+    const ok = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.sig || '');
+    const geo = [c.city, c.country].filter(Boolean).join(', ');
+    box.innerHTML = `<div style="font-size:13px;line-height:1.6">
+      <b>${esc(c.name || '—')}</b> · подписано ${fmtDate(c.at)}<br>
+      <span style="color:var(--muted);font-size:12px">Версия правил: ${esc(c.v || '—')} · IP: ${esc(c.ip || '—')}${geo ? ' (' + esc(geo) + ')' : ''}</span><br>
+      <span style="color:var(--muted);font-size:11px;word-break:break-all">Устройство: ${esc(c.device || '—')}</span></div>
+      ${ok ? `<img src="${c.sig}" alt="Подпись" style="display:block;margin-top:6px;width:100%;max-width:320px;background:#f4f7f8;border-radius:8px">` : ''}
+      ${c.text ? `<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Текст правил, который подписан</summary><div style="white-space:pre-line;font-size:12px;margin-top:4px">${esc(c.text)}</div></details>` : ''}`;
+  } catch (e) { box.textContent = 'не удалось прочитать: ' + (e.code || e.message); }
+}
 
 // ── ЗАЯВКИ НА КУРС (MBank QR, сервер студии /admin/course-*) ──
 // Тариф → модули: Базовый — модуль 1; С наставником — модули 1+2 и бонус (3); Мини-группа — всё (3) + кредиты студии (даёт сервер)

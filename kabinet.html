@@ -35,7 +35,7 @@
   const auth = getAuth(app);
   const db   = getFirestore(app);
   // Доступ к Firestore для обычных (не module) скриптов ниже: уроки и прогресс
-  window._fb = { db, doc, getDoc, updateDoc, collection, query, where, getDocs, arrayUnion, serverTimestamp };
+  window._fb = { db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, arrayUnion, serverTimestamp, auth };
 
   // ── Предпросмотр урока админом: student.html?preview=<id урока>&plan=<basic|mentor|group> ──
   const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];
@@ -315,87 +315,100 @@
     if (subEl) subEl.innerHTML = unlocked > 0
       ? 'Продолжай обучение — ты на правильном пути<br><a data-club href="' + (window._clubUrl || '#') + '" target="_blank" rel="noopener" style="display:' + (window._clubUrl ? 'inline-block' : 'none') + ';margin-top:10px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.35);border-radius:8px;padding:6px 14px;font-size:13px;">💬 Клуб ALIEV AI в Telegram →</a>'
       : 'Аккаунт создан. Модули откроются после оплаты — <a href="https://wa.me/971589300286" target="_blank" style="color:#4ecdc4">напишите нам в WhatsApp</a>';
-    renderModules(unlocked);
-    updateProgress(unlocked);
+    refreshProgram();
     window._freshLogin = false;
     showPage('dashboardPage');
+    if (window.needConsent && needConsent()) openConsent();   // правила с подписью — при первом входе
   }
 
-  const MODULE_NAMES = [
-    'Старт: Добро пожаловать в будущее',
-    'Неделя 2: фильм 3–5 минут',
-    'Фото которое не отличить от реального',
-    'Оживи своё фото — создай видео',
-    'Собери рекламу за 15 минут',
-    'Твой стиль, твой бренд',
-    'Ты готов — выходи на рынок'
+  // ── Программа курса — реальная структура (15.12): интро, Модуль 1, Модуль 2, Бонус ──
+  // Уроки и прогресс берём из базы (lessons + viewedLessons); для закрытых модулей уроки не читаются (правила) — показываем замок.
+  const PROGRAM = [
+    { mod: 1, name: 'Модуль 1', sub: 'Неделя 1 · Мультик за неделю', fallback: 'Уроки 1–8' },
+    { mod: 2, name: 'Модуль 2', sub: 'Неделя 2 · Фильм 1–2 минуты', fallback: 'Уроки 1–5' },
+    { mod: 3, name: 'Бонус', sub: 'Дополнительные уроки', fallback: 'Бонусные уроки' },
   ];
-  const MODULE_TAGS = [
-    'Знакомство. Инструменты.',
-    'ChatGPT. Midjourney. Промпты.',
-    'Midjourney. Dreamina. Magnific.',
-    'Kling AI. Higgsfield. HeyGen.',
-    'Seedance. CapCut. ElevenLabs.',
-    'Suno. Udio. Контент.',
-    'Финальный проект. Сертификат.'
-  ];
-
   const MODULE_GRADIENTS = [
     'linear-gradient(135deg, rgba(20,60,80,0.95) 0%, rgba(10,30,50,0.98) 100%)',
     'linear-gradient(135deg, rgba(30,50,90,0.95) 0%, rgba(10,20,60,0.98) 100%)',
-    'linear-gradient(135deg, rgba(20,70,70,0.95) 0%, rgba(5,35,50,0.98) 100%)',
     'linear-gradient(135deg, rgba(50,30,80,0.95) 0%, rgba(20,10,50,0.98) 100%)',
     'linear-gradient(135deg, rgba(60,40,20,0.95) 0%, rgba(30,15,5,0.98) 100%)',
-    'linear-gradient(135deg, rgba(20,60,40,0.95) 0%, rgba(5,30,20,0.98) 100%)',
-    'linear-gradient(135deg, rgba(60,20,40,0.95) 0%, rgba(30,5,20,0.98) 100%)',
   ];
+  window._progLessons = null;   // { 1: [...], 2: [...], 3: [...] } — только открытые модули
+  async function loadProgramLessons() {
+    const u = window._currentUser; if (!u) return;
+    const unlocked = u.data?.unlockedModules ?? 0, fb = window._fb, res = {};
+    if (!u.preview && u.data?.consentV == null) { window._progLessons = null; return; }   // до подписи правил уроки не читаются
+    for (const p of PROGRAM) {
+      if (p.mod > unlocked) continue;
+      try {
+        const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('module', '==', p.mod), fb.where('hidden', '==', false)));
+        res[p.mod] = []; snap.forEach(d => res[p.mod].push({ id: d.id, ...d.data() }));
+        res[p.mod].sort((a, b) => (a.num || 0) - (b.num || 0));
+      } catch (e) { console.warn('Программа: уроки модуля', p.mod, e.code || e.message); }
+    }
+    window._progLessons = res;
+  }
+  const lockText = (mod, unlocked) => unlocked <= 0 ? 'Откроется после оплаты' : 'Доступно в тарифе Мини-группа / С наставником';
 
-  function renderModules(unlocked) {
+  function renderModules() {
     const grid = document.getElementById('modulesGrid');
     if (!grid) return;
-    grid.innerHTML = '';
-    for (let i = 1; i <= 7; i++) {
-      const done = i < unlocked;
-      const current = i === unlocked;
-      const locked = i > unlocked;
-      const full = i === 7 ? ' fu-mod-full' : '';
-      const pct = done ? 100 : current ? Math.round(((unlocked-1)/7)*100) : 0;
-      const onclick = locked ? '' : `onclick="openCourse(${i})"`;
-      const statusBadge = done
-        ? `<div class="mod-status-badge done">✓ Завершён</div>`
-        : current
-        ? `<div class="mod-status-badge current">→ Текущий</div>`
-        : `<div class="mod-status-badge locked">🔒 Заблокирован</div>`;
-      grid.innerHTML += `
-        <div class="fu-mod-card${locked ? ' fu-mod-locked' : ''}${done ? ' fu-mod-done' : ''}${full}" ${onclick} style="background:${MODULE_GRADIENTS[i-1]}">
+    const u = window._currentUser, unlocked = u?.data?.unlockedModules ?? 0;
+    const seen = new Set(u?.data?.viewedLessons || []), L = window._progLessons || {};
+    const intro = (L[1] || []).find(l => isIntro(l));
+    let html = '';
+    // ▶ Добро пожаловать (интро)
+    const introOpen = unlocked >= 1;
+    const introSeen = intro && seen.has(intro.id);
+    html += `
+      <div class="fu-mod-card fu-mod-full${introOpen ? '' : ' fu-mod-locked'}" ${introOpen ? 'onclick="openCourse(1, true)"' : ''} style="background:${MODULE_GRADIENTS[0]};min-height:0">
+        <div class="mod-card-inner">
+          <div class="mod-num-fu" style="font-size:22px;color:#4ecdc4">▶</div>
+          <div class="mod-name-fu">Добро пожаловать</div>
+          <div class="mod-tags-fu" style="margin-top:0">${introOpen ? (introSeen ? '✓ Просмотрено' : 'Интро курса — начните отсюда') : '🔒 ' + lockText(1, unlocked)}</div>
+        </div>
+      </div>`;
+    PROGRAM.forEach((p, i) => {
+      const open = p.mod <= unlocked, list = (L[p.mod] || []).filter(l => !isIntro(l));
+      const total = list.length, done = list.filter(l => seen.has(l.id)).length;
+      const pct = total ? Math.round(done / total * 100) : 0;
+      const badge = !open ? `<div class="mod-status-badge locked">🔒 Закрыт</div>`
+        : total && done === total ? `<div class="mod-status-badge done">✓ Пройден</div>`
+        : done > 0 ? `<div class="mod-status-badge current">→ В процессе</div>`
+        : `<div class="mod-status-badge current">Открыт</div>`;
+      const lessonsTxt = total ? (p.mod === 3 ? total + ' ' + (total === 1 ? 'урок' : total < 5 ? 'урока' : 'уроков') : 'Уроки 1–' + total) : p.fallback;
+      html += `
+        <div class="fu-mod-card${open ? '' : ' fu-mod-locked'}${open && total && done === total ? ' fu-mod-done' : ''}" ${open ? `onclick="openCourse(${p.mod})"` : ''} style="background:${MODULE_GRADIENTS[i + 1]}">
           <div class="mod-card-inner">
-            <div class="mod-top-row">
-              <div class="mod-num-fu">0${i}</div>
-              ${statusBadge}
-            </div>
-            <div class="mod-name-fu">${MODULE_NAMES[i-1]}</div>
-            <div class="mod-tags-fu">${MODULE_TAGS[i-1]}</div>
+            <div class="mod-top-row"><div class="mod-num-fu">${p.mod === 3 ? '★' : '0' + p.mod}</div>${badge}</div>
+            <div class="mod-name-fu">${p.name}</div>
+            <div class="mod-tags-fu" style="margin-top:0">${p.sub}</div>
+            <div class="mod-tags-fu">${lessonsTxt}</div>
+            ${open ? '' : `<div class="mod-lock-note">🔒 ${lockText(p.mod, unlocked)}</div>`}
           </div>
           <div class="mod-card-footer">
-            <div class="mod-prog-wrap"><div class="mod-prog-fill" style="width:${pct}%"></div></div>
-            <div class="mod-prog-txt">${done ? '100%' : current ? pct+'%' : '0%'}</div>
+            <div class="mod-prog-wrap"><div class="mod-prog-fill" style="width:${open ? pct : 0}%"></div></div>
+            <div class="mod-prog-txt">${open && total ? done + ' / ' + total : '—'}</div>
           </div>
         </div>`;
-    }
+    });
+    grid.innerHTML = html;
   }
 
-  function updateProgress(unlocked) {
-    const pct = Math.max(0, Math.round(((unlocked - 1) / 7) * 100));
-    const bar = document.getElementById('progressBar');
-    const pctEl = document.getElementById('progressPct');
+  // Прогресс — только реальный: просмотренные уроки из открытых модулей (без интро)
+  function updateProgress() {
+    const u = window._currentUser, seen = new Set(u?.data?.viewedLessons || []), L = window._progLessons || {};
+    const all = Object.values(L).flat().filter(l => !isIntro(l));
+    const done = all.filter(l => seen.has(l.id)).length;
+    const pct = all.length ? Math.round(done / all.length * 100) : 0;
+    const bar = document.getElementById('progressBar'), pctEl = document.getElementById('progressPct'), note = document.getElementById('progressNote');
     if (bar) bar.style.width = pct + '%';
     if (pctEl) pctEl.textContent = pct + '%';
-    document.querySelectorAll('.prog-dot').forEach((dot, i) => {
-      dot.classList.remove('done', 'current');
-      if (i + 1 < unlocked) dot.classList.add('done');
-      else if (i + 1 === unlocked) dot.classList.add('current');
-    });
+    if (note) note.textContent = all.length ? 'Просмотрено уроков: ' + done + ' из ' + all.length : 'Пока ничего не просмотрено';
   }
+  window.renderModules = renderModules; window.updateProgress = updateProgress;
+  window.refreshProgram = async function () { renderModules(); updateProgress(); await loadProgramLessons(); renderModules(); updateProgress(); };
 </script>
 
 <style>
@@ -605,10 +618,24 @@
   .cheat-copy { font-size: 11px; color: #4ecdc4; background: none; border: 1px solid rgba(78,205,196,0.4); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
   .cheat-text { font-size: 13px; color: #8aa8b5; line-height: 1.7; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; }
   .file-link { display: block; font-size: 13px; color: #4ecdc4; text-decoration: none; padding: 4px 0; }
+  .cs-ov { display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,.88); align-items:flex-start; justify-content:center; padding:20px; overflow-y:auto; }
+  .cs-box { width:100%; max-width:540px; margin:auto 0; background:#0b0f12; border:1px solid rgba(246,201,14,.45); border-radius:14px; padding:24px 22px; color:#ddd; font-size:14px; line-height:1.6; }
+  .cs-h { font-size:1.2rem; color:#fff; margin-bottom:.7rem; }
+  .cs-text { white-space:pre-line; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:12px 14px; margin-bottom:14px; color:#e8e8e8; }
+  .cs-chk { display:flex; gap:10px; align-items:flex-start; cursor:pointer; margin-bottom:14px; color:#fff; }
+  .cs-chk input { width:20px; height:20px; flex:0 0 20px; margin-top:1px; accent-color:#4ecdc4; }
+  .cs-lbl { display:block; font-size:12px; color:#8aa8b5; margin:0 0 6px; letter-spacing:.02em; }
+  .cs-in { width:100%; box-sizing:border-box; background:rgba(78,205,196,.06); border:1px solid rgba(78,205,196,.3); border-radius:8px; padding:11px 12px; color:#fff; font-size:16px; outline:none; margin-bottom:14px; font-family:inherit; }
+  .cs-sigwrap { position:relative; }
+  .cs-sig { display:block; width:100%; height:160px; background:#f4f7f8; border-radius:10px; touch-action:none; cursor:crosshair; }
+  .cs-clear { position:absolute; right:8px; top:8px; font-size:12px; background:#fff; color:#333; border:1px solid #ccd; border-radius:6px; padding:4px 10px; cursor:pointer; }
+  .cs-btn { width:100%; padding:13px; border-radius:8px; border:1px solid #4ecdc4; background:rgba(78,205,196,.18); color:#4ecdc4; font-size:15px; cursor:pointer; font-family:inherit; }
+  .cs-btn:disabled { opacity:.4; cursor:not-allowed; }
+  #lessonVideo, #lessonVideo * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   .video-wm {
     position: absolute; z-index: 3; pointer-events: none; user-select: none;
-    font-size: 13px; color: rgba(255,255,255,0.14); white-space: nowrap;
-    transition: left 6s linear, top 6s linear; text-shadow: 0 0 2px rgba(0,0,0,0.3);
+    font-size: 14px; color: rgba(255,255,255,0.22); white-space: nowrap; font-weight: 500; letter-spacing: .04em;
+    transition: opacity .8s ease; text-shadow: 0 0 2px rgba(0,0,0,0.35);
   }
   .lesson-video:fullscreen .video-wm { font-size: 18px; }
   .video-fs {
@@ -675,7 +702,7 @@
     .sidebar-item.active { color: #fff; border-left-color: #4ecdc4; background: rgba(78,205,196,.08); }
     .sidebar-title { padding: 0 1rem; }
     #watermark-grid { opacity: 0.02; }
-    .video-wm { color: rgba(255,255,255,0.09); font-size: 11px; }
+    .video-wm { color: rgba(255,255,255,0.2); font-size: 12px; }
   }
   /* Полный экран там, где браузер не умеет (iPhone): видео на весь экран, в портрете поворачиваем */
   .lesson-video.fake-fs { position: fixed !important; inset: 0; z-index: 10000; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: #000; aspect-ratio: auto; width: 100vw !important; height: 100vh; height: 100dvh; }
@@ -956,6 +983,11 @@
   .fu-mod-card.fu-mod-full .mod-card-inner { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 16px; }
   .fu-mod-card.fu-mod-full .mod-name-fu { font-size: clamp(20px, 2.5vw, 30px); }
   .fu-mod-card.fu-mod-done { border-color: rgba(78,205,196,0.3); }
+  .fu-mod-card.fu-mod-locked { opacity: 0.55; }
+  .mod-lock-note { font-size: 11px; color: #f6c90e; line-height: 1.4; }
+  .dash-tips { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+  .dash-tips > div { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width:700px) { .dash-tips { grid-template-columns: 1fr; } .dash-about-section { padding-left: 1.2rem !important; padding-right: 1.2rem !important; } }
 
 
 
@@ -1073,16 +1105,20 @@
   </div>
 </div>
 
-<!-- ═══ СОГЛАСИЕ: защита уроков ═══ -->
-<div id="consentOverlay" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:20px">
-  <div style="max-width:520px;background:#0b0f12;border:1px solid rgba(246,201,14,.45);border-radius:14px;padding:28px 26px;color:#ddd;font-size:14px;line-height:1.65">
-    <div style="font-size:1.6rem;margin-bottom:.6rem">⚠️</div>
-    <div style="font-size:1.1rem;color:#fff;margin-bottom:.8rem">Перед первым уроком</div>
-    <div id="consentText"></div>
-    <div style="font-size:12px;color:#777;margin:14px 0 18px">Подробнее — в <a href="oferta" target="_blank" style="color:#4ecdc4">договоре-оферте</a>.</div>
+<!-- ═══ ПРАВИЛА С ПОДПИСЬЮ (15.12): без принятия уроки не открываются ═══ -->
+<div id="consentOverlay" class="cs-ov">
+  <div class="cs-box">
+    <div class="cs-h">Правила курса</div>
+    <div id="consentText" class="cs-text"></div>
+    <label class="cs-chk"><input type="checkbox" id="csAgree" onchange="csCheck()"> Я прочитал(а) правила и согласен(на)</label>
+    <label class="cs-lbl" for="csName">Ваше полное ФИО</label>
+    <input id="csName" class="cs-in" placeholder="Фамилия Имя Отчество" autocomplete="name" oninput="csCheck()">
+    <div class="cs-lbl">Подпись — распишитесь пальцем или мышкой</div>
+    <div class="cs-sigwrap"><canvas id="csSig" class="cs-sig"></canvas><button type="button" class="cs-clear" onclick="csClear()">Очистить</button></div>
+    <div style="font-size:12px;color:#5d7a86;margin:10px 0 12px">Подробнее — в <a href="oferta" target="_blank" style="color:#4ecdc4">договоре-оферте</a>.</div>
     <div id="consentErr" style="color:#ff4d6a;font-size:12px;margin-bottom:8px"></div>
-    <button id="consentBtn" onclick="acceptConsent()" style="width:100%;padding:13px;border-radius:8px;border:1px solid #4ecdc4;background:rgba(78,205,196,.15);color:#4ecdc4;font-size:14px;cursor:pointer">Я согласен</button>
-    <div style="text-align:center;margin-top:10px"><a href="#" onclick="closeConsent();return false;" style="color:#555;font-size:12px">Назад</a></div>
+    <button id="consentBtn" class="cs-btn" onclick="acceptConsent()" disabled>Принимаю</button>
+    <div style="text-align:center;margin-top:10px"><a href="#" onclick="closeConsent();return false;" style="color:#556;font-size:12px">Позже</a></div>
   </div>
 </div>
 
@@ -1176,21 +1212,13 @@
     <div class="dash-progress-inner">
       <div class="progress-header-fu">
         <span class="progress-label-fu">Прогресс курса</span>
-        <span class="progress-pct" id="progressPct">14%</span>
+        <span class="progress-pct" id="progressPct">0%</span>
       </div>
       <div class="progress-track-fu">
-        <div class="progress-fill-fu" id="progressBar" style="width:14%"></div>
+        <div class="progress-fill-fu" id="progressBar" style="width:0%"></div>
       </div>
-      <div class="progress-dots">
-        <div class="prog-dot done"><div class="prog-dot-circle"></div><span class="prog-dot-num">01</span></div>
-        <div class="prog-dot current"><div class="prog-dot-circle"></div><span class="prog-dot-num">02</span></div>
-        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">03</span></div>
-        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">04</span></div>
-        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">05</span></div>
-        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">06</span></div>
-        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">07</span></div>
-      </div>
-    </div>
+      <div id="progressNote" style="font-size:12px;color:rgba(78,205,196,0.55);margin-top:10px">Пока ничего не просмотрено</div>
+        </div>
   </div>
 
   <!-- Modules -->
@@ -1224,7 +1252,7 @@
         <h2 style="font-family:'Cormorant Garamond',serif;font-size:clamp(20px,3vw,32px);font-weight:300;color:#c8d8e0;line-height:1.3;max-width:560px;margin:0 auto 0.6rem;">&laquo;Не жди идеального момента — создай первый промпт прямо сейчас. Практика важнее теории.&raquo;</h2>
         <p style="font-size:12px;color:#3a5a68;">— Aliev AI Lab</p>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+      <div class="dash-tips">
         <div style="display:flex;flex-direction:column;gap:10px;padding:1.4rem;background:rgba(10,22,35,0.7);border:1px solid rgba(78,205,196,0.12);border-radius:12px;">
           <div style="font-size:24px;">🚀</div>
           <div style="font-size:14px;color:#c0dce4;font-weight:500;">Ты уже начал!</div>
@@ -1238,7 +1266,7 @@
         <div style="display:flex;flex-direction:column;gap:10px;padding:1.4rem;background:rgba(10,22,35,0.7);border:1px solid rgba(78,205,196,0.12);border-radius:12px;">
           <div style="font-size:24px;">💬</div>
           <div style="font-size:14px;color:#c0dce4;font-weight:500;">Застрял? Пиши!</div>
-          <div style="font-size:12px;color:#4a6a78;line-height:1.6;">Отвечаю в течение 30 минут. Нет глупых вопросов — есть неотвеченные.</div>
+          <div style="font-size:12px;color:#4a6a78;line-height:1.6;">Отвечаю в течение дня. Нет глупых вопросов — есть неотвеченные.</div>
           <a href="https://wa.me/971589300286" target="_blank" style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.3);border-radius:6px;padding:6px 14px;">💬 Написать в WhatsApp</a>
         </div>
       </div>
@@ -1250,7 +1278,7 @@
     <div class="dash-footer-col">
       <h5>Связаться</h5>
       <a href="https://wa.me/971589300286" target="_blank">💬 WhatsApp</a>
-      <a href="mailto:vashdrugdubai@gmail.com">✉️ vashdrugdubai@gmail.com</a>
+      <a href="mailto:aybek.alliev@gmail.com">✉️ aybek.alliev@gmail.com</a>
     </div>
     <div class="dash-footer-col">
       <h5>Соцсети</h5>
@@ -1328,7 +1356,7 @@
       grid.appendChild(el);
     }
     document.getElementById('userEmailWm') && (document.getElementById('userEmailWm').textContent = text);
-    document.getElementById('watermark').classList.add('visible');
+    // 15.12: водяной знак по всей странице убран — логин только поверх видео урока (.video-wm)
   }
 
   function hideWatermark() {
@@ -1343,7 +1371,7 @@
     if (id === 'loginPage') hideWatermark();
     else if (window._currentUser) setupWatermark(window._currentUser.email);
 
-    if (id === 'dashboardPage') startDashParticles();
+    if (id === 'dashboardPage') { startDashParticles(); if (window._currentUser && window._progLessons) { renderModules(); updateProgress(); } }
   }
 
   // ── Частицы на дашборде ──
@@ -1408,36 +1436,64 @@
     });
   }
 
-  const PROTECT_TEXT = 'Каждое видео помечено вашими личными данными. Запрещено записывать экран, скачивать и передавать уроки. Если копия появится в сети — мы найдём по метке, доступ будет закрыт навсегда без возврата денег. Нарушение авторских прав преследуется по закону.';
+  // Правила курса с подписью (решение автора 15.12). При изменении текста — поменять CONSENT_V: ученики подпишут заново.
+  const CONSENT_V = 'r2-2026-12-15';
+  const PROTECT_TEXT = 'Доступ к курсу — только для вас.\n• Нельзя передавать логин и пароль другим людям.\n• Вход одновременно только с одного устройства — система видит все входы и устройства.\n• Нельзя копировать, скачивать, записывать экран и выкладывать уроки.\n• На каждом видео виден ваш логин.\n• При нарушении доступ закрывается без возврата денег.';
   document.getElementById('consentText').textContent = PROTECT_TEXT;
-  let _consentMod = null;
+  let _consentMod = null, _sigInk = 0;
+  const needConsent = () => !window._currentUser?.preview && !!window._currentUser?.data && window._currentUser.data.consentV !== CONSENT_V;
+  window.needConsent = needConsent;
+  // подпись: canvas, палец или мышь (pointer events)
+  (function () {
+    const c = document.getElementById('csSig'); if (!c) return; const g = c.getContext('2d'); let draw = false, last = null;
+    const pos = (e) => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; };
+    c.addEventListener('pointerdown', (e) => { draw = true; last = pos(e); try { c.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+    c.addEventListener('pointermove', (e) => { if (!draw) return; const p = pos(e); g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#0d2a5c';
+      g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p.x, p.y); g.stroke(); _sigInk += Math.hypot(p.x - last.x, p.y - last.y); last = p; csCheck(); e.preventDefault(); });
+    ['pointerup', 'pointercancel'].forEach(ev => c.addEventListener(ev, () => { draw = false; }));
+    window.csResize = () => { const w = Math.min(600, Math.round(c.getBoundingClientRect().width) || 480); if (c.width !== w) { c.width = w; c.height = 160; _sigInk = 0; } };
+    window.csClear = () => { g.clearRect(0, 0, c.width, c.height); _sigInk = 0; csCheck(); };
+  })();
+  window.csCheck = function () {
+    const ok = document.getElementById('csAgree').checked && document.getElementById('csName').value.trim().split(/\s+/).filter(w => w.length > 1).length >= 2 && _sigInk > 60;
+    document.getElementById('consentBtn').disabled = !ok; return ok;
+  };
+  window.openConsent = function (mod) {
+    _consentMod = mod || null;
+    document.getElementById('consentOverlay').style.display = 'flex';
+    requestAnimationFrame(() => { csResize(); csCheck(); });
+  };
   window.closeConsent = function() { document.getElementById('consentOverlay').style.display = 'none'; _consentMod = null; };
   window.acceptConsent = async function() {
-    const u = window._currentUser; if (!u) return;
-    const btn = document.getElementById('consentBtn');
+    const u = window._currentUser; if (!u || !csCheck()) return;
+    const btn = document.getElementById('consentBtn'), err = document.getElementById('consentErr'); err.textContent = '';
     btn.disabled = true; btn.textContent = 'Сохраняю…';
     try {
-      const fb = window._fb;
-      await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), { consentAt: fb.serverTimestamp() });
-      u.data.consentAt = new Date();
+      const fb = window._fb, name = document.getElementById('csName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+      const sig = document.getElementById('csSig').toDataURL('image/png');
+      const device = [navigator.userAgent, screen.width + '×' + screen.height, (Intl.DateTimeFormat().resolvedOptions().timeZone || '')].join(' | ').slice(0, 300);
+      await fb.setDoc(fb.doc(fb.db, 'consents', u.uid), { name, sig, v: CONSENT_V, text: PROTECT_TEXT, at: fb.serverTimestamp(), device });
+      const f = { consentV: CONSENT_V, consentName: name, consentSignedAt: fb.serverTimestamp() };
+      if (!u.data.consentAt) f.consentAt = fb.serverTimestamp();
+      await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), f);
+      Object.assign(u.data, { consentV: CONSENT_V, consentName: name, consentAt: u.data.consentAt || new Date() });
+      // IP и город дописывает сервер студии (браузер свой IP не знает)
+      try { const tk = await fb.auth.currentUser.getIdToken(); fetch('https://aliev-studio.aliev-ai-lab.workers.dev/auth/consent-ip', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ v: CONSENT_V }) }).catch(() => {}); } catch (e) {}
       const m = _consentMod;
       closeConsent();
+      refreshProgram();
       if (m) openCourse(m);
     } catch(e) {
-      document.getElementById('consentErr').textContent = 'Не удалось сохранить, попробуйте ещё раз.';
+      err.textContent = 'Не удалось сохранить, попробуйте ещё раз. (' + (e.code || e.message) + ')';
     }
-    btn.disabled = false; btn.textContent = 'Я согласен';
+    btn.textContent = 'Принимаю'; csCheck();
   };
 
-  async function openCourse(mod) {
+  async function openCourse(mod, intro) {
     const unlocked = window._currentUser?.data?.unlockedModules ?? 0;
     if (mod > unlocked) return;
     // Перед первым уроком ученик один раз соглашается с правилами защиты уроков
-    if (!window._currentUser?.preview && !window._currentUser?.data?.consentAt) {
-      _consentMod = mod;
-      document.getElementById('consentOverlay').style.display = 'flex';
-      return;
-    }
+    if (needConsent()) { openConsent(mod); return; }
     window._currentModule = mod;
     showPage('coursePage');
     document.getElementById('sidebarTitle').textContent = 'Модуль ' + mod;
@@ -1466,7 +1522,8 @@
     }
     list.sort((a, b) => (a.num || 0) - (b.num || 0));
     const last = window._currentUser?.data;
-    const startIdx = (last?.lastModule === mod && last?.lastLessonIdx != null && list[last.lastLessonIdx]) ? last.lastLessonIdx : 0;
+    let startIdx = (last?.lastModule === mod && last?.lastLessonIdx != null && list[last.lastLessonIdx]) ? last.lastLessonIdx : 0;
+    if (intro) { const k = list.findIndex(l => isIntro(l)); startIdx = k >= 0 ? k : 0; }
     renderLessonList(mod, list, startIdx);
   }
 
@@ -1497,7 +1554,7 @@
 
   // ── Бледный водяной знак с email поверх плеера, медленно меняет позицию ──
   function addVideoWatermark(box) {
-    const email = window._currentUser?.email || '';
+    const email = String(window._currentUser?.email || '').replace(/@(alievai|alievacademy)\.com$/i, '');   // логин ученика
     const wm = document.createElement('div');
     wm.className = 'video-wm';
     wm.textContent = email;
@@ -1516,13 +1573,15 @@
       function fakeFs() { box.classList.add('fake-fs'); document.body.classList.add('fs-lock'); fs.textContent = '✕'; try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
     };
     box.appendChild(fs);
-    const move = () => {
-      wm.style.left = (5 + Math.random() * 60) + '%';
-      wm.style.top = (8 + Math.random() * 75) + '%';
-    };
-    move();
-    clearInterval(window._wmTimer);
-    window._wmTimer = setInterval(move, 7000);
+    // меняет место каждые 20–30 сек; только по краям кадра (верх/низ/бока), не закрывает центр
+    const ZONES = [[4, 6, 50, 14], [40, 6, 50, 14], [4, 68, 50, 12], [40, 68, 50, 12], [3, 35, 10, 25], [72, 35, 10, 25]];   // left, top, ширина, высота в %
+    const place = () => { const z = ZONES[Math.floor(Math.random() * ZONES.length)];
+      wm.style.left = (z[0] + Math.random() * z[2] * 0.5) + '%'; wm.style.top = (z[1] + Math.random() * z[3]) + '%'; };
+    const move = () => { wm.style.opacity = '0'; setTimeout(() => { place(); wm.style.opacity = '1'; }, 800); };
+    place();
+    clearTimeout(window._wmTimer);
+    const loop = () => { window._wmTimer = setTimeout(() => { move(); loop(); }, 20000 + Math.random() * 10000); };
+    loop();
   }
 
   // Просмотренные уроки — для админки
@@ -1573,7 +1632,8 @@
     });
     return window._pjsLoading;
   }
-  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#lessonVideo')) e.preventDefault(); });
+  // правый клик, долгое нажатие и перетаскивание на видео урока — запрещены
+  ['contextmenu', 'dragstart', 'selectstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#lessonVideo')) e.preventDefault(); }));
   function addVideoShield(box, iframe) {
     const sh = document.createElement('div');
     sh.className = 'video-shield';
