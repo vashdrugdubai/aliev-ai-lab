@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.46';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.47';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -284,6 +284,95 @@ async function authLogin(env, D, me, b, cf, ctx) {
     return { status: 200, body: { ok: true, warn: st.warn, n: st.n } };
   }
   return { status: 503, body: { error: 'busy' } };
+}
+
+/* ───────── продажа курса: MBank QR (решение автора 14.12) ─────────
+   Покупатель без входа: тариф → имя и WhatsApp → QR + сумма + код → «Я оплатил» → автору в Telegram →
+   автор подтверждает в админке (там же создаётся ученик) → покупатель на той же странице видит логин и пароль.
+   Цену берём только из Firestore plans/{id}.price (из браузера не доверяем). */
+export const COURSE_PLANS = { basic: { modules: 1, name: 'Базовый' }, mentor: { modules: 3, name: 'С наставником' }, group: { modules: 3, name: 'Мини-группа' } };
+export const COURSE_GROUP_CREDITS = 1500;   // кредиты студии в тарифе «Мини-группа» (предложение, ждёт «ок» автора)
+const COURSE_DAY_LIMIT = 5;                 // новых заявок с одного адреса в сутки
+const ipHash = async (ip) => b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('aal|' + ip))).slice(0, 16);
+export const courseCode = (id) => 'AAL-' + id.slice(-5).toUpperCase();
+const cleanName = (v) => String(v || '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+const cleanPhone = (v) => String(v || '').replace(/[^\d+]/g, '').slice(0, 16);
+async function courseRoutes(req, env, D, path, url, origin, ctx) {
+  if (req.method === 'GET' && path === '/course/config') {
+    const mb = (await D.get('studio_meta/mbank'))?.data || {}; const plans = {};
+    for (const id of Object.keys(COURSE_PLANS)) { const p = (await D.get(`plans/${id}`))?.data || {}; plans[id] = { price: Number(p.price || 0), seatsLeft: p.seatsLeft ?? null }; }
+    return json(200, { plans, mbank: { to: mb.to || '', acc: mb.acc || '', qr: !!mb.qr } }, origin);
+  }
+  if (req.method === 'POST' && path === '/course/order') {
+    const b = await req.json().catch(() => ({})); const plan = String(b.plan || '');
+    if (!COURSE_PLANS[plan]) return json(400, { error: 'bad_plan' }, origin);
+    const name = cleanName(b.name), phone = cleanPhone(b.phone);
+    if (name.length < 2) return json(400, { error: 'bad_name' }, origin);
+    if (phone.replace(/\D/g, '').length < 9) return json(400, { error: 'bad_phone' }, origin);
+    const p = (await D.get(`plans/${plan}`))?.data || {}; const price = Number(p.price || 0);
+    if (!price) return json(409, { error: 'no_price' }, origin);
+    if (plan === 'group' && p.seatsLeft !== undefined && p.seatsLeft !== null && Number(p.seatsLeft) <= 0) return json(409, { error: 'no_seats' }, origin);
+    const rl = `course_rl/${dayKey()}_${await ipHash(req.headers.get('CF-Connecting-IP') || 'x')}`; const r0 = await D.get(rl);
+    if (Number(r0?.data.n || 0) >= COURSE_DAY_LIMIT) return json(429, { error: 'too_many' }, origin);
+    const id = 'co' + Date.now().toString(36) + rand(3), key = rand(16), code = courseCode(id);
+    await D.commit([upd(`course_orders/${id}`, { plan, planName: COURSE_PLANS[plan].name, amount: price, currency: 'KGS', name, phone, code, key, status: 'new', createdAt: new Date() }, { mustNotExist: true }),
+      upd(rl, { n: Number(r0?.data.n || 0) + 1, at: new Date() })]);
+    return json(200, { order: id, key, code, amount: price }, origin);
+  }
+  if (path === '/course/paid' || path === '/course/status') {
+    const b = req.method === 'POST' ? await req.json().catch(() => ({})) : Object.fromEntries(url.searchParams);
+    const id = String(b.order || ''), key = String(b.key || '');
+    if (!/^co[a-z0-9]{8,24}$/.test(id)) return json(400, { error: 'bad_order' }, origin);
+    const o = await D.get(`course_orders/${id}`); if (!o || o.data.key !== key) return json(404, { error: 'not_found' }, origin);
+    if (req.method === 'POST' && path === '/course/paid') {
+      if (o.data.status === 'new') {
+        await D.commit([upd(`course_orders/${id}`, { status: 'pending', paidClickAt: new Date() }, { merge: true, updateTime: o.updateTime })]);
+        const p = notify(env, `💰 Заявка на КУРС: ${o.data.planName} — ${o.data.amount} сом. ${o.data.name}, WhatsApp ${o.data.phone}, код ${o.data.code}. Проверьте поступление в MBank и подтвердите в админке → «Заявки на курс».`);
+        if (ctx?.waitUntil) ctx.waitUntil(p); else await p;
+      }
+      return json(200, { ok: true, status: o.data.status === 'new' ? 'pending' : o.data.status }, origin);
+    }
+    const out = { status: o.data.status, plan: o.data.plan, planName: o.data.planName, amount: o.data.amount, code: o.data.code };
+    if (o.data.status === 'paid' && o.data.access) out.access = o.data.access;
+    if (o.data.status === 'declined') out.note = o.data.note || '';
+    return json(200, out, origin);
+  }
+  return null;
+}
+async function courseAdmin(req, env, D, me, path, url, origin) {
+  if (req.method === 'GET' && path === '/admin/course-orders') {
+    const st = url.searchParams.get('status') || 'open';
+    const list = (await D.list('course_orders', '?pageSize=300')).filter((o) => st === 'all' || (st === 'open' ? ['new', 'pending'].includes(o.data.status) : o.data.status === st))
+      .map((o) => { const { key, access, ...d } = o.data; return { order: o.id, ...d, login: access?.login || '' }; })
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 100);
+    return json(200, { list }, origin);
+  }
+  const b = await req.json().catch(() => ({})); const id = String(b.order || '');
+  if (!/^co[a-z0-9]{8,24}$/.test(id)) return json(400, { error: 'bad_order' }, origin);
+  const o = await D.get(`course_orders/${id}`); if (!o) return json(404, { error: 'order_not_found' }, origin);
+  if (path === '/admin/course/decline') {
+    if (!['new', 'pending'].includes(o.data.status)) return json(409, { error: 'bad_state', status: o.data.status }, origin);
+    await D.commit([upd(`course_orders/${id}`, { status: 'declined', note: String(b.note || '').slice(0, 200), doneBy: me.email, doneAt: new Date() }, { merge: true })]);
+    return json(200, { ok: true, status: 'declined' }, origin);
+  }
+  if (path === '/admin/course/confirm') {
+    // ученика админка уже создала (students/{uid} + credentials); здесь — заявка «оплачено», доступ для страницы покупателя, кредиты, места
+    if (!['new', 'pending'].includes(o.data.status)) return json(409, { error: 'bad_state', status: o.data.status }, origin);
+    const uid = String(b.uid || '').replace(/[^\w-]/g, ''); const st = uid && await D.get(`students/${uid}`);
+    if (!st) return json(404, { error: 'no_student' }, origin);
+    const login = String(b.login || st.data.email || '').slice(0, 80), password = String(b.password || '').slice(0, 64);
+    await D.commit([upd(`course_orders/${id}`, { status: 'paid', uid, access: { login, password }, doneBy: me.email, doneAt: new Date() }, { merge: true, updateTime: o.updateTime }),
+      upd(`students/${uid}`, { courseOrder: id, paidAmount: o.data.amount, paidAt: new Date(), phone: o.data.phone }, { merge: true })]);
+    let credits = 0;
+    if (o.data.plan === 'group') {
+      credits = Number(env.COURSE_GROUP_CREDITS || COURSE_GROUP_CREDITS);
+      try { await adminCredit(D, uid, credits, me.email, 'Тариф «Мини-группа»: кредиты студии в подарок'); } catch (e) { credits = 0; console.log('course credits', e.message); }
+      try { const pg = await D.get('plans/group'); const sl = pg?.data.seatsLeft;
+        if (typeof sl === 'number' && sl > 0) await D.commit([upd('plans/group', { seatsLeft: sl - 1 }, { merge: true, updateTime: pg.updateTime })]); } catch (e) {}
+    }
+    return json(200, { ok: true, status: 'paid', credits }, origin);
+  }
+  return json(404, { error: 'not_found' }, origin);
 }
 
 /* ───────── проверка промпта и фото до списания (Claude Haiku) ─────────
@@ -1429,6 +1518,16 @@ export default {
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
+    // покупка курса: картинка QR MBank открыта (её показывают покупателю до входа), остальное — только с сайта
+    if (req.method === 'GET' && path === '/course/qr') {
+      const o = env.MEDIA && await env.MEDIA.get(QR_KEY); if (!o) return json(404, { error: 'no_qr' }, origin);
+      return new Response(o.body, { headers: { ...cors(origin), 'Content-Type': o.httpMetadata?.contentType || 'image/png', 'Cache-Control': 'public, max-age=600' } });
+    }
+    if (path.startsWith('/course/')) {
+      if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
+      try { const r = await courseRoutes(req, env, await getDb(), path, url, origin, ctx); if (r) return r; return json(404, { error: 'not_found' }, origin); }
+      catch (e) { console.log('course', e.message); return json(500, { error: 'server' }, origin); }
+    }
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     let me; try { me = tok.startsWith('e2e:') ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
@@ -1824,6 +1923,10 @@ export default {
       }
 
       // админка: галочка «Доступ к студии (бета)» и кнопка «Начислить кредиты»
+      if (path === '/admin/course-orders' || path.startsWith('/admin/course/')) {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        return await courseAdmin(req, env, D, me, path, url, origin);
+      }
       if (req.method === 'POST' && path === '/admin/beta') {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
         const b = await req.json(); const uid = String(b.uid || '').replace(/[^\w-]/g, '');

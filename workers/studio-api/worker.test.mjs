@@ -696,5 +696,42 @@ await t('промпты новых шаблонов: шифруются ключ
   store['studio_prompts/stadium'].data.prompt = 'edited'; await W.scheduled({}, env, {}); eq(store['studio_prompts/stadium'].data.prompt, 'edited', 'повторно не перезаписываем');
 });
 
+await t('курс: заявка без входа → цена из plans, код, «Я оплатил» → Telegram, статус', async () => {
+  reset({ OPEN: '0' }); put('plans/basic', { price: 4999 }); put('plans/group', { price: 43999, seatsLeft: 3 }); put('studio_meta/mbank', { to: 'Айбек А.', qr: true });
+  const cfg = await (await W.fetch(req('/course/config', null, null), env)).json(); eq([cfg.plans.basic.price, cfg.plans.group.seatsLeft, cfg.mbank.qr], [4999, 3, true]);
+  eq((await W.fetch(req('/course/order', { plan: 'basic', name: 'А', phone: '0555' }, null), env)).status, 400, 'плохие данные');
+  const o = await (await W.fetch(req('/course/order', { plan: 'basic', name: 'Айгерим Т.', phone: '+996 555 123 456', amount: 1 }, null), env)).json();
+  eq(o.amount, 4999, 'цена с сервера'); eq(/^AAL-/.test(o.code), true); eq(tg.length, 0, 'до «Я оплатил» в Telegram не пишем');
+  eq((await W.fetch(req('/course/status?order=' + o.order + '&key=wrong', null, null), env)).status, 404, 'чужой ключ');
+  let r = await (await W.fetch(req('/course/paid', { order: o.order, key: o.key }, null), env)).json(); eq(r.status, 'pending');
+  await W.fetch(req('/course/paid', { order: o.order, key: o.key }, null), env); eq(tg.length, 1, 'повтор не дублирует');
+  eq(/КУРС/.test(tg[0]) && /4999/.test(tg[0]) && /\+996555123456/.test(tg[0]) && tg[0].includes(o.code), true);
+  r = await (await W.fetch(req(`/course/status?order=${o.order}&key=${o.key}`, null, null), env)).json(); eq([r.status, r.access], ['pending', undefined]);
+});
+await t('курс: подтверждение админом → оплачено, логин/пароль покупателю; «Мини-группа» → кредиты и −1 место', async () => {
+  reset({ OPEN: '0' }); put('plans/group', { price: 43999, seatsLeft: 3 });
+  const o = await (await W.fetch(req('/course/order', { plan: 'group', name: 'Бакыт', phone: '+996700111222' }, null), env)).json();
+  await W.fetch(req('/course/paid', { order: o.order, key: o.key }, null), env);
+  const l = await (await W.fetch(req('/admin/course-orders', null, 'admin'), env)).json(); eq(l.list.length, 1); eq(l.list[0].key, undefined, 'ключ админке не отдаём');
+  eq((await W.fetch(req('/admin/course-orders', null, 'stu'), env)).status, 403);
+  eq((await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 'nouid' }, 'admin'), env)).status, 404, 'без ученика нельзя');
+  put('students/s9', { email: 'bakyt@alievacademy.com', plan: 'group', unlockedModules: 3, status: 'active' });
+  const c = await (await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 's9', login: 'bakyt@alievacademy.com', password: 'Xy12345678ab' }, 'admin'), env)).json();
+  eq([c.status, c.credits], ['paid', 1500]); eq(cr('s9'), 1500); eq(store['plans/group'].data.seatsLeft, 2);
+  const r = await (await W.fetch(req(`/course/status?order=${o.order}&key=${o.key}`, null, null), env)).json();
+  eq([r.status, r.access.login, r.access.password], ['paid', 'bakyt@alievacademy.com', 'Xy12345678ab']);
+  eq((await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 's9' }, 'admin'), env)).status, 409, 'второй раз нельзя'); eq(cr('s9'), 1500);
+});
+await t('курс: отклонение; мест нет → 409; лимит 5 заявок с адреса в сутки; чужой сайт → 403', async () => {
+  reset({ OPEN: '0' }); put('plans/basic', { price: 4999 }); put('plans/group', { price: 43999, seatsLeft: 0 });
+  eq((await W.fetch(req('/course/order', { plan: 'group', name: 'Дана', phone: '+996700111222' }, null), env)).status, 409);
+  const o = await (await W.fetch(req('/course/order', { plan: 'basic', name: 'Дана', phone: '+996700111222' }, null), env)).json();
+  await W.fetch(req('/admin/course/decline', { order: o.order, note: 'оплата не пришла' }, 'admin'), env);
+  const r = await (await W.fetch(req(`/course/status?order=${o.order}&key=${o.key}`, null, null), env)).json(); eq([r.status, r.note], ['declined', 'оплата не пришла']);
+  for (let i = 0; i < 4; i++) await W.fetch(req('/course/order', { plan: 'basic', name: 'Дана', phone: '+996700111222' }, null), env);
+  eq((await W.fetch(req('/course/order', { plan: 'basic', name: 'Дана', phone: '+996700111222' }, null), env)).status, 429);
+  const bad = new Request('https://studio.example/course/config', { headers: { Origin: 'https://evil.example' } }); eq((await W.fetch(bad, env)).status, 403);
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
