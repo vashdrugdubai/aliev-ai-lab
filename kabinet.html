@@ -311,16 +311,17 @@
   // ── Программа курса — реальная структура (15.12): интро, Модуль 1, Модуль 2, Бонус ──
   // Уроки и прогресс берём из базы (lessons + viewedLessons); для закрытых модулей уроки не читаются (правила) — показываем замок.
   const PROGRAM = [
-    { mod: 1, name: 'Модуль 1', sub: 'Неделя 1 · Мультик за неделю', fallback: 'Уроки 1–8' },
-    { mod: 2, name: 'Модуль 2', sub: 'Неделя 2 · Фильм 1–2 минуты', fallback: 'Уроки 1–5' },
-    { mod: 3, name: 'Бонус', sub: 'Дополнительные уроки', fallback: 'Бонусные уроки' },
+    { mod: 1, title: 'Твой первый мультфильм за неделю', fallback: 'Уроки 1–8' },
+    { mod: 2, title: 'Фильм 1–2 минуты с реальными героями', fallback: 'Уроки 1–5' },
+    { mod: 3, title: 'Объясняющее видео и презентация', fallback: 'Бонусные уроки' },
   ];
-  const MODULE_GRADIENTS = [
-    'linear-gradient(135deg, rgba(20,60,80,0.95) 0%, rgba(10,30,50,0.98) 100%)',
-    'linear-gradient(135deg, rgba(30,50,90,0.95) 0%, rgba(10,20,60,0.98) 100%)',
-    'linear-gradient(135deg, rgba(50,30,80,0.95) 0%, rgba(20,10,50,0.98) 100%)',
-    'linear-gradient(135deg, rgba(60,40,20,0.95) 0%, rgba(30,15,5,0.98) 100%)',
-  ];
+  // фон карточек — короткие беззвучные ролики автора (те же, что в «Моих роликах» на главной)
+  const PROGRAM_MEDIA = {
+    intro: { video: 'previews/homeland.mp4', poster: 'previews/homeland.jpg' },
+    1: { video: 'work2.mp4', poster: 'work2.jpg' },
+    2: { video: 'previews/love90-wide.mp4', poster: 'previews/love90-wide.jpg' },
+    3: { video: 'previews/copydad.mp4', poster: 'previews/copydad.jpg' },
+  };
   window._progLessons = null;   // { 1: [...], 2: [...], 3: [...] } — только открытые модули
   async function loadProgramLessons() {
     const u = window._currentUser; if (!u) return;
@@ -337,50 +338,70 @@
     window._progLessons = res;
   }
   const lockText = (mod, unlocked) => unlocked <= 0 ? 'Откроется после оплаты' : 'Доступно в тарифе Мини-группа / С наставником';
+  // длительность урока: поле lessons.duration (секунды) — заполняется в админке
+  const durSec = (l) => { const d = l && l.duration; if (typeof d === 'number') return d; const m = String(d || '').match(/^(\d+):(\d{1,2})$/); return m ? (+m[1] * 60 + +m[2]) : 0; };
+  const fmtDur = (s) => s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : '';
+  const fmtTotal = (s) => { if (!s) return ''; const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин' : m + ' мин'; };
+  const wordLessons = (n) => n % 10 === 1 && n % 100 !== 11 ? 'урок' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'урока' : 'уроков';
+  // следующий непросмотренный урок: в модуле или по всему курсу (интро первым)
+  function nextLesson(mod) {
+    const u = window._currentUser, seen = new Set(u?.data?.viewedLessons || []), L = window._progLessons || {};
+    const mods = mod ? [mod] : PROGRAM.map(p => p.mod);
+    for (const m of mods) { const list = L[m] || []; const i = list.findIndex(l => !seen.has(l.id)); if (i >= 0) return { mod: m, idx: i, l: list[i], list }; }
+    return null;
+  }
+  const nextLabel = (n, withMod) => !n ? '' : isIntro(n.l) ? 'Добро пожаловать' : (withMod && n.mod !== 1 ? (n.mod === 3 ? 'Бонус, урок ' : 'Модуль ' + n.mod + ', урок ') : 'Урок ') + lessonNo(n.list, n.idx);
+  window.goLesson = (mod, idx) => openCourse(mod, false, idx);
+  window.togglePmList = (e, mod) => { e.stopPropagation(); const c = document.getElementById('pm' + mod); if (c) c.classList.toggle('open'); };
 
   function renderModules() {
     const grid = document.getElementById('modulesGrid');
     if (!grid) return;
     const u = window._currentUser, unlocked = u?.data?.unlockedModules ?? 0;
     const seen = new Set(u?.data?.viewedLessons || []), L = window._progLessons || {};
-    const intro = (L[1] || []).find(l => isIntro(l));
+    const esc = (t) => escapeHtml(String(t ?? ''));
+    const bg = (m) => `<video class="pm-bg" src="${m.video}" poster="${m.poster}" muted loop playsinline autoplay preload="metadata" disablepictureinpicture></video><div class="pm-shade"></div>`;
+    const openOpen = [...grid.querySelectorAll('.pm-card.open')].map(e => e.id);   // раскрытые списки остаются раскрытыми
     let html = '';
-    // ▶ Добро пожаловать (интро)
-    const introOpen = unlocked >= 1;
-    const introSeen = intro && seen.has(intro.id);
+    // ▶ Продолжить — следующий непросмотренный урок по всему курсу
+    const nx = unlocked >= 1 ? nextLesson() : null;
+    const cont = document.getElementById('pmContinue');
+    if (cont) { cont.style.display = nx ? '' : 'none'; if (nx) { cont.textContent = '▶ Продолжить: ' + nextLabel(nx, true); cont.onclick = () => openCourse(nx.mod, false, nx.idx); } }
+    // Интро
+    const intro = (L[1] || []).find(l => isIntro(l)), introOpen = unlocked >= 1, introSeen = intro && seen.has(intro.id);
     html += `
-      <div class="fu-mod-card fu-mod-full${introOpen ? '' : ' fu-mod-locked'}" ${introOpen ? 'onclick="openCourse(1, true)"' : ''} style="background:${MODULE_GRADIENTS[0]};min-height:0">
-        <div class="mod-card-inner">
-          <div class="mod-num-fu" style="font-size:22px;color:#4ecdc4">▶</div>
-          <div class="mod-name-fu">Добро пожаловать</div>
-          <div class="mod-tags-fu" style="margin-top:0">${introOpen ? (introSeen ? '✓ Просмотрено' : 'Интро курса — начните отсюда') : '🔒 ' + lockText(1, unlocked)}</div>
+      <div class="pm-card pm-intro${introOpen ? '' : ' pm-locked'}" ${introOpen ? 'onclick="openCourse(1, true)"' : ''}>
+        ${bg(PROGRAM_MEDIA.intro)}
+        <div class="pm-body">
+          <div class="pm-play">▶</div>
+          <div><div class="pm-kicker">Интро курса</div><div class="pm-title">Добро пожаловать</div>
+          <div class="pm-meta">${introOpen ? (intro && durSec(intro) ? fmtDur(durSec(intro)) + ' · ' : '') + (introSeen ? '✓ Просмотрено' : 'Начните отсюда') : '🔒 ' + lockText(1, unlocked)}</div></div>
         </div>
       </div>`;
-    PROGRAM.forEach((p, i) => {
-      const open = p.mod <= unlocked, list = (L[p.mod] || []).filter(l => !isIntro(l));
-      const total = list.length, done = list.filter(l => seen.has(l.id)).length;
-      const pct = total ? Math.round(done / total * 100) : 0;
-      const badge = !open ? `<div class="mod-status-badge locked">🔒 Закрыт</div>`
-        : total && done === total ? `<div class="mod-status-badge done">✓ Пройден</div>`
-        : done > 0 ? `<div class="mod-status-badge current">→ В процессе</div>`
-        : `<div class="mod-status-badge current">Открыт</div>`;
-      const lessonsTxt = total ? (p.mod === 3 ? total + ' ' + (total === 1 ? 'урок' : total < 5 ? 'урока' : 'уроков') : 'Уроки 1–' + total) : p.fallback;
+    PROGRAM.forEach((p) => {
+      const open = p.mod <= unlocked, all = L[p.mod] || [], list = all.filter(l => !isIntro(l));
+      const total = list.length, done = list.filter(l => seen.has(l.id)).length, pct = total ? Math.round(done / total * 100) : 0;
+      const sum = list.reduce((a, l) => a + durSec(l), 0);
+      const badge = !open ? '<span class="pm-badge lock">🔒 Закрыт</span>' : total && done === total ? '<span class="pm-badge done">✓ Пройден</span>' : done > 0 ? '<span class="pm-badge cur">В процессе</span>' : '<span class="pm-badge cur">Открыт</span>';
+      const meta = total ? total + ' ' + wordLessons(total) + (sum ? ' · ' + fmtTotal(sum) : '') : p.fallback;
+      const nm = open ? nextLesson(p.mod) : null;
+      const rows = all.map((l, i) => isIntro(l) ? '' : `<div class="pm-row${seen.has(l.id) ? ' seen' : ''}" onclick="event.stopPropagation();goLesson(${p.mod},${i})"><span class="pm-n">${lessonNo(all, i)}</span><span class="pm-t">${esc(l.title)}</span><span class="pm-d">${fmtDur(durSec(l))}</span><span class="pm-c">${seen.has(l.id) ? '✓' : ''}</span></div>`).join('');
       html += `
-        <div class="fu-mod-card${open ? '' : ' fu-mod-locked'}${open && total && done === total ? ' fu-mod-done' : ''}" ${open ? `onclick="openCourse(${p.mod})"` : ''} style="background:${MODULE_GRADIENTS[i + 1]}">
-          <div class="mod-card-inner">
-            <div class="mod-top-row"><div class="mod-num-fu">${p.mod === 3 ? '★' : '0' + p.mod}</div>${badge}</div>
-            <div class="mod-name-fu">${p.name}</div>
-            <div class="mod-tags-fu" style="margin-top:0">${p.sub}</div>
-            <div class="mod-tags-fu">${lessonsTxt}</div>
-            ${open ? '' : `<div class="mod-lock-note">🔒 ${lockText(p.mod, unlocked)}</div>`}
+        <div class="pm-card${open ? '' : ' pm-locked'}${openOpen.includes('pm' + p.mod) ? ' open' : ''}" id="pm${p.mod}" ${open ? `onclick="openCourse(${p.mod})"` : ''}>
+          ${bg(PROGRAM_MEDIA[p.mod])}
+          <div class="pm-body">
+            <div class="pm-top"><span class="pm-num">${p.mod === 3 ? '★ Бонус' : 'Модуль ' + p.mod}</span>${badge}</div>
+            <div class="pm-title">${p.title}</div>
+            <div class="pm-meta">${meta}</div>
+            ${open ? `<div class="pm-prog"><div class="pm-bar"><i style="width:${pct}%"></i></div><span>${total ? done + ' / ' + total : ''}</span></div>` : `<div class="pm-lock">🔒 ${lockText(p.mod, unlocked)}</div>`}
+            ${open ? `<div class="pm-actions">${nm ? `<button class="pm-go" onclick="event.stopPropagation();goLesson(${p.mod},${nm.idx})">▶ Продолжить: ${nextLabel(nm)}</button>` : (total ? `<button class="pm-go" onclick="event.stopPropagation();goLesson(${p.mod},0)">↺ Пересмотреть</button>` : '')}${total ? `<button class="pm-more" onclick="togglePmList(event,${p.mod})">Уроки <b>▾</b></button>` : ''}</div>` : ''}
           </div>
-          <div class="mod-card-footer">
-            <div class="mod-prog-wrap"><div class="mod-prog-fill" style="width:${open ? pct : 0}%"></div></div>
-            <div class="mod-prog-txt">${open && total ? done + ' / ' + total : '—'}</div>
-          </div>
+          ${open && total ? `<div class="pm-list">${rows}</div>` : ''}
         </div>`;
     });
     grid.innerHTML = html;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) grid.querySelectorAll('.pm-bg').forEach(v => { v.removeAttribute('autoplay'); v.pause(); });
+    else grid.querySelectorAll('.pm-bg').forEach(v => { v.muted = true; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); });
   }
 
   // Прогресс — только реальный: просмотренные уроки из открытых модулей (без интро)
@@ -622,14 +643,16 @@
   #lessonVideo, #lessonVideo * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   .video-wm {
     position: absolute; z-index: 3; pointer-events: none; user-select: none;
-    font-size: 14px; color: #fff; opacity: .3; white-space: nowrap; font-weight: 600; letter-spacing: .04em; line-height: 1.3;
-    transition: left 2.5s ease-in-out, top 2.5s ease-in-out, opacity .8s ease; text-shadow: 0 0 3px rgba(0,0,0,0.6); z-index: 6;
-    display: flex; align-items: center; gap: 7px;
+    font-size: 11.5px; color: #fff; white-space: nowrap; font-weight: 500; letter-spacing: .03em; line-height: 1.2;
+    transition: left 2.5s ease-in-out, top 2.5s ease-in-out; text-shadow: 0 0 2px rgba(0,0,0,0.5); z-index: 6;
+    display: flex; align-items: center; gap: 6px;
   }
-  .lesson-video:fullscreen .video-wm, .lesson-video:-webkit-full-screen .video-wm, .lesson-video.fake-fs .video-wm { font-size: 18px; }
-  .video-wm canvas { width: 44px; height: 44px; border-radius: 3px; flex: 0 0 auto; image-rendering: pixelated; }
-  .lesson-video:fullscreen .video-wm canvas, .lesson-video.fake-fs .video-wm canvas { width: 64px; height: 64px; }
-  @media (max-width:600px) { .video-wm canvas { width: 34px; height: 34px; } }
+  .video-wm span { opacity: .22; }
+  .video-wm canvas { flex: 0 0 auto; image-rendering: pixelated; opacity: .18; }   /* размер — 6,5% ширины кадра (JS), без подложки */
+  .lesson-video:fullscreen .video-wm, .lesson-video:-webkit-full-screen .video-wm, .lesson-video.fake-fs .video-wm { font-size: 12.5px; }
+  .fs-rotate { display: none; position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); z-index: 7; pointer-events: none;
+    font-size: 13px; color: rgba(255,255,255,.85); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 20px; padding: 6px 14px; white-space: nowrap; }
+  @media (orientation: portrait) { .lesson-video.fake-fs .fs-rotate { display: block; } }
   .video-wm-layer { position: absolute; z-index: 6; pointer-events: none; overflow: hidden; }
   .video-fs-trap { position: absolute; right: 0; bottom: 0; width: 56px; height: 64px; z-index: 5; cursor: pointer; background: transparent; }
   .video-fs {
@@ -697,7 +720,7 @@
     .sidebar-item.active { color: #fff; border-left-color: #4ecdc4; background: rgba(78,205,196,.08); }
     .sidebar-title { padding: 0 1rem; }
     #watermark-grid { opacity: 0.02; }
-    .video-wm { font-size: 12px; }
+    .video-wm { font-size: 11px; }
   }
   /* Псевдо-полный экран (iPhone: div нельзя развернуть через requestFullscreen) — обёртка с видео и водяным знаком на весь экран.
      Вертикально видео по ширине с чёрными полями, горизонтально — на весь экран. */
@@ -979,6 +1002,50 @@
   .fu-mod-card.fu-mod-full .mod-name-fu { font-size: clamp(20px, 2.5vw, 30px); }
   .fu-mod-card.fu-mod-done { border-color: rgba(78,205,196,0.3); }
   .fu-mod-card.fu-mod-locked { opacity: 0.55; }
+  /* Карточки программы (15.12): фон — ролик автора с затемнением, список уроков раскрывается */
+  .pm-grid { grid-template-columns: repeat(3, 1fr); align-items: start; }
+  .pm-card { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid rgba(78,205,196,.22); background: #071018; cursor: pointer; min-height: 300px; display: flex; flex-direction: column; transition: transform .3s, box-shadow .3s, border-color .3s; }
+  .pm-card:hover:not(.pm-locked) { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(78,205,196,.22); border-color: rgba(78,205,196,.6); }
+  .pm-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; }
+  .pm-shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(3,8,14,.15) 0%, rgba(3,8,14,.55) 40%, rgba(3,8,14,.93) 75%, rgba(3,8,14,.97) 100%); pointer-events: none; }
+  .pm-body { position: relative; z-index: 2; margin-top: auto; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .pm-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pm-num { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #7fe6dc; }
+  .pm-badge { font-size: 10px; padding: 3px 10px; border-radius: 20px; white-space: nowrap; background: rgba(0,0,0,.35); }
+  .pm-badge.done { color: #4ecdc4; border: 1px solid rgba(78,205,196,.45); }
+  .pm-badge.cur { color: #73ecff; border: 1px solid rgba(115,236,255,.35); }
+  .pm-badge.lock { color: #aab; border: 1px solid rgba(255,255,255,.15); }
+  .pm-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(21px, 2.3vw, 27px); line-height: 1.15; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+  .pm-kicker { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #7fe6dc; margin-bottom: 4px; }
+  .pm-meta { font-size: 12px; color: #a9c4cc; }
+  .pm-prog { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #7fb5bd; font-family: monospace; }
+  .pm-bar { flex: 1; height: 3px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
+  .pm-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4ecdc4, #73ecff); }
+  .pm-lock { font-size: 12px; color: #f6c90e; line-height: 1.4; }
+  .pm-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .pm-go, .pm-continue { font-family: inherit; cursor: pointer; border-radius: 9px; border: 1px solid #4ecdc4; background: rgba(78,205,196,.2); color: #e9fffd; font-size: 13px; padding: 9px 14px; }
+  .pm-go:hover, .pm-continue:hover { background: rgba(78,205,196,.32); }
+  .pm-continue { font-size: 15px; padding: 12px 24px; background: linear-gradient(90deg, rgba(78,205,196,.3), rgba(115,236,255,.2)); box-shadow: 0 0 24px rgba(78,205,196,.18); }
+  .pm-more { font-family: inherit; cursor: pointer; border-radius: 9px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #cfe; font-size: 13px; padding: 9px 12px; }
+  .pm-more b { display: inline-block; transition: transform .25s; font-weight: 400; }
+  .pm-card.open .pm-more b { transform: rotate(180deg); }
+  .pm-list { position: relative; z-index: 2; display: none; background: rgba(3,8,14,.97); border-top: 1px solid rgba(78,205,196,.15); padding: 6px 0; }
+  .pm-card.open .pm-list { display: block; }
+  .pm-row { display: grid; grid-template-columns: 26px 1fr auto 18px; gap: 8px; align-items: center; padding: 9px 16px; font-size: 13px; color: #c8dde3; cursor: pointer; }
+  .pm-row:hover { background: rgba(78,205,196,.08); }
+  .pm-row .pm-n { color: #5f8f98; font-family: monospace; font-size: 12px; }
+  .pm-row .pm-t { min-width: 0; overflow-wrap: anywhere; }
+  .pm-row .pm-d { color: #6f939b; font-family: monospace; font-size: 11px; }
+  .pm-row .pm-c { color: #4ecdc4; text-align: right; }
+  .pm-row.seen .pm-t { color: #8fb3ba; }
+  .pm-card.pm-locked { cursor: default; }
+  .pm-card.pm-locked .pm-bg { filter: grayscale(.7) brightness(.6); }
+  .pm-intro { grid-column: 1 / -1; min-height: 170px; }
+  .pm-intro .pm-body { flex-direction: row; align-items: center; gap: 16px; }
+  .pm-intro .pm-shade { background: linear-gradient(90deg, rgba(3,8,14,.92) 0%, rgba(3,8,14,.6) 55%, rgba(3,8,14,.2) 100%); }
+  .pm-play { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(78,205,196,.25); border: 1px solid rgba(78,205,196,.6); color: #fff; font-size: 18px; padding-left: 3px; }
+  @media (max-width: 900px) { .pm-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .pm-grid { grid-template-columns: 1fr; } .pm-card { min-height: 250px; } .pm-intro { min-height: 150px; } .pm-continue { width: 100%; } }
   .mod-lock-note { font-size: 11px; color: #f6c90e; line-height: 1.4; }
   .dash-tips { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
   .dash-tips > div { min-width: 0; overflow-wrap: anywhere; }
@@ -1235,7 +1302,8 @@
         <div class="dash-section-title">Программа курса</div>
         <div class="dash-section-line"></div>
       </div>
-      <div class="fu-modules-grid" id="modulesGrid">
+      <div style="text-align:center;margin:-1rem 0 1.6rem"><button id="pmContinue" class="pm-continue" style="display:none"></button></div>
+      <div class="fu-modules-grid pm-grid" id="modulesGrid">
       </div>
     </div>
   </section>
@@ -1485,7 +1553,7 @@
     btn.textContent = 'Принимаю'; csCheck();
   };
 
-  async function openCourse(mod, intro) {
+  async function openCourse(mod, intro, atIdx) {
     const unlocked = window._currentUser?.data?.unlockedModules ?? 0;
     if (mod > unlocked) return;
     // Перед первым уроком ученик один раз соглашается с правилами защиты уроков
@@ -1520,6 +1588,7 @@
     const last = window._currentUser?.data;
     let startIdx = (last?.lastModule === mod && last?.lastLessonIdx != null && list[last.lastLessonIdx]) ? last.lastLessonIdx : 0;
     if (intro) { const k = list.findIndex(l => isIntro(l)); startIdx = k >= 0 ? k : 0; }
+    if (atIdx != null && list[atIdx]) startIdx = atIdx;
     renderLessonList(mod, list, startIdx);
   }
 
@@ -1566,7 +1635,7 @@
       try {
         const q = qrcode(0, 'L'); q.addData('ALIEV AI LAB|' + (u.uid || '') + '|' + login + '|' + when); q.make();
         const n = q.getModuleCount(), sc = 3, m = 2; qrC.width = qrC.height = (n + m * 2) * sc;
-        const g = qrC.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, qrC.width, qrC.height); g.fillStyle = '#000';
+        const g = qrC.getContext('2d'); g.clearRect(0, 0, qrC.width, qrC.height); g.fillStyle = '#fff';   // светлые модули без подложки (инвертированный QR читается сканерами)
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + m) * sc, (r + m) * sc, sc, sc);
       } catch (e) { qrC.style.display = 'none'; }
     };
@@ -1577,7 +1646,8 @@
     layer.appendChild(wm);
     box.appendChild(layer);
     const fit = () => { const W = box.clientWidth, H = box.clientHeight; let w = W, h = W * 9 / 16; if (h > H) { h = H; w = H * 16 / 9; }
-      layer.style.width = w + 'px'; layer.style.height = h + 'px'; layer.style.left = (W - w) / 2 + 'px'; layer.style.top = (H - h) / 2 + 'px'; place(); };
+      layer.style.width = w + 'px'; layer.style.height = h + 'px'; layer.style.left = (W - w) / 2 + 'px'; layer.style.top = (H - h) / 2 + 'px';
+      const qs = Math.round(Math.min(72, Math.max(40, w * 0.065))); qrC.style.width = qrC.style.height = qs + 'px'; place(); };
     if (window._wmRO) window._wmRO.disconnect();
     window._wmRO = new ResizeObserver(fit); window._wmRO.observe(box);
     const fs = document.createElement('button');
@@ -1603,18 +1673,21 @@
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, label));
     if (!window._fakeFsEsc) { window._fakeFsEsc = true; document.addEventListener('keydown', e => { const b = document.querySelector('.lesson-video.fake-fs'); if (e.key === 'Escape' && b) { b.classList.remove('fake-fs'); document.body.classList.remove('fs-lock'); const f = b.querySelector('.video-fs'); if (f) f.textContent = '⛶'; } }); }
     box.appendChild(fs);
+    const rot = document.createElement('div'); rot.className = 'fs-rotate'; rot.textContent = '↻ Поверните телефон'; box.appendChild(rot);
     // Ловушка над кнопкой полного экрана самого плеера Bunny (правый край нижней панели): разворачивает обёртку, а не видео
     const trap = document.createElement('div');
     trap.className = 'video-fs-trap'; trap.title = 'Во весь экран';
     trap.addEventListener('click', (e) => { e.preventDefault(); toggle(); });
     box.appendChild(trap);
-    // меняет место каждые 10–20 сек; только по краям кадра (верх/низ/бока), не закрывает центр
-    const ZONES = [[4, 6, 50, 14], [40, 6, 45, 14], [4, 68, 50, 12], [40, 68, 45, 12], [3, 35, 10, 25], [62, 35, 10, 25]];   // left, top, ширина, высота в %
-    let zone = ZONES[0];
-    const place = (newZone) => { if (newZone) zone = ZONES[Math.floor(Math.random() * ZONES.length)];
+    // только углы и края кадра: никогда в центре и не внизу по центру (титры); никогда не выходит за край кадра
+    const SPOTS = ['tl', 'tr', 'bl', 'br'];   // только углы
+    let spot = 'tl';
+    const place = (newSpot) => { if (newSpot) { const o = SPOTS.filter(x => x !== spot); spot = o[Math.floor(Math.random() * o.length)]; }
       const W = layer.clientWidth, H = layer.clientHeight, ww = wm.offsetWidth, wh = wm.offsetHeight;
-      const x = W * (zone[0] + Math.random() * zone[2] * 0.5) / 100, y = H * (zone[1] + Math.random() * zone[3]) / 100;
-      wm.style.left = Math.max(6, Math.min(x, W - ww - 6)) + 'px'; wm.style.top = Math.max(6, Math.min(y, H - wh - 6)) + 'px'; };
+      const mx = W * (0.025 + Math.random() * 0.04), my = H * (0.04 + Math.random() * 0.05);
+      const x = spot[1] === 'l' ? mx : W - ww - mx;
+      const y = spot[0] === 't' ? my : spot[0] === 'b' ? H * 0.78 - wh - Math.random() * H * 0.05 : H * (0.36 + Math.random() * 0.12);   // низ — выше полосы титров/управления
+      wm.style.left = Math.max(4, Math.min(x, W - ww - 4)) + 'px'; wm.style.top = Math.max(4, Math.min(y, H - wh - 4)) + 'px'; };
     const move = () => { drawQr(); place(true); };   // плавно переезжает (transition left/top)
     requestAnimationFrame(() => { fit(); place(true); });
     clearTimeout(window._wmTimer);

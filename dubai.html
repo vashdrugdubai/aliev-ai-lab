@@ -431,6 +431,7 @@ button:disabled{opacity:.35;cursor:default}
       <div class="form-group"><label>Bunny Video ID</label><input id="lVideo" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>
       <div class="form-group"><label>Bunny Library ID</label><input id="lLibrary" placeholder="число из Bunny"></div>
     </div>
+    <div class="form-group" style="max-width:220px"><label>Длительность (мин:сек)</label><input id="lDur" placeholder="12:30" inputmode="numeric"></div>
     <div class="form-group"><label>Шпаргалка / промпты (у ученика есть кнопка «Скопировать»)</label><textarea id="lCheat" rows="5" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea></div>
     <div class="form-group"><label>Файлы: по одному на строку «Название | ссылка» (Google Drive, Dropbox и т.п.)</label><textarea id="lFiles" rows="3" placeholder="Шаблон сценария | https://drive.google.com/..."></textarea></div>
     <div class="form-group" style="display:flex;align-items:center;gap:.5rem">
@@ -1220,7 +1221,7 @@ window.openAddLesson = function() {
   $('modalLessonTitle').textContent = 'Добавить урок';
   const lastMod = S.lessons.length ? Math.max(...S.lessons.map(l => l.module)) : 1;
   $('lModule').value = lastMod;
-  ['lTitle', 'lDesc', 'lVideo', 'lCheat', 'lFiles'].forEach(id => $(id).value = '');
+  ['lTitle', 'lDesc', 'lVideo', 'lCheat', 'lFiles', 'lDur'].forEach(id => $(id).value = '');
   $('lLibrary').value = defaultLibraryId();
   $('lHidden').checked = true;
   openModal('modalLesson');
@@ -1237,6 +1238,7 @@ window.openEditLesson = function(id) {
   $('lLibrary').value = l.libraryId || defaultLibraryId();
   $('lCheat').value = l.cheatsheet || '';
   $('lFiles').value = filesToText(l.files);
+  $('lDur').value = l.duration ? Math.floor(l.duration / 60) + ':' + String(l.duration % 60).padStart(2, '0') : '';
   $('lHidden').checked = !!l.hidden;
   openModal('modalLesson');
 };
@@ -1255,6 +1257,7 @@ window.saveLesson = async function() {
     cheatsheet: $('lCheat').value.replace(/\s+$/, ''),
     files: textToFiles($('lFiles').value),
     hidden: $('lHidden').checked,
+    duration: (() => { const m = $('lDur').value.trim().match(/^(\d+)(?::(\d{1,2}))?$/); return m ? (+m[1]) * (m[2] != null ? 60 : 60) + (m[2] != null ? +m[2] : 0) : 0; })(),   // секунды; «12:30» или «12» (минуты)
     updatedAt: serverTimestamp()
   };
   if (!data.title) { alert('Введите название урока'); return; }
