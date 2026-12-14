@@ -1796,7 +1796,7 @@ function renderPhotos(){
   let h = '';
   const XN = S.tpl && TEMPLATES.find(z => z.id === S.tpl); for (let i = 0; i < Math.max(3, XN ? XN.photos.length : 0); i++){
     const p = S.photos[i];
-    const x = X0, ph = x && x.photos[i];
+    const x = XN || null, ph = x && x.photos[i];
     if (x && !ph) continue;
     const who = ph ? tr(ph.l) : t('hero_n') + ' ' + (i+1), sub = ph ? (ph.opt ? t('optional') : t('required')) : '';
     h += p ? `<div class="slot"><img src="${p}" alt=""><span class="rm" onclick="rmPhoto(${i},event)">×</span><span class="who">${esc(who)}</span></div>`
