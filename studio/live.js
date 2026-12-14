@@ -358,19 +358,24 @@
     catch (e) { document.getElementById('pkSt').textContent = ''; toast(W('Не получилось: ', 'Болгон жок: ', 'Failed: ') + e.message); }
   };
 
-  /* ── админ: баланс BytePlus (API баланса у BytePlus нет — вписываем вручную после пополнения) ── */
+  /* ── админ: бюджет BytePlus в месяц (постоплата картой — баланса у BytePlus нет; сервер сам считает расходы за месяц) ── */
   function adminCard() {
     if (!LIVE.me.admin || document.getElementById('bpCard')) return;
-    const b = LIVE.me.byteplus || {};
+    const b = LIVE.me.byteplus || {}, stop = Number(b.stopUsd || 5), f = (x) => '$' + Number(x || 0).toFixed(2);
     const host = document.getElementById('profAdmin'); if (!host) return;
-    host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="bpCard" style="margin-top:1rem"><div class="lbl" style="margin:0">BytePlus (${esc(W('только админ', 'админ гана', 'admin only'))})</div>
-      <div class="eq">${esc(W('Остаток', 'Калдык', 'Balance'))}: <b>${b.balanceUsd != null ? '$' + Number(b.balanceUsd).toFixed(2) : esc(W('не записан — впишите после пополнения', 'жазыла элек — толуктагандан кийин жазыңыз', 'not set — enter it after topping up'))}</b> · ${esc(W('потрачено', 'коротулду', 'spent'))} $${Number(b.spentUsd || 0).toFixed(2)}. ${esc(W('Ниже $10 — сообщение в Telegram.', '$10дон аз болсо — Telegram билдирүү.', 'Below $10 — Telegram alert.'))}</div>
-      <div style="display:flex;gap:.5rem;margin-top:.6rem"><input id="bpUsd" type="number" step="0.01" min="0" placeholder="$" style="width:120px"><button class="btn btn-sm" onclick="liveSetBp()">${esc(W('Записать баланс', 'Балансты жазуу', 'Set balance'))}</button></div>
+    const st = b.budgetUsd == null
+      ? `${esc(W('Потрачено в этом месяце', 'Ушул айда коротулду', 'Spent this month'))}: <b>${f(b.monthUsd)}</b>. <b>${esc(W('Бюджет не задан — впишите лимит.', 'Бюджет коюла элек — лимитти жазыңыз.', 'No budget set — enter a limit.'))}</b>`
+      : `${esc(W('Потрачено в этом месяце', 'Ушул айда коротулду', 'Spent this month'))}: <b>${f(b.monthUsd)}</b> ${esc(W('из', '/', 'of'))} <b>${f(b.budgetUsd)}</b> · ${esc(W('осталось', 'калды', 'left'))} <b${b.leftUsd < stop ? ' style="color:#ff453a"' : ''}>${f(b.leftUsd)}</b>${b.leftUsd < stop ? ' — <b style="color:#ff453a">' + esc(W('новые ролики на паузе', 'жаңы роликтер тыныгууда', 'new videos paused')) + '</b>' : ''}.`;
+    host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="bpCard" style="margin-top:1rem"><div class="lbl" style="margin:0">${esc(W('Бюджет BytePlus в месяц', 'BytePlus айлык бюджети', 'BytePlus monthly budget'))} (${esc(W('только админ', 'админ гана', 'admin only'))})</div>
+      <div class="eq">${st} ${esc(W(`Осталось меньше $${stop} — пауза и сообщение в Telegram. Новый месяц — счёт с нуля.`, `$${stop}дон аз калса — тыныгуу жана Telegram билдирүү. Жаңы ай — эсеп нөлдөн.`, `Less than $${stop} left — pause and Telegram alert. New month — counter resets.`))}</div>
+      <div style="display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap"><input id="bpUsd" type="number" step="1" min="0" placeholder="${esc(W('Бюджет', 'Бюджет', 'Budget'))}, $" value="${b.budgetUsd != null ? b.budgetUsd : ''}" style="width:120px"><input id="bpSpent" type="number" step="0.01" min="0" placeholder="${esc(W('Уже потрачено', 'Коротулган', 'Already spent'))}, $" style="width:150px"><button class="btn btn-sm" onclick="liveSetBp()">${esc(W('Сохранить бюджет', 'Бюджетти сактоо', 'Save budget'))}</button></div>
+      <div class="eq" style="margin-top:.3rem;opacity:.7">${esc(W('«Уже потрачено» — по желанию, если в счёте BytePlus за месяц больше, чем насчитала студия.', '«Коротулган» — каалоо боюнча, BytePlus эсебинде студия эсептегенден көп болсо.', '«Already spent» is optional — use it if the BytePlus bill shows more than the studio counted.'))}</div>
       <div class="eq" style="margin-top:.4rem"><a href="${STUDIO_API}/selftest" target="_blank" rel="noopener">${esc(W('Результаты теста моделей', 'Моделдердин тести', 'Model test results'))}</a></div></div>`);
   }
   window.liveSetBp = async function () {
-    const usd = Number(document.getElementById('bpUsd').value);
-    try { await api('/admin/byteplus-balance', { body: { usd } }); LIVE.me = await api('/me'); document.getElementById('bpCard').remove(); adminCard(); toast('OK'); } catch (e) { toast(e.message); }
+    const usd = Number(document.getElementById('bpUsd').value), sp = document.getElementById('bpSpent').value;
+    if (!(usd > 0)) return toast(W('Впишите бюджет в $', 'Бюджетти $ менен жазыңыз', 'Enter the budget in $'));
+    try { await api('/admin/byteplus-budget', { body: sp === '' ? { usd } : { usd, spent: Number(sp) } }); LIVE.me = await api('/me'); document.getElementById('bpCard').remove(); adminCard(); toast(W('Бюджет сохранён', 'Бюджет сакталды', 'Budget saved')); } catch (e) { toast(e.message); }
   };
   /* ── оплата кредитов MBank через сервер студии: заявка «Я оплатил» → админ проверяет поступление → кредиты ── */
   // Оплата MBank для клиентов включается в день открытия студии ученикам (решение автора): PAY_ON = true. Админ видит её уже сейчас (загрузка QR, проверка).
