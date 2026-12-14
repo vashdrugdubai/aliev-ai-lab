@@ -37,8 +37,8 @@
       LIVE.on = true;
       S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
       if (!LIVE.me.admin && !LIVE.me.beta) document.querySelector('.proto')?.remove();   // студия открыта клиентам — плашка «Прототип» не нужна
-      if (LIVE.me.admin) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_admin'; pr.textContent = t('proto_admin'); } }
-      if (LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_beta'; pr.textContent = t('proto_beta'); } }   // через data-i — меняется вместе с языком
+      if (LIVE.me.admin) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_admin'; pr.textContent = t('proto_admin'); pr.hidden = false; } }   // плашка — только админу (решение автора 14.12)
+      if (false && LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_beta'; pr.textContent = t('proto_beta'); } }   // через data-i — меняется вместе с языком
       if (LIVE.me.name) S.name = LIVE.me.name;
       renderAll(); $('lib').innerHTML = '<div class="skel vid"></div>'.repeat(4);   // скелетоны, пока грузятся ролики
       await loadLib(); adminCard();
