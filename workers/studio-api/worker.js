@@ -893,7 +893,7 @@ const REAL_PERSON_RU = 'На фото реальный человек: моде�
 
 // Тест «лица» (один раз, SELFTEST=1): ИИ-лицо реалистичное (кадр превью «Бокс») → Mini 480p 4 с:
 //  real — реалистичный промпт; toon — тот же фото, промпт «мультфильм Pixar»; s2t — сначала Seedream делает мультяшный портрет, потом Mini из него.
-const FACE_IMG = 'https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg';
+const FACE_IMG = 'https://alievai.com/previews/boxing.jpg';
 const SEEDREAM_ID = 'seedream-4-5-251128';
 const FACE_PROMPTS = {
   real: 'Realistic cinematic shot: the young man from Image 1 in a boxing gym slowly raises his gloves and looks into the camera, warm light.',
@@ -1116,7 +1116,7 @@ async function klingTestTick(env, D) {
   if (!doc) {
     const k = { startedAt: new Date(), model: 'kling30', cases: {} };
     for (const tpl of KLING_TEST_TPL) {
-      const img = `https://vashdrugdubai.github.io/aliev-ai-lab/previews/${tpl}.jpg`;
+      const img = `https://alievai.com/previews/${tpl}.jpg`;
       let prompt = '';
       try { const tp = await D.get(`studio_prompts/${tpl}`); prompt = String(tp?.data.prompt || '').replace(/\{(\w+)\}/g, (_, v) => (v === 'NAME' || v === 'HERO' ? 'Aibek' : '')).replace(/\s+/g, ' ').trim(); } catch (e) {}
       if (prompt.length < 10) prompt = 'The person from the photo comes to life: natural movement, smiles at the camera, cinematic light.';
@@ -1251,7 +1251,7 @@ export async function klingE2ETick(env, D, self) {
   }
   const token = 'e2e:' + rand(24);
   await D.commit([upd('studio_meta/klinge2e', { token, at: new Date() }), upd('studio_users/e2e-kling', { credits: 200 }, { merge: true })]);
-  const img = await fetch('https://vashdrugdubai.github.io/aliev-ai-lab/previews/boxing.jpg'); const buf = new Uint8Array(await img.arrayBuffer());
+  const img = await fetch('https://alievai.com/previews/boxing.jpg'); const buf = new Uint8Array(await img.arrayBuffer());
   let bin = ''; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
   const body = { model: 'flash25', res: '720p', duration: 5, ratio: '9:16', parts: 1, tpl: 'boxing', vals: { NAME: 'Aibek' }, prompt: 'Boxing template test', title: 'Проверка: Бокс на Kling', images: ['data:image/jpeg;base64,' + btoa(bin)], consent: true, audio: true };
   const r = await self.fetch(new Request(`${env.SELF_URL || SELF_URL}/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, Origin: 'https://vashdrugdubai.github.io' }, body: JSON.stringify(body) }), env, { waitUntil: () => {} });
