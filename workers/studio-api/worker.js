@@ -41,7 +41,7 @@ import { REAL_FACE } from './realface.enc.js';   // проба Kling на реа
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.40';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.41';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -494,7 +494,7 @@ export async function klingAuth(env) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(sk), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return `Bearer ${data}.${b64u(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data)))}`;
 }
-export async function provCreate(env, m, { prompt, duration, ratio, res, imageUrl, imageUrls = [], images = [], audio, lastFrame, draftTask }) {
+export async function provCreate(env, m, { prompt, duration, ratio, res, imageUrl, imageUrls = [], images = [], audio, lastFrame, draftTask, refVideo }) {
   const M = CATALOG[m];
   if (M.prov === 'ark') return arkCreate(env, arkBody({ model: m, prompt, duration, ratio, res, images, audio, lastFrame, draftTask }));
   if (M.prov === 'ltx') {
@@ -513,7 +513,15 @@ export async function provCreate(env, m, { prompt, duration, ratio, res, imageUr
   if (M.prov === 'kling' && M.ref === 'omni') {
     // Kling 3.0 Omni (решение автора 12.12): фото — референс лица (refer_image), а не первый кадр → лицо переносится в мультяшный стиль шаблона.
     // В промпте «Image N» → «@image_N» (так Omni ссылается на референсы). Док: POST /omni-video/kling-3.0-omni
-    const urls = (imageUrls && imageUrls.length ? imageUrls : imageUrl ? [imageUrl] : []).slice(0, 4);
+    const urls = (imageUrls && imageUrls.length ? imageUrls : imageUrl ? [imageUrl] : []).slice(0, refVideo ? 4 : 7);
+    if (refVideo) {   // перенос движения: новый формат видео-образец не принял (14.12) → прежний /v1/videos/omni-video, звук выключен
+      const ptxt = prompt.replace(/@image_(\d)|\bimage\s*(\d)\b/gi, (_, a, b2) => `<<<image_${a || b2}>>>`).replace(/@video_1|\bREF_VIDEO\b/g, '<<<video_1>>>').slice(0, 2500);
+      const l = await pjson(await fetch(`${KLING}/v1/videos/omni-video`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: await klingAuth(env) },
+        body: JSON.stringify({ model_name: 'kling-v3-omni', prompt: ptxt, image_list: urls.map((u) => ({ image_url: u })), video_list: [{ video_url: refVideo, refer_type: 'feature', keep_original_sound: 'no' }],
+          mode: 'std', duration: String(duration), aspect_ratio: ratioOf(m, ratio), sound: 'off', watermark_info: { enabled: false } }) }), 'kling');
+      if (l.code && l.code !== 0 || !l.data?.task_id) { const e = new Error('kling ' + (l.message || 'no task')); e.ark = { code: l.code, message: l.message }; throw e; }
+      return 'legacy:' + l.data.task_id;
+    }
     const text = prompt.replace(/\bimage\s*(\d)\b/gi, '@image_$1').slice(0, 2500);
     const contents = [{ type: 'prompt', text }, ...urls.map((url, i) => ({ type: 'refer_image', url, id: `image_${i + 1}` }))];
     const settings = { resolution: resOf(m, res), duration, audio: M.audio && audio !== false ? 'native' : 'off', aspect_ratio: ratioOf(m, ratio), multi_shot: false };
@@ -549,6 +557,10 @@ export async function provGet(env, m, taskId) {
     if (j.status !== 'Success' || !j.file_id) return { status: j.status === 'Processing' ? 'running' : 'queued' };
     const f = await pjson(await fetch(`${MMX}/v1/files/retrieve?file_id=${encodeURIComponent(j.file_id)}`, { headers: { Authorization: `Bearer ${env.MINIMAX_API_KEY}` } }), 'minimax');
     return { status: 'succeeded', url: f.file?.download_url }; }
+  if (M.prov === 'kling' && String(taskId).startsWith('legacy:')) {
+    const j = await pjson(await fetch(`${KLING}/v1/videos/omni-video/${encodeURIComponent(String(taskId).slice(7))}`, { headers: { Authorization: await klingAuth(env) } }), 'kling');
+    const st = j.data?.task_status, url = j.data?.task_result?.videos?.[0]?.url;
+    return { status: st === 'succeed' && url ? 'succeeded' : st === 'failed' ? 'failed' : st === 'processing' ? 'running' : 'queued', url, error: { message: j.data?.task_status_msg || st } }; }
   if (M.prov === 'kling') {
     const j = await pjson(await fetch(`${KLING}/tasks?task_ids=${encodeURIComponent(taskId)}`, { headers: { Authorization: await klingAuth(env) } }), 'kling');
     const t = (j.data || [])[0] || {}; const v = (t.outputs || []).find((o) => o.type === 'video');
@@ -729,6 +741,12 @@ export const jobAudio = (b) => b.audio !== false && !MUTE_TPL.includes(String(b.
 // «Скоро» — только 16 шаблонов с реальными лицами.
 // 14.12 решение автора: с ключом Kling 16 шаблонов с лицами открыты. Реальное фото клиента → Kling 3.0 (720p), без фото — Seedance как было.
 export function tplSoonList(ft, env, me) { return env?.KLING_API_KEY && (env.KLING_FACES === 'on' || me?.admin || me?.e2e) ? [] : [...FACE_REAL_TPL]; }
+// 14.12 черновики шаблонов (видит и запускает только админ, решение автора): промпт — studio_prompts/<id> (parts — по частям),
+// видео-образец движения — R2 tpl/<id>-ref.mp4. Оба кладёт разовый посев (tplSeedTick) из зашифрованного файла.
+export const DRAFT_TPL = {
+  busstop: { model: 'kling30o', parts: 2, dur: 15, res: '720p', audio: true, photos: 5 },
+  dance: { model: 'kling30o', parts: 1, dur: 5, res: '720p', audio: false, photos: 2, video: 'tpl/dance-ref.mp4' },
+};
 export const tplPhotoMap = (env) => (env?.KLING_API_KEY ? Object.fromEntries(FACE_REAL_TPL.map((t) => [t, 'kling30'])) : {});
 /* ── остаток units Kling (пакет предоплаты). Свой счётчик: синхронизация с Kling (/account/billing/package — баланс после последнего списания)
    раз в 5 минут, между синхронизациями вычитаем запущенные задачи. Не хватает — не запускаем и не списываем кредиты. < 30 — одно оповещение. */
@@ -1146,9 +1164,23 @@ async function omniProbeTick(env, D) {
   }
   if (changed) await D.commit([upd('studio_meta/omniprobe', k)]);
 }
+// разовый посев черновиков шаблонов (14.12): промпты (studio_prompts) и видео-образец танца (R2) — из зашифрованных файлов ветки, ключ /facekey потом удаляется
+async function tplSeedTick(env, D) {
+  if (env.TPL_SEED !== '1' || (await D.get('studio_meta/tplseed'))?.data.done) return;
+  if (!(await D.get('studio_meta/facekey'))?.data.priv) return;
+  const get = async (f) => { const r = await fetch(PROBE_SRC + f); if (!r.ok) throw new Error(f + ' ' + r.status); return faceDecrypt(D, await r.json()); };
+  try {
+    const pr = JSON.parse(new TextDecoder().decode(await get('tpl-prompts.enc.json')));
+    const vid = await get('dance-ref.mp4.enc.json');
+    await env.MEDIA.put('tpl/dance-ref.mp4', vid, { httpMetadata: { contentType: 'video/mp4' } });
+    await D.commit([...Object.entries(pr).map(([id, v]) => upd(`studio_prompts/${id}`, { prompt: v.prompt, ...(v.parts ? { parts: v.parts } : {}), at: new Date(), by: 'seed 14.12' })),
+      upd('studio_meta/tplseed', { done: true, at: new Date(), ids: Object.keys(pr) }), del('studio_meta/facekey')]);
+    await notify(env, 'черновики шаблонов готовы: ' + Object.keys(pr).join(', ') + ' (видит только админ)');
+  } catch (e) { await D.commit([upd('studio_meta/tplseed', { error: e.message.slice(0, 300), at: new Date() })]); }
+}
 function omniProbeHtml(op, base, esc) {
   if (!op) return '';
-  const rows = Object.entries(op.cases || {}).map(([id, r]) => `<tr><td>${esc(OMNI_PROBES[id]?.name || id)}<br>${(r.urls?.images || []).map((u) => `<img src="${esc(u)}" width="60">`).join('')}</td><td>${esc(r.status)} ${esc(r.api || '')}</td><td>≈ ${Math.round((OMNI_PROBES[id]?.units || 0) * (OMNI_PROBES[id]?.dur || 0) * 10) / 10} units</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
+  const rows = Object.entries(op.cases || {}).map(([id, r]) => `<tr><td>${esc(OMNI_PROBES[id]?.name || id)}<br>${(r.urls?.images || []).map((u) => `<img src="${esc(u)}" width="60">`).join('')}</td><td>${esc(r.status)} ${esc(r.api || '')}<br><small>задача ${esc(r.task || '')}</small></td><td>≈ ${Math.round((OMNI_PROBES[id]?.units || 0) * (OMNI_PROBES[id]?.dur || 0) * 10) / 10} units</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   return `<h2>Пробы Kling 3.0 Omni (720p, 9:16)</h2><p>Начаты: ${esc(op.startedAt)}. Точные списания — в таблице «реальные списания».</p><table><tr><th>Проба</th><th>Статус</th><th>Ожидаемо</th><th>Ролик</th></tr>${rows}</table>`;
 }
 function klingHtml(kt, base, esc) {
@@ -1295,6 +1327,7 @@ export default {
     try { await realKlingTick(env, D, '__REAL_FACE' in env ? env.__REAL_FACE : REAL_FACE); } catch (e) { console.log('realkling', e.message); }
     try { await klingE2ETick(env, D, this); } catch (e) { console.log('klinge2e', e.message); }
     try { await omniProbeTick(env, D); } catch (e) { console.log('omniprobe', e.message); }
+    try { await tplSeedTick(env, D); } catch (e) { console.log('tplseed', e.message); }
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
@@ -1370,7 +1403,7 @@ export default {
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
-          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplDrawn: tplDrawnOnly(env) };   // шаблоны с реальными лицами — «Скоро»
+          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplDrawn: tplDrawnOnly(env), draftTpl: me.admin ? Object.keys(DRAFT_TPL) : [] };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = budgetOf(await D.get('studio_meta/byteplus')); out.byteplus = { budgetUsd: b.budget, monthUsd: b.used, leftUsd: b.left, month: b.month, stopUsd: Number(env.STOP_USD || 5) }; }
         try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
         return json(200, out, origin);
@@ -1399,10 +1432,13 @@ export default {
           Object.assign(b, { model: 'seed25', res: '720p', duration: draft.data.duration, parts: 1, ratio: draft.data.ratio, prompt: draft.data.prompt, title: draft.data.title, tpl: '', images: [] });
         }
         if (b.tpl && !me.admin && tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);
+        const dt = DRAFT_TPL[String(b.tpl || '')];
+        if (dt) { if (!me.admin) return json(409, { error: 'tpl_soon' }, origin);
+          Object.assign(b, { model: dt.model, res: dt.res, duration: dt.dur, parts: dt.parts, ratio: '9:16', audio: dt.audio }); }
         const hasPhoto = Array.isArray(b.images) && b.images.some((u) => typeof u === 'string' && /^data:image\//.test(u));
         const photoM = hasPhoto ? tplPhotoMap(env)[String(b.tpl || '')] : null;   // шаблон с лицами + реальное фото → Kling 3.0 720p
         if (photoM) b.res = '720p';
-        const m = photoM || tplModelMap(env)[String(b.tpl || '')] || b.model;   // мультяшные шаблоны → Kling 3.0 Omni (если есть ключ)
+        const m = dt ? dt.model : photoM || tplModelMap(env)[String(b.tpl || '')] || b.model;   // мультяшные шаблоны → Kling 3.0 Omni (если есть ключ)
         if (m !== b.model && b.res && !CATALOG[m].rates[b.res]) b.res = CATALOG[m].def; if (!CATALOG[m]) return json(400, { error: 'bad_model' }, origin);
         if (!provKey(env, m)) return json(503, { error: 'provider_not_configured', prov: CATALOG[m].prov }, origin);
         const res = resOf(m, String(b.res || CATALOG[m].def)), ratio = ratioOf(m, String(b.ratio || '9:16'));
@@ -1412,13 +1448,14 @@ export default {
         if (!durOk(m, res, dur)) return json(400, { error: 'bad_duration', max: maxDur(m, res), list: CATALOG[m].dlist || null }, origin);
         let prompt = String(b.prompt || '').trim().slice(0, 2500);
         // настоящий промпт шаблона — из закрытой базы (в публичном коде его нет)
-        let modText = prompt;   // что проверяет Haiku: свой текст клиента целиком; у шаблона автора — только поля клиента и фото
+        let modText = prompt, partPrompts = null;   // что проверяет Haiku: свой текст клиента целиком; у шаблона автора — только поля клиента и фото
         if (b.tpl) { try { const tp = await D.get(`studio_prompts/${String(b.tpl).replace(/[^a-z0-9_-]/gi, '')}`);
           if (tp?.data.prompt) modText = 'Template fields filled in by the customer: ' + Object.entries(b.vals || {}).map(([k, v]) => `${k}=${String(v).slice(0, 80)}`).join('; ');
-          if (tp?.data.prompt) prompt = String(tp.data.prompt).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80)); } catch (e) {} }
+          if (tp?.data.prompt) prompt = String(tp.data.prompt).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80));
+          if (Array.isArray(tp?.data.parts)) partPrompts = tp.data.parts.map((x) => String(x).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80))); } catch (e) {} }
         if (prompt.length < 10) return json(400, { error: 'empty_prompt' }, origin);
-        const images = (Array.isArray(b.images) ? b.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 6e6).slice(0, 4);
-        if (CATALOG[m].needsImage && !images.length) return json(400, { error: 'needs_photo' }, origin);
+        const images = (Array.isArray(b.images) ? b.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 6e6).slice(0, dt ? dt.photos : 4);
+        if ((CATALOG[m].needsImage || dt) && !images.length) return json(400, { error: 'needs_photo' }, origin);
         // фото людей: клиент подтверждает «человек на фото — я или он дал согласие» (админ — по желанию)
         if (images.length && b.consent !== true && !me.admin) return json(400, { error: 'consent_required' }, origin);
         const act = (await D.list(`studio_users/${me.uid}/jobs`, '?pageSize=30&orderBy=createdAt%20desc')).filter((j) => ACTIVE.includes(j.data.status));
@@ -1467,7 +1504,7 @@ export default {
         const group = newId('g'), title = String(b.title || '').slice(0, 80);
         const jobs = Array.from({ length: parts }, (_, i) => ({ id: newId('j'), data: { uid: me.uid, group, part: i + 1, parts, model: m, duration: dur, ratio, res,
           title, tpl: String(b.tpl || ''), ...(draft ? { fromDraft: draft.id } : {}), status: 'submitted', credits: each, audio, free: me.admin, createdAt: new Date(),
-          prompt: (parts > 1 ? `Part ${i + 1} of ${parts}${i ? ', continuing the same story and the same characters' : ''}. ` : '') + prompt } }));
+          prompt: partPrompts && partPrompts[i] ? partPrompts[i] : (parts > 1 ? `Part ${i + 1} of ${parts}${i ? ', continuing the same story and the same characters' : ''}. ` : '') + prompt } }));
         let left;
         try { left = await chargeAndCreate(D, me.uid, total, jobs, me.admin); }
         catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: total, credits: e.credits }, origin); throw e; }
@@ -1496,7 +1533,7 @@ export default {
         // waitUntil: отправка доходит до конца, даже если клиент закрыл вкладку (иначе задача повиснет без taskId)
         const submitAll = async () => { for (const J of jobs) {
           try {
-            const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, imageUrls, audio, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null });
+            const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, imageUrls, audio, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null, refVideo: dt?.video ? `${new URL(req.url).origin}/m/${dt.video}` : null });
             const d = await D.get(jobPath(me.uid, J.id));
             await D.commit([upd(jobPath(me.uid, J.id), { taskId, status: 'queued' }, { merge: true, updateTime: d.updateTime })]);
             J.data.status = 'queued';

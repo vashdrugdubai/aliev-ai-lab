@@ -1285,6 +1285,20 @@ const TEMPLATES = [
     idea:L3('Ринг 80-х, дым и яркие лампы. Два друга стоят лицом к лицу, камера взлетает над рингом, затем бой в замедлении: джеб, хук, уклон. В конце можно обняться и рассмеяться. Живое кино, плёночное зерно.','80-жылдардын ринги, түтүн жана жарык лампалар. Эки дос бетме-бет турат, камера рингдин үстүнө көтөрүлөт, анан жай кыймылдагы беттеш: джеб, хук, качуу. Аягында кучакташып күлүшсө болот. Жандуу кино, тасма данчасы.','An 80s boxing ring, smoke and bright lights. Two friends face off, the camera rises above the ring, then a slow-motion fight: jab, hook, dodge. They can hug and laugh at the end. Live action, film grain.'),
     photos:[{l:L3('Боец 1','1-мушкер','Fighter 1')},{l:L3('Боец 2','2-мушкер','Fighter 2')}],
     fields:[{k:'SPORT',l:L3('Вид спорта','Спорт түрү','Sport'),opts:[L3('Бокс','Бокс','Boxing'),L3('Борьба','Күрөш','Wrestling'),L3('ММА','ММА','MMA')]},{k:'COLOR 1',l:L3('Шорты бойца 1','1-мушкердин шорту','Fighter 1 shorts'),def:L3('красные','кызыл','red')},{k:'COLOR 2',l:L3('Шорты бойца 2','2-мушкердин шорту','Fighter 2 shorts'),def:L3('синие','көк','blue')}]},
+  {id:'busstop', draft:true, rec:'kling30o', cats:['friends'], fmt:'cinema', len:15, parts:2, ar:'v', bg:'linear-gradient(180deg,#120a1e 0%,#5a2a4a 50%,#f0a060 100%)',
+    ic:'<rect x="4" y="4" width="16" height="11" rx="2"/><path d="M6 15v5M18 15v5M4 9h16"/>',
+    n:L3('Остановка, 80-е','Аялдама, 80-жылдар','The bus stop, 80s'),
+    d:L3('Комедия 30 сек: герой, две девушки и двое друзей','30 сек комедия: каарман, эки кыз жана эки дос','30-sec comedy: a hero, two girls and two friends'),
+    idea:L3('Вечер, город 80-х, неон и старые машины. Герой галантно накидывает пальто на одну девушку, но за ней приезжает парень, а вторая уже обиделась. Друзья на остановке медленно хлопают. Живое кино, 9:16, два куска по 15 сек.','Кеч, 80-жылдардын шаары, неон жана эски машиналар. Каарман бир кызга пальтосун жабат, бирок аны жигити алып кетет, экинчиси таарынып калган. Аялдамадагы достор жай кол чабат. Тирүү кино, 9:16, 15 секунддан эки бөлүк.','Evening in an 80s city, neon and old cars. The hero gallantly puts his coat on one girl, but her boyfriend picks her up and the other one is already offended. His friends at the bus stop slow-clap. Live-action, 9:16, two 15-sec parts.'),
+    photos:[{l:L3('Друг 1','1-дос','Friend 1')},{l:L3('Друг 2','2-дос','Friend 2')},{l:L3('Герой','Каарман','The hero')},{l:L3('Девушка 1 (получает пальто)','1-кыз (пальтону алат)','Girl 1 (gets the coat)')},{l:L3('Девушка 2 (обиделась)','2-кыз (таарынган)','Girl 2 (offended)')}],
+    fields:[]},
+  {id:'dance', draft:true, rec:'kling30o', cats:['love'], fmt:'cinema', len:5, ar:'v', bg:'linear-gradient(180deg,#1a0f08 0%,#6a3a1a 50%,#f2c27a 100%)',
+    ic:'<circle cx="9" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><path d="M6 21l2-8 4-3 4 3 2 8"/>',
+    n:L3('Танец по образцу','Үлгү боюнча бий','Dance by example'),
+    d:L3('Ваша пара повторяет движения танца из ролика','Жубайыңыз ролоктогу бийдин кыймылдарын кайталайт','Your couple repeats the moves of the dance video'),
+    idea:L3('Двое по вашим фото танцуют медленный вальс точь-в-точь как пара в нашем ролике-образце: те же шаги, повороты и камера. Живое кино, тёплый зал со свечами, 5 сек, без звука — музыку наложим.','Сүрөттөрүңүздөгү экөө үлгү ролоктогу жубайлардай жай вальс бийлейт: ошол эле кадамдар, бурулуштар жана камера. Тирүү кино, шамдуу жылуу зал, 5 сек, үнсүз — музыканы кошобуз.','The two people from your photos dance a slow waltz exactly like the couple in our sample video: same steps, turns and camera. Live-action, warm candlelit hall, 5 sec, no sound — we add the music.'),
+    photos:[{l:L3('Он','Ал (жигит)','Him')},{l:L3('Она','Ал (кыз)','Her')}],
+    fields:[]},
   {id:'warrior', rec:'flash25', cats:['greet'], fmt:'greeting', len:10, ar:'v', bg:'linear-gradient(180deg,#0a0705 0%,#3a2410 50%,#d4701c 100%)',
     ic:'<path d="M12 3c-4 0-6 3-6 6v3l6 9 6-9V9c0-3-2-6-6-6z"/><path d="M9 10h6"/>',
     n:L3('Эпичное поздравление «Воин»','«Жоокер» эпикалык куттуктоосу','Epic greeting “The Warrior”'),
@@ -1599,6 +1613,8 @@ TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/' + x
 /* примеры из нашей студии (12.12, Seedance 2.0, 720p, 5 сек, герои уроков) — показываем на странице шаблона под описанием */
 const STUDIO_EX = { homeland:'cartoon-aktan-af53c2db0fcc', copydad:'cartoon-papa-8ac3f2b64178', doctor:'cartoon-girl-673fada48f41' };
 const exHtml = id => STUDIO_EX[id] ? `<div class="stex"><small>${esc(tr(L3('Пример из нашей студии','Биздин студиядан мисал','Example made in our studio')))}</small><video src="https://aliev-studio.aliev-ai-lab.workers.dev/m/selftest/${STUDIO_EX[id]}.mp4" muted loop autoplay playsinline preload="metadata"></video></div>` : '';
+// 14.12 черновики шаблонов (draft:true) видит только админ (/me.draftTpl); локально — с ?drafts
+const tplVis = x => !x.draft || (typeof LIVE !== 'undefined' && LIVE.me && (LIVE.me.draftTpl || []).includes(x.id)) || /[?&]drafts\b/.test(location.search);
 const POPULAR = ['fashion','legend','witch','football','love90','homeland','doctor','retro','ghost','slowdance','evil'];
 const NEW_T = ['retro','mystic','ghost','puppets'];
 /* ═════════ отрисовка ═════════ */
@@ -1659,7 +1675,7 @@ function renderCustom(){
 function clearTpl(){ S.want = 15; S.voEdited = false; S.voText = ''; S.voHeroes = {}; S.tpl = null; S.parts = 1; S.vals = {}; S.custom = false; S.prompt = ''; S.promptEdited = false; S.refs = []; renderTplBox(); renderPhotos(); renderModels(); renderSummary(); }
 function renderPhotos(){
   let h = '';
-  for (let i = 0; i < 3; i++){
+  const XN = S.tpl && TEMPLATES.find(z => z.id === S.tpl); for (let i = 0; i < Math.max(3, XN ? XN.photos.length : 0); i++){
     const p = S.photos[i];
     const x = TEMPLATES.find(z => z.id === S.tpl), ph = x && x.photos[i];
     if (x && !ph) continue;
@@ -1787,7 +1803,7 @@ function tplCtaGo(){
 function vCard(x){
   return `<div class="vt rv" onclick="useTpl('${x.id}')">
     <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" muted loop playsinline preload="none"></video>`:''}</div>
-    <div class="bdg">${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
+    <div class="bdg">${x.draft?`<span class="ser">${esc(tr(L3('Черновик','Черновик','Draft')))}</span>`:''}${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
     <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplModel(x)))}</span></div></div>`;
 }
 function tplMatch(x, q){
@@ -1883,7 +1899,7 @@ const cnum = n => n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + 'M' : n >= 1e
 function trendList(){
   if (!TREND) return POPULAR;
   const sc = id => (TREND.uses[id] || 0) * 3 + (TREND.views[id] || 0);
-  const all = TEMPLATES.filter(x => x.cats && x.photos).map(x => x.id).filter(id => sc(id) > 0).sort((a, b) => sc(b) - sc(a));
+  const all = TEMPLATES.filter(x => x.cats && x.photos && !x.draft).map(x => x.id).filter(id => sc(id) > 0).sort((a, b) => sc(b) - sc(a));
   return [...new Set([...all, ...POPULAR])].slice(0, 11);
 }
 function trendCard(x){
@@ -1945,7 +1961,7 @@ function renderTpls(){
   $('pop').innerHTML = trendList().map(id => trendCard(TEMPLATES.find(z => z.id === id))).join('');
   $('mdlSec').classList.toggle('hidden', !!q || S.cat !== 'all'); $('showSec').classList.toggle('hidden', !!q || S.cat !== 'all' || !SHOW || !SHOW.length); renderModelsHome(); renderPromo(); renderFeat(); $('featSec').classList.toggle('hidden', !!q || S.cat !== 'all');
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
-  const list = TEMPLATES.filter(x => (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q));
+  const list = TEMPLATES.filter(x => tplVis(x) && (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q));
   $('tplCount').textContent = t('n_tpl',{n:list.length});
   $('tpls').innerHTML = list.length ? list.map(vCard).join('') : `<div class="nofound">${esc(t('nofound'))}</div>`;
   wireVideos($('v-home'));
@@ -2198,7 +2214,7 @@ document.addEventListener('click', () => $('meMenu').classList.remove('open'));
 /* события */
 $('idea').addEventListener('input', updCnt);
 $('file').addEventListener('change', e => {
-  const f = e.target.files[0]; if (!f || (!S.refTarget && S.photos.length >= 3)) return;
+  const f = e.target.files[0]; if (!f || (!S.refTarget && S.photos.length >= Math.max(3, ((S.tpl && TEMPLATES.find(z => z.id === S.tpl)) || {photos:[]}).photos.length))) return;
   const r = new FileReader(); r.onload = () => { if (S.refTarget) { if (S.refs.length < 4) S.refs.push(r.result); renderCustom(); } else { S.photos.push(r.result); renderPhotos(); window.onPhotoAdded && window.onPhotoAdded(r.result); } }; r.readAsDataURL(f); e.target.value = '';
 });
 $('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });

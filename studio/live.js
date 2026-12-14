@@ -154,7 +154,7 @@
     if (!LIVE.me.admin && p > S.bal) { toast(t('toast_low')); go('balance'); return; }
     const btns = document.querySelectorAll('[onclick^="startGen"]'); btns.forEach((b) => (b.disabled = true));
     try {
-      const imgs = (await Promise.all([...S.photos, ...(S.custom ? S.refs : [])].slice(0, 4).map((u) => shrink(u)))).filter(Boolean);
+      const imgs = (await Promise.all([...S.photos, ...(S.custom ? S.refs : [])].slice(0, (LIVE.me.draftTpl || []).includes(S.tpl) ? 7 : 4).map((u) => shrink(u)))).filter(Boolean);
       // фото людей → нужна галочка «это я или человек дал согласие»
       const face = !!imgs.length;
       if (face && !($('faceOkBox') || {}).checked) { toast(t('face_ok')); const fo = $('faceOk'); if (fo) { fo.classList.remove('hidden'); fo.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
