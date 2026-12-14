@@ -41,7 +41,7 @@ import { REAL_FACE } from './realface.enc.js';   // проба Kling на реа
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.39';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.40';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -1074,6 +1074,83 @@ function realKlingHtml(rk, base, esc) {
   if (!rk) return '';
   return `<h3>Kling 3.0 на реальном фото (автор, с согласием) — «Бокс», 5 сек, со звуком</h3><p>Статус: ${esc(rk.status)}${rk.error ? ' — ' + esc(rk.error) : ''}. Фото из R2 удалено: ${rk.photoDeleted ? 'да' : rk.status === 'queued' || rk.status === 'running' ? 'после ответа Kling' : 'нет'}.</p>${rk.key ? `<p><a href="${base}/m/${rk.key}">mp4</a><br><video src="${base}/m/${rk.key}" controls playsinline width="220"></video></p>` : ''}`;
 }
+/* ───────── пробы Kling Omni (14.12, «ок» автора 16:21): ─────────
+   dance — перенос движения из нашего ИИ-ролика «Танец» на 2 ИИ-лица (5 сек, 720p, без звука: с видео-образцом звук Kling не делает);
+   busstop — «Остановка, 80-е», первые 15 сек, 5 ИИ-лиц, 720p со звуком. Лица — кадры из ИИ-роликов-примеров шаблонов.
+   Файлы лежат в ветке (probe-media/) только в зашифрованном виде (ключ /facekey, как у пробы на фото автора), сервер расшифровывает их в R2 probe/ и отдаёт Kling свою ссылку /m/probe/…; после пробы удаляет. */
+const PROBE_SRC = 'https://raw.githubusercontent.com/vashdrugdubai/aliev-ai-lab/claude/project-thread-o8nr8a/probe-media/';
+export const OMNI_PROBES = {
+  dance: { name: 'Перенос движения: танец на 2 ИИ-лица', dur: 5, audio: false, units: 1.2, video: 'tanec-ref.mp4', images: ['face-hero.jpg', 'face-g1.jpg'],
+    prompt: 'The young man from @image_1 and the young woman from @image_2 dance together exactly like the couple in @video_1: the same slow waltz steps, turns, embrace and camera movement. Keep both faces exactly as in the photos. Realistic cinematic film, warm candle-lit hall, soft light, 9:16.' },
+  busstop: { name: '«Остановка, 80-е»: первые 15 сек, 5 ИИ-лиц', dur: 15, audio: true, units: 0.9, images: ['face-f1.jpg', 'face-f2.jpg', 'face-hero.jpg', 'face-g1.jpg', 'face-g2.jpg'],
+    prompt: 'Photorealistic 1980s romantic comedy film, warm amber and pink neon, film grain, 9:16. Five people, keep every face exactly as in its photo, all faces clearly different, no morphing: FRIEND 1 is the man from @image_1, FRIEND 2 is the man from @image_2, THE HERO is the man from @image_3 (brown wool coat, black turtleneck, silk scarf), GIRL 1 is the woman from @image_4 (elegant dress, pearl earrings), GIRL 2 is the woman from @image_5 (leather jacket, high-waisted jeans, normal brown eyes). Evening city street, old bus stop, vintage cars, neon signs, phone booth. 0-4s: wide shot, Friend 1 and Friend 2 sit at the bus stop chatting, the Hero stands nearby looking cool, old cars pass, a man walks a dog. 4-8s: Girl 1 walks in from the left, Girl 2 from the right, they stand on both sides of the Hero; close-up: his eyes go left, right, left; the friends exchange a knowing look. 8-15s: the Hero takes off his coat and puts it on Girl 1 shoulders and says "You look cold." She smiles: "Thank you." Cut to Girl 2, offended, arms crossed, looks away. Cut to the friends, Friend 2 slowly shakes his head. Upbeat 80s synth-pop, heels on pavement, natural subtle reactions, no tears.' },
+};
+async function omniProbeCreate(env, p, urls) {
+  const contents = [{ type: 'prompt', text: p.prompt }, ...urls.images.map((url, i) => ({ type: 'refer_image', url, id: `image_${i + 1}` })),
+    ...(urls.video ? [{ type: 'refer_video', url: urls.video, id: 'video_1', refer_type: 'feature', keep_original_sound: 'no' }] : [])];
+  const settings = { resolution: '720p', duration: p.dur, audio: p.audio ? 'native' : 'off', aspect_ratio: '9:16', multi_shot: false };
+  const j = await (await fetch(`${KLING}/omni-video/kling-3.0-omni`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: await klingAuth(env) },
+    body: JSON.stringify({ contents, settings, options: { watermark_info: { enabled: false } } }) })).json().catch(() => ({}));
+  if (j.data?.id && !(j.code && j.code !== 0)) return { task: j.data.id, api: 'new' };
+  if (!urls.video) throw new Error('kling ' + (j.message || j.code || 'no task'));
+  // запасной путь: прежний формат Omni (video_list, <<<image_N>>> / <<<video_1>>>)
+  const prompt = p.prompt.replace(/@image_(\d)/g, '<<<image_$1>>>').replace(/@video_1/g, '<<<video_1>>>');
+  const l = await (await fetch(`${KLING}/v1/videos/omni-video`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: await klingAuth(env) },
+    body: JSON.stringify({ model_name: 'kling-v3-omni', prompt, image_list: urls.images.map((u) => ({ image_url: u })), video_list: [{ video_url: urls.video, refer_type: 'feature', keep_original_sound: 'no' }],
+      mode: 'std', duration: String(p.dur), aspect_ratio: '9:16', sound: 'off', watermark_info: { enabled: false } }) })).json().catch(() => ({}));
+  if (l.data?.task_id && !(l.code && l.code !== 0)) return { task: l.data.task_id, api: 'legacy', newError: String(j.message || j.code || '').slice(0, 200) };
+  throw new Error(`kling new: ${j.message || j.code} · legacy: ${l.message || l.code}`);
+}
+async function omniProbeGet(env, r) {
+  if (r.api !== 'legacy') return provGet(env, 'kling30o', r.task);
+  const j = await (await fetch(`${KLING}/v1/videos/omni-video/${encodeURIComponent(r.task)}`, { headers: { Authorization: await klingAuth(env) } })).json();
+  const st = j.data?.task_status, url = j.data?.task_result?.videos?.[0]?.url;
+  return { status: st === 'succeed' && url ? 'succeeded' : st === 'failed' ? 'failed' : 'running', url, error: { message: j.data?.task_status_msg || st } };
+}
+async function omniProbeTick(env, D) {
+  if (env.OMNI_PROBE !== '1' || !env.KLING_API_KEY) return;
+  const doc = await D.get('studio_meta/omniprobe');
+  if (!doc) {
+    const k = { startedAt: new Date(), cases: {} };
+    for (const [id, p] of Object.entries(OMNI_PROBES)) {
+      const urls = { images: [], video: null };
+      try {
+        for (const f of [...p.images, ...(p.video ? [p.video] : [])]) {
+          const r = await fetch(PROBE_SRC + f + '.enc.json'); if (!r.ok) throw new Error('нет файла ' + f + ' ' + r.status);
+          const key = `probe/${rand(6)}-${f}`; await env.MEDIA.put(key, await faceDecrypt(D, await r.json()), { httpMetadata: { contentType: f.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg' } });
+          if (f.endsWith('.mp4')) urls.video = `${SELF_URL}/m/${key}`; else urls.images.push(`${SELF_URL}/m/${key}`);
+        }
+        k.cases[id] = { status: 'queued', urls, ...(await omniProbeCreate(env, p, urls)) };
+      } catch (e) { k.cases[id] = { status: 'rejected', urls, error: e.message.slice(0, 400) }; }
+    }
+    await D.commit([upd('studio_meta/omniprobe', k)]);
+    return;
+  }
+  const k = doc.data; let changed = false;
+  for (const [id, r] of Object.entries(k.cases || {})) {
+    if (r.status !== 'queued' && r.status !== 'running') continue;
+    let t; try { t = await omniProbeGet(env, r); } catch (e) { continue; }
+    if (t.status === 'succeeded' && t.url) {
+      const vr = await fetch(t.url); if (!vr.ok) continue;
+      const key = `selftest/omni-${id}-${rand(6)}.mp4`; await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+      k.cases[id] = { ...r, status: 'succeeded', key }; changed = true;
+    } else if (t.status === 'failed') { k.cases[id] = { ...r, status: 'failed', error: JSON.stringify(t.error || {}).slice(0, 300) }; changed = true; }
+    else if (t.status !== r.status) { k.cases[id].status = t.status; changed = true; }
+  }
+  const all = Object.values(k.cases || {});
+  if (!k.notified && all.length && all.every((r) => !['queued', 'running'].includes(r.status))) {
+    k.notified = true; changed = true;
+    for (const r of all) for (const u of [...(r.urls?.images || []), r.urls?.video].filter(Boolean)) { try { await env.MEDIA.delete(decodeURIComponent(u.split('/m/')[1])); } catch (e) {} }
+    try { await D.commit([del('studio_meta/facekey')]); } catch (e) {}
+    await notify(env, 'пробы Kling Omni готовы: ' + Object.entries(k.cases).map(([id, r]) => `${id} — ${r.status === 'succeeded' ? 'ок' : 'отказ'}`).join(', ') + '. Ролики: /selftest');
+  }
+  if (changed) await D.commit([upd('studio_meta/omniprobe', k)]);
+}
+function omniProbeHtml(op, base, esc) {
+  if (!op) return '';
+  const rows = Object.entries(op.cases || {}).map(([id, r]) => `<tr><td>${esc(OMNI_PROBES[id]?.name || id)}<br>${(r.urls?.images || []).map((u) => `<img src="${esc(u)}" width="60">`).join('')}</td><td>${esc(r.status)} ${esc(r.api || '')}</td><td>≈ ${Math.round((OMNI_PROBES[id]?.units || 0) * (OMNI_PROBES[id]?.dur || 0) * 10) / 10} units</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
+  return `<h2>Пробы Kling 3.0 Omni (720p, 9:16)</h2><p>Начаты: ${esc(op.startedAt)}. Точные списания — в таблице «реальные списания».</p><table><tr><th>Проба</th><th>Статус</th><th>Ожидаемо</th><th>Ролик</th></tr>${rows}</table>`;
+}
 function klingHtml(kt, base, esc) {
   if (!kt) return '<h2>Проба Kling</h2><p>ждём ключ KLING_API_KEY</p>';
   const rows = Object.entries(kt.cases || {}).map(([tpl, r]) => `<tr><td>${esc(tpl)}${r.audio === false ? ' (без звука)' : ''}<br><img src="${esc(r.img)}" width="90"></td><td>${esc(r.status)}</td><td>${r.units ? r.units + ' units ≈ $' + r.costUsd : (r.status === 'rejected' || r.status === 'failed' ? '0' : '')}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="200"></video>` : esc(r.error || '')}</td></tr>`).join('');
@@ -1187,12 +1264,12 @@ function faceHtml(ft, base, esc) {
   return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
 <table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
 }
-function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke) {
+function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${omniProbeHtml(op, base, esc)}${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -1217,6 +1294,7 @@ export default {
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
     try { await realKlingTick(env, D, '__REAL_FACE' in env ? env.__REAL_FACE : REAL_FACE); } catch (e) { console.log('realkling', e.message); }
     try { await klingE2ETick(env, D, this); } catch (e) { console.log('klinge2e', e.message); }
+    try { await omniProbeTick(env, D); } catch (e) { console.log('omniprobe', e.message); }
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
@@ -1260,7 +1338,8 @@ export default {
       let ct = null; try { ct = (await (await getDb()).get('studio_meta/cartoontest'))?.data; } catch (e) {}
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
       const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; } catch (e) {}
-      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
+      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env) }, origin);
 
