@@ -718,10 +718,11 @@ await t('курс: подтверждение админом → оплачен�
   eq((await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 'nouid' }, 'admin'), env)).status, 404, 'без ученика нельзя');
   put('students/s9', { email: 'bakyt@alievacademy.com', plan: 'group', unlockedModules: 3, status: 'active' });
   const c = await (await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 's9', login: 'bakyt@alievacademy.com', password: 'Xy12345678ab' }, 'admin'), env)).json();
-  eq([c.status, c.credits], ['paid', 1500]); eq(cr('s9'), 1500); eq(store['plans/group'].data.seatsLeft, 2);
+  eq([c.status, c.credits], ['paid', 3000]); eq(cr('s9'), 3000); eq(store['plans/group'].data.seatsLeft, 2);
   const r = await (await W.fetch(req(`/course/status?order=${o.order}&key=${o.key}`, null, null), env)).json();
   eq([r.status, r.access.login, r.access.password], ['paid', 'bakyt@alievacademy.com', 'Xy12345678ab']);
-  eq((await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 's9' }, 'admin'), env)).status, 409, 'второй раз нельзя'); eq(cr('s9'), 1500);
+  eq((await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 's9' }, 'admin'), env)).status, 409, 'второй раз нельзя'); eq(cr('s9'), 3000);
+  eq([mod.COURSE_CREDITS.basic, mod.COURSE_CREDITS.mentor], [1000, 1000]);
 });
 await t('курс: отклонение; мест нет → 409; лимит 5 заявок с адреса в сутки; чужой сайт → 403', async () => {
   reset({ OPEN: '0' }); put('plans/basic', { price: 4999 }); put('plans/group', { price: 43999, seatsLeft: 0 });

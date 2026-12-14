@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.48';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.49';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -291,7 +291,7 @@ async function authLogin(env, D, me, b, cf, ctx) {
    автор подтверждает в админке (там же создаётся ученик) → покупатель на той же странице видит логин и пароль.
    Цену берём только из Firestore plans/{id}.price (из браузера не доверяем). */
 export const COURSE_PLANS = { basic: { modules: 1, name: 'Базовый' }, mentor: { modules: 3, name: 'С наставником' }, group: { modules: 3, name: 'Мини-группа' } };
-export const COURSE_GROUP_CREDITS = 1500;   // кредиты студии в тарифе «Мини-группа» (предложение, ждёт «ок» автора)
+export const COURSE_CREDITS = { basic: 1000, mentor: 1000, group: 3000 };   // кредиты студии по тарифу курса, один раз после подтверждения оплаты (решение автора 14.12)
 const COURSE_DAY_LIMIT = 5;                 // новых заявок с одного адреса в сутки
 const ipHash = async (ip) => b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('aal|' + ip))).slice(0, 16);
 export const courseCode = (id) => 'AAL-' + id.slice(-5).toUpperCase();
@@ -363,10 +363,9 @@ async function courseAdmin(req, env, D, me, path, url, origin) {
     const login = String(b.login || st.data.email || '').slice(0, 80), password = String(b.password || '').slice(0, 64);
     await D.commit([upd(`course_orders/${id}`, { status: 'paid', uid, access: { login, password }, doneBy: me.email, doneAt: new Date() }, { merge: true, updateTime: o.updateTime }),
       upd(`students/${uid}`, { courseOrder: id, paidAmount: o.data.amount, paidAt: new Date(), phone: o.data.phone }, { merge: true })]);
-    let credits = 0;
+    let credits = Number(COURSE_CREDITS[o.data.plan] || 0);
+    if (credits) { try { await adminCredit(D, uid, credits, me.email, `Курс, тариф «${o.data.planName}»: кредиты студии`); } catch (e) { credits = 0; console.log('course credits', e.message); } }
     if (o.data.plan === 'group') {
-      credits = Number(env.COURSE_GROUP_CREDITS || COURSE_GROUP_CREDITS);
-      try { await adminCredit(D, uid, credits, me.email, 'Тариф «Мини-группа»: кредиты студии в подарок'); } catch (e) { credits = 0; console.log('course credits', e.message); }
       try { const pg = await D.get('plans/group'); const sl = pg?.data.seatsLeft;
         if (typeof sl === 'number' && sl > 0) await D.commit([upd('plans/group', { seatsLeft: sl - 1 }, { merge: true, updateTime: pg.updateTime })]); } catch (e) {}
     }
