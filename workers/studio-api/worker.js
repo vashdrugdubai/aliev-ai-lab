@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.56';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.57';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -1753,7 +1753,13 @@ export default {
         if (b.tpl && !draft) { try { await D.commit([inc('studio_meta/tplstats', `uses.${String(b.tpl).replace(/[^a-z0-9_]/gi, '').slice(0, 30)}`, parts)]); } catch (e) {} }
         if (!me.admin) { try { const u1 = await D.get(`studio_users/${me.uid}`), dj = u1?.data.dayKey === today ? Number(u1.data.dayJobs || 0) : 0;
           await D.commit([upd(`studio_users/${me.uid}`, { dayKey: today, dayJobs: dj + parts }, { merge: true }),
-            upd(`studio_meta/spend-${today}`, { usd: Math.round((Number(spend?.data.usd || 0) + estUsd) * 10000) / 10000, jobs: Number(spend?.data.jobs || 0) + parts }, { merge: true })]); } catch (e) { console.log('limits', e.message); } }
+            upd(`studio_meta/spend-${today}`, { usd: Math.round((Number(spend?.data.usd || 0) + estUsd) * 10000) / 10000, jobs: Number(spend?.data.jobs || 0) + parts }, { merge: true })]);
+          // 80 % дневного лимита — одно сообщение в Telegram за сутки (решение автора 14.12)
+          const cap = Number(env.DAY_USD || 40), was = Number(spend?.data.usd || 0), now = was + estUsd;
+          if (now >= cap * 0.8 && !spend?.data.warn80) {
+            await D.commit([upd(`studio_meta/spend-${today}`, { warn80: true }, { merge: true })]);
+            await notify(env, `потрачено 80 % дневного лимита: $${now.toFixed(2)} из $${cap} (${today}). При $${cap} новые ролики клиентов встанут на паузу до завтра.`);
+          } } catch (e) { console.log('limits', e.message); } }
         // журнал согласий: кто, когда, к какому ролику подтвердил согласие людей на фото
         if (images.length && b.consent === true) {
           try { await D.commit([upd(`studio_consents/${me.uid}-${group}`, { uid: me.uid, email: me.email || '', kind: 'photo_person', group, tpl: String(b.tpl || ''), photos: images.length,

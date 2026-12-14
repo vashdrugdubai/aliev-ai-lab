@@ -523,6 +523,11 @@ await t('лимиты: 20 роликов в сутки на человека, д
   const p = await W.fetch(req('/jobs', JOB, 'user'), env); eq(p.status, 503); eq((await p.json()).error, 'paused'); eq(cr('u1'), 5000);
   reset(); put('studio_users/u1', { credits: 5000 }); await W.fetch(req('/jobs', JOB, 'user'), env);
   const k = Object.keys(store).find((x) => x.startsWith('studio_meta/spend-')); eq(store[k].data.jobs, 1); eq(store['studio_users/u1'].data.dayJobs, 1);
+  // 80 % дневного лимита → одно сообщение в Telegram
+  reset({ DAY_USD: '1.4' }); put('studio_users/u1', { credits: 5000 }); tg.length = 0;
+  eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 200);
+  if (tg.filter((x) => /80 %/.test(x)).length !== 1) throw new Error('нет сообщения 80 %: ' + tg.join(' | '));
+  const k2 = Object.keys(store).find((x) => x.startsWith('studio_meta/spend-')); eq(store[k2].data.warn80, true);
 });
 
 await t('главная: просмотры и повторы шаблонов; витрина только с согласия автора ролика; админ может скрыть', async () => {
