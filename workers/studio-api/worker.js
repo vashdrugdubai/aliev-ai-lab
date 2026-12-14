@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.49';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.50';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -290,7 +290,7 @@ async function authLogin(env, D, me, b, cf, ctx) {
    Покупатель без входа: тариф → имя и WhatsApp → QR + сумма + код → «Я оплатил» → автору в Telegram →
    автор подтверждает в админке (там же создаётся ученик) → покупатель на той же странице видит логин и пароль.
    Цену берём только из Firestore plans/{id}.price (из браузера не доверяем). */
-export const COURSE_PLANS = { basic: { modules: 1, name: 'Базовый' }, mentor: { modules: 3, name: 'С наставником' }, group: { modules: 3, name: 'Мини-группа' } };
+export const COURSE_PLANS = { basic: { modules: 1, name: 'Базовый' }, mentor: { modules: 3, name: 'Мини-группа' }, group: { modules: 3, name: 'С наставником' } };   // названия по ценам: 17 499 = Мини-группа, 43 999 = С наставником (автор 14.12)
 export const COURSE_CREDITS = { basic: 1000, mentor: 1000, group: 3000 };   // кредиты студии по тарифу курса, один раз после подтверждения оплаты (решение автора 14.12)
 const COURSE_DAY_LIMIT = 5;                 // новых заявок с одного адреса в сутки
 const ipHash = async (ip) => b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('aal|' + ip))).slice(0, 16);
