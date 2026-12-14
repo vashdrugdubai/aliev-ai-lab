@@ -333,7 +333,7 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .welv::after{content:'';position:absolute;inset:-1px;z-index:1;pointer-events:none;
   background:linear-gradient(to right,rgb(var(--wc)) 0,rgba(var(--wc),.6) calc(var(--wl) * .35),rgba(var(--wc),0) var(--wl),rgba(var(--wc),0) calc(100% - var(--wl)),rgba(var(--wc),.6) calc(100% - var(--wl) * .35),rgb(var(--wc)) 100%),
     linear-gradient(to bottom,rgb(var(--wc)) 0,rgba(var(--wc),.6) calc(var(--wt) * .35),rgba(var(--wc),0) var(--wt),rgba(var(--wc),0) calc(100% - var(--wb)),rgba(var(--wc),.6) calc(100% - var(--wb) * .35),rgb(var(--wc)) 100%)}
-.welv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.welv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transform:translateZ(0);-webkit-transform:translateZ(0)}
 .welsnd{position:absolute;right:19%;bottom:23%;z-index:2;display:inline-flex;align-items:center;gap:.3rem;font:500 12px Inter,-apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:.32rem .7rem;cursor:pointer;opacity:.72;transition:opacity .2s}
 .welsnd:hover,.welsnd.on{opacity:1}
 .welsnd.on{color:#5fe1e6;border-color:rgba(95,225,230,.5)}
@@ -789,6 +789,13 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
   .welsnd{font-size:clamp(14px,1.05vw,17px);padding:.5rem 1.05rem;gap:.45rem;opacity:.92;background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.35)}
 }
 .stp{font-size:.88em;color:#d6d6db;font-weight:500}.stp em{font-style:normal;color:#9fe8ff;font-weight:600}
+/* 14.12 вечер, плавная прокрутка: размытие (backdrop-filter) поверх играющего видео пересчитывается в каждом кадре — на iPhone ролик и скролл «зависали».
+   Над видео — без размытия, чуть плотнее фон. Шапка на телефоне — без размытия. */
+.welsnd{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.5)!important}
+.vt .bdg span,.vt .tx .mdl,.mcard.mv .ic{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.vt .bdg span{background:rgba(6,13,20,.78)}.vt .tx .mdl{background:rgba(6,13,20,.78)}
+.welv{contain:paint}
+@media (hover:none){.top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(6,13,20,.96)!important}}
 </style>
 </head>
 <body>
@@ -857,7 +864,7 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
   <main id="v-home" class="view">
     <div class="wrap">
       <!-- 14.12: приветственный ролик автора — вверху главной, без звука, кнопка «со звуком» (на телефоне — на всю ширину) -->
-      <section id="welSec" class="welv"><video id="welV" src="tpl/welcome.mp4" poster="tpl/welcome.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto"></video>
+      <section id="welSec" class="welv"><video id="welV" poster="tpl/welcome.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
         <button class="welsnd" id="welSnd" onclick="welSound()"><span id="welIc">🔊</span> <span id="welTx" data-i="wel_on">Со звуком</span></button></section>
       <section class="hero home-hero">
         <div class="h-label" data-i="hero_l">Студия ИИ-видео</div>
@@ -1948,8 +1955,12 @@ function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return; const
   function welUi(){ b.classList.toggle('on', !v.muted); $('welIc').textContent = v.muted ? '🔊' : '🔇'; const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); } }
 // вне экрана и на других вкладках — пауза; без звука снова играет по кругу
 (function(){ const v = document.getElementById('welV'); if (!v || !('IntersectionObserver' in window)) return; v.muted = true; v.defaultMuted = true;
-  if (matchMedia('(max-width:720px)').matches) { v.poster = 'tpl/welcome-v.jpg'; v.src = 'tpl/welcome-v.mp4'; v.load(); v.play().catch(()=>{}); }   // телефон — вертикальная версия
-  new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(()=>{}); else v.pause(); })).observe(v); })();
+  // 14.12 вечер: ролик выбираем сразу (раньше телефон сначала качал широкую версию и менял src — лишняя загрузка и рывок)
+  const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4';
+  // пауза, только когда ролик почти ушёл с экрана (<15 %): раньше play/pause дёргались на самой границе при каждом движении скролла
+  let on = null; new IntersectionObserver(es => es.forEach(e => { const vis = e.intersectionRatio >= .15; if (vis === on) return; on = vis;
+    if (vis) { if (v.paused) v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }), {threshold:[0, .15, .5]}).observe(v);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); else if (on) v.play().catch(()=>{}); }); })();
 // черновики видит только админ (и локальный просмотр файла / localhost)
 const draftOk = () => (window.LIVE && LIVE.on && LIVE.me && LIVE.me.admin) || /^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
 /* примеры из нашей студии (12.12, Seedance 2.0, 720p, 5 сек, герои уроков) — показываем на странице шаблона под описанием */
