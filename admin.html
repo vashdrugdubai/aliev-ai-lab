@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<script>/* красивый адрес: /admin.html → /admin, /index.html → / (GitHub Pages отдаёт /admin как admin.html) */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Admin — ALIEV AI LAB</title>
@@ -900,7 +901,7 @@ async function finishOrder(uid, email, password) {
   try {
     const j = await studioApi('/admin/course/confirm', { order: o.order, uid, login: email, password });
     logActivity(`Оплата курса подтверждена: ${email}, ${planName(o.plan)}, ${money(o.amount)} сом${j.credits ? `, +${j.credits} кр. студии` : ''}`);
-    const msg = `Здравствуйте, ${o.name}! Оплата получена, доступ к курсу ALIEV AI LAB открыт.\nСайт: https://alievai.com/student.html\nЛогин: ${email.replace('@' + LOGIN_DOMAIN, '')}\nПароль: ${password}`;
+    const msg = `Здравствуйте, ${o.name}! Оплата получена, доступ к курсу ALIEV AI LAB открыт.\nСайт: https://alievai.com/kabinet\nЛогин: ${email.replace('@' + LOGIN_DOMAIN, '')}\nПароль: ${password}`;
     if (confirm(`Готово: доступ открыт${j.credits ? `, начислено ${j.credits} кредитов студии` : ''}. Покупатель увидит логин и пароль на сайте.\n\nОтправить ему логин и пароль ещё и в WhatsApp?`))
       window.open('https://wa.me/' + String(o.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank');
   } catch (e) { alert('Ученик создан, но заявку отметить не получилось: ' + e.message + '. Нажмите «Подтвердить» ещё раз позже или напишите покупателю логин и пароль сами.'); }
@@ -1202,7 +1203,7 @@ window.previewLesson = function(id) {
   const plan = prompt('Предпросмотр как ученик с тарифом: basic (Базовый), mentor (С наставником) или group (Мини-группа)', 'mentor');
   if (plan === null) return;
   const p = PLAN_IDS.includes(plan.trim()) ? plan.trim() : 'basic';
-  window.open(`student.html?preview=${encodeURIComponent(id)}&plan=${p}`, '_blank');
+  window.open(`kabinet?preview=${encodeURIComponent(id)}&plan=${p}`, '_blank');
 };
 
 // ── DASHBOARD ────────────────────────────────────────

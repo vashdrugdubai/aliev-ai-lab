@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<script>/* красивый адрес: /admin.html → /admin, /index.html → / (GitHub Pages отдаёт /admin как admin.html) */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALIEV AI LAB — Платформа</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&display=swap" rel="stylesheet">
+
+<!-- Firebase SDK -->
+<script src="onelogin.js"></script>
+<script src="partner-links.js"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, setDoc, serverTimestamp, onSnapshot }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ╔══════════════════════════════════════════════════════╗
+  // ║  ЗАМЕНИ ЭТИ ЗНАЧЕНИЯ НА СВОИ ИЗ FIREBASE CONSOLE   ║
+  // ╚══════════════════════════════════════════════════════╝
+  const firebaseConfig = {
+    apiKey:            "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs",
+    authDomain:        "aliev-ai-lab.firebaseapp.com",
+    projectId:         "aliev-ai-lab",
+    storageBucket:     "aliev-ai-lab.firebasestorage.app",
+    messagingSenderId: "719055180114",
+    appId:             "1:719055180114:web:c0eff9d99e0386ceed6a8b",
+    measurementId:     "G-J7JNSXHJT0"
+  };
+
+  // Предпросмотр из админки работает со входом админа (приложение 'admin'), обычный кабинет — со своим входом.
+  const app  = new URLSearchParams(location.search).get('preview') ? initializeApp(firebaseConfig, 'admin') : initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+  // Доступ к Firestore для обычных (не module) скриптов ниже: уроки и прогресс
+  window._fb = { db, doc, getDoc, updateDoc, collection, query, where, getDocs, arrayUnion, serverTimestamp };
+
+  // ── Предпросмотр урока админом: student.html?preview=<id урока>&plan=<basic|mentor|group> ──
+  const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
+  const PREVIEW = new URLSearchParams(location.search).get('preview');
+  // Встроенные браузеры приложений: вход в них не сохраняется отдельно от Safari/Chrome → не пускаем
+  const INAPP_UA = navigator.userAgent || '';
+  const INAPP_NAME = /Instagram/i.test(INAPP_UA) ? 'Instagram' : /FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(INAPP_UA) ? 'Facebook' : /musical_ly|BytedanceWebview|TikTok|ByteLocale/i.test(INAPP_UA) ? 'TikTok' : /WhatsApp/i.test(INAPP_UA) ? 'WhatsApp' : /Telegram/i.test(INAPP_UA) ? 'Telegram' : /Snapchat/i.test(INAPP_UA) ? 'Snapchat' : /Line\//i.test(INAPP_UA) ? 'LINE' : /; wv\)/.test(INAPP_UA) ? 'приложения' : '';
+  const IN_APP = !!INAPP_NAME && !new URLSearchParams(location.search).has('inapp_ok');
+  window.copyCourseLink = async function () {
+    const url = location.origin + location.pathname, b = document.getElementById('inappCopy');
+    try { await navigator.clipboard.writeText(url); b.textContent = 'Ссылка скопирована ✓ Вставьте её в Safari или Chrome'; }
+    catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); b.textContent = 'Ссылка скопирована ✓'; } catch (e2) { b.textContent = 'Скопируйте ссылку ниже'; } t.remove(); }
+  };
+  if (IN_APP) {
+    const go = () => {
+      document.getElementById('inappName').textContent = INAPP_NAME === 'приложения' ? 'приложения' : INAPP_NAME;
+      const url = location.origin + location.pathname;
+      document.getElementById('inappUrl').textContent = url;
+      if (/Android/i.test(INAPP_UA)) { const c = document.getElementById('inappChrome'); c.style.display = 'block'; c.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; }
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('inappPage').classList.add('active');
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  }
+  window._preview = null;
+  async function startPreview(user) {
+    const fb = window._fb;
+    const plan = new URLSearchParams(location.search).get('plan') || 'basic';
+    let lesson = null;
+    try {
+      const s = await getDoc(doc(db, 'lessons', PREVIEW));
+      if (s.exists()) lesson = { id: s.id, ...s.data() };
+    } catch(e) { console.warn(e); }
+    if (!lesson) { alert('Урок не найден'); return; }
+    let list = [];
+    try {
+      const snap = await getDocs(query(collection(db, 'lessons'), where('module', '==', lesson.module)));
+      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+    } catch(e) { list = [lesson]; }
+    list.sort((a, b) => (a.num || 0) - (b.num || 0));
+    window._preview = { plan };
+    window._currentUser = { uid: user.uid, email: user.email, data: { plan, unlockedModules: 7, name: 'Предпросмотр' }, preview: true };
+    const bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#f6c90e;color:#000;font-size:12px;text-align:center;padding:6px;font-family:sans-serif';
+    bar.textContent = `Предпросмотр как ученик (тариф: ${({basic:'Базовый',mentor:'Мини-группа',group:'С наставником'})[plan] || plan}). Скрытые уроки помечены «скрыт». Прогресс не сохраняется.`;
+    document.body.appendChild(bar);
+    renderLessonList(lesson.module, list, Math.max(0, list.findIndex(x => x.id === lesson.id)));
+  }
+
+  const LOGIN_DOMAIN = 'alievacademy.com';
+  const OL = window.OneLogin;
+
+  // Блокировка: админом (с причиной) или автоматически (3+ устройства за сутки). Экран KY/RU/EN + WhatsApp
+  function showBlocked(kind, reason, auto) {
+    showPage('loginPage');
+    OL.show('blocked', { reason: auto ? '' : (reason || ''), onAgain: () => showPage('loginPage') });
+  }
+  window.showBlocked = showBlocked;
+  window.backToLogin = async function () {
+    try { if (auth.currentUser) await signOut(auth); } catch (e) {}
+    showPage('loginPage');
+  };
+
+  window.submitAuth = function() { window.doLogin(); };
+  // после покупки на главной: логин уже подставлен (?login=имя)
+  try { const pl = new URLSearchParams(location.search).get('login'); if (pl && /^[a-z0-9._@-]{2,80}$/i.test(pl)) { const fill = () => { const el = document.getElementById('loginEmail'); if (el && !el.value) el.value = pl; }; fill(); document.addEventListener('DOMContentLoaded', fill); } } catch (e) {}
+
+  // ── Логин ──
+  window.doLogin = async function() {
+    if (IN_APP) { showPage('inappPage'); return; }
+    let email = document.getElementById('loginEmail').value.trim().toLowerCase();
+    if (email && !email.includes('@')) email += '@' + LOGIN_DOMAIN; // можно ввести только имя
+    const pass  = document.getElementById('loginPass').value;
+    const errEl = document.getElementById('loginError');
+    errEl.textContent = '';
+    if (!email || !pass) { errEl.textContent = 'Введите логин и пароль'; return; }
+    document.getElementById('btn-login-text').textContent = 'Входим…';
+    window._loginInProgress = true;
+
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, pass);
+      await handleDeviceCheck(cred.user);
+    } catch(e) {
+      window._loginInProgress = false;
+      document.getElementById('btn-login-text').textContent = 'Войти';
+      if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/user-not-found') {
+        errEl.textContent = 'Неверный логин или пароль';
+      } else if (e.code === 'permission-denied') {
+        errEl.textContent = 'Вход прервался. Нажмите «Войти» ещё раз. Если не помогает — свяжитесь с администратором.';
+      } else if (e.code === 'auth/network-request-failed' || e.code === 'unavailable') {
+        errEl.textContent = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
+      } else {
+        errEl.textContent = 'Ошибка: ' + e.message;
+      }
+    }
+  };
+
+  // ── Проверка лимита устройств ──
+  async function handleDeviceCheck(user) {
+    if (PREVIEW && ADMIN_EMAILS.includes(user.email)) { window._loginInProgress = false; return startPreview(user); }
+    const ref = doc(db, 'students', user.uid);
+    let snap;
+    try { snap = await getDoc(ref); }
+    catch (e) {
+      // Токен входа мог ещё не дойти до базы: обновляем и пробуем ещё раз
+      if (e.code !== 'permission-denied' || !auth.currentUser) throw e;
+      await auth.currentUser.getIdToken(true);
+      snap = await getDoc(ref);
+    }
+
+    if (!snap.exists()) {
+      // Профиль ученика создаёт только админ
+      await signOut(auth);
+      window._loginInProgress = false;
+      document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.';
+      document.getElementById('btn-login-text').textContent = 'Войти';
+      return;
+    }
+
+    const data = snap.data();
+    if (data.status === 'deleted') {
+      await signOut(auth);
+      window._loginInProgress = false;
+      document.getElementById('btn-login-text').textContent = 'Войти';
+      document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.';
+      return;
+    }
+    if (data.status === 'blocked') {
+      await signOut(auth);
+      window._loginInProgress = false;
+      document.getElementById('btn-login-text').textContent = 'Войти';
+      showBlocked('blocked', data.blockReason);
+      return;
+    }
+    // Один активный вход: новая сессия выбивает прежнюю, сервер считает устройства (3+ за сутки — блок)
+    const lr = await OL.login(user);
+    if (lr.blocked || lr.deleted) {
+      await signOut(auth);
+      window._loginInProgress = false;
+      document.getElementById('btn-login-text').textContent = 'Войти';
+      if (lr.deleted) { document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.'; return; }
+      showBlocked('blocked', lr.reason, lr.auto);
+      return;
+    }
+
+    // Успешный вход — свежие данные и одна активная сессия
+    const freshSnap = await getDoc(ref);
+    const freshData = freshSnap.data();
+    window._loginInProgress = false;
+    window._currentUser = { uid: user.uid, email: user.email, data: freshData };
+    window._freshLogin = true;
+    await claimSession(user, lr.offline);
+    loadDashboard(user.email, freshData);
+    if (lr.warn) OL.show('warn');
+  }
+
+  // ── Одна активная сессия: вход в другом браузере/на другом устройстве завершает эту (вкладки одного браузера — одна сессия) ──
+  async function claimSession(user, writeSelf) {
+    const sid = OL.sid() || OL.newSid();
+    const ref = doc(db, 'students', user.uid);
+    // сервер недоступен — записываем сессию сами (без подсчёта устройств)
+    if (writeSelf) { try { await updateDoc(ref, { sessionId: sid, lastLoginAt: serverTimestamp() }); } catch(e) { console.warn('Сессия не сохранена:', e.code || e.message); } }
+    if (window._sessionUnsub) window._sessionUnsub();
+    window._sessionUnsub = onSnapshot(ref, async (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      const stop = async () => { if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; } await signOut(auth); window._currentUser = null; };
+      if (d.status === 'blocked') { await stop(); showBlocked('blocked', d.blockReason, d.blockAuto); return; }
+      if (d.status === 'deleted') { await stop(); showPage('loginPage'); document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.'; return; }
+      if (d.sessionId && d.sessionId !== OL.sid()) {
+        await stop(); OL.clearSid(); showPage('loginPage');
+        document.getElementById('loginError').textContent = OL.t('kicked');
+        OL.show('kicked', { onAgain: () => document.getElementById('loginEmail')?.focus() });
+        return;
+      }
+      if (window._currentUser) window._currentUser.data = d;
+    }, () => {});
+  }
+
+  // ── Выход ──
+  window.doLogout = async function() {
+    if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; }
+    OL.clearSid();
+    await signOut(auth);
+    showPage('loginPage');
+    document.getElementById('btn-login-text').textContent = 'Войти';
+    document.getElementById('loginEmail').value = '';
+    document.getElementById('loginPass').value = '';
+  };
+
+  // ── Слушаем auth state (при обновлении страницы) ──
+  onAuthStateChanged(auth, async (user) => {
+    // Пропускаем если идёт процесс входа — handleDeviceCheck сам всё сделает
+    if (window._loginInProgress) return;
+    if (IN_APP) { if (user) await signOut(auth); return; }
+    if (user && PREVIEW && ADMIN_EMAILS.includes(user.email)) { startPreview(user); return; }
+    if (user) {
+      const ref = doc(db, 'students', user.uid);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) { await signOut(auth); showPage('loginPage'); return; }
+      const data = snap.data();
+      if (data.status === 'blocked') { await signOut(auth); showBlocked('blocked', data.blockReason, data.blockAuto); return; }
+      if (data.status === 'deleted') {
+        await signOut(auth); showPage('loginPage');
+        document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.'; return;
+      }
+      let writeSelf = false;
+      if (!OL.sid()) {
+        // вход сохранён, а сессии ещё нет (первый заход после обновления сайта) — считаем это входом
+        const lr = await OL.login(user);
+        if (lr.blocked) { await signOut(auth); showBlocked('blocked', lr.reason, lr.auto); return; }
+        writeSelf = !!lr.offline;
+        if (lr.warn) setTimeout(() => OL.show('warn'), 300);
+      } else if (data.sessionId && data.sessionId !== OL.sid()) {
+        // пока страница была закрыта, вошли с другого устройства
+        await signOut(auth); OL.clearSid(); showPage('loginPage');
+        document.getElementById('loginError').textContent = OL.t('kicked');
+        OL.show('kicked'); return;
+      }
+      window._currentUser = { uid: user.uid, email: user.email, data };
+      await claimSession(user, writeSelf);
+      loadDashboard(user.email, data);
+    }
+  });
+
+  // ── Студия: бета-тестерам открывается сразу (тот же вход), остальным — «Скоро» ──
+  const STUDIO_URL = 'studio/';
+  const STUDIO_API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  window.openStudio = async function () {
+    const d = window._currentUser?.data;
+    if (d && (d.studioBeta || window._studioOpen)) { location.href = STUDIO_URL; return; }
+    try { const s = await (await fetch(STUDIO_API + '/public/status')).json(); if (s.open) { location.href = STUDIO_URL; return; } } catch (e) {}   // OPEN=students → открыто всем ученикам
+    const m = document.getElementById('studioSoon'), t = document.getElementById('studioSoonText');
+    t.textContent = 'Скоро откроется для учеников. Мы сообщим, когда можно будет создавать ролики.';
+    m.classList.add('open');
+    try {
+      const r = await fetch(STUDIO_API + '/public/status'); const j = r.ok ? await r.json() : {};
+      if (j.openDate) t.textContent = 'Скоро откроется для учеников — ' + new Date(j.openDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '. Мы сообщим, когда можно будет создавать ролики.';
+    } catch (e) {}
+  };
+  function updateStudioCard(data) {
+    const go = document.getElementById('studioCardGo'); if (!go) return;
+    go.textContent = data.studioBeta ? 'Открыть студию →' : 'Скоро откроется';
+    if (data.studioBeta) document.getElementById('studioCardSub').textContent = 'У вас бета-доступ: генерация видео, озвучка героев и монтаж, вход тем же логином.';
+    if (!data.studioBeta) fetch(STUDIO_API + '/public/status').then((r) => r.json()).then((s) => { if (!s.open) return; window._studioOpen = true;
+      go.textContent = 'Открыть студию →'; document.getElementById('studioCardSub').textContent = 'Студия открыта для учеников курса: генерация видео, озвучка героев и монтаж, вход тем же логином.'; }).catch(() => {});
+  }
+
+  function loadDashboard(email, data) {
+    updateStudioCard(data);
+    document.getElementById('userEmail').textContent = email;
+    const wmEl = document.getElementById('userEmailWm');
+    if (wmEl) wmEl.textContent = email;
+    document.getElementById('dash-greeting').textContent = 'Привет, ' + (data.name || 'студент') + ' 👋';
+    const unlocked = data.unlockedModules ?? 0;
+    const subEl = document.querySelector('.dash-hero-sub-fu');
+    if (subEl) subEl.innerHTML = unlocked > 0
+      ? 'Продолжай обучение — ты на правильном пути<br><a href="https://t.me/+8aHqdwLtuE84NmM0" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.35);border-radius:8px;padding:6px 14px;font-size:13px;">🎁 Клуб ALIEV AI в Telegram →</a>'
+      : 'Аккаунт создан. Модули откроются после оплаты — <a href="https://wa.me/971589300286" target="_blank" style="color:#4ecdc4">напишите нам в WhatsApp</a>';
+    renderModules(unlocked);
+    updateProgress(unlocked);
+    window._freshLogin = false;
+    showPage('dashboardPage');
+  }
+
+  const MODULE_NAMES = [
+    'Старт: Добро пожаловать в будущее',
+    'Неделя 2: фильм 3–5 минут',
+    'Фото которое не отличить от реального',
+    'Оживи своё фото — создай видео',
+    'Собери рекламу за 15 минут',
+    'Твой стиль, твой бренд',
+    'Ты готов — выходи на рынок'
+  ];
+  const MODULE_TAGS = [
+    'Знакомство. Инструменты.',
+    'ChatGPT. Midjourney. Промпты.',
+    'Midjourney. Dreamina. Magnific.',
+    'Kling AI. Higgsfield. HeyGen.',
+    'Seedance. CapCut. ElevenLabs.',
+    'Suno. Udio. Контент.',
+    'Финальный проект. Сертификат.'
+  ];
+
+  const MODULE_GRADIENTS = [
+    'linear-gradient(135deg, rgba(20,60,80,0.95) 0%, rgba(10,30,50,0.98) 100%)',
+    'linear-gradient(135deg, rgba(30,50,90,0.95) 0%, rgba(10,20,60,0.98) 100%)',
+    'linear-gradient(135deg, rgba(20,70,70,0.95) 0%, rgba(5,35,50,0.98) 100%)',
+    'linear-gradient(135deg, rgba(50,30,80,0.95) 0%, rgba(20,10,50,0.98) 100%)',
+    'linear-gradient(135deg, rgba(60,40,20,0.95) 0%, rgba(30,15,5,0.98) 100%)',
+    'linear-gradient(135deg, rgba(20,60,40,0.95) 0%, rgba(5,30,20,0.98) 100%)',
+    'linear-gradient(135deg, rgba(60,20,40,0.95) 0%, rgba(30,5,20,0.98) 100%)',
+  ];
+
+  function renderModules(unlocked) {
+    const grid = document.getElementById('modulesGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    for (let i = 1; i <= 7; i++) {
+      const done = i < unlocked;
+      const current = i === unlocked;
+      const locked = i > unlocked;
+      const full = i === 7 ? ' fu-mod-full' : '';
+      const pct = done ? 100 : current ? Math.round(((unlocked-1)/7)*100) : 0;
+      const onclick = locked ? '' : `onclick="openCourse(${i})"`;
+      const statusBadge = done
+        ? `<div class="mod-status-badge done">✓ Завершён</div>`
+        : current
+        ? `<div class="mod-status-badge current">→ Текущий</div>`
+        : `<div class="mod-status-badge locked">🔒 Заблокирован</div>`;
+      grid.innerHTML += `
+        <div class="fu-mod-card${locked ? ' fu-mod-locked' : ''}${done ? ' fu-mod-done' : ''}${full}" ${onclick} style="background:${MODULE_GRADIENTS[i-1]}">
+          <div class="mod-card-inner">
+            <div class="mod-top-row">
+              <div class="mod-num-fu">0${i}</div>
+              ${statusBadge}
+            </div>
+            <div class="mod-name-fu">${MODULE_NAMES[i-1]}</div>
+            <div class="mod-tags-fu">${MODULE_TAGS[i-1]}</div>
+          </div>
+          <div class="mod-card-footer">
+            <div class="mod-prog-wrap"><div class="mod-prog-fill" style="width:${pct}%"></div></div>
+            <div class="mod-prog-txt">${done ? '100%' : current ? pct+'%' : '0%'}</div>
+          </div>
+        </div>`;
+    }
+  }
+
+  function updateProgress(unlocked) {
+    const pct = Math.max(0, Math.round(((unlocked - 1) / 7) * 100));
+    const bar = document.getElementById('progressBar');
+    const pctEl = document.getElementById('progressPct');
+    if (bar) bar.style.width = pct + '%';
+    if (pctEl) pctEl.textContent = pct + '%';
+    document.querySelectorAll('.prog-dot').forEach((dot, i) => {
+      dot.classList.remove('done', 'current');
+      if (i + 1 < unlocked) dot.classList.add('done');
+      else if (i + 1 === unlocked) dot.classList.add('current');
+    });
+  }
+</script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #000;
+    color: #fff;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* PAGES */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: flex; flex-direction: column; }
+
+  /* ── WATERMARK ── */
+  #watermark {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    overflow: hidden;
+  }
+  #watermark.visible { display: block; }
+  #watermark::before {
+    content: attr(data-text);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-30deg);
+    font-size: clamp(14px, 2vw, 20px);
+    color: rgba(255,255,255,0.045);
+    white-space: nowrap;
+    letter-spacing: 0.15em;
+    font-weight: 500;
+    text-shadow: none;
+  }
+  /* Повторяющийся узор водяного знака */
+  #watermark-grid {
+    position: absolute;
+    inset: -100px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 80px 40px;
+    transform: rotate(-25deg);
+    opacity: 0.032;
+  }
+  .wm-item {
+    font-size: 13px;
+    color: #fff;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    font-weight: 400;
+  }
+
+  /* ── LOGIN ── */
+  #loginPage {
+    align-items: center; justify-content: center;
+    background: url("top-bg.png") center/cover no-repeat;
+    position: relative;
+  }
+  #loginPage::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(6,13,20,0.3) 0%, rgba(6,13,20,0.75) 60%, rgba(6,13,20,0.97) 100%);
+    z-index: 0;
+  }
+  .login-box {
+    width: 100%; max-width: 380px; padding: 2.5rem;
+    position: relative; z-index: 1;
+    background: rgba(6,14,24,0.7);
+    border: 1px solid rgba(78,205,196,0.15);
+    border-radius: 18px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 0 60px rgba(78,205,196,0.08);
+  }
+  .form-group input {
+    background: rgba(10,22,35,0.8) !important;
+    border-color: rgba(78,205,196,0.15) !important;
+  }
+  .form-group input:focus { border-color: rgba(78,205,196,0.45) !important; }
+  .btn-login {
+    background: rgba(78,205,196,0.15) !important;
+    color: #c8d8e0 !important;
+    border: 1px solid rgba(78,205,196,0.4) !important;
+    transition: all 0.3s !important;
+  }
+  .btn-login:hover {
+    background: rgba(78,205,196,0.28) !important;
+    border-color: #4ecdc4 !important;
+    box-shadow: 0 0 20px rgba(78,205,196,0.3) !important;
+  }
+  .login-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.9rem; font-weight: 300;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    margin-bottom: 0.5rem; color: #c8d8e0;
+    animation: loginGlow 3s ease-in-out infinite;
+  }
+  .login-logo span { color: #73ecff; }
+  .login-logo-sub {
+    font-size: 9px; letter-spacing: 0.4em; color: rgba(78,205,196,0.4);
+    text-transform: uppercase; margin-bottom: 2.5rem; display: block;
+  }
+  @keyframes loginGlow {
+    0%,100% { text-shadow: 0 0 20px rgba(78,205,196,0.3), 0 0 50px rgba(78,205,196,0.1); }
+    50% { text-shadow: 0 0 40px rgba(78,205,196,0.6), 0 0 80px rgba(115,236,255,0.25); }
+  }
+  .login-title { font-size: 1.5rem; font-weight: 400; margin-bottom: 0.4rem; letter-spacing: -0.01em; }
+  .login-sub { font-size: 13px; color: #555; margin-bottom: 2.5rem; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 7px; }
+  .form-group input {
+    width: 100%; background: #0a0a0a; border: 1px solid #1c1c1c;
+    border-radius: 8px; padding: 13px 15px; font-size: 14px; color: #fff;
+    outline: none; font-family: inherit; transition: border-color 0.2s;
+  }
+  .form-group input:focus { border-color: #333; }
+  .form-group input::placeholder { color: #333; }
+  .login-error { font-size: 12px; color: #e05555; min-height: 18px; margin-bottom: 0.5rem; }
+  .btn-login {
+    width: 100%; background: #fff; color: #000; border: none;
+    border-radius: 8px; padding: 13px; font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: background 0.15s;
+  }
+  .btn-login:hover { background: #e8e8e8; }
+  .login-footer { margin-top: 1.5rem; font-size: 12px; color: #444; text-align: center; }
+  .login-footer a { color: #666; text-decoration: none; }
+  .login-footer a:hover { color: #fff; }
+
+  /* ── DASHBOARD ── */
+  #dashboardPage { flex-direction: column; }
+  .dash-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 2.5rem; border-bottom: 1px solid #111; flex-shrink: 0;
+  }
+  .dash-logo { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer; }
+  .dash-nav-right { display: flex; align-items: center; gap: 1.5rem; }
+  .dash-nav-right span { font-size: 12px; color: #555; }
+  .btn-logout { font-size: 12px; color: #555; background: none; border: none; cursor: pointer; font-family: inherit; }
+  .btn-logout:hover { color: #fff; }
+  .dash-body { padding: 3rem 2.5rem; max-width: 860px; margin: 0 auto; width: 100%; }
+  .dash-greeting { font-size: 1.4rem; font-weight: 400; margin-bottom: 0.4rem; }
+  .dash-sub { font-size: 13px; color: #555; margin-bottom: 3rem; }
+  .progress-label { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 0.6rem; }
+  .progress-bar-wrap { background: #111; border-radius: 4px; height: 3px; margin-bottom: 3rem; }
+  .progress-bar { height: 3px; background: #fff; border-radius: 4px; width: 14%; transition: width 0.5s ease; }
+  .section-title { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 1.5rem; }
+  .modules-list { list-style: none; border-top: 1px solid #111; }
+  .modules-list li { border-bottom: 1px solid #111; }
+  .mod-row {
+    display: flex; align-items: center; gap: 1.5rem;
+    padding: 1.3rem 0; cursor: pointer; text-decoration: none;
+    color: #fff; transition: color 0.15s;
+  }
+  .mod-row:hover { color: #888; }
+  .mod-row.locked { cursor: default; color: #333; }
+  .mod-row.locked:hover { color: #333; }
+  .mod-num { font-size: 11px; color: #333; width: 22px; flex-shrink: 0; }
+  .mod-row.completed .mod-num, .mod-row.active .mod-num { color: #666; }
+  .mod-info { flex: 1; }
+  .mod-name { font-size: 0.95rem; font-weight: 400; }
+  .mod-desc { font-size: 12px; color: #444; margin-top: 3px; }
+  .mod-row.locked .mod-desc { color: #222; }
+  .mod-status { font-size: 11px; color: #444; margin-left: auto; flex-shrink: 0; }
+  .mod-status.done { color: #4caf50; }
+  .mod-status.curr { color: #fff; }
+
+  /* ── COURSE PAGE ── */
+  #coursePage { flex-direction: column; }
+  .course-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 2.5rem; border-bottom: 1px solid #111; flex-shrink: 0;
+  }
+  .btn-back { font-size: 13px; color: #666; background: none; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; }
+  .btn-back:hover { color: #fff; }
+  .course-body { display: flex; flex: 1; overflow: hidden; }
+  .course-sidebar { width: 270px; border-right: 1px solid #111; padding: 2rem 0; flex-shrink: 0; overflow-y: auto; }
+  .sidebar-title { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: 0.12em; padding: 0 1.5rem; margin-bottom: 1rem; }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 12px; padding: 0.85rem 1.5rem;
+    cursor: pointer; font-size: 13px; color: #555;
+    border-left: 2px solid transparent; transition: all 0.15s;
+  }
+  .sidebar-item:hover { color: #ccc; background: #060606; }
+  .sidebar-item.active { color: #fff; border-left-color: #fff; background: #060606; }
+  .sidebar-item.locked { color: #222; cursor: default; }
+  .sidebar-item.locked:hover { color: #222; background: transparent; }
+  .lesson-num { font-size: 11px; color: #333; width: 18px; flex-shrink: 0; }
+  .sidebar-item.active .lesson-num { color: #666; }
+  .course-main { flex: 1; padding: 2.5rem; overflow-y: auto; }
+  .lesson-tag { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 1rem; }
+  .lesson-title { font-size: 1.5rem; font-weight: 400; margin-bottom: 1.5rem; line-height: 1.3; letter-spacing: -0.01em; }
+  .lesson-video {
+    background: #070707; border: 1px solid #111; border-radius: 10px;
+    aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center;
+    margin-bottom: 2rem; cursor: pointer; position: relative; overflow: hidden;
+  }
+  .lesson-video::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
+  }
+  .cheat-box { margin-top: 1.2rem; max-width: 640px; padding: 1rem 1.2rem; background: rgba(10,22,35,0.7); border: 1px solid rgba(78,205,196,0.18); border-radius: 12px; }
+  .cheat-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #c0dce4; margin-bottom: 0.6rem; }
+  .cheat-copy { font-size: 11px; color: #4ecdc4; background: none; border: 1px solid rgba(78,205,196,0.4); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .cheat-text { font-size: 13px; color: #8aa8b5; line-height: 1.7; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; }
+  .file-link { display: block; font-size: 13px; color: #4ecdc4; text-decoration: none; padding: 4px 0; }
+  .video-wm {
+    position: absolute; z-index: 3; pointer-events: none; user-select: none;
+    font-size: 13px; color: rgba(255,255,255,0.14); white-space: nowrap;
+    transition: left 6s linear, top 6s linear; text-shadow: 0 0 2px rgba(0,0,0,0.3);
+  }
+  .lesson-video:fullscreen .video-wm { font-size: 18px; }
+  .video-fs {
+    position: absolute; z-index: 4; right: 10px; top: 10px; width: 32px; height: 32px;
+    border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.45);
+    color: #fff; font-size: 16px; cursor: pointer; opacity: 0.7;
+  }
+  .video-fs:hover { opacity: 1; }
+  .lesson-video:fullscreen { border-radius: 0; border: 0; }
+  .play-btn {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(255,255,255,0.95); display: flex;
+    align-items: center; justify-content: center;
+    position: relative; z-index: 1; transition: transform 0.15s, background 0.15s;
+  }
+  .lesson-video:hover .play-btn { transform: scale(1.08); background: #fff; }
+  .play-btn svg { fill: #000; width: 18px; height: 18px; margin-left: 3px; }
+  .lesson-body { font-size: 14px; color: #777; line-height: 1.85; max-width: 600px; }
+  .lesson-body p { margin-bottom: 1rem; }
+  .btn-next {
+    margin-top: 2rem; display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(78,205,196,0.12); color: #c8d8e0;
+    border: 1px solid rgba(78,205,196,0.4); border-radius: 10px;
+    padding: 14px 28px; font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+    transition: all 0.3s;
+  }
+  .btn-next:hover {
+    background: rgba(78,205,196,0.22);
+    border-color: #4ecdc4;
+    box-shadow: 0 0 20px rgba(78,205,196,0.3);
+    color: #fff;
+  }
+
+  .lesson-warn { font-size: 11.5px; line-height: 1.5; color: #b9a24a; border: 1px solid rgba(246,201,14,.25); background: rgba(246,201,14,.05); border-radius: 8px; padding: 7px 11px; margin-bottom: 10px; }
+  .lesson-warn .lw-short { display: none; }
+  .lesson-pager { display: none; }
+
+  /* ── КАБИНЕТ НА ТЕЛЕФОНЕ ── */
+  @media (max-width: 767px) {
+    #coursePage.active { min-height: 100vh; }
+    .course-nav { padding: .7rem 1rem; padding-top: max(.7rem, env(safe-area-inset-top)); position: sticky; top: 0; z-index: 20; background: #000; }
+    .course-nav .dash-logo { font-size: 12px; }
+    .course-body { flex-direction: column; overflow: visible; }
+    .course-main { order: 1; padding: 0 0 1rem; overflow: visible; display: flex; flex-direction: column; }
+    .course-main > * { margin-left: 1rem; margin-right: 1rem; }
+    .course-main > .lesson-video { order: -1; margin: 0 0 .9rem; border-radius: 0; border-left: 0; border-right: 0; width: 100%; }
+    .lesson-tag { font-size: 10px; margin-bottom: .35rem; color: #5a6a70; }
+    .lesson-title { font-size: 1.15rem; line-height: 1.35; margin-bottom: .7rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: normal; }
+    .lesson-warn { padding: 6px 10px; cursor: pointer; }
+    .lesson-warn .lw-short { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lesson-warn .lw-short u { color: #8a7a3a; text-underline-offset: 2px; }
+    .lesson-warn .lw-full { display: none; }
+    .lesson-warn.open .lw-short { display: none; }
+    .lesson-warn.open .lw-full { display: block; }
+    .lesson-body { max-width: none; font-size: 14px; }
+    .btn-next { display: none !important; }
+    .lesson-pager { display: flex; gap: .5rem; margin-top: 1.2rem; }
+    .lesson-pager button { flex: 1; background: rgba(78,205,196,.1); border: 1px solid rgba(78,205,196,.35); color: #c8d8e0; border-radius: 10px; padding: 12px 6px; font-size: 13px; font-family: inherit; }
+    .lesson-pager .pg-all { flex: 0 0 auto; padding: 12px 12px; background: transparent; color: #8aa; border-color: #222; }
+    .lesson-pager button:disabled { opacity: .3; }
+    .course-sidebar { order: 2; width: 100%; border-right: 0; border-top: 1px solid #111; padding: 1.2rem 0 calc(1.5rem + env(safe-area-inset-bottom)); overflow: visible; }
+    .sidebar-item { padding: .9rem 1rem; font-size: 14px; color: #888; }
+    .sidebar-item.active { color: #fff; border-left-color: #4ecdc4; background: rgba(78,205,196,.08); }
+    .sidebar-title { padding: 0 1rem; }
+    #watermark-grid { opacity: 0.02; }
+    .video-wm { color: rgba(255,255,255,0.09); font-size: 11px; }
+  }
+  /* Полный экран там, где браузер не умеет (iPhone): видео на весь экран, в портрете поворачиваем */
+  .lesson-video.fake-fs { position: fixed !important; inset: 0; z-index: 10000; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: #000; aspect-ratio: auto; width: 100vw !important; height: 100vh; height: 100dvh; }
+  @media (orientation: portrait) {
+    .lesson-video.fake-fs { inset: auto; top: 50%; left: 50%; width: 100vh !important; width: 100dvh !important; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+  }
+  body.fs-lock { overflow: hidden; }
+
+  /* ── WELCOME SCREEN ── */
+  #welcomePage {
+    position: relative;
+    background: url("top-bg.png") center/cover no-repeat;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #welcomePage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% 40%, rgba(6,13,20,0.1) 0%, rgba(6,13,20,0.55) 55%, rgba(6,13,20,0.96) 100%);
+    z-index: 1;
+  }
+  #welcomeCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .welcome-content {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+  }
+  .welcome-logo-badge {
+    font-size: 0.68rem;
+    letter-spacing: 0.38em;
+    color: rgba(78,205,196,0.55);
+    text-transform: uppercase;
+    font-family: 'DM Sans', sans-serif;
+    margin-bottom: 0.5rem;
+  }
+  .welcome-main-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(32px, 6vw, 80px);
+    font-weight: 300;
+    letter-spacing: 0.18em;
+    color: #c8d8e0;
+    animation: welcomePulse 2.2s ease-in-out infinite;
+  }
+  .welcome-sub-text {
+    font-size: 11px;
+    color: rgba(78,205,196,0.4);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    font-family: 'DM Sans', sans-serif;
+    animation: subFade 2.2s ease-in-out infinite;
+  }
+  .welcome-bar {
+    width: 60px;
+    height: 1px;
+    background: rgba(78,205,196,0.35);
+    margin-top: 1.5rem;
+    animation: barPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes welcomePulse {
+    0%, 100% {
+      text-shadow: 0 0 30px rgba(78,205,196,0.45), 0 0 70px rgba(78,205,196,0.18);
+      opacity: 1;
+    }
+    50% {
+      text-shadow: 0 0 55px rgba(78,205,196,0.75), 0 0 110px rgba(78,205,196,0.35), 0 0 180px rgba(115,236,255,0.15);
+      opacity: 0.92;
+    }
+  }
+  @keyframes subFade {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.75; }
+  }
+  @keyframes barPulse {
+    0%, 100% { width: 40px; opacity: 0.3; }
+    50% { width: 80px; opacity: 0.7; }
+  }
+
+  /* ── DEVICE BLOCKED PAGE ── */
+  #blockedPage {
+    align-items: center; justify-content: center;
+    background: #000; text-align: center; padding: 2rem;
+  }
+  .blocked-box { max-width: 420px; }
+  .blocked-icon { font-size: 2.5rem; margin-bottom: 1.5rem; }
+  .blocked-title { font-size: 1.3rem; font-weight: 400; margin-bottom: 0.8rem; }
+  .blocked-sub { font-size: 13px; color: #555; line-height: 1.7; margin-bottom: 2rem; }
+  .blocked-wa { display: inline-flex; align-items: center; gap: 8px; background: #1a1a1a; color: #fff; text-decoration: none; padding: 12px 22px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+  .blocked-wa:hover { background: #222; }
+  .blocked-sub { color: #8a8a8a; }
+  .newdev-btn { display: inline-block; margin-bottom: 1rem; background: rgba(78,205,196,.14); border: 1px solid rgba(78,205,196,.5); color: #4ecdc4; border-radius: 8px; padding: 12px 22px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .newdev-note { font-size: 12px; color: #666; margin: -0.4rem 0 1.4rem; line-height: 1.6; }
+  /* Встроенный браузер (Instagram, Facebook, TikTok…) */
+  #inappPage { align-items: center; justify-content: center; background: #000; text-align: center; padding: 2rem 1.4rem; }
+  .inapp-box { max-width: 420px; color: #ddd; }
+  .inapp-box h2 { font-weight: 400; font-size: 1.35rem; margin: 0 0 .8rem; color: #fff; }
+  .inapp-box p { font-size: 14px; color: #9a9a9a; line-height: 1.7; margin: 0 0 1.4rem; }
+  .inapp-steps { text-align: left; background: #0d1114; border: 1px solid #1f2a2e; border-radius: 12px; padding: 1rem 1.2rem; font-size: 14px; line-height: 1.9; margin-bottom: 1.4rem; color: #cfd8da; }
+  .inapp-steps b { color: #4ecdc4; font-weight: 500; }
+  .inapp-btn { display: block; width: 100%; background: #4ecdc4; color: #031012; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; margin-bottom: .7rem; text-decoration: none; }
+  .inapp-btn.ghost { background: transparent; color: #4ecdc4; border: 1px solid rgba(78,205,196,.5); font-weight: 500; }
+  .inapp-url { font-size: 12px; color: #555; word-break: break-all; margin-top: .6rem; }
+
+  /* ══════════════════════════════════
+     FUTURISTIC DASHBOARD
+  ══════════════════════════════════ */
+  #dashboardPage { flex-direction: column; background: #060d14; overflow-y: auto; }
+
+  /* Nav */
+  .fu-nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.1rem 2.5rem;
+    background: rgba(6,13,20,0.94); backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(78,205,196,0.1); flex-shrink: 0;
+  }
+  .fu-logo { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .fu-logo-icon { width: 26px; height: 26px; }
+  .fu-logo-text { font-size: 0.72rem; font-weight: 400; letter-spacing: 0.22em; color: #ccc; text-transform: uppercase; }
+  .fu-nav-right { display: flex; align-items: center; gap: 1.4rem; }
+  .fu-user-email { font-size: 12px; color: #3a5a68; }
+  .fu-logout-btn { font-size: 12px; color: #4a6a78; background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: color 0.2s; }
+  .fu-logout-btn:hover { color: #c0dce4; }
+  .fu-studio-btn { background: linear-gradient(135deg, #4ecdc4, #2a9d95); color: #031012; border: none; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; box-shadow: 0 0 18px rgba(78,205,196,.25); }
+  .fu-studio-btn.sm { padding: 6px 12px; font-size: 12px; }
+  .dash-studio-wrap { padding: 2rem 2.5rem 0; background: #03090c; }
+  .dash-studio-card { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 1.2rem; cursor: pointer; padding: 1.3rem 1.5rem; border-radius: 16px; border: 1px solid rgba(78,205,196,.35); background: radial-gradient(ellipse at 0% 0%, rgba(78,205,196,.16), rgba(10,22,32,.9) 60%); }
+  .dsc-ico { font-size: 2rem; }
+  .dsc-txt { flex: 1; }
+  .dsc-t { color: #fff; font-size: 1.05rem; margin-bottom: .25rem; }
+  .dsc-s { color: #8aa8b5; font-size: 13px; line-height: 1.55; }
+  .dsc-go { color: #4ecdc4; font-size: 14px; white-space: nowrap; }
+  .course-main > .studio-lesson-btn { align-self: flex-start; }
+  @media (max-width: 767px) { .course-main > .studio-lesson-btn { margin: 0 1rem 1rem; } }
+  .studio-lesson-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 1rem; background: rgba(78,205,196,.14); border: 1px solid rgba(78,205,196,.5); color: #4ecdc4; border-radius: 10px; padding: 11px 18px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  #studioSoon { display: none; position: fixed; inset: 0; z-index: 10001; background: rgba(0,0,0,.8); align-items: center; justify-content: center; padding: 20px; }
+  #studioSoon.open { display: flex; }
+  #studioSoon .ss-box { max-width: 400px; background: #0b1216; border: 1px solid rgba(78,205,196,.35); border-radius: 16px; padding: 1.8rem 1.6rem; text-align: center; color: #cfd8da; }
+  #studioSoon .ss-box h3 { font-weight: 400; color: #fff; margin: .6rem 0 .5rem; font-size: 1.2rem; }
+  #studioSoon .ss-box p { font-size: 14px; color: #8aa; line-height: 1.6; margin: 0 0 1.2rem; }
+  #studioSoon button { background: rgba(78,205,196,.14); border: 1px solid rgba(78,205,196,.5); color: #4ecdc4; border-radius: 10px; padding: 10px 22px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  @media (max-width: 600px) {
+    .fu-user-email { display: none; }
+    .fu-nav-right { gap: .8rem; }
+    .dash-studio-wrap { padding: 1.4rem 1.2rem 0; }
+    .dash-studio-card { flex-wrap: wrap; padding: 1.1rem; gap: .8rem; }
+    .dsc-go { width: 100%; text-align: center; padding: 10px; border: 1px solid rgba(78,205,196,.4); border-radius: 10px; }
+  }
+
+  /* Hero */
+  .dash-hero-section {
+    position: relative; min-height: 52vh;
+    background: url("top-bg.png") center/cover no-repeat;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .dash-hero-section::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(6,13,20,0.05) 0%, rgba(6,13,20,0.6) 60%, rgba(6,13,20,0.97) 100%);
+    z-index: 1;
+  }
+  #dashCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  .dash-hero-inner {
+    position: relative; z-index: 10; text-align: center;
+    padding: 2.5rem 2rem;
+    display: flex; flex-direction: column; align-items: center; gap: 0.7rem;
+  }
+  .dash-hero-label { font-size: 10px; letter-spacing: 0.35em; color: rgba(78,205,196,0.5); text-transform: uppercase; }
+  .dash-greeting-fu {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(26px, 5vw, 58px); font-weight: 300;
+    color: #c8d8e0; letter-spacing: 0.05em; line-height: 1.2;
+  }
+  .dash-hero-sub-fu { font-size: 13px; color: #5a7a88; }
+
+  /* Human meets AI animation */
+  .ai-meet-wrap { margin: 1rem 0 0; width: 100%; max-width: 520px; }
+  .ai-meet-svg { width: 100%; height: auto; overflow: visible; }
+  .human-group { animation: humanGlow 3s ease-in-out infinite; }
+  .ai-group { animation: aiGlow 2.5s ease-in-out infinite; }
+  .conn-line-1 { animation: connDash 3s linear infinite; }
+  .conn-line-2 { animation: connDash 2.4s linear infinite; }
+  .conn-line-3 { animation: connDash 3.6s linear infinite reverse; }
+  @keyframes humanGlow {
+    0%,100% { filter: drop-shadow(0 0 5px rgba(200,215,225,0.35)); }
+    50% { filter: drop-shadow(0 0 14px rgba(200,215,225,0.75)); }
+  }
+  @keyframes aiGlow {
+    0%,100% { filter: drop-shadow(0 0 6px rgba(78,205,196,0.4)); }
+    50% { filter: drop-shadow(0 0 20px rgba(78,205,196,0.9)); }
+  }
+  @keyframes connDash { to { stroke-dashoffset: -120; } }
+
+  /* Progress */
+  .dash-progress-wrap { padding: 2rem 2.5rem; background: #03090f; border-bottom: 1px solid rgba(78,205,196,0.07); }
+  .dash-progress-inner { max-width: 860px; margin: 0 auto; }
+  .progress-header-fu { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+  .progress-label-fu { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(78,205,196,0.45); }
+  .progress-pct { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; color: #73ecff; font-weight: 300; }
+  .progress-track-fu { position: relative; height: 2px; background: rgba(78,205,196,0.1); border-radius: 2px; margin-bottom: 1rem; }
+  .progress-fill-fu { height: 2px; background: linear-gradient(to right, #4ecdc4, #73ecff); border-radius: 2px; box-shadow: 0 0 8px rgba(78,205,196,0.6); transition: width 1.2s ease; }
+  .progress-dots { display: flex; justify-content: space-between; }
+  .prog-dot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .prog-dot-circle { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(78,205,196,0.2); background: transparent; transition: all 0.3s; }
+  .prog-dot.done .prog-dot-circle { background: #4ecdc4; border-color: #4ecdc4; box-shadow: 0 0 6px rgba(78,205,196,0.7); }
+  .prog-dot.current .prog-dot-circle { border-color: #73ecff; animation: dotPulse 1.5s ease-in-out infinite; }
+  .prog-dot-num { font-size: 9px; color: rgba(78,205,196,0.25); font-family: monospace; }
+  .prog-dot.done .prog-dot-num, .prog-dot.current .prog-dot-num { color: rgba(78,205,196,0.55); }
+  @keyframes dotPulse {
+    0%,100% { box-shadow: 0 0 5px rgba(115,236,255,0.4); }
+    50% { box-shadow: 0 0 14px rgba(115,236,255,1); }
+  }
+
+  /* Modules grid */
+  .dash-modules-section {
+    padding: 3.5rem 2.5rem;
+    background: url("top-bg.png") center/cover no-repeat fixed;
+    position: relative;
+  }
+  .dash-modules-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(3,6,12,0.88);
+    pointer-events: none;
+  }
+  .dash-modules-inner { position: relative; z-index: 2; max-width: 1000px; margin: 0 auto; }
+  .dash-modules-inner { max-width: 1000px; margin: 0 auto; }
+  .dash-section-header { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 2.2rem; }
+  .dash-section-line { flex: 1; max-width: 100px; height: 1px; background: rgba(78,205,196,0.2); }
+  .dash-section-title { font-size: 10px; letter-spacing: 0.3em; color: rgba(78,205,196,0.45); text-transform: uppercase; }
+  .fu-modules-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+  .fu-mod-card {
+    border-radius: 16px; overflow: hidden; cursor: pointer;
+    border: 1px solid rgba(78,205,196,0.2);
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+    display: flex; flex-direction: column; min-height: 200px;
+  }
+  .fu-mod-card:hover:not(.fu-mod-locked) {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(78,205,196,0.3);
+    border-color: rgba(78,205,196,0.7);
+  }
+  .mod-card-inner { flex: 1; padding: 22px 22px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .mod-top-row { display: flex; align-items: center; justify-content: space-between; }
+  .mod-num-fu { font-size: 11px; color: rgba(78,205,196,0.5); font-family: monospace; letter-spacing: 0.1em; }
+  .mod-status-badge { font-size: 10px; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.08em; }
+  .mod-status-badge.done { background: rgba(78,205,196,0.15); color: #4ecdc4; border: 1px solid rgba(78,205,196,0.3); }
+  .mod-status-badge.current { background: rgba(115,236,255,0.12); color: #73ecff; border: 1px solid rgba(115,236,255,0.3); }
+  .mod-status-badge.locked { background: rgba(255,255,255,0.04); color: #3a5a68; border: 1px solid rgba(255,255,255,0.08); }
+  .mod-name-fu {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(18px, 2.2vw, 26px); font-weight: 300;
+    color: #c8d8e0; line-height: 1.2; letter-spacing: 0.02em;
+  }
+  .mod-tags-fu { font-size: 10px; color: rgba(78,205,196,0.4); letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.6; margin-top: auto; }
+  .mod-card-footer { padding: 10px 22px 16px; display: flex; align-items: center; gap: 10px; border-top: 1px solid rgba(78,205,196,0.08); }
+  .mod-prog-wrap { flex: 1; height: 2px; background: rgba(255,255,255,0.08); border-radius: 2px; }
+  .mod-prog-fill { height: 2px; background: linear-gradient(to right,#4ecdc4,#73ecff); border-radius: 2px; box-shadow: 0 0 6px rgba(78,205,196,0.5); transition: width 0.8s ease; }
+  .mod-prog-txt { font-size: 10px; color: rgba(78,205,196,0.5); font-family: monospace; white-space: nowrap; }
+  .fu-mod-card.fu-mod-locked { cursor: default; opacity: 0.4; }
+  .fu-mod-card.fu-mod-full { grid-column: 1 / -1; }
+  .fu-mod-card.fu-mod-full .mod-card-inner { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .fu-mod-card.fu-mod-full .mod-name-fu { font-size: clamp(20px, 2.5vw, 30px); }
+  .fu-mod-card.fu-mod-done { border-color: rgba(78,205,196,0.3); }
+
+
+
+
+
+
+
+
+
+
+  /* About */
+  .dash-about-section { padding: 4.5rem 2.5rem; background: url("top-bg.png") center/cover no-repeat; position: relative; }
+  .dash-about-section::before { content: ''; position: absolute; inset: 0; background: rgba(4,10,18,0.9); }
+  .dash-about-inner { position: relative; z-index: 2; max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 3.5rem; align-items: center; }
+  .about-label-fu { font-size: 10px; letter-spacing: 0.3em; color: rgba(78,205,196,0.45); text-transform: uppercase; margin-bottom: 1rem; }
+  .about-title-fu { font-family: 'Cormorant Garamond', serif; font-size: clamp(22px,3.5vw,40px); font-weight: 300; color: #c8d8e0; line-height: 1.25; margin-bottom: 1.3rem; }
+  .about-text-fu { font-size: 13px; color: #3a5a68; line-height: 1.9; margin-bottom: 0.8rem; }
+  .about-stats-fu { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.2rem; margin-top: 1.8rem; }
+  .stat-item-fu { border-top: 1px solid rgba(78,205,196,0.15); padding-top: 0.9rem; }
+  .stat-num-fu { font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; color: #73ecff; font-weight: 300; }
+  .stat-label-fu { font-size: 10px; color: #2a4a58; margin-top: 3px; }
+  .about-features-fu { display: flex; flex-direction: column; gap: 0.8rem; }
+  .feat-item-fu { display: flex; align-items: flex-start; gap: 12px; padding: 1rem 1.2rem; background: rgba(10,22,35,0.6); border: 1px solid rgba(78,205,196,0.1); border-radius: 10px; transition: border-color 0.3s; }
+  .feat-item-fu:hover { border-color: rgba(78,205,196,0.28); }
+  .feat-icon-fu { font-size: 17px; flex-shrink: 0; }
+  .feat-title-fu { font-size: 13px; color: #b0d0d8; margin-bottom: 3px; }
+  .feat-desc-fu { font-size: 11px; color: #2a4a58; line-height: 1.5; }
+
+  /* Footer contacts */
+  .dash-footer { padding: 2.5rem 2.5rem; background: #02070d; border-top: 1px solid rgba(78,205,196,0.07); display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 2rem; }
+  .dash-footer-col h5 { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(78,205,196,0.35); margin-bottom: 0.9rem; font-weight: 500; }
+  .dash-footer-col a { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #2a4a58; text-decoration: none; margin-bottom: 0.55rem; transition: color 0.25s; }
+  .dash-footer-col a:hover { color: #9ab5c0; }
+  .dash-footer-bottom { padding: 1.1rem 2.5rem; border-top: 1px solid rgba(255,255,255,0.04); font-size: 11px; color: #162535; background: #02070d; }
+
+  @media (max-width:900px) {
+    .fu-modules-grid { grid-template-columns: repeat(2,1fr); }
+    .dash-about-inner { grid-template-columns: 1fr; gap: 2.5rem; }
+    .about-stats-fu { grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width:600px) {
+    .fu-nav, .dash-progress-wrap, .dash-modules-section, .dash-about-section, .dash-footer, .dash-footer-bottom { padding-left: 1.2rem; padding-right: 1.2rem; }
+    .fu-modules-grid { grid-template-columns: 1fr; }
+    .dash-hero-section { min-height: 65vh; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── WATERMARK (поверх всего) ── -->
+<div id="watermark">
+  <div id="watermark-grid"></div>
+</div>
+
+<!-- ═══ WELCOME PAGE ═══ -->
+<div class="page" id="welcomePage">
+  <canvas id="welcomeCanvas"></canvas>
+  <div class="welcome-content">
+    <div class="welcome-logo-badge">ALIEV AI LAB</div>
+    <div class="welcome-main-text">ДОБРО ПОЖАЛОВАТЬ</div>
+    <div class="welcome-sub-text">Загружаем платформу</div>
+    <div class="welcome-bar"></div>
+  </div>
+</div>
+
+<!-- ═══ LOGIN PAGE ═══ -->
+<div class="page active" id="loginPage">
+  <div class="login-box">
+    <div class="login-logo">ALIEV <span>AI</span> LAB</div>
+    <span class="login-logo-sub">Visual Lab — Войдите в систему</span>
+    <div class="login-title" id="loginTitle">Добро пожаловать</div>
+    <div class="login-sub" id="loginSub">Войдите в аккаунт чтобы продолжить</div>
+    <div class="form-group">
+      <label>Логин</label>
+      <input type="text" id="loginEmail" placeholder="имя@alievacademy.com" autocomplete="username" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')submitAuth()">
+    </div>
+    <div class="form-group">
+      <label>Пароль</label>
+      <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitAuth()">
+    </div>
+    <div class="login-error" id="loginError"></div>
+    <button class="btn-login" onclick="submitAuth()"><span id="btn-login-text">Войти</span></button>
+    <div class="login-footer">Нет доступа? <a href="https://wa.me/971589300286" target="_blank">Свяжитесь с нами</a></div>
+  </div>
+</div>
+
+<!-- ═══ ВСТРОЕННЫЙ БРАУЗЕР ═══ -->
+<div class="page" id="inappPage">
+  <div class="inapp-box">
+    <div style="font-size:2.4rem;margin-bottom:1rem">🧭</div>
+    <h2>Откройте курс в Safari или Chrome</h2>
+    <p>Вы открыли ссылку внутри <span id="inappName">приложения</span>. Во встроенном браузере курс не сохраняет вход, поэтому потом с Safari или Chrome появится «вход с другого устройства».</p>
+    <div class="inapp-steps">
+      1. Нажмите <b>⋯</b> или <b>⋮</b> в углу экрана<br>
+      2. Выберите <b>«Открыть в браузере»</b> (или «Открыть в Safari / Chrome»)<br>
+      3. Войдите там своим логином
+    </div>
+    <a class="inapp-btn" id="inappChrome" style="display:none" href="#">Открыть в Chrome</a>
+    <button class="inapp-btn" id="inappCopy" onclick="copyCourseLink()">Скопировать ссылку</button>
+    <div class="inapp-url" id="inappUrl"></div>
+  </div>
+</div>
+
+<!-- ═══ DEVICE BLOCKED PAGE ═══ -->
+<div class="page" id="blockedPage">
+  <div class="blocked-box">
+    <div class="blocked-icon">🔒</div>
+    <div class="blocked-title" id="blockedTitle">Курс открыт на другом устройстве</div>
+    <div class="blocked-sub" id="blockedSub">Курс уже открыт на другом устройстве или браузере. Откройте в том же браузере или напишите в поддержку.</div>
+    <a class="blocked-wa" href="https://wa.me/971589300286" target="_blank">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#25d366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Написать администратору
+    </a>
+    <div style="margin-top:1.2rem"><a href="#" onclick="backToLogin();return false;" style="color:#777;font-size:12px">← Ко входу</a></div>
+  </div>
+</div>
+
+<!-- ═══ СОГЛАСИЕ: защита уроков ═══ -->
+<div id="consentOverlay" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:20px">
+  <div style="max-width:520px;background:#0b0f12;border:1px solid rgba(246,201,14,.45);border-radius:14px;padding:28px 26px;color:#ddd;font-size:14px;line-height:1.65">
+    <div style="font-size:1.6rem;margin-bottom:.6rem">⚠️</div>
+    <div style="font-size:1.1rem;color:#fff;margin-bottom:.8rem">Перед первым уроком</div>
+    <div id="consentText"></div>
+    <div style="font-size:12px;color:#777;margin:14px 0 18px">Подробнее — в <a href="oferta" target="_blank" style="color:#4ecdc4">договоре-оферте</a>.</div>
+    <div id="consentErr" style="color:#ff4d6a;font-size:12px;margin-bottom:8px"></div>
+    <button id="consentBtn" onclick="acceptConsent()" style="width:100%;padding:13px;border-radius:8px;border:1px solid #4ecdc4;background:rgba(78,205,196,.15);color:#4ecdc4;font-size:14px;cursor:pointer">Я согласен</button>
+    <div style="text-align:center;margin-top:10px"><a href="#" onclick="closeConsent();return false;" style="color:#555;font-size:12px">Назад</a></div>
+  </div>
+</div>
+
+<!-- ═══ DASHBOARD PAGE ═══ -->
+<div class="page" id="dashboardPage">
+
+  <!-- Nav -->
+  <nav class="fu-nav">
+    <div class="fu-logo" onclick="showPage('dashboardPage')">
+      <svg class="fu-logo-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="16,2 30,28 2,28" stroke="rgba(200,220,230,0.7)" stroke-width="1.2" fill="none"/>
+        <line x1="8" y1="21" x2="24" y2="21" stroke="rgba(200,220,230,0.5)" stroke-width="1"/>
+      </svg>
+      <span class="fu-logo-text">Aliev&nbsp;&nbsp;AI&nbsp;&nbsp;Lab</span>
+    </div>
+    <div class="fu-nav-right">
+      <button class="fu-studio-btn" onclick="openStudio()">🎬 Студия</button>
+      <span id="userEmail" class="fu-user-email"></span>
+      <button class="fu-logout-btn" onclick="doLogout()">Выйти</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="dash-hero-section">
+    <canvas id="dashCanvas"></canvas>
+    <div class="dash-hero-inner">
+      <div class="dash-hero-label">Лаборатория искусственного интеллекта</div>
+      <div class="dash-greeting-fu" id="dash-greeting">Привет, студент 👋</div>
+      <div class="dash-hero-sub-fu">Продолжай обучение — ты на правильном пути</div>
+
+      <!-- Human meets AI animation -->
+      <div class="ai-meet-wrap">
+        <svg class="ai-meet-svg" viewBox="0 0 520 195" xmlns="http://www.w3.org/2000/svg">
+          <!-- Human (left) -->
+          <g class="human-group">
+            <circle cx="72" cy="50" r="23" stroke="rgba(200,215,225,0.75)" stroke-width="1.3" fill="none"/>
+            <line x1="72" y1="73" x2="72" y2="128" stroke="rgba(200,215,225,0.55)" stroke-width="1.3"/>
+            <line x1="72" y1="96" x2="47" y2="118" stroke="rgba(200,215,225,0.5)" stroke-width="1.3"/>
+            <line x1="72" y1="96" x2="100" y2="110" stroke="rgba(200,215,225,0.55)" stroke-width="1.3"/>
+            <line x1="72" y1="128" x2="55" y2="165" stroke="rgba(200,215,225,0.5)" stroke-width="1.3"/>
+            <line x1="72" y1="128" x2="89" y2="165" stroke="rgba(200,215,225,0.5)" stroke-width="1.3"/>
+            <circle cx="72" cy="102" r="3.5" fill="none" stroke="rgba(200,215,225,0.5)" stroke-width="0.8">
+              <animate attributeName="r" values="3;5;3" dur="1.6s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="0.35;0.85;0.35" dur="1.6s" repeatCount="indefinite"/>
+            </circle>
+          </g>
+
+          <!-- Connection lines -->
+          <path id="cp1" d="M102,72 C200,32 320,32 418,72" stroke="rgba(78,205,196,0.28)" stroke-width="0.9" fill="none" stroke-dasharray="6 5" class="conn-line-1"/>
+          <path id="cp2" d="M102,97 C200,97 320,97 418,97" stroke="rgba(115,236,255,0.5)" stroke-width="1.2" fill="none" stroke-dasharray="9 4" class="conn-line-2"/>
+          <path id="cp3" d="M102,122 C200,162 320,162 418,122" stroke="rgba(78,205,196,0.28)" stroke-width="0.9" fill="none" stroke-dasharray="6 5" class="conn-line-3"/>
+
+          <!-- Travelling dots -->
+          <circle r="3.5" fill="#73ecff"><animateMotion dur="2.2s" repeatCount="indefinite" begin="0s"><mpath href="#cp2"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" dur="2.2s" repeatCount="indefinite"/></circle>
+          <circle r="2.5" fill="#4ecdc4"><animateMotion dur="2.8s" repeatCount="indefinite" begin="0.9s"><mpath href="#cp1"/></animateMotion><animate attributeName="opacity" values="0;0.8;0.8;0" dur="2.8s" repeatCount="indefinite"/></circle>
+          <circle r="2.5" fill="#4ecdc4"><animateMotion dur="2.8s" repeatCount="indefinite" begin="1.8s"><mpath href="#cp3"/></animateMotion><animate attributeName="opacity" values="0;0.8;0.8;0" dur="2.8s" repeatCount="indefinite"/></circle>
+          <circle r="2" fill="rgba(200,215,225,0.6)"><animateMotion dur="3s" repeatCount="indefinite" begin="1.2s" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#cp2"/></animateMotion><animate attributeName="opacity" values="0;0.6;0.6;0" dur="3s" repeatCount="indefinite"/></circle>
+
+          <!-- Central glow -->
+          <circle cx="260" cy="97" r="7" fill="rgba(78,205,196,0.08)" stroke="rgba(78,205,196,0.3)" stroke-width="0.8">
+            <animate attributeName="r" values="5;12;5" dur="2.8s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.3;0.8;0.3" dur="2.8s" repeatCount="indefinite"/>
+          </circle>
+
+          <!-- AI Robot (right) -->
+          <g class="ai-group">
+            <polygon points="448,26 473,41 473,70 448,85 423,70 423,41" stroke="#4ecdc4" stroke-width="1.5" fill="rgba(10,28,42,0.5)"/>
+            <circle cx="438" cy="54" r="4" fill="none" stroke="#4ecdc4" stroke-width="1"/>
+            <circle cx="438" cy="54" r="1.5" fill="#4ecdc4"><animate attributeName="opacity" values="0.4;1;0.4" dur="2s" repeatCount="indefinite"/></circle>
+            <circle cx="458" cy="54" r="4" fill="none" stroke="#4ecdc4" stroke-width="1"/>
+            <circle cx="458" cy="54" r="1.5" fill="#73ecff"><animate attributeName="opacity" values="0.4;1;0.4" dur="2s" repeatCount="indefinite" begin="0.4s"/></circle>
+            <rect x="432" y="85" width="32" height="40" rx="3" stroke="#4ecdc4" stroke-width="1.2" fill="rgba(10,28,42,0.4)"/>
+            <line x1="440" y1="96" x2="456" y2="96" stroke="#4ecdc4" stroke-width="0.8" opacity="0.55"/>
+            <line x1="440" y1="105" x2="456" y2="105" stroke="#4ecdc4" stroke-width="0.8" opacity="0.38"/>
+            <circle cx="448" cy="113" r="3" fill="rgba(78,205,196,0.35)" stroke="#4ecdc4" stroke-width="0.8"><animate attributeName="fill" values="rgba(78,205,196,0.25);rgba(78,205,196,0.75);rgba(78,205,196,0.25)" dur="1.8s" repeatCount="indefinite"/></circle>
+            <line x1="432" y1="90" x2="412" y2="108" stroke="#4ecdc4" stroke-width="1.2" opacity="0.65"/>
+            <line x1="464" y1="90" x2="484" y2="108" stroke="#4ecdc4" stroke-width="1.2" opacity="0.65"/>
+            <line x1="438" y1="125" x2="430" y2="165" stroke="#4ecdc4" stroke-width="1.2" opacity="0.55"/>
+            <line x1="458" y1="125" x2="466" y2="165" stroke="#4ecdc4" stroke-width="1.2" opacity="0.55"/>
+            <line x1="448" y1="26" x2="448" y2="12" stroke="#4ecdc4" stroke-width="1" opacity="0.65"/>
+            <circle cx="448" cy="9" r="3" fill="#73ecff" opacity="0.85"><animate attributeName="r" values="2.5;4.5;2.5" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.55;1;0.55" dur="1.4s" repeatCount="indefinite"/></circle>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Progress -->
+  <div class="dash-progress-wrap">
+    <div class="dash-progress-inner">
+      <div class="progress-header-fu">
+        <span class="progress-label-fu">Прогресс курса</span>
+        <span class="progress-pct" id="progressPct">14%</span>
+      </div>
+      <div class="progress-track-fu">
+        <div class="progress-fill-fu" id="progressBar" style="width:14%"></div>
+      </div>
+      <div class="progress-dots">
+        <div class="prog-dot done"><div class="prog-dot-circle"></div><span class="prog-dot-num">01</span></div>
+        <div class="prog-dot current"><div class="prog-dot-circle"></div><span class="prog-dot-num">02</span></div>
+        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">03</span></div>
+        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">04</span></div>
+        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">05</span></div>
+        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">06</span></div>
+        <div class="prog-dot"><div class="prog-dot-circle"></div><span class="prog-dot-num">07</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modules -->
+  <!-- Студия -->
+  <section class="dash-studio-wrap">
+    <div class="dash-studio-card" onclick="openStudio()">
+      <div class="dsc-ico">🎬</div>
+      <div class="dsc-txt"><div class="dsc-t">Создавайте ролики в студии ALIEV AI Studio</div>
+        <div class="dsc-s" id="studioCardSub">Генерация видео, озвучка героев и монтаж — в одном месте, с тем же логином.</div></div>
+      <div class="dsc-go" id="studioCardGo">Открыть студию →</div>
+    </div>
+  </section>
+
+  <section class="dash-modules-section">
+    <div class="dash-modules-inner">
+      <div class="dash-section-header">
+        <div class="dash-section-line"></div>
+        <div class="dash-section-title">Программа курса</div>
+        <div class="dash-section-line"></div>
+      </div>
+      <div class="fu-modules-grid" id="modulesGrid">
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="dash-about-section">
+    <div style="position:relative;z-index:2;max-width:860px;margin:0 auto;">
+      <div style="text-align:center;margin-bottom:2.5rem;">
+        <div style="font-size:10px;letter-spacing:0.3em;color:rgba(78,205,196,0.5);text-transform:uppercase;margin-bottom:0.8rem;">Совет дня</div>
+        <h2 style="font-family:'Cormorant Garamond',serif;font-size:clamp(20px,3vw,32px);font-weight:300;color:#c8d8e0;line-height:1.3;max-width:560px;margin:0 auto 0.6rem;">&laquo;Не жди идеального момента — создай первый промпт прямо сейчас. Практика важнее теории.&raquo;</h2>
+        <p style="font-size:12px;color:#3a5a68;">— Aliev AI Lab</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+        <div style="display:flex;flex-direction:column;gap:10px;padding:1.4rem;background:rgba(10,22,35,0.7);border:1px solid rgba(78,205,196,0.12);border-radius:12px;">
+          <div style="font-size:24px;">🚀</div>
+          <div style="font-size:14px;color:#c0dce4;font-weight:500;">Ты уже начал!</div>
+          <div style="font-size:12px;color:#4a6a78;line-height:1.6;">Первый шаг сделан. Каждый урок приближает тебя к первому заработку на ИИ. Не останавливайся.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;padding:1.4rem;background:rgba(10,22,35,0.7);border:1px solid rgba(78,205,196,0.12);border-radius:12px;">
+          <div style="font-size:24px;">💡</div>
+          <div style="font-size:14px;color:#c0dce4;font-weight:500;">Как получить максимум</div>
+          <div style="font-size:12px;color:#4a6a78;line-height:1.6;">Смотри урок → сразу повторяй на практике → делись результатом. Так запоминается в 10 раз лучше.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;padding:1.4rem;background:rgba(10,22,35,0.7);border:1px solid rgba(78,205,196,0.12);border-radius:12px;">
+          <div style="font-size:24px;">💬</div>
+          <div style="font-size:14px;color:#c0dce4;font-weight:500;">Застрял? Пиши!</div>
+          <div style="font-size:12px;color:#4a6a78;line-height:1.6;">Отвечаю в течение 30 минут. Нет глупых вопросов — есть неотвеченные.</div>
+          <a href="https://wa.me/971589300286" target="_blank" style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.3);border-radius:6px;padding:6px 14px;">💬 Написать в WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contacts -->
+  <footer class="dash-footer">
+    <div class="dash-footer-col">
+      <h5>Связаться</h5>
+      <a href="https://wa.me/971589300286" target="_blank">💬 WhatsApp</a>
+      <a href="mailto:vashdrugdubai@gmail.com">✉️ vashdrugdubai@gmail.com</a>
+    </div>
+    <div class="dash-footer-col">
+      <h5>Соцсети</h5>
+      <a href="https://instagram.com/alievkgz" target="_blank">📸 @alievkgz</a>
+    </div>
+    <div class="dash-footer-col">
+      <h5>Документы</h5>
+      <a href="oferta">Публичная оферта</a>
+      <a href="privacy">Политика конфиденциальности</a>
+    </div>
+  </footer>
+  <div style="background:#02070d;border-top:1px solid rgba(220,80,80,0.15);padding:1.2rem 2.5rem;display:flex;align-items:flex-start;gap:12px;">
+    <div style="font-size:16px;flex-shrink:0">⚠️</div>
+    <div style="font-size:11px;color:#4a6a78;line-height:1.7;">
+      <span style="color:#c06060;font-weight:600;">Внимание:</span> Все материалы курса защищены авторским правом © 2026 ALIEV AI Lab. 
+      Копирование, распространение, передача третьим лицам или публикация материалов в любом виде 
+      <span style="color:#c06060;">преследуется по закону</span>. 
+      Каждый урок содержит уникальный цифровой водяной знак с вашим email-адресом — 
+      нарушитель будет идентифицирован автоматически.
+    </div>
+  </div>
+  <div class="dash-footer-bottom">© 2026 ALIEV AI Lab. Все права защищены.</div>
+
+</div>
+
+<!-- ═══ COURSE PAGE ═══ -->
+<div id="studioSoon" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="ss-box"><div style="font-size:2rem">🎬</div><h3>ALIEV AI Studio</h3>
+    <p id="studioSoonText">Скоро откроется для учеников. Мы сообщим, когда можно будет создавать ролики.</p>
+    <button onclick="document.getElementById('studioSoon').classList.remove('open')">Понятно</button></div>
+</div>
+
+<div class="page" id="coursePage">
+  <nav class="course-nav">
+    <button class="btn-back" onclick="showPage('dashboardPage')">← Назад</button>
+    <div class="dash-logo">ALIEV AI LAB</div>
+    <button class="fu-studio-btn sm" onclick="openStudio()">🎬 Студия</button>
+  </nav>
+  <div class="course-body">
+    <div class="course-sidebar" id="courseSidebar">
+      <div class="sidebar-title" id="sidebarTitle">Модуль</div>
+    </div>
+    <div class="course-main">
+      <div class="lesson-tag" id="lessonTag"></div>
+      <div class="lesson-title" id="lessonTitle">Загрузка…</div>
+      <div class="lesson-warn" id="lessonWarn" onclick="this.classList.toggle('open')"><span class="lw-short">⚠ Запись экрана и передача уроков запрещены <u>подробнее</u></span><span class="lw-full">⚠️ Видео помечено вашими личными данными. Запись экрана, скачивание и передача уроков запрещены.</span></div>
+      <div class="lesson-video" id="lessonVideo"></div>
+      <div class="lesson-body" id="lessonBody"></div>
+      <div id="lessonExtras"></div>
+      <div id="homeworkBox" style="display:none;margin-top:1.5rem;max-width:600px;padding:1.1rem 1.3rem;background:rgba(10,22,35,0.7);border:1px solid rgba(78,205,196,0.25);border-radius:12px;">
+        <div id="homeworkTitle" style="font-size:14px;color:#c0dce4;margin-bottom:0.4rem;">📝 Сдать на разбор</div>
+        <div id="homeworkHint" style="font-size:12px;color:#4a6a78;line-height:1.6;margin-bottom:0.8rem;">Ваш тариф включает разбор домашних заданий. Сделайте задание и отправьте его в группу на разбор.</div>
+        <a id="homeworkBtn" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.4);border-radius:8px;padding:8px 16px;">Отправить задание →</a>
+      </div>
+      <button class="btn-next" style="display:none"></button>
+      <div class="lesson-pager" id="lessonPager">
+        <button id="pagerPrev" onclick="pagerGo(-1)">← Предыдущий</button>
+        <button class="pg-all" onclick="document.getElementById('courseSidebar').scrollIntoView({behavior:'smooth'})">Все уроки</button>
+        <button id="pagerNext" onclick="pagerGo(1)">Следующий →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Водяной знак ──
+  function setupWatermark(email) {
+    const grid = document.getElementById('watermark-grid');
+    grid.innerHTML = '';
+    const text = email || 'ALIEV AI LAB';
+    for (let i = 0; i < 40; i++) {
+      const el = document.createElement('div');
+      el.className = 'wm-item';
+      el.textContent = text;
+      grid.appendChild(el);
+    }
+    document.getElementById('userEmailWm') && (document.getElementById('userEmailWm').textContent = text);
+    document.getElementById('watermark').classList.add('visible');
+  }
+
+  function hideWatermark() {
+    document.getElementById('watermark').classList.remove('visible');
+  }
+
+  // ── Навигация ──
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+
+    if (id === 'loginPage') hideWatermark();
+    else if (window._currentUser) setupWatermark(window._currentUser.email);
+
+    if (id === 'dashboardPage') startDashParticles();
+  }
+
+  // ── Частицы на дашборде ──
+  function startDashParticles() {
+    const canvas = document.getElementById('dashCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let W, H, dust = [], sparks = [];
+    function resize() { W = canvas.width = window.innerWidth; H = canvas.height = canvas.parentElement.offsetHeight; }
+    function rand(a,b) { return a + Math.random()*(b-a); }
+    function mkDust() { return { x:rand(0,W), y:rand(0,H), r:rand(0.4,1.5), vx:rand(-0.12,0.12), vy:rand(-0.35,-0.04), life:rand(0.2,0.9), decay:rand(0.001,0.003), cyan:Math.random()>0.4 }; }
+    function mkSpark() { return { x:rand(0,W), y:rand(H*0.05,H*0.95), r:rand(1,2.5), vx:rand(-0.07,0.07), vy:rand(-0.1,0.1), life:rand(0.6,1), decay:rand(0.0004,0.0018), pulse:rand(0,Math.PI*2), pulseSpeed:rand(0.02,0.05) }; }
+    function init() { dust=[]; sparks=[]; for(let i=0;i<100;i++){const p=mkDust();p.life=Math.random();dust.push(p);} for(let i=0;i<35;i++){const s=mkSpark();s.life=Math.random();sparks.push(s);} }
+    function drawLines() { for(let i=0;i<sparks.length;i++){for(let j=i+1;j<sparks.length;j++){const a=sparks[i],b=sparks[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.sqrt(dx*dx+dy*dy);if(d<160){const al=(1-d/160)*0.18*Math.min(a.life,b.life);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=`rgba(78,205,196,${al})`;ctx.lineWidth=0.5;ctx.stroke();}}} }
+    function drawDust() { for(let i=dust.length-1;i>=0;i--){const p=dust[i];p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;if(p.life<=0||p.y<-4){dust[i]=mkDust();dust[i].y=H+2;continue;}const al=Math.min(p.life,1),col=p.cyan?'rgba(78,205,196,':'rgba(200,220,230,',g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4);g.addColorStop(0,col+al+')');g.addColorStop(0.4,col+(al*0.4)+')');g.addColorStop(1,col+'0)');ctx.beginPath();ctx.arc(p.x,p.y,p.r*4,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=col+Math.min(al*1.5,1)+')';ctx.fill();} }
+    function drawSparks() { for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.x+=s.vx;s.y+=s.vy;s.life-=s.decay;s.pulse+=s.pulseSpeed;if(s.life<=0){sparks[i]=mkSpark();continue;}const pf=0.7+0.3*Math.sin(s.pulse),al=Math.min(s.life*pf,1),rr=s.r*(1+0.4*Math.sin(s.pulse)),g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,rr*6);g.addColorStop(0,`rgba(115,236,255,${al})`);g.addColorStop(0.3,`rgba(78,205,196,${al*0.6})`);g.addColorStop(0.7,`rgba(78,180,180,${al*0.2})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.beginPath();ctx.arc(s.x,s.y,rr*6,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.beginPath();ctx.arc(s.x,s.y,rr,0,Math.PI*2);ctx.fillStyle=`rgba(200,245,255,${Math.min(al*1.4,1)})`;ctx.fill();} }
+    let rafDash;
+    function frame() {
+      if (!document.getElementById('dashboardPage').classList.contains('active')) { cancelAnimationFrame(rafDash); return; }
+      ctx.clearRect(0,0,W,H); drawLines(); drawDust(); drawSparks();
+      rafDash = requestAnimationFrame(frame);
+    }
+    if (window._dashResizeFn) window.removeEventListener('resize', window._dashResizeFn);
+    window._dashResizeFn = () => { resize(); init(); };
+    window.addEventListener('resize', window._dashResizeFn);
+    resize(); init(); frame();
+  }
+
+  // ── Прогресс ──
+  async function saveProgress(fields) {
+    const fb = window._fb, u = window._currentUser;
+    if (!fb || !u || u.preview) return;
+    try {
+      await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), fields);
+      Object.assign(u.data, fields);
+    } catch(e) { console.warn('Прогресс не сохранён:', e.code || e.message); }
+  }
+
+  // ── Уроки: берём из Firestore (коллекция lessons) только после входа ──
+  // Поля урока: module, num, title, videoId, libraryId (+ необязательно description)
+  window._lessons = [];
+  // Группа разбора домашних заданий (тариф «Мини-группа» = mentor; «С наставником» = group — лично в WhatsApp) и клуб ALIEV AI (для всех)
+  const HOMEWORK_GROUP_URL = 'https://t.me/+faTieNxdH_U2YThk';
+  const CLUB_URL = 'https://t.me/+8aHqdwLtuE84NmM0';
+
+  function escapeHtml(t) {
+    return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // Текст описания экранируется, затем адреса сайтов становятся кликабельными ссылками
+  function linkify(text) {
+    const safe = escapeHtml(text).replace(/\n/g, '<br>');
+    return safe.replace(/(?<![@\w.\/])((?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<]*)?)/gi, (m) => {
+      const trail = (m.match(/[.,;:!?)»]+$/) || [''])[0];
+      const url = trail ? m.slice(0, -trail.length) : m;
+      const raw = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+      // Партнёрские ссылки — из partner-links.js (один файл настроек на весь сайт)
+      const plain = raw.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+      const pl = window.partnerLink ? window.partnerLink(plain) : { href: plain, partner: false };
+      const href = escapeHtml(pl.href);
+      const note = pl.partner ? ` <small style="font-size:10px;color:#8b98a5;opacity:.85">(${window.partnerNote('ru')})</small>` : '';
+      return `<a href="${href}" target="_blank" rel="noopener${pl.partner ? ' sponsored nofollow' : ''}" style="color:#4ecdc4">${url}</a>${note}${trail}`;
+    });
+  }
+
+  const PROTECT_TEXT = 'Каждое видео помечено вашими личными данными. Запрещено записывать экран, скачивать и передавать уроки. Если копия появится в сети — мы найдём по метке, доступ будет закрыт навсегда без возврата денег. Нарушение авторских прав преследуется по закону.';
+  document.getElementById('consentText').textContent = PROTECT_TEXT;
+  let _consentMod = null;
+  window.closeConsent = function() { document.getElementById('consentOverlay').style.display = 'none'; _consentMod = null; };
+  window.acceptConsent = async function() {
+    const u = window._currentUser; if (!u) return;
+    const btn = document.getElementById('consentBtn');
+    btn.disabled = true; btn.textContent = 'Сохраняю…';
+    try {
+      const fb = window._fb;
+      await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), { consentAt: fb.serverTimestamp() });
+      u.data.consentAt = new Date();
+      const m = _consentMod;
+      closeConsent();
+      if (m) openCourse(m);
+    } catch(e) {
+      document.getElementById('consentErr').textContent = 'Не удалось сохранить, попробуйте ещё раз.';
+    }
+    btn.disabled = false; btn.textContent = 'Я согласен';
+  };
+
+  async function openCourse(mod) {
+    const unlocked = window._currentUser?.data?.unlockedModules ?? 0;
+    if (mod > unlocked) return;
+    // Перед первым уроком ученик один раз соглашается с правилами защиты уроков
+    if (!window._currentUser?.preview && !window._currentUser?.data?.consentAt) {
+      _consentMod = mod;
+      document.getElementById('consentOverlay').style.display = 'flex';
+      return;
+    }
+    window._currentModule = mod;
+    showPage('coursePage');
+    document.getElementById('sidebarTitle').textContent = 'Модуль ' + mod;
+    document.getElementById('lessonTitle').textContent = 'Загрузка…';
+    document.getElementById('lessonTag').textContent = '';
+    document.getElementById('lessonBody').innerHTML = '';
+    document.getElementById('lessonVideo').innerHTML = '';
+    document.querySelectorAll('#courseSidebar .sidebar-item').forEach(el => el.remove());
+    saveProgress({ lastModule: mod });
+
+    const fb = window._fb;
+    let list = [];
+    try {
+      // Только показанные уроки (hidden == false). Правила Firestore требуют этот фильтр.
+      const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('module', '==', mod), fb.where('hidden', '==', false)));
+      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+    } catch(e) {
+      console.warn('Уроки не загрузились:', e.code || e.message);
+    }
+    if (!list.length) {
+      // Запасной вариант для уроков без поля hidden (до первого входа админа в новую админку)
+      try {
+        const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('module', '==', mod)));
+        snap.forEach(d => { const x = d.data(); if (x.hidden !== true) list.push({ id: d.id, ...x }); });
+      } catch(e) {}
+    }
+    list.sort((a, b) => (a.num || 0) - (b.num || 0));
+    const last = window._currentUser?.data;
+    const startIdx = (last?.lastModule === mod && last?.lastLessonIdx != null && list[last.lastLessonIdx]) ? last.lastLessonIdx : 0;
+    renderLessonList(mod, list, startIdx);
+  }
+
+  function renderLessonList(mod, list, startIdx) {
+    window._currentModule = mod;
+    window._lessons = list;
+    showPage('coursePage');
+    document.getElementById('sidebarTitle').textContent = 'Модуль ' + mod;
+    document.querySelectorAll('#courseSidebar .sidebar-item').forEach(el => el.remove());
+    if (!list.length) {
+      document.getElementById('lessonTitle').textContent = 'Уроки этого модуля скоро появятся';
+      document.querySelector('.btn-next').style.display = 'none';
+      return;
+    }
+    const side = document.getElementById('courseSidebar');
+    list.forEach((l, i) => {
+      const el = document.createElement('div');
+      el.className = 'sidebar-item';
+      el.innerHTML = `<span class="lesson-num">${isIntro(l) ? '▶' : escapeHtml(lessonNo(list, i))}</span> ${escapeHtml(l.title)}${l.hidden ? ' <span style="color:#f6c90e;font-size:10px">скрыт</span>' : ''}`;
+      el.onclick = () => setLesson(i);
+      side.appendChild(el);
+    });
+    setLesson(startIdx || 0);
+  }
+  window.openCourse = openCourse;
+
+  window.pagerGo = (d) => { const i = (window._lessonIdx || 0) + d; if (window._lessons && window._lessons[i]) setLesson(i); };
+
+  // ── Бледный водяной знак с email поверх плеера, медленно меняет позицию ──
+  function addVideoWatermark(box) {
+    const email = window._currentUser?.email || '';
+    const wm = document.createElement('div');
+    wm.className = 'video-wm';
+    wm.textContent = email;
+    box.appendChild(wm);
+    const fs = document.createElement('button');
+    fs.className = 'video-fs';
+    fs.title = 'Во весь экран';
+    fs.textContent = '⛶';
+    fs.onclick = () => {
+      if (box.classList.contains('fake-fs')) { box.classList.remove('fake-fs'); document.body.classList.remove('fs-lock'); fs.textContent = '⛶'; return; }
+      if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      const req = box.requestFullscreen || box.webkitRequestFullscreen;
+      const iphone = /iPhone|iPod/.test(navigator.userAgent);
+      if (req && !iphone) { try { const r = req.call(box); if (r && r.catch) r.catch(() => fakeFs()); } catch (e) { fakeFs(); } }
+      else fakeFs();
+      function fakeFs() { box.classList.add('fake-fs'); document.body.classList.add('fs-lock'); fs.textContent = '✕'; try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }
+    };
+    box.appendChild(fs);
+    const move = () => {
+      wm.style.left = (5 + Math.random() * 60) + '%';
+      wm.style.top = (8 + Math.random() * 75) + '%';
+    };
+    move();
+    clearInterval(window._wmTimer);
+    window._wmTimer = setInterval(move, 7000);
+  }
+
+  // Просмотренные уроки — для админки
+  async function markViewed(id) {
+    const u = window._currentUser, fb = window._fb;
+    if (!u || u.preview || !id) return;
+    const seen = u.data.viewedLessons || [];
+    if (seen.includes(id)) return;
+    try {
+      await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), { viewedLessons: fb.arrayUnion(id) });
+      u.data.viewedLessons = [...seen, id];
+    } catch(e) { console.warn('Просмотр не сохранён:', e.code || e.message); }
+  }
+
+  // Шпаргалка/промпты и файлы урока
+  function renderExtras(l) {
+    const box = document.getElementById('lessonExtras');
+    box.innerHTML = '';
+    if (l.cheatsheet) {
+      const wrap = document.createElement('div');
+      wrap.className = 'cheat-box';
+      wrap.innerHTML = `<div class="cheat-head"><span>📋 Шпаргалка и промпты</span><button class="cheat-copy">Скопировать</button></div><div class="cheat-text">${linkify(l.cheatsheet)}</div>`;
+      wrap.querySelector('.cheat-copy').onclick = async (e) => {
+        try { await navigator.clipboard.writeText(l.cheatsheet); e.target.textContent = 'Скопировано ✓'; } catch(_) {}
+      };
+      box.appendChild(wrap);
+    }
+    const files = (l.files || []).filter(f => f && f.url && /^https?:\/\//i.test(f.url));
+    if (files.length) {
+      const wrap = document.createElement('div');
+      wrap.className = 'cheat-box';
+      wrap.innerHTML = '<div class="cheat-head"><span>📎 Материалы урока</span></div>' +
+        files.map(f => `<a class="file-link" href="${escapeHtml(f.url)}" target="_blank" rel="noopener">⬇ ${escapeHtml(f.name || f.url)}</a>`).join('');
+      box.appendChild(wrap);
+    }
+  }
+
+  // Щит над видео: перехватывает правую кнопку мыши (меню «Сохранить видео», «Картинка в картинке»)
+  // и долгое нажатие. Нижняя полоса с кнопками плеера остаётся доступной. Клик по видео — пауза/старт через player.js.
+  function loadPlayerJs() {
+    if (window.playerjs) return Promise.resolve();
+    if (window._pjsLoading) return window._pjsLoading;
+    window._pjsLoading = new Promise(res => {
+      const sc = document.createElement('script');
+      sc.src = 'https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js';
+      sc.onload = res; sc.onerror = res;
+      document.head.appendChild(sc);
+    });
+    return window._pjsLoading;
+  }
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#lessonVideo')) e.preventDefault(); });
+  function addVideoShield(box, iframe) {
+    const sh = document.createElement('div');
+    sh.className = 'video-shield';
+    sh.style.cssText = 'position:absolute;left:0;right:0;top:0;bottom:64px;z-index:3;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:transparent';
+    box.appendChild(sh);
+    let player = null, playing = false;
+    loadPlayerJs().then(() => {
+      if (!window.playerjs) return;
+      player = new playerjs.Player(iframe);
+      player.on('ready', () => {
+        player.on('play', () => { playing = true; });
+        player.on('pause', () => { playing = false; });
+        player.on('ended', () => { playing = false; });
+      });
+    });
+    sh.addEventListener('click', () => { if (player) { playing ? player.pause() : player.play(); } });
+    sh.addEventListener('dblclick', () => { const fs = box.querySelector('.video-fs'); if (fs) fs.click(); });
+  }
+
+  // Интро (intro:true или num 0) не занимает номер: «Урок N» в кабинете совпадает с «Урок N» в видео
+  const isIntro = (l) => !!l && (l.intro === true || l.num === 0);
+  const lessonNo = (list, idx) => list.slice(0, idx + 1).filter(x => !isIntro(x)).length;
+  window.isIntro = isIntro; window.lessonNo = lessonNo;
+  function setLesson(idx) {
+    const list = window._lessons;
+    const l = list[idx];
+    if (!l) return;
+    window._currentLesson = idx;
+    saveProgress({ lastLesson: idx + 1, lastLessonIdx: idx });
+    markViewed(l.id);
+    document.getElementById('lessonTag').textContent = (isIntro(l) ? `Модуль ${l.module} · Добро пожаловать` : `Модуль ${l.module} · Урок ${lessonNo(list, idx)}`);
+    document.getElementById('lessonTitle').textContent = l.title || '';
+    document.getElementById('lessonBody').innerHTML = l.description ? `<p>${linkify(l.description)}</p>` : '';
+    renderExtras(l);
+    // «Сдать на разбор» (решение автора 14.12): Стандарт (mentor) — в общей группе, Индивидуальный (group) — лично Айбеку в WhatsApp
+    const plan = window._currentUser?.data?.plan;
+    const hwBox = document.getElementById('homeworkBox');
+    if ((plan === 'mentor' || plan === 'group') && !isIntro(l)) {
+      const text = `Домашнее задание: Модуль ${l.module}, Урок ${lessonNo(list, idx)} — ${l.title || ''}`;
+      const personal = plan === 'group';
+      document.getElementById('homeworkBtn').href = personal ? 'https://wa.me/971589300286?text=' + encodeURIComponent(text) : HOMEWORK_GROUP_URL;
+      document.getElementById('homeworkBtn').textContent = personal ? 'Отправить Айбеку в WhatsApp →' : 'Отправить в группу в Telegram →';
+      document.getElementById('homeworkHint').textContent = personal
+        ? `Ваш тариф включает личный разбор от Айбека. Сделайте задание и отправьте его Айбеку. Подпишите: «${text}».`
+        : `Сделайте задание и отправьте его в общую группу на разбор. Подпишите: «${text}».`;
+      document.getElementById('homeworkTitle').textContent = personal ? '📝 Личный разбор от Айбека' : '📝 Сдать на разбор';
+      hwBox.style.display = 'block';
+    } else {
+      // Тариф без разбора (Базовый или не указан): только ссылка на клуб, без «Сдать на разбор»
+      document.getElementById('homeworkTitle').textContent = '🎁 Клуб ALIEV AI';
+      document.getElementById('homeworkHint').textContent = 'Вопросы, поддержка и общение с другими учениками — в нашем клубе.';
+      document.getElementById('homeworkBtn').href = CLUB_URL;
+      document.getElementById('homeworkBtn').textContent = 'Клуб ALIEV AI в Telegram →';
+      hwBox.style.display = 'block';
+    }
+
+    const box = document.getElementById('lessonVideo');
+    box.innerHTML = '';
+    if (l.videoId && l.libraryId) {
+      const f = document.createElement('iframe');
+      f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(l.videoId)}?autoplay=false&preload=true&responsive=true`;
+      // Полноэкранный режим делаем у контейнера (кнопка ⛶), чтобы водяной знак оставался поверх видео
+      // Без picture-in-picture в allow: браузер не даёт вынести видео в отдельное окно («картинка в картинке»)
+      f.setAttribute('allow', 'accelerometer; gyroscope; encrypted-media');
+      f.setAttribute('loading', 'lazy');
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;';
+      box.appendChild(f);
+      addVideoShield(box, f);
+      addVideoWatermark(box);
+    } else {
+      box.innerHTML = '<div style="color:#3a5a68;font-size:13px;position:relative;z-index:2">Видео скоро появится</div>';
+    }
+
+    document.getElementById('lessonWarn')?.classList.remove('open');
+    // «Сделать в студии» под видео — уроки про генерацию, пока только для беты
+    document.getElementById('studioLessonBtn')?.remove();
+    if (window._currentUser?.data?.studioBeta && (l.studio === true || (l.studio !== false && /генерац|seedance|dreamina|elevenlabs|озвуч|нейросет|kling|сцен[ауы] в/i.test((l.title || '') + ' ' + (l.description || ''))))) {
+      const sb = document.createElement('button');
+      sb.id = 'studioLessonBtn'; sb.className = 'studio-lesson-btn'; sb.textContent = '🎬 Сделать в студии';
+      sb.onclick = openStudio;
+      box.insertAdjacentElement('afterend', sb);
+    }
+
+    document.querySelectorAll('#courseSidebar .sidebar-item').forEach((el, i) => el.classList.toggle('active', i === idx));
+    document.querySelector('.course-main').scrollTo({ top: 0, behavior: 'smooth' });
+    window._lessonIdx = idx;
+    document.getElementById('pagerPrev').disabled = !list[idx - 1];
+    document.getElementById('pagerNext').disabled = !list[idx + 1];
+    if (window.innerWidth < 768) window.scrollTo({ top: 0, behavior: 'smooth' });
+    const nextBtn = document.querySelector('.btn-next');
+    if (list[idx + 1]) {
+      nextBtn.style.display = 'inline-block';
+      nextBtn.textContent = `Следующий урок: ${list[idx + 1].title} →`;
+      nextBtn.onclick = () => setLesson(idx + 1);
+    } else {
+      nextBtn.style.display = 'none';
+    }
+  }
+
+  // ══════════════════════════════════════
+  //  WELCOME SCREEN
+  // ══════════════════════════════════════
+
+  function showWelcomeScreen() {
+    showPage('welcomePage');
+    startWelcomeParticles();
+    startAmbientMusic();
+    // Speak after 600ms — feels more dramatic
+    setTimeout(speakWelcome, 600);
+    // Auto-transition to dashboard
+    setTimeout(() => {
+      stopAmbientMusic();
+      showPage('dashboardPage');
+    }, 5000);
+  }
+
+  // ── Particles on welcome canvas ──
+  function startWelcomeParticles() {
+    const canvas = document.getElementById('welcomeCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let W, H, dust = [], sparks = [];
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function mkDust() { return { x:rand(0,W), y:rand(0,H), r:rand(0.4,1.6), vx:rand(-0.15,0.15), vy:rand(-0.4,-0.05), life:rand(0.2,0.9), decay:rand(0.001,0.004), cyan:Math.random()>0.4 }; }
+    function mkSpark() { return { x:rand(0,W), y:rand(H*0.05,H*0.95), r:rand(1.2,2.8), vx:rand(-0.08,0.08), vy:rand(-0.12,0.12), life:rand(0.6,1), decay:rand(0.0005,0.002), pulse:rand(0,Math.PI*2), pulseSpeed:rand(0.02,0.05) }; }
+
+    function init() {
+      dust=[]; sparks=[];
+      for(let i=0;i<130;i++){const p=mkDust();p.life=Math.random();dust.push(p);}
+      for(let i=0;i<45;i++){const s=mkSpark();s.life=Math.random();sparks.push(s);}
+    }
+
+    function drawLines() {
+      for(let i=0;i<sparks.length;i++){
+        for(let j=i+1;j<sparks.length;j++){
+          const a=sparks[i],b=sparks[j],dx=a.x-b.x,dy=a.y-b.y,dist=Math.sqrt(dx*dx+dy*dy);
+          if(dist<180){const alpha=(1-dist/180)*0.22*Math.min(a.life,b.life);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=`rgba(78,205,196,${alpha})`;ctx.lineWidth=0.5;ctx.stroke();}
+        }
+      }
+    }
+    function drawDust() {
+      for(let i=dust.length-1;i>=0;i--){
+        const p=dust[i];p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;
+        if(p.life<=0||p.y<-4){dust[i]=mkDust();dust[i].y=H+2;continue;}
+        const alpha=Math.min(p.life,1),col=p.cyan?'rgba(78,205,196,':'rgba(200,220,230,';
+        const grd=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4);
+        grd.addColorStop(0,col+alpha+')');grd.addColorStop(0.4,col+(alpha*0.4)+')');grd.addColorStop(1,col+'0)');
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r*4,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=col+Math.min(alpha*1.5,1)+')';ctx.fill();
+      }
+    }
+    function drawSparks() {
+      for(let i=sparks.length-1;i>=0;i--){
+        const s=sparks[i];s.x+=s.vx;s.y+=s.vy;s.life-=s.decay;s.pulse+=s.pulseSpeed;
+        if(s.life<=0){sparks[i]=mkSpark();continue;}
+        const pf=0.7+0.3*Math.sin(s.pulse),alpha=Math.min(s.life*pf,1),rr=s.r*(1+0.4*Math.sin(s.pulse));
+        const grd=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,rr*6);
+        grd.addColorStop(0,`rgba(115,236,255,${alpha})`);
+        grd.addColorStop(0.3,`rgba(78,205,196,${alpha*0.6})`);
+        grd.addColorStop(0.7,`rgba(78,180,180,${alpha*0.2})`);
+        grd.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.beginPath();ctx.arc(s.x,s.y,rr*6,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+        ctx.beginPath();ctx.arc(s.x,s.y,rr,0,Math.PI*2);ctx.fillStyle=`rgba(200,245,255,${Math.min(alpha*1.4,1)})`;ctx.fill();
+      }
+    }
+
+    let rafId;
+    function frame() {
+      if (!document.getElementById('welcomePage').classList.contains('active')) { cancelAnimationFrame(rafId); return; }
+      ctx.clearRect(0, 0, W, H);
+      drawLines(); drawDust(); drawSparks();
+      rafId = requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', () => { resize(); init(); });
+    resize(); init(); frame();
+  }
+
+  // ── Ambient futuristic music ──
+  let _audioCtx, _masterGain, _oscillators = [];
+  let _musicAudio = null, _welcomeAudio = null;
+
+  function startAmbientMusic() {
+    try {
+      // Используем реальный MP3 файл
+      _musicAudio = new Audio('music.mp3');
+      _musicAudio.loop = true;
+      _musicAudio.volume = 0;
+      _musicAudio.play().catch(() => {});
+      // Плавное нарастание громкости
+      let vol = 0;
+      const fade = setInterval(() => {
+        vol = Math.min(vol + 0.02, 0.35);
+        if (_musicAudio) _musicAudio.volume = vol;
+        if (vol >= 0.35) clearInterval(fade);
+      }, 80);
+      return;
+    } catch(e) {}
+    // Fallback — синтез
+    try {
+      _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      _masterGain = _audioCtx.createGain();
+      _masterGain.gain.setValueAtTime(0, _audioCtx.currentTime);
+      _masterGain.gain.linearRampToValueAtTime(0.18, _audioCtx.currentTime + 1.8);
+      _masterGain.connect(_audioCtx.destination);
+
+      // Reverb impulse
+      const convolver = _audioCtx.createConvolver();
+      const revLen = _audioCtx.sampleRate * 2.5;
+      const impulse = _audioCtx.createBuffer(2, revLen, _audioCtx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const ch = impulse.getChannelData(c);
+        for (let i = 0; i < revLen; i++) ch[i] = (Math.random()*2-1) * Math.pow(1 - i/revLen, 2.2);
+      }
+      convolver.buffer = impulse;
+      const revGain = _audioCtx.createGain();
+      revGain.gain.value = 0.35;
+      convolver.connect(revGain);
+      revGain.connect(_masterGain);
+
+      _oscillators = [];
+
+      // Drone layers (A minor feel — eerie, sci-fi)
+      const layers = [
+        { freq: 55,   type: 'sine',     gain: 0.55, detune: 0 },
+        { freq: 110,  type: 'sine',     gain: 0.42, detune: 3 },
+        { freq: 165,  type: 'sine',     gain: 0.28, detune: -2 },
+        { freq: 220,  type: 'triangle', gain: 0.18, detune: 5 },
+        { freq: 330,  type: 'triangle', gain: 0.10, detune: -4 },
+        { freq: 440,  type: 'sine',     gain: 0.055, detune: 2 },
+        { freq: 660,  type: 'sine',     gain: 0.03, detune: 0 },
+      ];
+
+      layers.forEach(({ freq, type, gain: gv, detune }) => {
+        const osc = _audioCtx.createOscillator();
+        const g = _audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.detune.value = detune;
+        g.gain.value = gv * 0.12;
+        osc.connect(g);
+        g.connect(_masterGain);
+        g.connect(convolver);
+        osc.start();
+        _oscillators.push(osc);
+      });
+
+      // Slow LFO — gentle pulse
+      const lfo = _audioCtx.createOscillator();
+      const lfoGain = _audioCtx.createGain();
+      lfo.frequency.value = 0.18;
+      lfoGain.gain.value = 0.025;
+      lfo.connect(lfoGain);
+      lfoGain.connect(_masterGain.gain);
+      lfo.start();
+      _oscillators.push(lfo);
+
+      // High shimmer
+      const shimmer = _audioCtx.createOscillator();
+      const shimGain = _audioCtx.createGain();
+      shimmer.type = 'sine';
+      shimmer.frequency.value = 1760;
+      shimGain.gain.value = 0.004;
+      shimmer.connect(shimGain);
+      shimGain.connect(_masterGain);
+      shimGain.connect(convolver);
+      shimmer.start();
+      _oscillators.push(shimmer);
+
+    } catch(e) { console.warn('Audio init error:', e); }
+  }
+
+  function stopAmbientMusic() {
+    // Стоп MP3
+    if (_musicAudio) {
+      let vol = _musicAudio.volume;
+      const fade = setInterval(() => {
+        vol = Math.max(vol - 0.03, 0);
+        if (_musicAudio) _musicAudio.volume = vol;
+        if (vol <= 0) { clearInterval(fade); if (_musicAudio) { _musicAudio.pause(); _musicAudio = null; } }
+      }, 60);
+      return;
+    }
+    try {
+      if (_masterGain) {
+        _masterGain.gain.linearRampToValueAtTime(0, _audioCtx.currentTime + 1.2);
+      }
+      setTimeout(() => {
+        _oscillators.forEach(o => { try { o.stop(); } catch(e) {} });
+        _oscillators = [];
+        if (_audioCtx) { _audioCtx.close(); _audioCtx = null; }
+      }, 1300);
+    } catch(e) {}
+  }
+
+  // ── Welcome voice (реальный MP3) ──
+  function speakWelcome() {
+    try {
+      _welcomeAudio = new Audio('welcome.mp3');
+      _welcomeAudio.volume = 1;
+      _welcomeAudio.play().catch(() => {});
+    } catch(e) {}
+  }
+</script>
+</body>
+</html>

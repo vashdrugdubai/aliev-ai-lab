@@ -139,7 +139,7 @@
       + '<div class="row"><span>' + t('login') + '</span><code>' + esc(short) + '</code></div>'
       + '<div class="row"><span>' + t('pass') + '</span><code>' + esc(a.password) + '</code></div></div>'
       + '<button class="bb bsec" id="bCopy">' + t('copy') + '</button>'
-      + '<a class="bb" id="bGo" href="student.html?login=' + encodeURIComponent(short) + '">' + t('go') + '</a>');
+      + '<a class="bb" id="bGo" href="kabinet?login=' + encodeURIComponent(short) + '">' + t('go') + '</a>');
     b.querySelector('#bGo').onclick = function () { o.seen = true; save(o); };
     b.querySelector('#bCopy').onclick = function () {
       var btn = this, txt = t('login') + ': ' + short + '\n' + t('pass') + ': ' + a.password;

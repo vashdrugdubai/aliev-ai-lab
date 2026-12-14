@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ky">
 <head>
+<script>/* красивый адрес: /admin.html → /admin, /index.html → / (GitHub Pages отдаёт /admin как admin.html) */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -47,6 +48,9 @@ a{color:inherit}
 .tab:hover{color:#fff}
 .tab.on{color:#fff;background:rgba(78,205,196,.1);box-shadow:inset 0 0 0 1px rgba(78,205,196,.25)}
 .top-r{margin-left:auto;display:flex;align-items:center;gap:.9rem}
+/* 14.12: переход на сайт курса в одно нажатие */
+.to-course{display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap;font:600 13px Inter,-apple-system,sans-serif;color:#000;background:#f5f5f7;border-radius:999px;padding:.42rem .85rem;text-decoration:none;transition:background .25s,transform .25s}
+.to-course:hover{background:#fff;transform:scale(1.03)}
 .langs{display:flex;gap:2px}
 .langs button{font-size:11px;letter-spacing:.12em;color:#556;background:none;border:none;border-bottom:1px solid transparent;cursor:pointer;padding:4px 7px}
 .langs button.on{color:var(--cyan);border-bottom-color:var(--cyan)}
@@ -329,7 +333,7 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 #featSec{margin:.6rem 0 2rem}
 /* 14.12: приветственное видео без рамки — на всю ширину (до 1800px), края растворяются в фон страницы */
 /* 14.12 вечер: mask-image на видео в Safari iOS даёт пустой кадр (звук есть) → затухание краёв — слоем градиентов цвета фона ПОВЕРХ видео */
-.welv{position:relative;width:min(100vw,1800px);margin:.6rem 0 0 calc(50% - min(50vw,900px));aspect-ratio:16/9;max-height:84vh;background:transparent;overflow:hidden;--wl:17%;--wt:15%;--wb:20%;--wc:6,13,20}
+.welv{position:relative;width:min(100vw,1800px);margin:.6rem 0 0 calc(50% - min(50vw,900px));aspect-ratio:16/9;max-height:84vh;background:transparent;overflow:hidden;--wl:17%;--wt:15%;--wb:30%;--wc:6,13,20}
 .welv::after{content:'';position:absolute;inset:-1px;z-index:1;pointer-events:none;
   background:linear-gradient(to right,rgb(var(--wc)) 0,rgba(var(--wc),.6) calc(var(--wl) * .35),rgba(var(--wc),0) var(--wl),rgba(var(--wc),0) calc(100% - var(--wl)),rgba(var(--wc),.6) calc(100% - var(--wl) * .35),rgb(var(--wc)) 100%),
     linear-gradient(to bottom,rgb(var(--wc)) 0,rgba(var(--wc),.6) calc(var(--wt) * .35),rgba(var(--wc),0) var(--wt),rgba(var(--wc),0) calc(100% - var(--wb)),rgba(var(--wc),.6) calc(100% - var(--wb) * .35),rgb(var(--wc)) 100%)}
@@ -356,7 +360,7 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .feat.wide video{height:auto;width:calc(100% - clamp(1rem,4vw,3rem));max-height:72vh}
 @media (max-width:720px){
   #featSec{margin:.4rem -1.5rem 1.6rem}
-  .welv{aspect-ratio:9/16;max-height:60vh;margin-top:0;--wl:12%;--wt:12%;--wb:18%}
+  .welv{aspect-ratio:9/16;max-height:60vh;margin-top:0;--wl:12%;--wt:14%;--wb:30%}
   .welsnd{right:14%;bottom:21%;font-size:11px;padding:.28rem .6rem}
   .welv + .home-hero{margin-top:-4.5rem}
   .feat{border-radius:0;height:auto;aspect-ratio:9/16;max-height:88vh;display:block}
@@ -648,6 +652,14 @@ body.cvprint #cvPrint .cvx{width:210mm;min-height:297mm}@page{size:A4;margin:0}b
   .top-r{gap:.5rem}
   .langs button{padding:4px 5px;font-size:10.5px}
   .bal-chip{padding:.4rem .7rem;font-size:12.5px}
+  .to-course{font-size:12px;padding:.38rem .65rem}
+}
+@media (max-width:480px){
+  .logo-s{display:none}
+  .top-r{gap:.4rem}
+  .langs button{padding:4px 3px}
+  .to-course{padding:.36rem .55rem}
+  .bal-chip{padding:.36rem .55rem}
   .me{display:none}
   .wrap{padding:0 1rem}
   .hero{padding:2rem 0 1.4rem}
@@ -850,6 +862,7 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
         <button class="tab" data-v="profile" onclick="go('profile')"><span data-i="t_prof">Профиль</span></button>
       </nav>
       <div class="top-r">
+        <a class="to-course" href="../" title="ALIEV AI LAB"><span aria-hidden="true">🎓</span> <span data-i="to_course">Курс</span></a>
         <div class="langs"><button data-l="ru" onclick="setLang('ru')">RU</button><button data-l="ky" onclick="setLang('ky')">KY</button><button data-l="en" onclick="setLang('en')">EN</button></div>
         <button class="bal-chip" onclick="go('balance')"><i class="coin"></i><b id="balTop">0</b> <span data-i="cr">кр.</span></button>
         <div class="me" id="me" onclick="toggleMe(event)">A
@@ -1084,7 +1097,7 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
             <div class="seg prof-lang"><button data-l="ru" onclick="setLang('ru')">Русский</button><button data-l="ky" onclick="setLang('ky')">Кыргызча</button><button data-l="en" onclick="setLang('en')">English</button></div>
           </div>
           <div class="panel prof-card prof-links">
-            <a class="prof-row" href="../student.html"><span>🎓</span><b data-i="prof_cab">Вернуться в кабинет курса</b><i>›</i></a>
+            <a class="prof-row" href="../kabinet"><span>🎓</span><b data-i="prof_cab">Вернуться в кабинет курса</b><i>›</i></a>
             <button class="prof-row" onclick="go('cv')"><span>📄</span><b data-i="prof_cv">Резюме и видео-визитка</b><i>›</i></button>
             <button class="prof-row" onclick="go('balance')"><span>🪙</span><b data-i="prof_topup">Пополнить баланс</b><i>›</i></button>
             <button class="prof-row out" onclick="doLogout()"><span>↪</span><b data-i="logout">Выйти</b><i></i></button>
@@ -1168,7 +1181,7 @@ ru:{
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Бета-доступ · ролики настоящие, кредиты начисляет администратор', proto_admin:'Режим админа · генерации настоящие и для вас бесплатные · клиентам студия пока закрыта', cr:'кр.', sec:'сек',
   proto:'Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые',
-  wel_on:'Со звуком', wel_off:'Без звука', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
+  to_course:'Курс', wel_on:'Со звуком', wel_off:'Без звука', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
   hero_s:'Выберите шаблон, добавьте фото и имена — сценарий, сцены, голос и музыку студия сделает сама. Без подписки, оплата MBank.',
   l_idea:'Опишите идею', idea_ph:'Например: моя дочка Айлин летит на ракете на день рождения к бабушке, все звёзды поздравляют её…',
   improve:'Улучшить с ИИ', l_photo:'Фото героев', opt:'— по желанию, до 3', add_photo:'Добавить фото', hero_n:'Герой',
@@ -1209,7 +1222,7 @@ ky:{
   err_cred:'Логин же сырсөз туура эмес', err_empty:'Email жана сырсөздү жазыңыз',
   t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Тил', prof_cab:'Курстун кабинетине кайтуу', prof_cv:'Резюме жана видео-визитка', prof_topup:'Балансты толуктоо', prof_hist:'Толуктоолордун тарыхы', prof_none:'Азырынча толуктоо жок', proto_beta:'Бета-жеткиликтүүлүк · роликтер чыныгы, кредиттерди администратор берет', proto_admin:'Админ режими · генерациялар чыныгы жана сиз үчүн акысыз · кардарларга студия азырынча жабык', cr:'кр.', sec:'сек',
   proto:'Прототип · администраторго гана көрүнөт · генерация жана төлөм туташкан эмес, маалыматтар сыноо үчүн',
-  wel_on:'Үнү менен', wel_off:'Үнсүз', hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
+  to_course:'Курс', wel_on:'Үнү менен', wel_off:'Үнсүз', hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
   hero_s:'Шаблон тандап, сүрөт жана аттарды кошуңуз — сценарий, сахналар, үн жана музыканы студия өзү жасайт. Жазылуусуз, MBank менен төлөө.',
   l_idea:'Идеяңызды жазыңыз', idea_ph:'Мисалы: кызым Айлин туулган күнүндө чоң апасына ракета менен учуп барат, бардык жылдыздар аны куттуктайт…',
   improve:'ИИ менен жакшыртуу', l_photo:'Каармандардын сүрөтү', opt:'— каалаганча, 3кө чейин', add_photo:'Сүрөт кошуу', hero_n:'Каарман',
@@ -1250,7 +1263,7 @@ en:{
   err_cred:'Wrong login or password', err_empty:'Enter email and password',
   t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', t_prof:'Profile', prof_lang:'Language', prof_cab:'Back to the course account', prof_cv:'CV & video card', prof_topup:'Top up balance', prof_hist:'Top-up history', prof_none:'No top-ups yet', proto_beta:'Beta access · real videos, credits are added by the admin', proto_admin:'Admin mode · real generations, free for you · the studio is still closed to customers', cr:'cr.', sec:'sec',
   proto:'Prototype · visible to admin only · generation and payments are not connected, test data',
-  wel_on:'With sound', wel_off:'Mute', hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
+  to_course:'Course', wel_on:'With sound', wel_off:'Mute', hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
   hero_s:'Pick a template, add photos and names — the studio makes the script, scenes, voice and music.',
   l_idea:'Describe your idea', idea_ph:'For example: my daughter Aylin flies a rocket to her grandma’s on her birthday, and all the stars congratulate her…',
   improve:'Improve with AI', l_photo:'Character photos', opt:'— optional, up to 3', add_photo:'Add photo', hero_n:'Character',

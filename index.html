@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<script>/* красивый адрес: /admin.html → /admin, /index.html → / (GitHub Pages отдаёт /admin как admin.html) */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ALIEV AI LAB — курс AI-мультфильмов</title>
-<meta name="description" content="Онлайн-курс ALIEV AI LAB: за неделю — мультик 15–30 секунд, за 2 недели — фильм 1–2 минуты. Ролики делаете в нашей студии ALIEV AI Studio (скоро) на кыргызском, оплата MBank.">
+<meta name="description" content="Онлайн-курс ALIEV AI LAB: за неделю — мультик 15–30 секунд, за 2 недели — фильм 1–2 минуты. Ролики делаете в нашей студии ALIEV AI Studio (RU/KY/EN), оплата MBank.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ALIEV AI LAB">
 <meta property="og:title" content="ALIEV AI LAB — снимите свой AI-мультфильм">
@@ -63,15 +64,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .langs{display:flex;gap:2px}
 .langs button{font-size:12px;font-weight:500;letter-spacing:.06em;padding:6px 7px;color:var(--mute);border-bottom:1px solid transparent!important}
 .nav-help{font-size:13px;color:#d2d2d7;white-space:nowrap}
+.nav-studio{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;color:#000;background:linear-gradient(135deg,#ffd76e,var(--acc));text-decoration:none;white-space:nowrap;box-shadow:0 0 18px rgba(95,225,230,.25);transition:transform .3s var(--ease),box-shadow .3s}
+.nav-studio:hover{transform:scale(1.04);box-shadow:0 0 26px rgba(95,225,230,.45)}
 .nav-login{font-size:13px;font-weight:500;padding:6px 14px;border-radius:999px;background:var(--ink);color:#000;text-decoration:none;white-space:nowrap}
 @media(max-width:900px){.nav-links,.nav-help{display:none}.langs{margin-left:auto}}
+@media(max-width:430px){.nav{gap:10px;padding:0 14px}.logo{font-size:12px;letter-spacing:.08em;gap:7px}.langs button{padding:6px 4px}.nav-studio,.nav-login{padding:6px 11px}}
 
 /* hero */
 .hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:#000}
 .hero-media{position:absolute;inset:0;will-change:transform}
 .hero-media video,.hero-media img{width:100%;height:100%;object-fit:cover}
 .hero-poster{position:absolute;inset:0}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.15) 35%,rgba(0,0,0,.55) 75%,#000 100%);pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) calc(100% - 240px),rgba(0,0,0,.6) calc(100% - 110px),#000 100%),linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.15) 35%,rgba(0,0,0,.35) 70%,rgba(0,0,0,0) 100%);pointer-events:none}
 .hero-copy{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:72px 22px 40px;will-change:transform,opacity}
 .hero-copy .eyebrow{color:#e8e8ed;opacity:.8;font-weight:500;letter-spacing:.2em;text-transform:uppercase;font-size:12px}
 .hero-copy .h-xl .ai{color:var(--acc)}
@@ -100,8 +104,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .slide .what{font-size:clamp(24px,3.4vw,40px);font-weight:600;letter-spacing:-.02em;margin-bottom:14px;text-wrap:balance}
 .slide p{font-size:clamp(17px,1.8vw,21px);color:var(--dim);max-width:560px}
 /* 14.12: звёзды + появление строк (Apple-easing) */
+/* фон «звёзды/созвездия» сверху и снизу плавно растворяется в общий чёрный фон (~220px) */
+.story-sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 220px,#000 calc(100% - 220px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 220px,#000 calc(100% - 220px),transparent 100%)}
 .story-stars{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-.story-bg{z-index:0}.story-label,.slide{z-index:2}
+.story-bg{z-index:0}.story-label,.slide,.dots{z-index:2}
 .slide>*{opacity:0;transform:translate3d(0,30px,0);transition:opacity .9s cubic-bezier(.25,.1,.25,1),transform 1s cubic-bezier(.16,1,.3,1)}
 .slide .when{transform:translate3d(0,30px,0) scale(.96);background-size:220% 100%;background-position:100% 0;transition:opacity .9s cubic-bezier(.25,.1,.25,1),transform 1s cubic-bezier(.16,1,.3,1),background-position 1.6s cubic-bezier(.16,1,.3,1)}
 .slide.show>*{opacity:1;transform:none}
@@ -113,7 +119,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .dots i.on{background:var(--ink);transform:scale(1.2)}
 
 /* about */
-.about{background:var(--bg2)}
+.about{background:var(--bg)}
 .about-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:72px}
 .stat{border-top:1px solid var(--line);padding-top:20px}
 .stat b{display:block;font-size:clamp(48px,6vw,72px);font-weight:700;letter-spacing:-.04em;line-height:1}
@@ -125,10 +131,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* works */
 .works{background:#000;overflow:hidden}
-.reel{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,300px);gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:56px max(22px,calc((100vw - 1080px)/2)) 12px;scrollbar-width:none}
+.reel{--rh:min(460px,58vh);display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:56px max(22px,calc((100vw - 1080px)/2)) 12px;scroll-padding:0 max(22px,calc((100vw - 1080px)/2));scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.works-sub{margin-top:18px;font-size:clamp(17px,1.8vw,21px);color:var(--dim);font-weight:500}
+.works-sub b{color:var(--ink);font-weight:700}
 .reel::-webkit-scrollbar{display:none}
-.work{scroll-snap-align:center;position:relative;aspect-ratio:9/16;border-radius:24px;overflow:hidden;background:var(--bg3);text-decoration:none}
+.work{flex:0 0 auto;scroll-snap-align:start;position:relative;height:var(--rh);aspect-ratio:var(--ar,9/16);max-width:calc(100vw - 44px);border-radius:24px;overflow:hidden;background:var(--bg3);text-decoration:none}
+/* широкий ролик (16:9): если на телефоне не влезает по ширине — кадр целиком по центру, вокруг размытый постер */
+.work.wide .wbg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(22px) brightness(.45);transform:scale(1.05)}
+.work.wide video,.work.wide .wpo{object-fit:contain}
 .work video,.work img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
+@media(max-width:760px){.reel{--rh:min(420px,62svh);gap:14px}}
 .work{transform:translateZ(0)}
 @media(hover:hover){.work:hover img,.work:hover video{transform:scale(1.04)}
 .feat,.plan-card,.club-list>div,.cert{transition:transform .6s var(--ease),box-shadow .6s var(--ease),border-color .6s}
@@ -143,7 +155,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .note{font-size:13px;color:var(--mute);margin-top:14px}
 
 /* program */
-.program{background:var(--bg2)}
+.program{background:var(--bg)}
 .prog-head{margin-bottom:56px}
 .week{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;padding:56px 0;border-top:1px solid var(--line)}
 .week-side{position:sticky;top:96px;align-self:start}
@@ -162,7 +174,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .club-list b{display:block;color:var(--ink);font-size:19px;font-weight:600;margin-bottom:4px}
 
 /* author */
-.author{background:var(--bg2)}
+.author{background:var(--bg)}
 .author-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:64px;align-items:center;margin-top:64px}
 .author-photo{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:4/5;background:var(--bg3)}
 .author-photo img{width:100%;height:100%;object-fit:cover;will-change:transform}
@@ -178,15 +190,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .astats div{background:var(--bg3);border-radius:20px;padding:20px 16px}
 .astats b{display:block;font-size:30px;font-weight:700;letter-spacing:-.03em}
 .astats span{font-size:13px;color:var(--dim)}
-.certs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:48px}
-.cert{position:relative;display:block;border-radius:22px;overflow:hidden;background:var(--bg3);text-decoration:none}
+.certs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:48px;align-items:stretch}
+.cert{position:relative;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--bg3);text-decoration:none}
 .cert{cursor:zoom-in}
-.cert .cert-img{display:block;padding:14px;background:#0b0d10}
-.cert img{display:block;width:100%;height:auto;object-fit:contain;border-radius:8px;transition:transform 1s var(--ease)}
+.cert .cert-img{display:block;margin:14px 14px 0;aspect-ratio:16/11;padding:12px;background:#fff;border-radius:12px;overflow:hidden}
+.cert img{display:block;width:100%;height:100%;object-fit:contain;transition:transform 1s var(--ease)}
 .cert:hover img{transform:scale(1.03)}
-.cert div{padding:16px 20px;display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.cert div{flex:1;padding:16px 20px;display:flex;justify-content:space-between;gap:16px;align-items:flex-end}
+.cert div>span{min-height:2.9em;display:flex;flex-direction:column;justify-content:flex-end}
 .cert b{font-size:15px;font-weight:600}.cert small{display:block;font-size:13px;color:var(--dim)}
-.cert em{font-style:normal;font-size:13px;color:var(--acc)}
+.cert em{font-style:normal;font-size:13px;color:var(--acc);white-space:nowrap}
 .cert .badge{position:absolute;z-index:1;top:22px;left:22px;font-size:11px;font-weight:600;letter-spacing:.06em;color:#000;background:var(--acc);border-radius:999px;padding:4px 10px}
 @media(max-width:860px){.author-grid{grid-template-columns:1fr;gap:40px}.author-photo{max-width:440px}}
 
@@ -230,7 +243,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media(max-width:960px){.pricing-grid{grid-template-columns:1fr;max-width:480px;margin-left:auto;margin-right:auto;gap:28px}}
 
 /* faq */
-.faq{background:var(--bg2)}
+.faq{background:var(--bg)}
 .faq-list{max-width:820px;margin:56px auto 0}
 .faq-item{border-bottom:1px solid var(--line)}
 .faq-item summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;padding:24px 0;font-size:clamp(18px,1.9vw,21px);font-weight:600;letter-spacing:-.01em;min-height:44px}
@@ -238,9 +251,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .faq-item summary::after{content:"+";font-weight:400;font-size:26px;line-height:1;color:var(--dim);transition:transform .4s var(--ease)}
 .faq-item[open] summary::after{transform:rotate(45deg)}
 .faq-item p{color:var(--dim);font-size:17px;padding:0 0 26px;max-width:680px}
+.faq-wa{color:var(--acc);text-decoration:none;white-space:nowrap}
 
 /* footer */
-footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28px;font-size:13px;color:var(--dim)}
+footer{position:relative;background:var(--bg);padding:40px 0 28px;font-size:13px;color:var(--dim)}
+footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw);height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,var(--line) 20%,var(--line) 80%,transparent)}
 .foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .foot h5{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:10px}
 .foot a{display:block;text-decoration:none;margin-bottom:6px}.foot a:hover{color:var(--ink)}
@@ -267,7 +282,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
   .dots{display:none}
   .astats b{font-size:24px}
   .scroll-hint{display:none}
-  .certs{margin-left:-10px;margin-right:-10px}.cert .cert-img{padding:8px}
+  .certs{margin-left:-10px;margin-right:-10px}.cert .cert-img{padding:8px;margin:10px 10px 0}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -315,7 +330,8 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
     <button onclick="setLang('en')" id="btn-en">EN</button>
   </div>
   <button class="nav-help" onclick="document.getElementById('helpOverlay').classList.add('open')"><span data-i18n="help">Нужна помощь?</span></button>
-  <a class="nav-login" href="student.html"><span data-i18n="login">Войти</span></a>
+  <a class="nav-studio" href="studio/"><span aria-hidden="true">✦</span> <span data-i18n="nav_studio">Студия</span></a>
+  <a class="nav-login" href="kabinet"><span data-i18n="login">Войти</span></a>
 </nav>
 
 <main>
@@ -335,14 +351,13 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
     </div>
     <button id="soundBtn" class="sound" onclick="toggleMusic()"><span id="soundIcon">🔇</span><span id="soundLabel"><span data-i18n="sound_on">Включить звук</span></span></button>
   </div>
-  <a class="scroll-hint" href="#story" aria-label="↓"></a>
 </section>
 
 <!-- ЧТО ВЫ СДЕЛАЕТЕ: sticky-сцена -->
 <section class="story" id="story">
   <div class="story-stick">
-    <div class="story-bg" id="storyBg"></div>
-    <canvas class="story-stars" id="storyStars" aria-hidden="true"></canvas>
+    <div class="story-sky"><div class="story-bg" id="storyBg"></div>
+    <canvas class="story-stars" id="storyStars" aria-hidden="true"></canvas></div>
     <div class="story-label"><div class="eyebrow"><span data-i18n="pr_label">Что вы сделаете на курсе</span></div></div>
     
     <div class="slide on"><div class="when grad"><span data-i18n="pr1_when">1 неделя</span></div><div class="what"><span data-i18n="pr1_title">Короткий мультик 15–30 секунд</span></div><p><span data-i18n="pr1_desc">Идея, герой, анимация, голос и монтаж. Первый готовый ролик — уже в конце первой недели.</span></p></div>
@@ -367,18 +382,19 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
     <div class="feats">
       
       <div class="feat rv"><h3><span data-i18n="feat1_title">Практический подход</span></h3><p><span data-i18n="feat1_desc">Каждый урок содержит реальные задания — вы сразу применяете знания на практике</span></p></div>
-      <div class="feat rv d1"><h3><span data-i18n="feat2_title">Наша студия ALIEV AI Studio</span> <span class="soon" data-i18n="soon">скоро</span></h3><p><span data-i18n="feat2_desc">Ролики вы делаете в нашей студии ALIEV AI Studio (скоро) — на кыргызском, оплата через MBank. Также научим работать в популярных сервисах: Dreamina, CapCut, ElevenLabs.</span></p></div>
+      <div class="feat rv d1"><h3><span data-i18n="feat2_title">Наша студия ALIEV AI Studio</span></h3><p><span data-i18n="feat2_desc">Ролики вы делаете в нашей студии ALIEV AI Studio — на русском, кыргызском или английском, оплата через MBank. Также научим работать в популярных сервисах: Dreamina, CapCut, ElevenLabs.</span></p></div>
       <div class="feat rv"><h3><span data-i18n="feat3_title">Доступ откуда угодно</span></h3><p><span data-i18n="feat3_desc">Учитесь с телефона или компьютера в любое удобное время без ограничений</span></p></div>
       <div class="feat rv d1"><h3><span data-i18n="feat4_title">Сертификат</span></h3><p><span data-i18n="feat4_desc">По окончании курса вы получаете сертификат о прохождении обучения</span></p></div>
     </div>
   </div>
 </section>
 
-<!-- МОИ РОЛИКИ: work1.mp4 … work4.mp4 и число просмотров — в массиве WORKS внизу страницы -->
+<!-- МОИ РОЛИКИ: список роликов (мультики + фильмы) — в массиве WORKS внизу страницы; ar — пропорции ролика -->
 <section class="sec works" id="works">
   <div class="wrap center">
     <div class="eyebrow rv"><span data-i18n="works_label">Мои ролики</span></div>
     <h2 class="h-l rv"><span data-i18n="works_title">Миллионы просмотров. Те же инструменты, что в курсе.</span></h2>
+    <p class="works-sub rv d1"><span data-i18n="works_top">Самый популярный ролик — 3,1 млн просмотров</span></p>
   </div>
   <div class="reel" id="reel"></div>
   <div class="reel-nav"><button id="reelPrev" aria-label="←">‹</button><button id="reelNext" aria-label="→">›</button></div>
@@ -457,7 +473,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
         <div class="points">
           <div class="rv"><b><span data-i18n="author_point1_title">Обучался в Hugency Academy, Дубай</span></b><span data-i18n="author_point1_desc">Индивидуальный курс «Creating hyper-realistic content with AI» — октябрь-ноябрь 2025</span></div>
           <div class="rv d1"><b><span data-i18n="author_point2_title">Те же знания — в 5-25 раз доступнее</span></b><span data-i18n="author_point2_desc">Я решил передать всё, что узнал, чтобы каждый мог освоить ИИ и довести свой ролик до результата</span></div>
-          <div class="rv d2"><b><span data-i18n="author_point3_title">Практик, не теоретик</span></b><span data-i18n="author_point3_desc">В работе использую больше 10 AI-сервисов, а в курсе вы делаете ролики в нашей студии ALIEV AI Studio (скоро) на кыргызском. Также научу работать в популярных сервисах: Dreamina, CapCut и других</span></div>
+          <div class="rv d2"><b><span data-i18n="author_point3_title">Практик, не теоретик</span></b><span data-i18n="author_point3_desc">В работе использую больше 10 AI-сервисов, а в курсе вы делаете ролики в нашей студии ALIEV AI Studio на русском, кыргызском или английском. Также научу работать в популярных сервисах: Dreamina, CapCut и других</span></div>
         </div>
         <div class="astats rv">
           <div><b>$2500</b><span data-i18n="stat_paid">заплатил за обучение</span></div>
@@ -470,7 +486,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
       <a class="cert rv" href="certificate-dubai.pdf" target="_blank" rel="noopener" data-img="certificate-dubai.jpg">
         <span class="badge" data-i18n="cert_badge">✓ СЕРТИФИКАТ</span>
         <span class="cert-img"><img src="certificate-dubai.jpg" width="1600" height="1132" alt="1 Million Prompters — Dubai Future Foundation" loading="lazy"></span>
-        <div><span><b>1 Million Prompters</b><small>Dubai Future Foundation</small></span><em data-i18n="cert_open_pdf">Открыть PDF ↗</em></div>
+        <div><span><b>1 Million Prompters</b><small>Dubai Future Foundation</small></span><em data-i18n="cert_open">Открыть ↗</em></div>
       </a>
       <a class="cert rv d1" href="certificate-hugency.jpg" target="_blank" rel="noopener" data-img="certificate-hugency.jpg">
         <span class="badge" data-i18n="cert_badge">✓ СЕРТИФИКАТ</span>
@@ -498,7 +514,6 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
         <ul class="plan-features">
           <li><span data-i18n="f1_1">14 видеоуроков: мультик, фильм и бонус</span></li>
           <li><span data-i18n="f1_2">Доступ к урокам навсегда</span></li>
-          <li><span data-i18n="f1_3">Шпаргалка к каждому уроку</span></li>
           <li><span data-i18n="f1_4">Доступ с телефона и компьютера</span></li>
           <li><span data-i18n="f1_5">Сертификат о прохождении</span></li>
           <li><span data-i18n="f_group">Группа для вопросов и поддержки</span></li>
@@ -565,9 +580,10 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
       
       <details class="faq-item rv"><summary><span data-i18n="q1">Нужен ли опыт в монтаже или дизайне?</span></summary><p><span data-i18n="a1">Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана, шаг за шагом.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q2">Сколько времени нужно в неделю?</span></summary><p><span data-i18n="a2">Около часа на уроки и ещё 3–5 часов на практику. Уроки короткие, по 5–12 минут.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q3">Нужны ли платные подписки?</span></summary><p><span data-i18n="a3">Отдельные подписки не нужны. Ролики вы делаете в нашей студии ALIEV AI Studio (скоро) на кыргызском и платите только за готовые ролики, оплата через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q4">Учите ли вы зарабатывать на роликах?</span></summary><p><span data-i18n="a4">Нет. Курс про ремесло: вы научитесь делать мультфильмы, explainer-видео и презентации. Как использовать навык дальше, решаете сами.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q5">Как проходит разбор домашних заданий?</span></summary><p><span data-i18n="a5">На тарифе «Мини-группа» вы сдаёте задание в личном кабинете, и я разбираю его в общей группе. На тарифе «С наставником» я разбираю ваши задания лично. На тарифе «Базовый» к каждому уроку есть шпаргалка для самопроверки.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q3">Нужны ли платные подписки?</span></summary><p><span data-i18n="a3">Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q4">Учите ли вы зарабатывать на роликах?</span></summary><p><span data-i18n="a4">Доход не обещаем — это зависит от вас. Но в курсе есть бонус-урок (скоро) — как получать оплату за ролики через Dreamina Earn и как брать первые заказы: мультфильмы на праздники, ролики для бизнеса.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q5">Как проходит разбор домашних заданий?</span></summary><p><span data-i18n="a5">На тарифе «Мини-группа» вы сдаёте задание в личном кабинете, и я разбираю его в общей группе. На тарифе «С наставником» я разбираю ваши задания лично. На тарифе «Базовый» вопросы можно задать в группе поддержки.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q6">Как оплатить из Казахстана, Узбекистана, ОАЭ?</span></summary><p><span data-i18n="a6">Напишите в WhatsApp, подскажем удобный способ.</span> <a class="faq-wa" href="https://wa.me/971589300286" target="_blank" rel="noopener">WhatsApp +971 589 300 286 ↗</a></p></details>
     </div>
   </div>
 </section>
@@ -576,7 +592,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:40px 0 28p
 <footer>
   <div class="wrap">
     <div class="foot">
-      <div><h5><span data-i18n="footer_about">О платформе</span></h5><a href="oferta.html"><span data-i18n="footer_oferta">Публичная оферта</span></a><a href="privacy.html"><span data-i18n="footer_privacy">Политика конфиденциальности</span></a></div>
+      <div><h5><span data-i18n="footer_about">О платформе</span></h5><a href="oferta"><span data-i18n="footer_oferta">Публичная оферта</span></a><a href="privacy"><span data-i18n="footer_privacy">Политика конфиденциальности</span></a></div>
       <div><h5><span data-i18n="footer_contacts">Контакты</span></h5><a href="mailto:vashdrugdubai@gmail.com">vashdrugdubai@gmail.com</a><a href="https://wa.me/971589300286">+971 589 300 286</a></div>
       <div><h5><span data-i18n="footer_social">Соцсети</span></h5><a href="https://instagram.com/alievkgz" target="_blank" rel="noopener">instagram.com/alievkgz</a></div>
     </div>
@@ -609,7 +625,7 @@ function toggleMusic() {
 
 const i18n = {
   ru: {
-    nav_navigator: 'Навигатор ИИ',
+    nav_navigator: 'Навигатор ИИ', nav_studio: 'Студия',
     help: 'Нужна помощь?', login: 'Войти',
     tagline: 'Лаборатория искусственного интеллекта',
     subtitle: 'Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели',
@@ -619,7 +635,7 @@ const i18n = {
     about_p1: 'ALIEV AI Lab — онлайн-курс, где вы шаг за шагом делаете свои ролики: пишете сценарий, создаёте героев, оживляете их, озвучиваете и монтируете. Только инструменты, на которых реально делают видео, и практика в каждом уроке.',
     about_p2: 'За первую неделю вы сделаете короткий мультик на 15–30 секунд, за 2 недели — фильм на 1–2 минуты. В бонусе — explainer-видео и презентации.',
     feat1_title: 'Практический подход', feat1_desc: 'Каждый урок содержит реальные задания — вы сразу применяете знания на практике',
-    feat2_title: 'Наша студия ALIEV AI Studio', feat2_desc: 'Ролики вы делаете в нашей студии ALIEV AI Studio (скоро) — на кыргызском, оплата через MBank. Также научим работать в популярных сервисах: Dreamina, CapCut, ElevenLabs.',
+    feat2_title: 'Наша студия ALIEV AI Studio', feat2_desc: 'Ролики вы делаете в нашей студии ALIEV AI Studio — на русском, кыргызском или английском, оплата через MBank. Также научим работать в популярных сервисах: Dreamina, CapCut, ElevenLabs.',
     feat3_title: 'Доступ откуда угодно', feat3_desc: 'Учитесь с телефона или компьютера в любое удобное время без ограничений',
     feat4_title: 'Сертификат', feat4_desc: 'По окончании курса вы получаете сертификат о прохождении обучения',
     g1: 'Неделя 1 · Первый мультик 15–30 секунд', g2: 'Неделя 2 · Фильм 1–2 минуты', g3: 'Бонус',
@@ -644,7 +660,7 @@ const i18n = {
     author_point2_title: 'Те же знания — в 5-25 раз доступнее',
     author_point2_desc: 'Я решил передать всё, что узнал, чтобы каждый мог освоить ИИ и довести свой ролик до результата',
     author_point3_title: 'Практик, не теоретик',
-    author_point3_desc: 'В работе использую больше 10 AI-сервисов, а в курсе вы делаете ролики в нашей студии ALIEV AI Studio (скоро) на кыргызском. Также научу работать в популярных сервисах: Dreamina, CapCut и других',
+    author_point3_desc: 'В работе использую больше 10 AI-сервисов, а в курсе вы делаете ролики в нашей студии ALIEV AI Studio на русском, кыргызском или английском. Также научу работать в популярных сервисах: Dreamina, CapCut и других',
     stat_paid: 'заплатил за обучение', stat_tools: 'AI-инструментов',
     help_response: 'Обычное время ответа: 15–30 минут',
     pr_label: 'Что вы сделаете на курсе',
@@ -663,17 +679,19 @@ const i18n = {
     q2: 'Сколько времени нужно в неделю?',
     a2: 'Около часа на уроки и ещё 3–5 часов на практику. Уроки короткие, по 5–12 минут.',
     q3: 'Нужны ли платные подписки?',
-    a3: 'Отдельные подписки не нужны. Ролики вы делаете в нашей студии ALIEV AI Studio (скоро) на кыргызском и платите только за готовые ролики, оплата через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.',
+    a3: 'Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.',
     q4: 'Учите ли вы зарабатывать на роликах?',
-    a4: 'Нет. Курс про ремесло: вы научитесь делать мультфильмы, explainer-видео и презентации. Как использовать навык дальше, решаете сами.',
+    a4: 'Доход не обещаем — это зависит от вас. Но в курсе есть бонус-урок (скоро) — как получать оплату за ролики через Dreamina Earn и как брать первые заказы: мультфильмы на праздники, ролики для бизнеса.',
     q5: 'Как проходит разбор домашних заданий?',
-    a5: 'На тарифе «Мини-группа» вы сдаёте задание в личном кабинете, и я разбираю его в общей группе. На тарифе «С наставником» я разбираю ваши задания лично. На тарифе «Базовый» к каждому уроку есть шпаргалка для самопроверки.',
+    a5: 'На тарифе «Мини-группа» вы сдаёте задание в личном кабинете, и я разбираю его в общей группе. На тарифе «С наставником» я разбираю ваши задания лично. На тарифе «Базовый» вопросы можно задать в группе поддержки.',
+    q6: 'Как оплатить из Казахстана, Узбекистана, ОАЭ?', a6: 'Напишите в WhatsApp, подскажем удобный способ.',
     nav_program: 'Программа',
     nav_club: 'Клуб',
     nav_plans: 'Тарифы',
     nav_faq: 'Вопросы',
     works_label: 'Мои ролики',
     works_title: 'Миллионы просмотров. Те же инструменты, что в курсе.',
+    works_top: 'Самый популярный ролик — 3,1 млн просмотров',
     works_views: 'просмотров',
     prog_title: '14 уроков. От идеи до фильма.',
     club_label: 'Клуб ALIEV AI',
@@ -687,7 +705,7 @@ const i18n = {
     club3_d: 'Свежие инструменты и приёмы, когда они появляются.'
   },
   ky: {
-    nav_navigator: 'AI-навигатор',
+    nav_navigator: 'AI-навигатор', nav_studio: 'Студия',
     help: 'Жардам керекпи?', login: 'Кирүү',
     tagline: 'Жасалма интеллект лабораториясы',
     subtitle: 'Өзүңүздүн AI-мультфильмиңизди тартыңыз: биринчи ролик бир жумада, 1–2 мүнөттүк фильм эки жумада',
@@ -697,7 +715,7 @@ const i18n = {
     about_p1: 'ALIEV AI Lab — роликтериңизди кадам сайын жасай турган онлайн-курс: сценарий жазасыз, каармандарды түзөсүз, аларды жандандырасыз, үн бересиз жана монтаждайсыз. Видео чындап жасалган куралдар гана жана ар бир сабакта практика.',
     about_p2: 'Биринчи жумада 15–30 секунддук кыска мультик, эки жумада 1–2 мүнөттүк фильм жасайсыз. Бонус катары — explainer-видео жана презентациялар.',
     feat1_title: 'Практикалык мамиле', feat1_desc: 'Ар бир сабакта чыныгы тапшырмалар бар — билимди дароо колдоносуз',
-    feat2_title: 'Биздин ALIEV AI Studio', feat2_desc: 'Роликтерди биздин ALIEV AI Studio студиябызда (жакында) кыргызча жасайсыз, төлөм MBank аркылуу. Ошондой эле популярдуу сервистерде иштөөгө да үйрөтөбүз: Dreamina, CapCut, ElevenLabs.',
+    feat2_title: 'Биздин ALIEV AI Studio', feat2_desc: 'Роликтерди биздин ALIEV AI Studio студиябызда жасайсыз — орусча, кыргызча же англисче, төлөм MBank аркылуу. Ошондой эле популярдуу сервистерде иштөөгө да үйрөтөбүз: Dreamina, CapCut, ElevenLabs.',
     feat3_title: 'Каалаган жерден кирүү', feat3_desc: 'Телефондон же компьютерден каалаган убакта чектөөсүз окуңуз',
     feat4_title: 'Сертификат', feat4_desc: 'Курсту бүткөндөн кийин окуу тастыктамасын аласыз',
     g1: '1-апта · 15–30 секунддук биринчи мультфильм', g2: '2-апта · 1–2 мүнөттүк фильм', g3: 'Бонус',
@@ -722,7 +740,7 @@ const i18n = {
     author_point2_title: 'Ошол эле билим — 5-25 эсе жеткиликтүү',
     author_point2_desc: 'Мен үйрөнгөнүмдүн баарын берүүгө чечтим, ар ким AIди өздөштүрүп, өз роликин жыйынтыкка жеткире алсын деп',
     author_point3_title: 'Практик, теоретик эмес',
-    author_point3_desc: 'Иште 10дон ашык AI-сервисин колдоном, ал эми курста роликтерди биздин ALIEV AI Studio студиябызда (жакында) кыргызча жасайсыз. Ошондой эле популярдуу сервистерде иштөөнү да үйрөтөм: Dreamina, CapCut жана башкалар',
+    author_point3_desc: 'Иште 10дон ашык AI-сервисин колдоном, ал эми курста роликтерди биздин ALIEV AI Studio студиябызда орусча, кыргызча же англисче жасайсыз. Ошондой эле популярдуу сервистерде иштөөнү да үйрөтөм: Dreamina, CapCut жана башкалар',
     stat_paid: 'окутууга төлөдүм', stat_tools: 'AI-куралдары',
     help_response: 'Адаттагы жооп убактысы: 15–30 мүнөт',
     pr_label: 'Курста эмне жасайсыз',
@@ -741,17 +759,19 @@ const i18n = {
     q2: 'Жумасына канча убакыт керек?',
     a2: 'Сабактарга болжол менен бир саат жана практикага дагы 3–5 саат. Сабактар кыска, 5–12 мүнөттөн.',
     q3: 'Акылуу жазылуулар керекпи?',
-    a3: 'Өзүнчө жазылуулар керек эмес. Роликтерди биздин ALIEV AI Studio студиябызда (жакында) кыргызча жасайсыз жана даяр роликтер үчүн гана төлөйсүз, төлөм MBank аркылуу. Ошондой эле популярдуу сервистерде — Dreamina, CapCut жана башкаларда — иштөөгө үйрөтөбүз.',
+    a3: 'Өзүнчө жазылуулар керек эмес. Биздин ALIEV AI Studio студиябыз ачылды — орусча, кыргызча жана англисче. Ар бир тарифте студиянын кредиттери бар: «Базалык» жана «Мини-топ» тарифтеринде 1 000, «Устат менен» тарифинде 3 000. Андан ары даяр роликтер үчүн гана MBank аркылуу төлөйсүз. Ошондой эле популярдуу сервистерде — Dreamina, CapCut жана башкаларда иштөөгө үйрөтөбүз.',
     q4: 'Роликтерден акча табууну үйрөтөсүзбү?',
-    a4: 'Жок. Курс кол өнөр жөнүндө: мультфильм, explainer-видео жана презентация жасаганды үйрөнөсүз. Көндүмдү андан ары кантип колдонууну өзүңүз чечесиз.',
+    a4: 'Киреше убада кылбайбыз — бул сизден көз каранды. Бирок курста бонус-сабак бар (жакында): Dreamina Earn аркылуу роликтер үчүн кантип акча алуу жана алгачкы заказдарды кантип алуу — майрамдарга мультфильмдер, бизнес үчүн роликтер.',
     q5: 'Үй тапшырмалары кантип талданат?',
-    a5: '«Мини-топ» тарифинде тапшырманы жеке кабинетте тапшырасыз, мен аны жалпы топто талдайм. «Устат менен» тарифинде тапшырмаларыңызды жеке талдайм. «Базалык» тарифте ар бир сабакка өзүн-өзү текшерүү үчүн шпаргалка бар.',
+    a5: '«Мини-топ» тарифинде тапшырманы жеке кабинетте тапшырасыз, мен аны жалпы топто талдайм. «Устат менен» тарифинде тапшырмаларыңызды жеке талдайм. «Базалык» тарифте суроолорду колдоо тобунда берсеңиз болот.',
+    q6: 'Казакстандан, Өзбекстандан, БАЭден кантип төлөсө болот?', a6: 'WhatsApp’ка жазыңыз, ыңгайлуу жолун айтып беребиз.',
     nav_program: 'Программа',
     nav_club: 'Клуб',
     nav_plans: 'Тарифтер',
     nav_faq: 'Суроолор',
     works_label: 'Менин роликтерим',
     works_title: 'Миллиондогон көрүү. Курстагы эле куралдар.',
+    works_top: 'Эң популярдуу ролик — 3,1 млн көрүү',
     works_views: 'көрүү',
     prog_title: '14 сабак. Идеядан фильмге чейин.',
     club_label: 'ALIEV AI клубу',
@@ -765,7 +785,7 @@ const i18n = {
     club3_d: 'Жаңы куралдар жана ыкмалар пайда болгондо эле.'
   },
   en: {
-    nav_navigator: 'AI Navigator',
+    nav_navigator: 'AI Navigator', nav_studio: 'Studio',
     help: 'Need help?', login: 'Login',
     tagline: 'Artificial Intelligence Laboratory',
     subtitle: 'Make your own AI cartoon: a first clip in one week, a 1–2 minute film in two weeks',
@@ -775,7 +795,7 @@ const i18n = {
     about_p1: 'ALIEV AI Lab is an online course where you make your own videos step by step: write the script, create characters, bring them to life, voice them and edit. Only the tools real videos are made with, and practice in every lesson.',
     about_p2: 'In the first week you make a 15–30 second cartoon, in two weeks a 1–2 minute film. Bonus: explainer videos and presentations.',
     feat1_title: 'Practical approach', feat1_desc: 'Every lesson contains real assignments — you apply knowledge immediately',
-    feat2_title: 'Our ALIEV AI Studio', feat2_desc: 'You make your videos in our own ALIEV AI Studio (soon) — in Kyrgyz, paid via MBank. We also teach you popular services: Dreamina, CapCut, ElevenLabs.',
+    feat2_title: 'Our ALIEV AI Studio', feat2_desc: 'You make your videos in our own ALIEV AI Studio — in Russian, Kyrgyz or English, paid via MBank. We also teach you popular services: Dreamina, CapCut, ElevenLabs.',
     feat3_title: 'Access from anywhere', feat3_desc: 'Study from phone or computer at any convenient time without restrictions',
     feat4_title: 'Certificate', feat4_desc: 'Upon completion of the course you receive a certificate',
     g1: 'Week 1 · Your first 15–30 sec cartoon', g2: 'Week 2 · A 1–2 minute film', g3: 'Bonus',
@@ -800,7 +820,7 @@ const i18n = {
     author_point2_title: 'Same knowledge — 5-25x more affordable',
     author_point2_desc: 'I decided to pass on everything I learned so everyone can master AI and take their own video all the way to a finished result',
     author_point3_title: 'Practitioner, not theorist',
-    author_point3_desc: 'I use more than 10 AI services in my work, and in the course you make your videos in our own ALIEV AI Studio (soon), in Kyrgyz. I also teach popular services: Dreamina, CapCut and others',
+    author_point3_desc: 'I use more than 10 AI services in my work, and in the course you make your videos in our own ALIEV AI Studio, in Russian, Kyrgyz or English. I also teach popular services: Dreamina, CapCut and others',
     stat_paid: 'paid for training', stat_tools: 'AI tools',
     help_response: 'Average response time: 15–30 minutes',
     pr_label: 'What you will make',
@@ -819,17 +839,19 @@ const i18n = {
     q2: 'How much time do I need per week?',
     a2: 'About an hour for lessons and 3–5 more hours of practice. Lessons are short, 5–12 minutes each.',
     q3: 'Will I need paid subscriptions?',
-    a3: 'No separate subscriptions needed. You make your videos in our own ALIEV AI Studio (soon), in Kyrgyz, and pay only for finished videos, via MBank. We also teach popular services — Dreamina, CapCut and others.',
+    a3: 'No separate subscriptions needed. Our ALIEV AI Studio is already open — in Russian, Kyrgyz and English. Every plan includes studio credits: 1,000 on Basic and Mini-group, 3,000 on With mentor. After that you pay only for finished videos, via MBank. We also teach popular services — Dreamina, CapCut and others.',
     q4: 'Do you teach how to earn money with videos?',
-    a4: 'No. The course is about the craft: you learn to make cartoons, explainer videos and presentations. How you use the skill is up to you.',
+    a4: 'We don’t promise income — that depends on you. But the course has a bonus lesson (coming soon): how to get paid for your videos through Dreamina Earn and how to land your first orders — holiday cartoons, videos for businesses.',
     q5: 'How are homework reviews done?',
-    a5: 'On the “Mini-group” plan you submit homework in your account and I review it in the shared group. On the “With mentor” plan I review your homework personally. On the “Basic” plan every lesson has a cheat sheet for self-check.',
+    a5: 'On the “Mini-group” plan you submit homework in your account and I review it in the shared group. On the “With mentor” plan I review your homework personally. On the “Basic” plan you can ask questions in the support group.',
+    q6: 'How can I pay from Kazakhstan, Uzbekistan or the UAE?', a6: 'Message us on WhatsApp and we’ll suggest a convenient way.',
     nav_program: 'Program',
     nav_club: 'Club',
     nav_plans: 'Pricing',
     nav_faq: 'FAQ',
     works_label: 'My videos',
     works_title: 'Millions of views. The same tools as in the course.',
+    works_top: 'Most popular video — 3.1M views',
     works_views: 'views',
     prog_title: '14 lessons. From idea to film.',
     club_label: 'ALIEV AI Club',
@@ -868,23 +890,31 @@ function setLang(lang) {
 <script>
 // ── Мои ролики: замените файлы и число просмотров, когда будут готовы ──
 const WORKS = [
-  { video: 'work1.mp4', poster: 'work1.jpg', views: '', url: '' },
-  { video: 'work2.mp4', poster: 'work2.jpg', views: '', url: '' },
-  { video: 'work3.mp4', poster: 'work3.jpg', views: '', url: '' },
-  { video: 'work4.mp4', poster: 'work4.jpg', views: '', url: '' },
-  { video: 'work5.mp4', poster: 'work5.jpg', views: '', url: '' }
+  // ar: '9/16' вертикальный, '16/9' широкий — карточка берёт пропорции ролика, высота у всех одна
+  { video: 'work1.mp4', poster: 'work1.jpg', ar: '9/16' },
+  { video: 'previews/love90-wide.mp4', poster: 'previews/love90-wide.jpg', ar: '16/9' },   // «Love story 90-х», фильм
+  { video: 'work4.mp4', poster: 'work4.jpg', ar: '9/16' },
+  { video: 'previews/legend.mp4', poster: 'previews/legend.jpg', ar: '9/16' },
+  { video: 'work3.mp4', poster: 'work3.jpg', ar: '9/16' },
+  { video: 'previews/homeland.mp4', poster: 'previews/homeland.jpg', ar: '9/16' },
+  { video: 'work5.mp4', poster: 'work5.jpg', ar: '9/16' },
+  { video: 'previews/copydad.mp4', poster: 'previews/copydad.jpg', ar: '9/16' },
+  { video: 'work2.mp4', poster: 'work2.jpg', ar: '9/16' },
+  { video: 'previews/warrior.mp4', poster: 'previews/warrior.jpg', ar: '9/16' },
+  { video: 'previews/puppets.mp4', poster: 'previews/puppets.jpg', ar: '9/16' },
+  { video: 'previews/boxing.mp4', poster: 'previews/boxing.jpg', ar: '9/16' }
 ];
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reel = document.getElementById('reel');
   reel.innerHTML = WORKS.map((w, i) =>
-    `<a class="work rv${i % 3 ? ' d' + (i % 3) : ''}"${w.url ? ` href="${esc(w.url)}" target="_blank" rel="noopener"` : ''}>
-      <img src="${esc(w.poster)}" alt="" loading="lazy">
+    `<a class="work rv${i % 3 ? ' d' + (i % 3) : ''}${w.ar === '16/9' ? ' wide' : ''}" style="--ar:${esc(w.ar || '9/16')}"${w.url ? ` href="${esc(w.url)}" target="_blank" rel="noopener"` : ''}>
+      ${w.ar === '16/9' ? `<img class="wbg" src="${esc(w.poster)}" alt="" loading="lazy">` : ''}<img class="wpo" src="${esc(w.poster)}" alt="" loading="lazy">
       <video muted loop playsinline preload="none" data-src="${esc(w.video)}"></video>
       ${w.views ? `<div class="work-cap"><b>${esc(w.views)}</b><span data-i18n="works_views">просмотров</span></div>` : ''}</a>`).join('');
   if (typeof setLang === 'function') { try { setLang(localStorage.getItem('lang') || 'ru'); } catch (e) {} }
-  const step = () => (reel.querySelector('.work') || { offsetWidth: 300 }).offsetWidth + 20;
+  const step = () => Math.max(260, reel.clientWidth * .6);
   document.getElementById('reelPrev').onclick = () => reel.scrollBy({ left: -step(), behavior: reduce ? 'auto' : 'smooth' });
   document.getElementById('reelNext').onclick = () => reel.scrollBy({ left: step(), behavior: reduce ? 'auto' : 'smooth' });
   reel.addEventListener('keydown', e => { if (e.key === 'ArrowRight') reel.scrollBy({ left: step() }); if (e.key === 'ArrowLeft') reel.scrollBy({ left: -step() }); });
@@ -1068,7 +1098,7 @@ const WORKS = [
   function num(n, lang) { return Number(n).toLocaleString(L[lang].loc).replace(/ /g, ' '); }
   function tr(obj, lang) { return (obj && (obj[lang] || obj.ru)) || ''; }
   function card(id, p, lang) {
-    var t = L[lang], name = tr(p.name, lang), feats = (p.features && (p.features[lang] && p.features[lang].length ? p.features[lang] : p.features.ru)) || [];
+    var t = L[lang], name = tr(p.name, lang), feats = ((p.features && (p.features[lang] && p.features[lang].length ? p.features[lang] : p.features.ru)) || []).filter(function (f) { return !/шпаргалк|cheat sheet/i.test(f); });   // шпаргалок к урокам пока нет — строку не показываем
     // «С наставником» (group): места считаются по-настоящему, при 0 — «Набор закрыт» и лист ожидания в WhatsApp
     var closed = id === 'group' && p.seatsLeft === 0;
     var wa = 'https://wa.me/971589300286?text=' + encodeURIComponent((closed ? 'Лист ожидания: тариф ' : 'Хочу записаться на тариф ') + tr(p.name, 'ru'));
