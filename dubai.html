@@ -910,6 +910,7 @@ table{border-collapse:collapse;width:100%}td{padding:6px 8px;border-bottom:1px s
 <h1>Согласие с правилами курса ALIEV AI LAB</h1><div class="sub">Подписано в личном кабинете ученика электронной подписью · версия правил: ${esc(c.v || '—')}</div>
 <div class="rules">${esc(c.text || '')}</div>
 <table><tr><td>ФИО</td><td><b>${esc(c.name || '—')}</b></td></tr>
+<tr><td>Имя ученика в карточке</td><td>${esc(c.cardName || st.name || '—')}${c.nameMismatch ? ' <b style="color:#c25">⚠ ФИО не совпадает</b>' : ''}</td></tr>
 <tr><td>Логин</td><td>${esc(st.email || '—')}</td></tr>
 <tr><td>Тариф</td><td>${esc(st.plan ? planName(st.plan) : '—')}</td></tr>
 <tr><td>Согласие</td><td>Я прочитал(а) правила и согласен(на)</td></tr>
@@ -933,6 +934,7 @@ async function loadConsent(id) {
     const geo = [c.city, c.country].filter(Boolean).join(', ');
     box.innerHTML = `<div style="font-size:13px;line-height:1.6">
       <b>${esc(c.name || '—')}</b> · подписано ${fmtDate(c.at)}<br>
+      ${c.nameMismatch ? `<span style="color:var(--orange,#f6a609);font-size:12px">⚠ ФИО не совпадает (в карточке: ${esc(c.cardName || '—')})</span><br>` : ''}
       <span style="color:var(--muted);font-size:12px">Версия правил: ${esc(c.v || '—')} · IP: ${esc(c.ip || '—')}${geo ? ' (' + esc(geo) + ')' : ''}</span><br>
       <span style="color:var(--muted);font-size:11px;word-break:break-all">Устройство: ${esc(c.device || '—')}</span></div>
       ${ok ? `<img src="${c.sig}" alt="Подпись" style="display:block;margin-top:6px;width:100%;max-width:320px;background:#f4f7f8;border-radius:8px">` : ''}
