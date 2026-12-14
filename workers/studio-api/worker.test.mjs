@@ -771,5 +771,15 @@ await t('курс: отклонение; мест нет → 409; лимит 5 �
   const bad = new Request('https://studio.example/course/config', { headers: { Origin: 'https://evil.example' } }); eq((await W.fetch(bad, env)).status, 403);
 });
 
+await t('правила кабинета: /auth/consent-ip дописывает IP один раз, только при совпадении версии', async () => {
+  reset(); put('consents/u1', { v: 'r2-2026-12-15', name: 'Тест' });
+  const bad = await W.fetch(req('/auth/consent-ip', { v: 'old' }, 'user'), env); eq(bad.status, 409);
+  const r = await W.fetch(req('/auth/consent-ip', { v: 'r2-2026-12-15' }, 'user'), env); eq(r.status, 200);
+  eq(typeof store['consents/u1'].data.ipAt !== 'undefined', true); eq(store['consents/u1'].data.name, 'Тест');
+  const ip1 = store['consents/u1'].data.ip; store['consents/u1'].data.ip = 'x';
+  eq((await W.fetch(req('/auth/consent-ip', { v: 'r2-2026-12-15' }, 'user'), env)).status, 200); eq(store['consents/u1'].data.ip, 'x', 'второй раз не перезаписывает');
+  void ip1;
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

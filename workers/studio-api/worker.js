@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.58';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.59';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -1623,6 +1623,15 @@ export default {
     if (req.method === 'POST' && path === '/auth/login') {
       try { const r = await authLogin(env, D, me, await req.json().catch(() => ({})), req.cf, ctx); return json(r.status, r.body, origin); }
       catch (e) { console.log('auth', e.message); return json(500, { error: 'server' }, origin); }
+    }
+    // правила кабинета (14.12): после подписи кабинет шлёт версию текста — сервер дописывает IP и город в consents/{uid} (сам ученик IP не подделает)
+    if (req.method === 'POST' && path === '/auth/consent-ip') {
+      try { const b = await req.json().catch(() => ({})), v = String(b.v || '').slice(0, 40), c = await D.get(`consents/${me.uid}`);
+        if (!c || !v || c.data.v !== v) return json(409, { error: 'no_consent' }, origin);
+        if (!c.data.ip) { const cf = req.cf || {};
+          await D.commit([upd(`consents/${me.uid}`, { ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date() }, { merge: true })]); }
+        return json(200, { ok: true }, origin);
+      } catch (e) { console.log('consent-ip', e.message); return json(500, { error: 'server' }, origin); }
     }
     if (req.method === 'GET' && path === '/auth/check') {
       const s = await D.get(`students/${me.uid}`).catch(() => null); const sid = String(url.searchParams.get('sid') || '');
