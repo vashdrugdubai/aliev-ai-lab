@@ -42,10 +42,10 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.57';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.58';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
-const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
+const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
 const ALLOWED_ORIGINS = ['https://vashdrugdubai.github.io', 'https://alievacademy.com', 'https://www.alievacademy.com', 'https://alievai.com', 'https://www.alievai.com'];
 const IDT = 'https://identitytoolkit.googleapis.com/v1';
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;

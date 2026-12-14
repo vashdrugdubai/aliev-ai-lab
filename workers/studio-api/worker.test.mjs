@@ -8,7 +8,7 @@ const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const SA = JSON.stringify({ client_email: 'sa@x.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' });
 
 const TOKENS = {
-  admin: { localId: 'admin1', email: 'vashdrugdubai@gmail.com', emailVerified: true },
+  admin: { localId: 'admin1', email: 'aybek.alliev@gmail.com', emailVerified: true },
   user: { localId: 'u1', email: 'client@example.com', emailVerified: true },
   stu: { localId: 's1', email: 'aigerim@alievacademy.com', emailVerified: false },
 };
