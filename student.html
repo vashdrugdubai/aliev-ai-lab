@@ -1579,15 +1579,18 @@
     document.getElementById('lessonTitle').textContent = l.title || '';
     document.getElementById('lessonBody').innerHTML = l.description ? `<p>${linkify(l.description)}</p>` : '';
     renderExtras(l);
-    // «Сдать на разбор» — только для тарифов «С наставником» и «Мини-группа»
+    // «Сдать на разбор» (решение автора 14.12): Стандарт (mentor) — в общей группе, Индивидуальный (group) — лично Айбеку в WhatsApp
     const plan = window._currentUser?.data?.plan;
     const hwBox = document.getElementById('homeworkBox');
     if (plan === 'mentor' || plan === 'group') {
       const text = `Домашнее задание: Модуль ${l.module}, Урок ${idx + 1} — ${l.title || ''}`;
-      document.getElementById('homeworkBtn').href = HOMEWORK_GROUP_URL;
-      document.getElementById('homeworkBtn').textContent = 'Отправить в группу в Telegram →';
-      document.getElementById('homeworkHint').textContent = `Сделайте задание и отправьте его в группу на разбор. Подпишите: «${text}».`;
-      document.getElementById('homeworkTitle').textContent = '📝 Сдать на разбор';
+      const personal = plan === 'group';
+      document.getElementById('homeworkBtn').href = personal ? 'https://wa.me/971589300286?text=' + encodeURIComponent(text) : HOMEWORK_GROUP_URL;
+      document.getElementById('homeworkBtn').textContent = personal ? 'Отправить Айбеку в WhatsApp →' : 'Отправить в группу в Telegram →';
+      document.getElementById('homeworkHint').textContent = personal
+        ? `Ваш тариф включает личный разбор от Айбека. Сделайте задание и отправьте его Айбеку. Подпишите: «${text}».`
+        : `Сделайте задание и отправьте его в общую группу на разбор. Подпишите: «${text}».`;
+      document.getElementById('homeworkTitle').textContent = personal ? '📝 Личный разбор от Айбека' : '📝 Сдать на разбор';
       hwBox.style.display = 'block';
     } else {
       // Тариф без разбора (Базовый или не указан): только ссылка на клуб, без «Сдать на разбор»
