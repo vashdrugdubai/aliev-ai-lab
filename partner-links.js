@@ -9,6 +9,8 @@
       адрес этого сервиса. Рядом появится мелкая надпись
       «партнёрская ссылка».
    Пустое ref: '' — ссылка остаётся обычной, без надписи.
+   Правила автора: без рекламы в поиске, без self-referral
+   (не покупать по своей же ссылке).
 
    param — необязательно. Если партнёрка работает через «хвост»
    к любому адресу (например  fpr=ваш-код  у Higgsfield), впишите его:
@@ -24,12 +26,12 @@
     heygen:     { name: 'HeyGen', ref: '', param: '',
       domains: ['heygen.com'],
       где: 'heygen.com/affiliate-program (анкета, от 5K подписчиков), 20–30% 6 мес.' },
-    higgsfield: { name: 'Higgsfield', ref: '', param: '',
+    higgsfield: { name: 'Higgsfield', ref: 'https://higgsfield.ai?fpr=aibek-4c83c2', param: 'fpr=aibek-4c83c2',
       domains: ['higgsfield.ai'],
       где: 'higgsfield.ai/affiliate, до 25% до 12 мес.' },
     kling:      { name: 'Kling AI', ref: '', param: '',
       domains: ['klingai.com', 'kling.ai'],
-      где: 'kling.ai/explore/kling_affiliate_program (условия после входа)' },
+      где: 'заявка в Impact на проверке (14.12) — вписать после одобрения' },
     capcut:     { name: 'CapCut', ref: '', param: '',
       domains: ['capcut.com'],               // кроме dreamina.capcut.com — он ниже
       где: 'capcut.com/partners/affiliate-program (Impact), только клиенты США/UK/DE/FR' },

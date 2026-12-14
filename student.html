@@ -1377,7 +1377,7 @@
       const pl = window.partnerLink ? window.partnerLink(plain) : { href: plain, partner: false };
       const href = escapeHtml(pl.href);
       const note = pl.partner ? ` <small style="font-size:10px;color:#8b98a5;opacity:.85">(${window.partnerNote('ru')})</small>` : '';
-      return `<a href="${href}" target="_blank" rel="noopener${pl.partner ? ' sponsored' : ''}" style="color:#4ecdc4">${url}</a>${note}${trail}`;
+      return `<a href="${href}" target="_blank" rel="noopener${pl.partner ? ' sponsored nofollow' : ''}" style="color:#4ecdc4">${url}</a>${note}${trail}`;
     });
   }
 
