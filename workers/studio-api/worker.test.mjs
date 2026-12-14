@@ -697,9 +697,9 @@ await t('«Братья»: Kling 3.0 Omni по видео-образцу 1:1 10 
   put('studio_prompts/brothers', { prompt: 'Recreate REF_VIDEO exactly: @Image1 younger, @Image2 older' });
   const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 5, tpl: 'brothers', images: [IMG, IMG], consent: true }, 'user'), env)).json(); if (!j.jobs) throw new Error(JSON.stringify(j));
   const a = calls.prov.find((x) => x.method === 'POST' && /v1\/videos\/omni-video/.test(x.url)).body;
-  eq([a.model_name, a.duration, a.aspect_ratio, a.sound, j.jobs[0].model, j.jobs[0].credits, j.jobs[0].credits], ['kling-v3-omni', '10', '1:1', 'off', 'kling30o', mod.videoPrice('kling30o', 15), 169]);
+  eq([a.model_name, a.duration, a.aspect_ratio, a.sound, a.video_list[0].keep_original_sound, j.jobs[0].model, j.jobs[0].credits, j.jobs[0].credits], ['kling-v3-omni', '10', '1:1', 'off', 'yes', 'kling30o', mod.videoPrice('kling30o', 11.25), 139]);
   eq([a.prompt, a.video_list[0].video_url, a.image_list.length], ['Recreate <<<video_1>>> exactly: <<<image_1>>> younger, <<<image_2>>> older', 'https://studio.example/m/tpl/brothers-ref.mp4', 2]);
-  eq(mod.klingUnitsFor('kling30o', 15, 1, false), 12); claudeReply = PASS;
+  eq([mod.klingUnitsFor('kling30o', 11.25, 1, false), mod.videoPrice('kling30o', 11.25, true)], [9, 119]); claudeReply = PASS;
   eq((await W.fetch(req('/admin/tpl-hide', { id: 'brothers', hidden: true }, 'user'), env)).status, 403);
   eq((await (await W.fetch(req('/admin/tpl-hide', { id: 'brothers', hidden: true }), env)).json()).hidden, ['brothers']);
   eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplHidden, ['brothers']);

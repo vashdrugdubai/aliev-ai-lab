@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.53';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.54';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -584,7 +584,7 @@ export async function klingAuth(env) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(sk), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return `Bearer ${data}.${b64u(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data)))}`;
 }
-export async function provCreate(env, m, { prompt, duration, ratio, res, imageUrl, imageUrls = [], images = [], audio, lastFrame, draftTask, refVideo }) {
+export async function provCreate(env, m, { prompt, duration, ratio, res, imageUrl, imageUrls = [], images = [], audio, lastFrame, draftTask, refVideo, keepSound = false }) {
   const M = CATALOG[m];
   if (M.prov === 'ark') return arkCreate(env, arkBody({ model: m, prompt, duration, ratio, res, images, audio, lastFrame, draftTask, refVideo }));
   if (M.prov === 'ltx') {
@@ -607,7 +607,7 @@ export async function provCreate(env, m, { prompt, duration, ratio, res, imageUr
     if (refVideo) {   // перенос движения: новый формат видео-образец не принял (14.12) → прежний /v1/videos/omni-video, звук выключен
       const ptxt = prompt.replace(/@?\bimage[_\s]*(\d)\b/gi, (_, a) => `<<<image_${a}>>>`).replace(/@video_1|\bREF_VIDEO\b/g, '<<<video_1>>>').slice(0, 2500);
       const l = await pjson(await fetch(`${KLING}/v1/videos/omni-video`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: await klingAuth(env) },
-        body: JSON.stringify({ model_name: 'kling-v3-omni', prompt: ptxt, image_list: urls.map((u) => ({ image_url: u })), video_list: [{ video_url: refVideo, refer_type: 'feature', keep_original_sound: 'no' }],
+        body: JSON.stringify({ model_name: 'kling-v3-omni', prompt: ptxt, image_list: urls.map((u) => ({ image_url: u })), video_list: [{ video_url: refVideo, refer_type: 'feature', keep_original_sound: keepSound ? 'yes' : 'no' }],
           mode: 'std', duration: String(duration), aspect_ratio: ratioOf(m, ratio), sound: 'off', watermark_info: { enabled: false } }) }), 'kling');
       if (l.code && l.code !== 0 || !l.data?.task_id) { const e = new Error('kling ' + (l.message || 'no task')); e.ark = { code: l.code, message: l.message }; throw e; }
       return 'legacy:' + l.data.task_id;
@@ -855,9 +855,11 @@ export const SEED_FACE_TPL = ['roof', 'knitdoll', 'creepydoll'];   // мульт
 export const seedFaceTpl = (env) => (env?.KLING_API_KEY ? SEED_FACE_TPL : [...SEED_FACE_TPL, ...KLING_FACE_TPL, 'brothers']);
 // шаблон «по видео-образцу»: герои меняются, сцена из ролика-образца (R2 tpl/<id>-ref.mp4) остаётся. Пока черновик (NEW_TPL), потом — всем.
 export const REF_TPL = {
-  // 14.12 19:00 решение автора: «Братья» — Kling 3.0 Omni с видео-образцом (BytePlus отклоняет фотореалистичные лица). Kling с образцом — 1,2 units/с
-  // вместо 0,8 → refSec: 5 (10 с ролика считаются как 15 с Omni: и цена по формуле, и units). Звук Kling здесь выключает (sound: off).
-  brothers: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 2, video: 'tpl/brothers-ref.mp4', refSec: 5, ratio: '1:1' },
+  // 14.12 19:00 решение автора: «Братья» — Kling 3.0 Omni с видео-образцом (BytePlus отклоняет фотореалистичные лица).
+  // Реальное списание Kling за Omni с видео-образцом (проба «Танец», /selftest): 4,5 units за 5 с = 0,9 units/с (Omni без образца — 0,8).
+  // refSec: 1.25 → 10 с считаются как 11,25 с Omni = 9 units = $0,882: и цена по формуле, и проверка units.
+  // keepSound: Kling оставляет в ролике оригинальную дорожку образца (тот же кусок 0–10 с, синхронно) — решение автора 14.12 19:12.
+  brothers: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 2, video: 'tpl/brothers-ref.mp4', refSec: 1.25, ratio: '1:1', keepSound: true },
 };
 export const PHOTO_MIN = { perfumechess: 2, familybrand: 2 };
 export const newTplDraft = (env, me) => (env?.HF_TPL === 'on' || me?.admin ? [] : [...NEW_TPL]);
@@ -1027,6 +1029,26 @@ export async function dollPvTick(env, D) {
 }
 // 14.12 вечер, просьба автора: 1 тестовая генерация «Братьев» на ИИ-лицах (кадры из ИИ-роликов автора, probe-media/bt-*.jpg).
 // Итог — публично в R2: selftest/brothers-test.json (статус и точная ошибка BytePlus) и selftest/brothers-test.mp4.
+// 14.12 19:12, согласие автора: 1 проверочная генерация «Братьев» на Kling (ИИ-лица probe-media/bt-*.jpg), образец со звуком.
+// Итог публично: R2 selftest/brothers-kling.json (+ .mp4). Ждёт, пока посев положит в R2 новый образец со звуком (размер ≠ 935357).
+export async function brothersKlingTick(env, D) {
+  if (!env.KLING_API_KEY) return;
+  const doc = await D.get('studio_meta/brotherskling'), c = doc?.data, dt = REF_TPL.brothers;
+  const save = async (o) => { await D.commit([upd('studio_meta/brotherskling', o)]); await env.MEDIA.put('selftest/brothers-kling.json', JSON.stringify(o, null, 1), { httpMetadata: { contentType: 'application/json' } }); };
+  if (!c) { const h = await env.MEDIA.head(dt.video); if (!h || h.size === 935357) return;
+    const pr = String((await D.get('studio_prompts/brothers'))?.data.prompt || ''); if (!/REF_VIDEO/.test(pr)) return;
+    try { await save({ status: 'queued', task: await provCreate(env, 'kling30o', { prompt: pr, duration: dt.dur, ratio: dt.ratio, res: dt.res, audio: false, imageUrls: [PROBE_SRC + 'bt-younger.jpg', PROBE_SRC + 'bt-older.jpg'],
+      refVideo: 'https://aliev-studio.aliev-ai-lab.workers.dev/m/' + dt.video, keepSound: true }), refSize: h.size, at: new Date().toISOString() }); }
+    catch (e) { await save({ status: 'rejected', error: e.message.slice(0, 800), ark: e.ark || null, at: new Date().toISOString() }); }
+    return; }
+  if (c.status !== 'queued' && c.status !== 'running') return;
+  let t; try { t = await provGet(env, 'kling30o', c.task); } catch (e) { return; }
+  if (t.status === 'succeeded' && t.url) { const vr = await fetch(t.url); if (!vr.ok) return;
+    await env.MEDIA.put('selftest/brothers-kling.mp4', await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+    await save({ ...c, status: 'succeeded', doneAt: new Date().toISOString() }); }
+  else if (t.status === 'failed') await save({ ...c, status: 'failed', error: t.error || null });
+  else if (t.status !== c.status) await save({ ...c, status: t.status });
+}
 export async function brothersTestTick(env, D) {
   if (!env.ARK_API_KEY) return;
   const doc = await D.get('studio_meta/brotherstest'), c = doc?.data, dt = REF_TPL.brothers;
@@ -1530,6 +1552,7 @@ export default {
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC' in env ? env.__TPL_ENC : TPL_ENC); } catch (e) { console.log('tplseed', e.message); }
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
+    try { if (!env.__NO_DOLL) await brothersKlingTick(env, D); } catch (e) { console.log('brotherskling', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
   },
 
@@ -1748,7 +1771,7 @@ export default {
         // waitUntil: отправка доходит до конца, даже если клиент закрыл вкладку (иначе задача повиснет без taskId)
         const submitAll = async () => { for (const J of jobs) {
           try {
-            const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, imageUrls, audio, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null, refVideo: dt?.video ? `${new URL(req.url).origin}/m/${dt.video}` : null });
+            const taskId = await provCreate(env, m, { prompt: J.data.prompt, duration: dur, ratio, res, images, imageUrl, imageUrls, audio, lastFrame: parts > 1, draftTask: draft ? draft.data.taskId : null, refVideo: dt?.video ? `${new URL(req.url).origin}/m/${dt.video}` : null, keepSound: !!dt?.keepSound });
             const d = await D.get(jobPath(me.uid, J.id));
             await D.commit([upd(jobPath(me.uid, J.id), { taskId, status: 'queued' }, { merge: true, updateTime: d.updateTime })]);
             J.data.status = 'queued';
