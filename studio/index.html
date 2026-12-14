@@ -2006,14 +2006,14 @@ TEMPLATES.push({id:'onephoto', rec:'seed25', cats:['fantasy','trends'], fmt:'cin
 function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return; const on = v.muted;
   v.muted = !on; if (on) { v.currentTime = 0; v.volume = 1; v.play().catch(() => { v.muted = true; welUi(); }); } welUi();
   function welUi(){ b.classList.toggle('on', !v.muted); $('welIc').textContent = v.muted ? '🔊' : '🔇'; const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); } }
-// вне экрана и на других вкладках — пауза; без звука снова играет по кругу
-(function(){ const v = document.getElementById('welV'); if (!v || !('IntersectionObserver' in window)) return; v.muted = true; v.defaultMuted = true;
-  // 14.12 вечер: ролик выбираем сразу (раньше телефон сначала качал широкую версию и менял src — лишняя загрузка и рывок)
+// приветственное видео играет по кругу всегда (без паузы при прокрутке — просьба автора 14.12); пауза только на скрытой вкладке
+(function(){ const v = document.getElementById('welV'); if (!v) return; v.muted = true; v.defaultMuted = true;
+  // ролик выбираем сразу (телефон — вертикальная версия)
   const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4';
-  // пауза, только когда ролик почти ушёл с экрана (<15 %): раньше play/pause дёргались на самой границе при каждом движении скролла
-  let on = null; new IntersectionObserver(es => es.forEach(e => { const vis = e.intersectionRatio >= .15; if (vis === on) return; on = vis;
-    if (vis) { if (v.paused) v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }), {threshold:[0, .15, .5]}).observe(v);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); else if (on) v.play().catch(()=>{}); }); })();
+  const go = () => { if (v.paused && !document.hidden) v.play().catch(()=>{}); };
+  go(); v.addEventListener('loadedmetadata', go, { once: true }); v.addEventListener('canplay', go);
+  addEventListener('touchstart', go, { once: true, passive: true }); addEventListener('click', go, { once: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); else v.play().catch(()=>{}); }); })();
 // черновики видит только админ (и локальный просмотр файла / localhost)
 const draftOk = () => (window.LIVE && LIVE.on && LIVE.me && LIVE.me.admin) || /^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
 /* примеры из нашей студии (12.12, Seedance 2.0, 720p, 5 сек, герои уроков) — показываем на странице шаблона под описанием */
