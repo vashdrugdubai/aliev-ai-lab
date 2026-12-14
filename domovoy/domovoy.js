@@ -1,0 +1,280 @@
+/* Домовой — помощник ALIEV AI LAB (сайт, студия, кабинет). Превью v2: живое поведение.
+   Подключение: <script src="/domovoy/domovoy.js" defer></script>
+   window.DOMOVOY_API — адрес сервера (POST {q, lang, page, hist} → {a, left, limit, wa}). Без него — демо-ответы.
+   window.DOMOVOY_CLIPS — {действие: 'файл.webp'} анимированные ролики (когда будут). Пока — статичные позы + CSS. */
+(function () {
+  if (window.__domovoy) return; window.__domovoy = 1;
+  var BASE = window.DOMOVOY_BASE || (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, '') : '/domovoy/'; })();
+  var WA = 'https://wa.me/971589300286?text=' + encodeURIComponent('Здравствуйте! Вопрос по ALIEV AI LAB');
+  var LIMIT = 20, IDLE_TONGUE = 40000;
+  var STATIC = { stand: 'mashet', walk: 'idet', peek: 'vyglyadyvaet', sit: 'sidit', sleep: 'sidit', yawn: 'mashet', beard: 'pokazyvaet', dance: 'palec', stumble: 'idet', what: 'mashet', tongue: 'palec', wave: 'mashet', point: 'pokazyvaet', thumbs: 'palec' };
+  var CLIPS = window.DOMOVOY_CLIPS || {};
+  function src(a) { return BASE + (CLIPS[a] || (STATIC[a] + '.webp')); }
+  Object.keys(STATIC).forEach(function (k) { var i = new Image(); i.src = src(k); });
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function lang() { try { var l = localStorage.getItem('lang'); return (l === 'ky' || l === 'en') ? l : 'ru'; } catch (e) { return 'ru'; } }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  var T = {
+    ru: { title: 'Домовой', sub: 'помощник ALIEV AI LAB', hi: 'Привет! Я Домовой 👋 Помогу с курсом и студией.', what: 'Что тебе?', tongue: 'Бе-бе-бе! 😛 Спроси меня что-нибудь', oops: 'Ой… 😳', yawn: 'А-а-ах… 🥱', hmm: 'Хм-м…', dance: '♪ ♫',
+      first: 'Здравствуйте! Я Домовой. Выберите вопрос или напишите свой — отвечу про курс, тарифы, оплату, вход и студию.',
+      ph: 'Напишите вопрос…', send: 'Отправить', hide: 'Скрыть Домового', wa: 'Написать Айбеку в WhatsApp',
+      left: 'Осталось сообщений сегодня: {n}', limit: 'На сегодня лимит вопросов закончился. Напишите Айбеку в WhatsApp — он ответит лично.',
+      off: 'Я помогаю только по курсу и студии.', think: 'Домовой думает…', err: 'Не получилось ответить. Напишите Айбеку в WhatsApp.', show: 'Показать тарифы',
+      chips: [
+        ['Тарифы и цены', 'Тарифов три: «Базовый», «С наставником» и «Мини-группа». Цены и что входит — в разделе «Тарифы», сейчас покажу.', 'plans'],
+        ['Как оплатить через MBank?', 'Нажмите «Купить» у тарифа, впишите имя и WhatsApp и оплатите по QR в MBank. Оплату проверяем с 9:00 до 22:00 по Бишкеку, обычно до часа, и открываем доступ в кабинет.'],
+        ['Как войти в кабинет?', 'Логин и пароль Айбек выдаёт после оплаты. Вход — alievai.com/kabinet. Активным может быть только один вход: если войти на другом устройстве, первое выйдет.'],
+        ['Что такое студия?', 'ALIEV AI Studio — наша студия ИИ-видео прямо на сайте: шаблоны, свои герои, голоса. Посмотреть можно без входа, вход нужен, чтобы создать ролик и оплатить кредиты. Ученикам курса кредиты дешевле.'],
+        ['Нужен ли опыт?', 'Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана.'],
+        ['Оплата из другой страны', 'Напишите Айбеку в WhatsApp — подскажем удобный способ оплаты.', 'wa']] },
+    ky: { title: 'Домовой', sub: 'ALIEV AI LAB жардамчысы', hi: 'Салам! Мен Домовоймун 👋 Курс жана студия боюнча жардам берем.', what: 'Эмне керек?', tongue: 'Бе-бе-бе! 😛 Менден бир нерсе сура', oops: 'Ой… 😳', yawn: 'А-а-ах… 🥱', hmm: 'Хм-м…', dance: '♪ ♫',
+      first: 'Саламатсызбы! Мен Домовоймун. Суроону тандаңыз же өзүңүз жазыңыз — курс, тарифтер, төлөм, кирүү жана студия боюнча жооп берем.',
+      ph: 'Сурооңузду жазыңыз…', send: 'Жөнөтүү', hide: 'Домовойду жашыруу', wa: 'Айбекке WhatsApp аркылуу жазуу',
+      left: 'Бүгүн калган билдирүүлөр: {n}', limit: 'Бүгүнкү суроолор лимити бүттү. Айбекке WhatsApp аркылуу жазыңыз — өзү жооп берет.',
+      off: 'Мен курс жана студия боюнча гана жардам берем.', think: 'Домовой ойлонуп жатат…', err: 'Жооп бере албадым. Айбекке WhatsApp аркылуу жазыңыз.', show: 'Тарифтерди көрсөтүү',
+      chips: [
+        ['Тарифтер жана баалар', 'Үч тариф бар: «Базалык», «Насаатчы менен» жана «Мини-топ». Баалары жана эмне кирери «Тарифтер» бөлүмүндө — азыр көрсөтөм.', 'plans'],
+        ['MBank менен кантип төлөйм?', 'Тарифтеги «Сатып алуу» баскычын басып, атыңызды жана WhatsApp жазыңыз да, MBank’та QR боюнча төлөңүз. Төлөмдү Бишкек убактысы менен 9:00–22:00 текшеребиз, адатта бир сааттын ичинде, анан кабинет ачылат.'],
+        ['Кабинетке кантип кирем?', 'Логин менен сырсөздү төлөмдөн кийин Айбек берет. Кирүү — alievai.com/kabinet. Бир эле учурда бир гана кирүү иштейт: башка түзмөктөн кирсеңиз, биринчиси чыгып калат.'],
+        ['Студия деген эмне?', 'ALIEV AI Studio — сайттагы ИИ-видео студиябыз: шаблондор, өз каармандарыңыз, үндөр. Кирбей эле карасаңыз болот, ролик жасап, кредит төлөө үчүн кирүү керек. Курстун окуучуларына кредиттер арзаныраак.'],
+        ['Тажрыйба керекпи?', 'Жок. Курс нөлдөн башталат: ар бир курал экран жазуусунда көрсөтүлөт.'],
+        ['Башка өлкөдөн төлөө', 'Айбекке WhatsApp аркылуу жазыңыз — ыңгайлуу төлөө жолун айтып беребиз.', 'wa']] },
+    en: { title: 'Domovoy', sub: 'ALIEV AI LAB helper', hi: 'Hi! I’m Domovoy 👋 I can help with the course and the studio.', what: 'What do you need?', tongue: 'Bleh! 😛 Ask me something', oops: 'Oops… 😳', yawn: 'Ahh… 🥱', hmm: 'Hmm…', dance: '♪ ♫',
+      first: 'Hello! I’m Domovoy. Pick a question or type your own — I answer about the course, plans, payment, login and the studio.',
+      ph: 'Type your question…', send: 'Send', hide: 'Hide Domovoy', wa: 'Message Aibek on WhatsApp',
+      left: 'Messages left today: {n}', limit: 'You’ve reached today’s question limit. Message Aibek on WhatsApp — he’ll reply personally.',
+      off: 'I only help with the course and the studio.', think: 'Domovoy is thinking…', err: 'Couldn’t answer. Please message Aibek on WhatsApp.', show: 'Show plans',
+      chips: [
+        ['Plans and prices', 'There are three plans: Basic, With mentor and Mini-group. Prices and what’s included are in the Plans section — I’ll show you.', 'plans'],
+        ['How to pay with MBank?', 'Tap “Buy” on a plan, enter your name and WhatsApp, and pay by QR in MBank. We check payments 9:00–22:00 Bishkek time, usually within an hour, then open your account.'],
+        ['How do I log in?', 'Aibek sends your login and password after payment. Log in at alievai.com/kabinet. Only one active login is allowed: signing in on another device logs out the first.'],
+        ['What is the studio?', 'ALIEV AI Studio is our AI video studio right on the site: templates, your own characters, voices. You can look around without logging in; logging in is needed to create videos and pay for credits. Course students get cheaper credits.'],
+        ['Do I need experience?', 'No. The course starts from zero: every tool is shown on a screen recording.'],
+        ['Paying from another country', 'Message Aibek on WhatsApp — we’ll suggest a convenient way to pay.', 'wa']] }
+  };
+
+  var css = '\
+#dmv{position:fixed;left:0;bottom:6px;z-index:900;--h:150px;height:var(--h);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;will-change:transform}\
+#dmv .who{position:relative;height:100%;cursor:pointer;display:block;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}\
+#dmv .who img{height:100%;width:auto;display:block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));transform-origin:50% 100%;user-select:none;-webkit-user-drag:none}\
+#dmv.flip .who img{transform:scaleX(-1)}\
+#dmv.big .who{transform:scale(1.18)}\
+#dmv.breathe .who img{animation:dB 3.6s ease-in-out infinite}@keyframes dB{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.985)}}\
+#dmv.walk .who img{animation:dS .45s ease-in-out infinite}#dmv.walk.flip .who img{animation:dSf .45s ease-in-out infinite}\
+@keyframes dS{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-6px) rotate(1.5deg)}}\
+@keyframes dSf{0%,100%{transform:scaleX(-1) translateY(0) rotate(-1.5deg)}50%{transform:scaleX(-1) translateY(-6px) rotate(1.5deg)}}\
+#dmv.wave .who img{animation:dW 1.1s ease-in-out infinite}@keyframes dW{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(3deg)}}\
+#dmv.sleep .who img{animation:dZ 4.5s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55)) brightness(.85)}@keyframes dZ{0%,100%{transform:rotate(-7deg) scale(1,1)}50%{transform:rotate(-7deg) scale(1.03,.97)}}\
+#dmv.yawn .who img{animation:dY 2.2s ease-in-out}@keyframes dY{0%{transform:none}35%,60%{transform:scale(.97,1.09) rotate(-2deg)}100%{transform:none}}\
+#dmv.beard .who img{animation:dBr .6s ease-in-out 4}@keyframes dBr{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg) translateY(-2px)}}\
+#dmv.dance .who img{animation:dD .5s ease-in-out infinite}@keyframes dD{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-12px) rotate(6deg)}}\
+#dmv.trip .who img{animation:dT 1.1s cubic-bezier(.3,.7,.4,1)}@keyframes dT{0%{transform:none}25%{transform:rotate(28deg) translateY(4px)}45%{transform:rotate(20deg) translateY(8px)}100%{transform:none}}\
+#dmv.trip.flip .who img{animation:dTf 1.1s cubic-bezier(.3,.7,.4,1)}@keyframes dTf{0%{transform:scaleX(-1)}25%{transform:scaleX(-1) rotate(-28deg) translateY(4px)}45%{transform:scaleX(-1) rotate(-20deg) translateY(8px)}100%{transform:scaleX(-1)}}\
+#dmv.nod .who img{animation:dN .32s ease-in-out 3}@keyframes dN{0%,100%{transform:none}50%{transform:translateY(4px) rotate(2deg)}}\
+#dmv.tongue .who img{animation:dTg .4s ease-in-out 5}@keyframes dTg{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.03)}}\
+#dmv.pop .who img{animation:dP .5s cubic-bezier(.3,1.6,.5,1)}@keyframes dP{0%{transform:scale(.85) translateY(12px)}100%{transform:none}}\
+#dmv.peek .who img{animation:dK 1.1s cubic-bezier(.2,.8,.3,1) both;filter:none}@keyframes dK{0%{transform:translateX(100%)}100%{transform:none}}\
+#dmv .z{position:absolute;left:62%;top:6%;font:700 18px/1 sans-serif;color:#cfe8ff;opacity:0;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.6)}\
+#dmv.sleep .z{animation:dZz 2.4s ease-out infinite}#dmv.sleep .z.z2{animation-delay:.8s;font-size:14px}#dmv.sleep .z.z3{animation-delay:1.6s;font-size:11px}\
+@keyframes dZz{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(26px,-46px) rotate(12deg)}}\
+#dmv .x{position:absolute;top:-6px;right:-4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(20,18,40,.88);color:#cfc9ff;font-size:15px;line-height:26px;text-align:center;cursor:pointer;opacity:0;transition:opacity .2s;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.4)}\
+#dmv:hover .x,#dmv.touch .x{opacity:1}#dmv.peek .x,#dmv.moving .x{display:none}\
+#dmv .bub{position:absolute;bottom:calc(100% - 26px);right:60%;background:#fff;color:#1a1530;font-size:14px;line-height:1.35;padding:9px 13px;border-radius:16px;width:max-content;max-width:220px;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(6px) scale(.96);transition:opacity .3s,transform .3s;pointer-events:none}\
+#dmv.bubR .bub{right:auto;left:60%}#dmv .bub.on{opacity:1;transform:none}\
+#dmvTab{position:fixed;right:-10px;bottom:22px;z-index:900;width:58px;height:58px;border-radius:50% 0 0 50%;background:rgba(24,20,52,.92) url(' + BASE + 'golova.webp) 8px 50%/48px no-repeat;border:1px solid rgba(160,150,255,.35);cursor:pointer;display:none;box-shadow:0 6px 20px rgba(0,0,0,.45);transition:right .25s}\
+#dmvTab:hover{right:0}\
+#dmvChat{position:fixed;right:calc(14px + var(--cw,150px));bottom:14px;z-index:901;width:360px;max-height:min(560px,calc(100vh - 90px));display:none;flex-direction:column;background:#151229;color:#ece9ff;border:1px solid rgba(160,150,255,.22);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;transform-origin:100% 100%;animation:dIn .3s cubic-bezier(.2,.9,.3,1)}\
+@keyframes dIn{0%{opacity:0;transform:scale(.92) translateY(10px)}100%{opacity:1;transform:none}}\
+#dmvChat.on{display:flex}\
+#dmvChat .hd{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;background:linear-gradient(180deg,#221c48,#1a1638);border-bottom:1px solid rgba(160,150,255,.15)}\
+#dmvChat .av{width:38px;height:38px;border-radius:50%;background:#2c2560 url(' + BASE + 'golova.webp) 50% 30%/44px no-repeat;flex:none}\
+#dmvChat .hd b{display:block;font-size:15px}#dmvChat .hd small{color:#a9a3d6;font-size:12px}\
+#dmvChat .cl{margin-left:auto;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#ddd;font-size:18px;cursor:pointer}\
+#dmvChat .ms{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:120px}\
+#dmvChat .m{max-width:86%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}\
+#dmvChat .m.b{background:#262051;align-self:flex-start;border-bottom-left-radius:4px}\
+#dmvChat .m.u{background:#6d5cff;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}\
+#dmvChat .m.t{opacity:.7;font-style:italic}\
+#dmvChat .act{display:inline-block;margin-top:8px;padding:7px 12px;border-radius:999px;background:#25d366;color:#04210f;font-weight:600;text-decoration:none;font-size:13px}\
+#dmvChat .act.g{background:#6d5cff;color:#fff;border:0;cursor:pointer}\
+#dmvChat .ch{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}\
+#dmvChat .ch button{border:1px solid rgba(160,150,255,.35);background:rgba(109,92,255,.12);color:#e3defe;border-radius:999px;padding:7px 11px;font-size:13px;cursor:pointer;transition:.15s}\
+#dmvChat .ch button:hover,#dmvChat .ch button.hl{background:#6d5cff;color:#fff;border-color:#6d5cff}\
+#dmvChat form{display:flex;gap:6px;padding:10px 12px;border-top:1px solid rgba(160,150,255,.15)}\
+#dmvChat input{flex:1;min-width:0;background:#0e0c1e;border:1px solid rgba(160,150,255,.25);color:#fff;border-radius:12px;padding:10px 12px;font-size:16px;outline:none}\
+#dmvChat input:focus{border-color:#6d5cff}\
+#dmvChat form button{border:0;background:#6d5cff;color:#fff;border-radius:12px;padding:0 15px;font-size:18px;cursor:pointer}\
+#dmvChat .ft{padding:0 14px 10px;font-size:11.5px;color:#8f89c0;display:flex;justify-content:space-between;gap:8px}\
+#dmvChat .ft a{color:#8fe8b0;text-decoration:none}\
+@media (max-width:640px){#dmv{--h:84px}#dmv .bub{font-size:13px;max-width:170px}#dmvChat{left:8px;right:8px;width:auto;bottom:calc(var(--ch,84px) + 12px);max-height:calc(100dvh - 190px);border-radius:18px}#dmvTab{width:48px;height:48px;background-size:40px;bottom:14px}}\
+';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  var root = document.createElement('div'); root.id = 'dmv';
+  root.innerHTML = '<div class="bub"></div><a class="who" role="button" tabindex="0" aria-label="Домовой"><img alt="" draggable="false"></a><span class="z">z</span><span class="z z2">z</span><span class="z z3">z</span><button class="x" type="button">×</button>';
+  var tab = document.createElement('button'); tab.id = 'dmvTab'; tab.type = 'button'; tab.setAttribute('aria-label', 'Домовой');
+  var chat = document.createElement('div'); chat.id = 'dmvChat'; chat.setAttribute('role', 'dialog');
+  chat.innerHTML = '<div class="hd"><span class="av"></span><div><b></b><small></small></div><button class="cl" type="button" aria-label="×">×</button></div><div class="ms"></div><div class="ch"></div><form><input maxlength="300" autocomplete="off"><button type="submit">➤</button></form><div class="ft"><span class="lf"></span><a target="_blank" rel="noopener"></a></div>';
+  document.body.appendChild(root); document.body.appendChild(tab); document.body.appendChild(chat);
+
+  var img = root.querySelector('img'), bub = root.querySelector('.bub'), who = root.querySelector('.who');
+  var ms = chat.querySelector('.ms'), chips = chat.querySelector('.ch'), form = chat.querySelector('form'), inp = chat.querySelector('input');
+  var isTouch = matchMedia('(hover: none)').matches; if (isTouch) root.classList.add('touch');
+  var open = false, busy = false, hist = [], hidden = false, x = 0, w = 120, act = 'idle', tmr = [], ivs = [], lastUser = Date.now(), tongued = false, busyHover = false;
+  var MODES = ['wave', 'walk', 'breathe', 'pop', 'peek', 'sleep', 'yawn', 'beard', 'dance', 'trip', 'nod', 'tongue', 'big'];
+
+  function later(f, ms) { tmr.push(setTimeout(f, ms)); }
+  function clear() { tmr.forEach(clearTimeout); tmr = []; ivs.forEach(clearInterval); ivs = []; }
+  function pose(a) { var s = src(a); if (img.getAttribute('src') !== s) img.src = s; }
+  function mode(list) { MODES.forEach(function (c) { root.classList.remove(c); }); (list || []).forEach(function (c) { root.classList.add(c); }); }
+  function face(left) { root.classList.toggle('flip', !!left); }
+  function width() { var r = img.getBoundingClientRect().width; if (r) w = r; return w; }
+  function home() { return innerWidth - width() - (innerWidth < 640 ? 6 : 14); }
+  function place(px, dur) { x = Math.max(0, Math.min(px, innerWidth - width())); root.style.transition = dur ? 'transform ' + dur + 'ms linear' : 'none'; root.style.transform = 'translateX(' + x + 'px)'; root.classList.toggle('bubR', x < innerWidth / 2); }
+  function say(txt, ms) { bub.textContent = txt; bub.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(function () { bub.classList.remove('on'); }, ms || 3000); }
+
+  // не закрывать кнопки и тексты
+  var BUSY_SEL = 'a,button,input,select,textarea,label,summary,[role=button],h1,h2,h3,h4,p,li,img,video';
+  function freeAt(px) {
+    var h = root.getBoundingClientRect().height || 150, y0 = innerHeight - h - 6, ww = width();
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
+      var els = document.elementsFromPoint(px + ww * (0.2 + 0.3 * i), y0 + h * (0.15 + 0.35 * j));
+      for (var k = 0; k < els.length; k++) {
+        var e = els[k]; if (root.contains(e) || chat.contains(e) || e === tab) continue;
+        if (e === document.body || e === document.documentElement) break;
+        var c = e.closest && e.closest(BUSY_SEL);
+        if (c) { var r = c.getBoundingClientRect(); if (r.height < innerHeight * 0.8 && r.width < innerWidth * 0.95) return false; }
+      }
+    }
+    return true;
+  }
+  function freeSpots() { var out = [], ww = width(), step = Math.max(40, ww * 0.6); for (var px = 0; px <= innerWidth - ww; px += step) if (freeAt(px)) out.push(px); if (freeAt(home())) out.push(home()); return out; }
+  function speed() { return innerWidth < 640 ? 55 : 85; }
+
+  function walkTo(px, then, fast) {
+    px = Math.max(0, Math.min(px, innerWidth - width()));
+    var d = Math.abs(px - x); if (d < 8) { then ? then() : idle(); return; }
+    act = 'walk'; root.classList.add('moving'); face(px < x); pose('walk'); mode(['walk']);
+    var dur = fast ? Math.min(900, d / speed() * 250) : d / speed() * 1000; place(px, dur);
+    later(function () { root.classList.remove('moving'); then ? then() : idle(); }, dur + 30);
+  }
+  function idle() { act = 'idle'; root.classList.remove('moving'); if (open) { pose('point'); face(true); mode(['pop']); } else { pose('sit'); face(false); mode(['breathe']); } }
+
+  var B = {
+    walk: function () { var s = freeSpots().filter(function (p) { return Math.abs(p - x) > 60; }); if (!s.length) return idle(); walkTo(s[Math.floor(Math.random() * s.length)], function () { Math.random() < .5 ? B.stand() : idle(); }); },
+    stand: function () { act = 'stand'; pose('stand'); mode([]); face(false); later(idle, 2500); },
+    sit: function () { act = 'sit'; pose('sit'); face(false); mode(['breathe', 'pop']); later(idle, rnd(5000, 9000)); },
+    sleep: function () { act = 'sleep'; pose('sleep'); face(false); mode(['sleep']); later(function () { mode(['pop']); idle(); }, rnd(9000, 14000)); },
+    yawn: function () { act = 'yawn'; pose('yawn'); face(false); mode(['yawn']); say(T[lang()].yawn, 2000); later(idle, 2400); },
+    beard: function () { act = 'beard'; pose('beard'); mode(['beard']); say(T[lang()].hmm, 2000); later(idle, 2600); },
+    dance: function () { act = 'dance'; var p = ['wave', 'thumbs', 'point', 'thumbs'], i = 0; mode(['dance']); say(T[lang()].dance, 2600);
+      ivs.push(setInterval(function () { pose(p[i++ % p.length]); face(i % 2); }, 420)); later(function () { ivs.forEach(clearInterval); ivs = []; idle(); }, 3000); },
+    trip: function () { var s = freeSpots().filter(function (p) { return Math.abs(p - x) > 160; }); if (!s.length) return B.walk(); var t = s[Math.floor(Math.random() * s.length)];
+      walkTo((x + t) / 2, function () { act = 'trip'; pose('stumble'); face(t < x); mode(['trip']); later(function () { say(T[lang()].oops, 1800); pose('stand'); face(false); mode(['nod']); later(function () { walkTo(t); }, 1300); }, 1100); }); },
+    tongue: function () { act = 'tongue'; face(false); pose('tongue'); mode(['tongue', 'pop']); say(T[lang()].tongue, 3200); later(function () { act = 'idle'; B.walk(); }, 3000); }
+  };
+  var PLAN = [['walk', 34], ['sit', 14], ['sleep', 10], ['yawn', 10], ['beard', 9], ['dance', 11], ['trip', 7], ['stand', 5]];
+  function pick() { var r = Math.random() * 100, s = 0; for (var i = 0; i < PLAN.length; i++) { s += PLAN[i][1]; if (r < s) return PLAN[i][0]; } return 'walk'; }
+  function tick() {
+    if (hidden || open || busyHover || document.hidden || reduce) return;
+    if (!tongued && Date.now() - lastUser > IDLE_TONGUE && act === 'idle') { tongued = true; clear(); return B.tongue(); }
+    if (act !== 'idle') return;
+    var a = pick(); if (innerWidth < 640 && a === 'dance' && Math.random() < .5) a = 'sit';
+    B[a]();
+  }
+  setInterval(tick, 7000);
+  // встал на кнопку/текст (прокрутили страницу) — отходит
+  setInterval(function () { if (hidden || open || act !== 'idle' || freeAt(x)) return; var s = freeSpots(); if (!s.length) return; s.sort(function (a, b) { return Math.abs(a - x) - Math.abs(b - x); }); clear(); walkTo(s[0]); }, 1500);
+  ['mousemove', 'scroll', 'keydown', 'touchstart', 'click'].forEach(function (e) { addEventListener(e, function () { lastUser = Date.now(); tongued = false; }, { passive: true }); });
+
+  root.addEventListener('mouseenter', function () { busyHover = true; if (!open && /idle|sit|sleep|stand/.test(act)) { clear(); act = 'idle'; pose('wave'); face(false); mode(['wave']); } });
+  root.addEventListener('mouseleave', function () { busyHover = false; if (!open && act === 'idle') idle(); });
+
+  function day() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function used() { try { var o = JSON.parse(localStorage.getItem('dmv_used') || '{}'); return o.d === day() ? o.n : 0; } catch (e) { return 0; } }
+  function setUsed(n) { try { localStorage.setItem('dmv_used', JSON.stringify({ d: day(), n: n })); } catch (e) {} }
+  var serverLeft = null; function left() { return serverLeft != null ? serverLeft : Math.max(0, LIMIT - used()); }
+
+  function texts() {
+    var t = T[lang()];
+    chat.querySelector('.hd b').textContent = t.title; chat.querySelector('.hd small').textContent = t.sub;
+    inp.placeholder = t.ph; form.querySelector('button').setAttribute('aria-label', t.send);
+    var a = chat.querySelector('.ft a'); a.href = WA; a.textContent = 'WhatsApp';
+    chat.querySelector('.lf').textContent = t.left.replace('{n}', left());
+    var xb = root.querySelector('.x'); xb.setAttribute('aria-label', t.hide); xb.title = t.hide;
+    chips.innerHTML = '';
+    t.chips.forEach(function (c, i) { var b = document.createElement('button'); b.type = 'button'; b.textContent = c[0]; b.onclick = function () { ask(c[0], i); }; chips.appendChild(b); });
+  }
+  function msg(txt, cls, extra) {
+    var d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = txt;
+    if (extra === 'wa' || extra === 'limit') { var a = document.createElement('a'); a.className = 'act'; a.href = WA; a.target = '_blank'; a.rel = 'noopener'; a.textContent = T[lang()].wa; d.appendChild(document.createElement('br')); d.appendChild(a); }
+    if (extra === 'plans' && document.getElementById('plans')) { var b = document.createElement('button'); b.className = 'act g'; b.textContent = T[lang()].show; b.onclick = function () { closeChat(); document.getElementById('plans').scrollIntoView({ behavior: 'smooth' }); }; d.appendChild(document.createElement('br')); d.appendChild(b); }
+    ms.appendChild(d); ms.scrollTop = ms.scrollHeight; return d;
+  }
+  function thumbs() { clear(); pose('thumbs'); face(false); mode(['pop']); later(function () { if (open) idle(); }, 2600); }
+  function ask(q, ci) {
+    if (busy) return; var t = T[lang()]; msg(q, 'u');
+    if (ci != null) { var c = t.chips[ci]; setTimeout(function () { msg(c[1], 'b', c[2]); thumbs(); }, 350); return; }
+    if (left() <= 0) { msg(t.limit, 'b', 'limit'); return; }
+    busy = true; var th = msg(t.think, 'b t');
+    var done = function (r) {
+      busy = false; th.remove(); if (r.left != null) serverLeft = r.left; else setUsed(used() + 1);
+      chat.querySelector('.lf').textContent = t.left.replace('{n}', left());
+      if (r.limit) { msg(t.limit, 'b', 'limit'); return; }
+      msg(r.a || t.err, 'b', r.wa ? 'wa' : null); hist.push({ q: q, a: r.a }); if (hist.length > 4) hist.shift();
+      if (r.a && !r.wa) thumbs();
+    };
+    if (window.DOMOVOY_API) fetch(window.DOMOVOY_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, lang: lang(), page: location.pathname, hist: hist }) }).then(function (r) { return r.json(); }).then(done).catch(function () { done({ a: t.err, wa: 1 }); });
+    else setTimeout(function () { done(demo(q)); }, 900);
+  }
+  function demo(q) {
+    var s = q.toLowerCase();
+    if (/(курс|урок|тариф|студи|оплат|mbank|кабинет|вход|оферт|сертиф|кредит|шаблон|course|lesson|plan|studio|pay|login|offer|сабак|төлө|кир)/.test(s))
+      return { a: lang() === 'en' ? '(Demo) Here Claude Haiku answers in 3–4 sentences using the site, offer and FAQ texts.' : lang() === 'ky' ? '(Демо) Бул жерде Claude Haiku сайттын, оферттин жана FAQ тексттери боюнча 3–4 сүйлөм менен жооп берет.' : '(Демо) Здесь ответит Claude Haiku в 3–4 предложениях по текстам сайта, оферты и FAQ.' };
+    return { a: T[lang()].off };
+  }
+
+  // нажатие: увеличивается, кивает «Что тебе?», бежит в угол, открывает чат
+  function click() {
+    if (open) return closeChat();
+    clear(); act = 'what'; root.classList.remove('moving');
+    place(x); pose('what'); face(false); mode(['big', 'nod']); say(T[lang()].what, 1300);
+    later(function () { mode([]); walkTo(home(), openChat, true); }, 1000);
+  }
+  function openChat() {
+    open = true; texts(); width(); chat.style.setProperty('--cw', (w + 6) + 'px'); chat.style.setProperty('--ch', (root.getBoundingClientRect().height || 84) + 'px');
+    chat.classList.add('on'); if (!ms.children.length) msg(T[lang()].first, 'b'); idle();
+    chips.querySelectorAll('button').forEach(function (b, i) { setTimeout(function () { b.classList.add('hl'); setTimeout(function () { b.classList.remove('hl'); }, 380); }, 300 + i * 160); });
+    if (!isTouch) setTimeout(function () { inp.focus(); }, 50);
+  }
+  function closeChat() { open = false; chat.classList.remove('on'); clear(); idle(); }
+  who.addEventListener('click', function (e) { e.preventDefault(); click(); });
+  who.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(); } });
+  chat.querySelector('.cl').onclick = closeChat;
+  form.onsubmit = function (e) { e.preventDefault(); var q = inp.value.trim(); if (!q) return; inp.value = ''; ask(q); };
+
+  function hide() { closeChat(); clear(); hidden = true; root.style.display = 'none'; tab.style.display = 'block'; try { localStorage.setItem('dmv_hidden', '1'); } catch (e) {} }
+  function unhide() { hidden = false; tab.style.display = 'none'; root.style.display = ''; try { localStorage.removeItem('dmv_hidden'); } catch (e) {} place(home()); idle(); }
+  root.querySelector('.x').onclick = function (e) { e.stopPropagation(); hide(); };
+  tab.onclick = unhide;
+  window.DOMOVOY = { run: function (a) { clear(); if (open) closeChat(); B[a](); }, B: B, walkTo: walkTo, idle: idle, click: click, home: home, show: unhide };
+
+  // старт: выглядывает из-за правого края
+  texts();
+  try { hidden = localStorage.getItem('dmv_hidden') === '1'; } catch (e) {}
+  if (hidden) { root.style.display = 'none'; tab.style.display = 'block'; }
+  else if (reduce) { pose('sit'); img.onload = function () { place(home()); }; }
+  else {
+    act = 'peek'; pose('peek'); mode(['peek']);
+    img.onload = function () { img.onload = null; place(innerWidth - width()); };
+    later(function () {
+      pose('sit'); img.onload = function () { img.onload = null; place(home()); };
+      idle();
+      var seen = false; try { seen = sessionStorage.getItem('dmv_hi') === '1'; sessionStorage.setItem('dmv_hi', '1'); } catch (e) {}
+      if (!seen) later(function () { act = 'hi'; pose('wave'); mode(['wave']); say(T[lang()].hi, 4500); later(idle, 2600); }, 400);
+    }, 2600);
+  }
+  var lastLang = lang(); setInterval(function () { var l = lang(); if (l !== lastLang) { lastLang = l; texts(); } }, 1000);
+  addEventListener('resize', function () { if (!hidden && act === 'idle') place(Math.min(x, home())); });
+})();
