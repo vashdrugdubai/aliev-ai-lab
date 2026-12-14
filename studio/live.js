@@ -82,7 +82,7 @@
     const X = TEMPLATES.find((z) => z.id === j.tpl);
     const title = j.title || (X ? tr(X.n) : 'Seedance');
     return { id: j.id, group: j.group, t: { ru: title, ky: title, en: title }, tpl: X ? j.tpl : 'copydad', fmt: X ? X.fmt : 'cinema', len: j.duration,
-      parts: j.parts, part: j.part, ar: j.ratio === '9:16' ? 'v' : 'h', m: j.model, p: j.credits, st: ST[j.status] || 'work',
+      parts: j.parts, part: j.part, ar: j.ratio === '9:16' ? 'v' : 'h', ratio: j.ratio, m: j.model, p: j.credits, st: ST[j.status] || 'work',
       when: whenOf(j.createdAt), show: !!j.show, video: abs(j.video), frame: abs(j.lastFrame), error: j.error, costUsd: j.costUsd, own: !X };
   }
   function whenOf(ts) { const d = (Date.now() - Date.parse(ts)) / 864e5; return d < 0.05 ? 'min_ago' : d < 1 ? 'today' : 'yest'; }
@@ -95,7 +95,7 @@
     if (!LIVE.on) return;
     // настоящий кадр вместо рисунка + «2/2» для серий
     const list = S.lib.filter((v) => S.filter === 'all' || v.st === S.filter);
-    document.querySelectorAll('#lib .vid').forEach((el, i) => { const v = list[i]; if (!v) return;
+    document.querySelectorAll('#lib .vid').forEach((el) => { const v = list[Number(el.dataset.i)]; if (!v) return;   // masonry меняет порядок в DOM → индекс из data-i
       const th = el.querySelector('.th');
       // обложка шаблона только у роликов из шаблона; у своего промпта и у готовых роликов — не показываем чужую картинку
       if (v.video || v.own) th.querySelectorAll('.po,.art').forEach((n) => n.remove());
@@ -114,7 +114,7 @@
     if (v.st === 'err') { toast(W('Не получилось: ', 'Болгон жок: ', 'Failed: ') + (v.error || '') + '. ' + W('Кредиты вернулись.', 'Кредиттер кайтты.', 'Credits refunded.')); return; }
     if (v.st !== 'ready') { toast(t('s_work')); return; }
     const parts = S.lib.filter((x) => x.group === v.group && x.st === 'ready').sort((a, b) => a.part - b.part);
-    showResult({ tpl: v.tpl, title: tr(v.t), fmt: v.fmt, len: v.len, parts: v.parts || 1, ar: v.ar, m: v.m, p: v.p, idea: tr(v.t),
+    showResult({ tpl: v.tpl, title: tr(v.t), fmt: v.fmt, len: v.len, parts: v.parts || 1, ar: v.ar, ratio: v.ratio, m: v.m, p: v.p, idea: tr(v.t),
       video: v.video, videos: parts.map((x) => x.video), jobId: v.id });
   };
 
@@ -235,6 +235,7 @@
     document.getElementById('draftFin')?.remove();
     if (!L.video) return;
     $('resArt').innerHTML = `<video src="${L.video}" controls playsinline style="width:100%;height:100%;object-fit:contain;background:#000"></video>`;
+    { const rv = $('resArt').querySelector('video'); rv.addEventListener('loadedmetadata', () => { if (rv.videoWidth) setPlayerAr(rv.videoWidth + '/' + rv.videoHeight); }); }   // рамка = пропорции готового ролика
     const pb = $('player').querySelector('.pbtn'); if (pb) pb.style.display = 'none';
     if (L.m === 'draft25' && L.jobId) {
       const fin = price(model('seed25'), L.len, '720p', L.ratio || (L.ar === 'v' ? '9:16' : '16:9'));
