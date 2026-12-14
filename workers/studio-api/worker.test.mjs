@@ -68,6 +68,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url === 'https://ark.ap-southeast.bytepluses.com/api/v3/images/generations') { (calls.seedream ||= []).push(JSON.parse(opt.body)); return Response.json({ data: [{ url: 'https://cdn.example/toon.jpg' }] }); }
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
   if (url.startsWith('https://api.telegram.org/') && url.includes('/getUpdates')) { calls.tgUpd = (calls.tgUpd || 0) + 1; return Response.json({ ok: true, result: tgUpdates }); }
+  if (url.startsWith('https://api.telegram.org/') && url.includes('/sendPhoto')) { tg.push('PHOTO ' + opt.body.get('caption')); return Response.json({ ok: true }); }
   if (url.startsWith('https://api.telegram.org/')) { const b = JSON.parse(opt.body); tg.push(b.text); (calls.tgTo ||= []).push(b.chat_id); return Response.json({ ok: true }); }
   return new Response('?', { status: 500 });
 };
@@ -772,13 +773,14 @@ await t('курс: отклонение; мест нет → 409; лимит 5 �
 });
 
 await t('правила кабинета: /auth/consent-ip дописывает IP один раз, только при совпадении версии', async () => {
-  reset(); put('consents/u1', { v: 'r2-2026-12-15', name: 'Тест' });
+  reset(); put('consents/u1', { v: 'r2-2026-12-15', name: 'Тест', sig: 'data:image/png;base64,iVBORw0KGgo=' }); put('students/u1', { email: 'ivan@alievai.com', plan: 'mentor' });
   const bad = await W.fetch(req('/auth/consent-ip', { v: 'old' }, 'user'), env); eq(bad.status, 409);
   const r = await W.fetch(req('/auth/consent-ip', { v: 'r2-2026-12-15' }, 'user'), env); eq(r.status, 200);
   eq(typeof store['consents/u1'].data.ipAt !== 'undefined', true); eq(store['consents/u1'].data.name, 'Тест');
   const ip1 = store['consents/u1'].data.ip; store['consents/u1'].data.ip = 'x';
   eq((await W.fetch(req('/auth/consent-ip', { v: 'r2-2026-12-15' }, 'user'), env)).status, 200); eq(store['consents/u1'].data.ip, 'x', 'второй раз не перезаписывает');
-  void ip1;
+  void ip1; await new Promise((r) => setTimeout(r, 20));
+  if (tg.filter((x) => /^PHOTO ✍ Правила подписаны: Тест, логин ivan@alievai.com, тариф С наставником/.test(x)).length !== 1) throw new Error('нет TG: ' + tg.join(' | '));
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

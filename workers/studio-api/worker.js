@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.59';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.60';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -505,6 +505,14 @@ async function tgSend(env, chat, text) {
   const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: chat, text }) });
   return r.ok;
+}
+// картинка в Telegram (подпись правил кабинета): dataURL PNG → sendPhoto с подписью
+async function tgPhoto(env, dataUrl, caption) {
+  if (!env.TG_BOT_TOKEN) return; const chat = await tgChat(env); if (!chat) return;
+  const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || '')); if (!m) return tgSend(env, chat, caption);
+  const bin = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)), fd = new FormData();
+  fd.append('chat_id', String(chat)); fd.append('caption', caption.slice(0, 1000)); fd.append('photo', new Blob([bin], { type: 'image/png' }), 'podpis.png');
+  const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendPhoto`, { method: 'POST', body: fd }); return r.ok;
 }
 async function notify(env, text) {
   console.log('NOTIFY', text);
@@ -1629,7 +1637,14 @@ export default {
       try { const b = await req.json().catch(() => ({})), v = String(b.v || '').slice(0, 40), c = await D.get(`consents/${me.uid}`);
         if (!c || !v || c.data.v !== v) return json(409, { error: 'no_consent' }, origin);
         if (!c.data.ip) { const cf = req.cf || {};
-          await D.commit([upd(`consents/${me.uid}`, { ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date() }, { merge: true })]); }
+          await D.commit([upd(`consents/${me.uid}`, { ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date() }, { merge: true })]);
+          // автору в Telegram: «✍ Правила подписаны» + картинка подписи (решение автора 14.12), один раз — вместе с первой записью IP
+          try { const st = (await D.get(`students/${me.uid}`))?.data || {}, PL = { basic: 'Базовый', mentor: 'С наставником', group: 'Мини-группа' };
+            const when = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const geo = [cf.city, cf.country].filter(Boolean).join(', ') || '—';
+            const cap = `✍ Правила подписаны: ${c.data.name || '—'}, логин ${st.email || me.email || '—'}, тариф ${PL[st.plan] || st.plan || '—'}, ${when} (Дубай), ${geo}`;
+            console.log('NOTIFY', cap); const tp = tgPhoto(env, c.data.sig, cap).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(tp); else await tp;
+          } catch (e) { console.log('consent-tg', e.message); } }
         return json(200, { ok: true }, origin);
       } catch (e) { console.log('consent-ip', e.message); return json(500, { error: 'server' }, origin); }
     }
