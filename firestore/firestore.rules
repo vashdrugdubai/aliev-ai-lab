@@ -80,5 +80,11 @@ service cloud.firestore {
     // Тарифы и цены: читает кто угодно (сайт показывает их всем), меняет только админ.
     match /plans/{id}    { allow read: if true; allow write: if isAdmin(); }
     match /activity/{id} { allow read, write: if isAdmin(); }
+    // Закрытые настройки для вошедших учеников (ссылка на клуб в Telegram — private/club).
+    // Читают админ и активные (не заблокированные/удалённые) ученики с открытым модулем; меняет только админ.
+    match /private/{id} {
+      allow read: if isAdmin() || (isActiveStudent() && studentDoc().data.get('unlockedModules', 0) > 0);
+      allow write: if isAdmin();
+    }
   }
 }

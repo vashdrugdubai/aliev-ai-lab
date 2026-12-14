@@ -48,6 +48,7 @@ async function seed() {
     await L('m2-l1', { module: 2, num: 1, title: 'Модуль 2', videoId: 'v21', hidden: false });
     await setDoc(doc(db, 'plans', 'basic'), { price: 4999, name: { ru: 'Базовый' } });
     await setDoc(doc(db, 'activity', 'a1'), { msg: 'x' });
+    await setDoc(doc(db, 'private', 'club'), { url: 'https://t.me/+club' });
     await setDoc(doc(db, 'modules', '1'), { name: 'm' });
   });
 }
@@ -159,6 +160,19 @@ await t('гость не меняет цены', () => assertFails(setDoc(doc(an
 await t('ученик не меняет цены', () => assertFails(updateDoc(doc(stu('s1'), 'plans', 'basic'), { price: 1 })));
 await t('ученик не создаёт тариф', () => assertFails(setDoc(doc(stu('s1'), 'plans', 'free'), { price: 0 })));
 await t('ученик не удаляет тариф', () => assertFails(deleteDoc(doc(stu('s1'), 'plans', 'basic'))));
+
+console.log('\nКлуб (private/club)');
+await t('ученик (Базовый) читает ссылку на клуб', () => assertSucceeds(getDoc(doc(stu('s1'), 'private', 'club'))));
+await t('ученик (Мини-группа) читает ссылку на клуб', () => assertSucceeds(getDoc(doc(stu('s2'), 'private', 'club'))));
+await t('гость (открытый сайт) НЕ читает ссылку на клуб', () => assertFails(getDoc(doc(anon(), 'private', 'club'))));
+await t('вошедший без профиля ученика НЕ читает', () => assertFails(getDoc(doc(stu('nobody'), 'private', 'club'))));
+await t('заблокированный НЕ читает', () => assertFails(getDoc(doc(stu('sb'), 'private', 'club'))));
+await t('удалённый НЕ читает', () => assertFails(getDoc(doc(stu('sd'), 'private', 'club'))));
+await t('неоплаченный (0 модулей) НЕ читает', () => assertFails(getDoc(doc(stu('s0'), 'private', 'club'))));
+await t('ученик не меняет ссылку', () => assertFails(setDoc(doc(stu('s1'), 'private', 'club'), { url: 'https://t.me/+evil' })));
+await t('админ читает ссылку', () => assertSucceeds(getDoc(doc(admin(), 'private', 'club'))));
+await t('админ меняет ссылку', () => assertSucceeds(setDoc(doc(admin(), 'private', 'club'), { url: 'https://t.me/+new' })));
+await t('админ без подтверждённой почты не меняет', () => assertFails(setDoc(doc(unverifiedAdmin(), 'private', 'club'), { url: 'x' })));
 await t('ученик не читает журнал', () => assertFails(getDocs(collection(stu('s1'), 'activity'))));
 await t('ученик не пишет в журнал', () => assertFails(setDoc(doc(stu('s1'), 'activity', 'z'), { msg: 'z' })));
 await t('гость не читает журнал', () => assertFails(getDocs(collection(anon(), 'activity'))));
