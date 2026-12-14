@@ -6,7 +6,7 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn()
         && request.auth.token.email_verified == true
-        && request.auth.token.email in ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
+        && request.auth.token.email == 'aybek.alliev@gmail.com';
     }
     function studentDoc() {
       return get(/databases/$(database)/documents/students/$(request.auth.uid));

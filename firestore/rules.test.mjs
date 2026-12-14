@@ -16,11 +16,12 @@ async function t(name, fn) {
   catch (e) { fail++; console.log('  ✗', name, '\n     ', e.message.split('\n')[0]); }
 }
 
-const ADMIN = { email: 'vashdrugdubai@gmail.com', email_verified: true };
+const ADMIN = { email: 'aybek.alliev@gmail.com', email_verified: true };
 const admin = () => env.authenticatedContext('admin1', ADMIN).firestore();
 const admin2 = () => env.authenticatedContext('admin2', { email: 'aybek.alliev@gmail.com', email_verified: true }).firestore();
-const unverifiedAdmin = () => env.authenticatedContext('admin3', { email: 'vashdrugdubai@gmail.com', email_verified: false }).firestore();
-const fakeAdmin = () => env.authenticatedContext('evil', { email: 'vashdrugdubai@gmail.com.evil.com', email_verified: true }).firestore();
+const unverifiedAdmin = () => env.authenticatedContext('admin3', { email: 'aybek.alliev@gmail.com', email_verified: false }).firestore();
+const exAdmin = () => env.authenticatedContext('exadm', { email: 'vashdrugdubai@gmail.com', email_verified: true }).firestore();   // 15.12: больше не админ (решение автора)
+const fakeAdmin = () => env.authenticatedContext('evil', { email: 'aybek.alliev@gmail.com.evil.com', email_verified: true }).firestore();
 const stu = (uid) => env.authenticatedContext(uid, { email: uid + '@mail.com', email_verified: false }).firestore();
 const anon = () => env.unauthenticatedContext().firestore();
 
@@ -57,6 +58,8 @@ console.log('\nАдмины');
 await seed();
 await t('админ читает всех учеников', () => assertSucceeds(getDocs(collection(admin(), 'students'))));
 await t('второй админ тоже читает', () => assertSucceeds(getDocs(collection(admin2(), 'students'))));
+await t('vashdrugdubai@gmail.com больше не админ: не читает учеников', () => assertFails(getDocs(collection(exAdmin(), 'students'))));
+await t('vashdrugdubai@gmail.com больше не админ: не меняет цены', () => assertFails(setDoc(doc(exAdmin(), 'plans', 'basic'), { price: 1 })));
 await t('админ добавляет ученика', () => assertSucceeds(setDoc(doc(admin(), 'students', 'new1'), { name: 'Н', email: 'n@m.com', plan: 'basic', status: 'active', unlockedModules: 1, createdAt: serverTimestamp() })));
 await t('админ редактирует имя/тариф/модули/статус', () => assertSucceeds(updateDoc(doc(admin(), 'students', 's1'), { name: 'Новое', plan: 'group', unlockedModules: 3, status: 'blocked' })));
 await t('админ удаляет (status deleted)', () => assertSucceeds(updateDoc(doc(admin(), 'students', 's2'), { status: 'deleted', deletedAt: serverTimestamp() })));
