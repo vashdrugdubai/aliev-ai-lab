@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-14.54';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.55';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -1213,7 +1213,9 @@ export async function tplKey(D) {
   await D.commit([upd('studio_meta/tplkey', { pub: JSON.stringify(pub), priv: JSON.stringify(priv), at: new Date() })]);
   return pub;
 }
-export async function tplHiddenList(D) { try { return ((await D.get('studio_meta/tplhidden'))?.data.ids || []).map(String); } catch (e) { return []; } }
+// 14.12 решение автора: «Братья. Легенда» скрыт (свой образец не делаем) — всегда в списке скрытых
+export const TPL_HIDDEN_ALWAYS = ['brothers'];
+export async function tplHiddenList(D) { let ids = []; try { ids = ((await D.get('studio_meta/tplhidden'))?.data.ids || []).map(String); } catch (e) {} return [...new Set([...ids, ...TPL_HIDDEN_ALWAYS])]; }
 export async function newTplSeedTick(env, D, enc) {
   if (!enc || !enc.ct) return;
   const s = (await D.get('studio_meta/newtplseed'))?.data || {};

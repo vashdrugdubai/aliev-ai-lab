@@ -692,6 +692,7 @@ await t('новые шаблоны 14.12 (19:00): черновик; фоторе
   eq([mod.videoPrice('kling30o', 5), mod.videoPrice('kling30o', 5, true), mod.videoPrice('kling30o', 15), mod.videoPrice('kling30o', 15, true)], [69, 59, 169, 149]);
 });
 await t('«Братья»: Kling 3.0 Omni по видео-образцу 1:1 10 с, 2 фото (реальные можно), цена как 15 с Omni; скрытый админом шаблон — клиенту 409', async () => {
+  const keepHid = [...mod.TPL_HIDDEN_ALWAYS]; mod.TPL_HIDDEN_ALWAYS.length = 0;   // 14.12: «Братья» скрыт всегда — механику проверяем без этого
   reset({ OPEN: '1', HF_TPL: 'on', KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 2000 });
   provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { task_id: 'lt1' } }) : new Response('?', { status: 500 });
   put('studio_prompts/brothers', { prompt: 'Recreate REF_VIDEO exactly: @Image1 younger, @Image2 older' });
@@ -706,6 +707,9 @@ await t('«Братья»: Kling 3.0 Omni по видео-образцу 1:1 10 
   Object.keys(store).filter((k) => k.includes('/jobs/')).forEach((k) => delete store[k]);
   eq((await W.fetch(req('/jobs', { ...JOB, tpl: 'brothers', images: [IMG, IMG], consent: true }, 'user'), env)).status, 409, 'скрыт — клиенту нельзя');
   await W.fetch(req('/admin/tpl-hide', { id: 'brothers', hidden: false }), env); eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplHidden, []);
+  mod.TPL_HIDDEN_ALWAYS.push(...keepHid);   // решение автора 14.12: «Братья» скрыт без кнопки админа
+  eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplHidden, ['brothers']);
+  eq((await W.fetch(req('/jobs', { ...JOB, tpl: 'brothers', images: [IMG, IMG], consent: true }, 'user'), env)).status, 409, '«Братья» скрыт всегда');
 });
 await t('промпты новых шаблонов: шифруются ключом /tplkey, cron пишет studio_prompts один раз на версию', async () => {
   reset();
