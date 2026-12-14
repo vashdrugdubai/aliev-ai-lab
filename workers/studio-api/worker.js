@@ -42,7 +42,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.62';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.63';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -1626,6 +1626,26 @@ export default {
     if (req.method === 'GET' && path === '/course/qr') {
       const o = env.MEDIA && await env.MEDIA.get(QR_KEY); if (!o) return json(404, { error: 'no_qr' }, origin);
       return new Response(o.body, { headers: { ...cors(origin), 'Content-Type': o.httpMetadata?.contentType || 'image/png', 'Cache-Control': 'public, max-age=600' } });
+    }
+    // ДЗ ученика «С наставником»/«Мини-группа» → автору в Telegram (кабинет зовёт после «Сдать ДЗ»). Не чаще раза в минуту на ученика, одна сдача — одно сообщение
+    if (req.method === 'POST' && path === '/course/homework-notify') {
+      if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
+      let me; try { me = await whoAmI((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')); } catch (e) { me = null; }
+      if (!me) return json(401, { error: 'login' }, origin);
+      try { const Dh = await getDb(), b = await req.json().catch(() => ({})), lid = String(b.lessonId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+        if (!lid) return json(400, { error: 'lesson' }, origin);
+        const st = (await Dh.get(`students/${me.uid}`))?.data; if (!st || !['mentor', 'group'].includes(st.plan)) return json(403, { error: 'plan' }, origin);
+        const hw = await Dh.get(`homework/${me.uid}_${lid}`); if (!hw || hw.data.status !== 'submitted') return json(409, { error: 'not_submitted' }, origin);
+        const h = hw.data, key = JSON.stringify([h.link || '', h.comment || '', String(h.submittedAt || h.at || h.updatedAt || '')]).slice(0, 1500);
+        if (h.notifiedKey === key) return json(200, { ok: true, already: true }, origin);
+        const rl = await Dh.get(`hw_notify/${me.uid}`); if (rl && Date.now() - Date.parse(rl.data.at || 0) < 60e3) return json(429, { error: 'rate' }, origin);
+        const L = (await Dh.get(`lessons/${lid}`))?.data || {}, PL = { mentor: 'С наставником', group: 'Мини-группа' };
+        const text = `📝 ДЗ на разбор\nУченик: ${st.name || '—'} · ${st.email || me.email || '—'} · ${PL[st.plan]}\nУрок: модуль ${L.module ?? h.module ?? '?'}, урок ${L.num ?? h.num ?? '?'} — ${L.title || h.lessonTitle || lid}\nСсылка: ${h.link || '—'}\nКомментарий: ${String(h.comment || '—').slice(0, 1500)}\nПроверить: админка → «Домашки»`;
+        await Dh.commit([upd(`hw_notify/${me.uid}`, { at: new Date() }), upd(`homework/${me.uid}_${lid}`, { notifiedKey: key, notifiedAt: new Date() }, { merge: true })]);
+        console.log('NOTIFY', text);
+        if (env.TG_BOT_TOKEN) { const p = (async () => { const chat = await tgChat(env, Dh); if (chat) await tgSend(env, chat, text); })().catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; }
+        return json(200, { ok: true }, origin);
+      } catch (e) { console.log('hw', e.message); return json(500, { error: 'server' }, origin); }
     }
     if (path.startsWith('/course/')) {
       if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);

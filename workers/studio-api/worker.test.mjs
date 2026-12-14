@@ -796,5 +796,16 @@ await t('ФИО против имени в карточке: латиница/к
   if (!tg.some((x) => /^PHOTO ⚠ ФИО не совпадает \(в карточке: Айбек Алиев\)/.test(x))) throw new Error('нет ⚠: ' + tg.join(' | '));
 });
 
+await t('ДЗ: /course/homework-notify — только mentor/group, только сданное, одно сообщение на сдачу, не чаще раза в минуту', async () => {
+  reset(); put('students/u1', { name: 'Нурс Артелов', email: 'nurs@alievai.com', plan: 'basic' }); put('homework/u1_m1-l3', { status: 'submitted', link: 'https://x/1', comment: 'готово' });
+  eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l3' }, 'user'), env)).status, 403, 'базовый');
+  put('students/u1', { name: 'Нурс Артелов', email: 'nurs@alievai.com', plan: 'mentor' }); put('lessons/m1-l3', { module: 1, num: 3, title: 'Первый герой' });
+  eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l3' }, 'user'), env)).status, 200);
+  if (!tg.some((x) => /📝 ДЗ на разбор\nУченик: Нурс Артелов · nurs@alievai.com · С наставником\nУрок: модуль 1, урок 3 — Первый герой\nСсылка: https:\/\/x\/1/.test(x))) throw new Error('нет TG: ' + tg.join(' | '));
+  const n = tg.length; eq((await (await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l3' }, 'user'), env)).json()).already, true); eq(tg.length, n, 'повтор не шлём');
+  store['homework/u1_m1-l3'].data.link = 'https://x/2'; eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l3' }, 'user'), env)).status, 429, 'раз в минуту');
+  put('homework/u1_m1-l4', { status: 'draft' }); eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l4' }, 'user'), env)).status, 409);
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
