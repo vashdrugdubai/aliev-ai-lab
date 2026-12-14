@@ -900,17 +900,21 @@ const CONSENTS = {};
 window.consentPdf = function(id) {
   const c = CONSENTS[id]; if (!c) return;
   const ok = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.sig || ''), geo = [c.city, c.country].filter(Boolean).join(', ');
+  const st = (S.students || []).find(x => x.id === id) || {};
+  const ms = toMs(c.at), dubai = ms ? new Date(ms).toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' (Дубай, GMT+4)' : '—';
   const w = window.open('', '_blank'); if (!w) { alert('Разрешите всплывающие окна для этого сайта'); return; }
   w.document.write(`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Согласие с правилами — ${esc(c.name || '')}</title>
 <style>body{font-family:-apple-system,Segoe UI,Arial,sans-serif;color:#111;max-width:720px;margin:32px auto;padding:0 24px;line-height:1.55;font-size:14px}
 h1{font-size:20px;margin:0 0 4px}.sub{color:#555;font-size:12px;margin-bottom:18px}.rules{white-space:pre-line;border:1px solid #ddd;border-radius:8px;padding:14px 16px;margin:12px 0 18px}
 table{border-collapse:collapse;width:100%}td{padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top}td:first-child{color:#555;width:190px}
 .sig{max-width:320px;border:1px solid #ddd;border-radius:8px;margin-top:4px}@media print{body{margin:0 auto}}</style></head><body>
-<h1>Согласие с правилами курса ALIEV AI LAB</h1><div class="sub">Подписано в личном кабинете ученика электронной подписью</div>
+<h1>Согласие с правилами курса ALIEV AI LAB</h1><div class="sub">Подписано в личном кабинете ученика электронной подписью · версия правил: ${esc(c.v || '—')}</div>
 <div class="rules">${esc(c.text || '')}</div>
 <table><tr><td>ФИО</td><td><b>${esc(c.name || '—')}</b></td></tr>
+<tr><td>Логин</td><td>${esc(st.email || '—')}</td></tr>
+<tr><td>Тариф</td><td>${esc(st.plan ? planName(st.plan) : '—')}</td></tr>
 <tr><td>Согласие</td><td>Я прочитал(а) правила и согласен(на)</td></tr>
-<tr><td>Дата и время</td><td>${fmtDate(c.at)}</td></tr>
+<tr><td>Дата и время</td><td>${dubai}</td></tr>
 <tr><td>IP-адрес</td><td>${esc(c.ip || '—')}</td></tr>
 <tr><td>Город, страна</td><td>${esc(geo || '—')}</td></tr>
 <tr><td>Устройство</td><td style="font-size:12px;word-break:break-all">${esc(c.device || '—')}</td></tr>
