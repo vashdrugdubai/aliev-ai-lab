@@ -40,7 +40,7 @@
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-13.29';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-14.30';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['vashdrugdubai@gmail.com', 'aybek.alliev@gmail.com'];
@@ -236,6 +236,50 @@ async function creditOrder(D, id, o, by) {
 // Ученик курса = есть в базе кабинета (students/{uid}) и не заблокирован → наценка ×1.3
 async function isStudent(D, uid) {
   try { const s = await D.get(`students/${uid}`); return !!s && s.data.status !== 'blocked' && !s.data.blockReason; } catch (e) { return false; }
+}
+
+/* ───────── один активный вход (кабинет + студия), решение автора 14.12 ─────────
+   Устройство = ключ из браузера (система + экран + часовой пояс, без адреса сайта и без браузера): Safari/Chrome/приватный режим
+   на одном телефоне — одно устройство, переезд на свой домен не меняет ключ. 2 разных устройства за сутки — предупреждение,
+   3 и больше — временная блокировка (status blocked, blockAuto) + сообщение автору в Telegram. Разблокирует админ. */
+export const DEV_WINDOW_MS = 864e5, DEV_WARN = 2, DEV_BLOCK = 3;
+const clean = (v, n) => String(v || '').replace(/[^\p{L}\p{N} ._·:-]/gu, '').slice(0, n);
+export function loginStep(st, dev, now = Date.now()) {
+  const log = (Array.isArray(st.loginLog) ? st.loginLog : []).filter((x) => x && x.k && now - Date.parse(x.at) < DEV_WINDOW_MS).slice(-40);
+  log.push({ k: dev.k, at: new Date(now) });
+  const n = new Set(log.map((x) => x.k)).size;
+  return { log, n, block: n >= DEV_BLOCK, warn: n === DEV_WARN };
+}
+export function mergeDevices(list, dev, where, now = Date.now()) {
+  const arr = (Array.isArray(list) ? list : []).filter((d) => d && d.k && d.k !== dev.k);
+  const old = (Array.isArray(list) ? list : []).find((d) => d && d.k === dev.k);
+  arr.unshift({ k: dev.k, os: dev.os, br: dev.br, city: where.city, country: where.country, first: old?.first || new Date(now), last: new Date(now), n: Number(old?.n || 0) + 1 });
+  return arr.slice(0, 10);
+}
+async function authLogin(env, D, me, b, cf, ctx) {
+  const sid = String(b.sid || '').replace(/[^\w-]/g, '').slice(0, 64);
+  const dev = { k: String(b.k || '').replace(/[^\w-]/g, '').slice(0, 40), os: clean(b.os, 30), br: clean(b.br, 30) };
+  if (!sid || !dev.k) return { status: 400, body: { error: 'bad_request' } };
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const s = await D.get(`students/${me.uid}`);
+    if (!s) return { status: 200, body: { ok: true, none: true } };   // админ или клиент студии без кабинета — не считаем
+    if (s.data.status === 'blocked') return { status: 200, body: { blocked: true, auto: !!s.data.blockAuto, reason: s.data.blockAuto ? '' : (s.data.blockReason || '') } };
+    if (s.data.status === 'deleted') return { status: 200, body: { deleted: true } };
+    const now = Date.now(), st = loginStep(s.data, dev, now);
+    const where = { city: clean(cf?.city, 40), country: clean(cf?.country, 4) };
+    const f = { loginLog: st.log, devices: mergeDevices(s.data.devices, dev, where, now), lastLogin: { at: new Date(now), os: dev.os, br: dev.br, ...where }, lastLoginAt: new Date(now), sessionId: sid };
+    if (st.block) Object.assign(f, { status: 'blocked', blockAuto: true, blockReason: 'Вход с 3 и более устройств за сутки', blockedAt: new Date(now), sessionId: 'blocked' });
+    try { await D.commit([upd(`students/${me.uid}`, f, { merge: true, updateTime: s.updateTime })]); }
+    catch (e) { if (e.status === 400 || e.status === 409) continue; throw e; }
+    if (st.block) {
+      const devs = f.devices.filter((d) => st.log.some((x) => x.k === d.k)).map((d) => `${d.os} ${d.br}${d.city ? ', ' + d.city : ''}`).join('; ');
+      const p = notify(env, `🔒 Ученик ${s.data.name || ''} (${me.email}) временно заблокирован: вход с ${st.n} разных устройств за сутки (${devs}). Разблокировать — в админке, карточка ученика.`);
+      if (ctx?.waitUntil) ctx.waitUntil(p); else await p;
+      return { status: 200, body: { blocked: true, auto: true } };
+    }
+    return { status: 200, body: { ok: true, warn: st.warn, n: st.n } };
+  }
+  return { status: 503, body: { error: 'busy' } };
 }
 
 /* ───────── проверка промпта и фото до списания (Claude Haiku) ─────────
@@ -1057,6 +1101,17 @@ export default {
     let me; try { me = await whoAmI((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
     try { await getDb(); } catch (e) { return json(500, { error: 'no_service_account' }, origin); }
+    // один активный вход: кабинет и студия зовут при входе (/auth/login) и проверяют сессию (/auth/check) — до проверки «студия закрыта»
+    if (req.method === 'POST' && path === '/auth/login') {
+      try { const r = await authLogin(env, D, me, await req.json().catch(() => ({})), req.cf, ctx); return json(r.status, r.body, origin); }
+      catch (e) { console.log('auth', e.message); return json(500, { error: 'server' }, origin); }
+    }
+    if (req.method === 'GET' && path === '/auth/check') {
+      const s = await D.get(`students/${me.uid}`).catch(() => null); const sid = String(url.searchParams.get('sid') || '');
+      if (!s) return json(200, { ok: true, none: true }, origin);
+      if (s.data.status === 'blocked') return json(200, { blocked: true, auto: !!s.data.blockAuto }, origin);
+      return json(200, { ok: true, kicked: !!(s.data.sessionId && sid && s.data.sessionId !== sid) }, origin);
+    }
     // бета-тестер: админ ставит ученику students/{uid}.studioBeta = true → студия открыта ему, даже когда закрыта для остальных
     // OPEN="students": открыто каждому ученику курса (запись в students есть только у купивших — её создаёт админ)
     const student = !me.admin && await isStudent(D, me.uid), mode = openMode(env);

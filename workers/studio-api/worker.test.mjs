@@ -524,5 +524,40 @@ await t('Telegram: без TG_CHAT_ID чат находится сам по /star
   eq((await (await W.fetch(new Request('https://x/health'), env)).json()).tg, 'ok');
 });
 
+await t('один вход: 1-е устройство ок, sessionId и устройство записаны, город из cf', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active', name: 'Айгерим' });
+  const rq = req('/auth/login', { sid: 'A1', k: 'kIPHONE', os: 'iPhone', br: 'Safari' }, 'stu'); Object.defineProperty(rq, 'cf', { value: { city: 'Bishkek', country: 'KG' } });
+  const j = await (await W.fetch(rq, env)).json(); eq([j.ok, j.warn, j.n], [true, false, 1]);
+  const d = store['students/s1'].data; eq(d.sessionId, 'A1'); eq(d.devices[0].k, 'kIPHONE'); eq(d.lastLogin.city, 'Bishkek'); eq(d.status, 'active');
+});
+await t('один вход: тот же телефон (другой браузер/приватный режим = тот же ключ) не считается новым', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active' });
+  for (const sid of ['A1', 'A2', 'A3', 'A4']) { const j = await (await W.fetch(req('/auth/login', { sid, k: 'kIPHONE', os: 'iPhone', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, false]); }
+  eq(store['students/s1'].data.sessionId, 'A4'); eq(store['students/s1'].data.devices.length, 1); eq(store['students/s1'].data.devices[0].n, 4);
+});
+await t('один вход: 2-е устройство за сутки → warn; 3-е → блок + Telegram', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active', name: 'Айгерим' });
+  await W.fetch(req('/auth/login', { sid: 'A', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env);
+  let j = await (await W.fetch(req('/auth/login', { sid: 'B', k: 'k2', os: 'Windows', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, true]);
+  j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'Android', br: 'Chrome' }, 'stu'), env)).json(); eq([j.blocked, j.auto], [true, true]);
+  const d = store['students/s1'].data; eq([d.status, d.blockAuto, d.sessionId], ['blocked', true, 'blocked']);
+  eq(tg.length, 1); eq(/Айгерим/.test(tg[0]) && /aigerim@alievacademy.com/.test(tg[0]) && /3 разных устройств/.test(tg[0]), true);
+  j = await (await W.fetch(req('/auth/login', { sid: 'A', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env)).json(); eq(j.blocked, true, 'заблокирован и на своём телефоне');
+  eq(tg.length, 1, 'повторно не шлём');
+});
+await t('один вход: входы старше суток не считаются; после разблокировки (loginLog пуст) снова можно', async () => {
+  reset({ OPEN: '0' }); const old = new Date(Date.now() - 25 * 3600e3).toISOString();
+  put('students/s1', { status: 'active', loginLog: [{ k: 'k1', at: old }, { k: 'k2', at: old }] });
+  const j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'Mac', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.warn, j.n], [true, false, 1]);
+});
+await t('один вход: /auth/check — kicked при чужом sessionId; админ и клиент без кабинета не считаются', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active', sessionId: 'NEW' });
+  eq((await (await W.fetch(req('/auth/check?sid=OLD', null, 'stu'), env)).json()).kicked, true);
+  eq((await (await W.fetch(req('/auth/check?sid=NEW', null, 'stu'), env)).json()).kicked, false);
+  eq((await (await W.fetch(req('/auth/login', { sid: 'X', k: 'k1' }, 'admin'), env)).json()).none, true);
+  eq((await (await W.fetch(req('/auth/login', { sid: 'X', k: 'k1' }, 'user'), env)).json()).none, true);
+  eq((await W.fetch(req('/auth/login', { sid: '', k: '' }, 'stu'), env)).status, 400);
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
