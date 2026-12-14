@@ -99,6 +99,8 @@
   };
 
   window.submitAuth = function() { window.doLogin(); };
+  // после покупки на главной: логин уже подставлен (?login=имя)
+  try { const pl = new URLSearchParams(location.search).get('login'); if (pl && /^[a-z0-9._@-]{2,80}$/i.test(pl)) { const fill = () => { const el = document.getElementById('loginEmail'); if (el && !el.value) el.value = pl; }; fill(); document.addEventListener('DOMContentLoaded', fill); } } catch (e) {}
 
   // ── Логин ──
   window.doLogin = async function() {

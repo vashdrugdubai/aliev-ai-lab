@@ -214,6 +214,7 @@ button:disabled{opacity:.35;cursor:default}
     </div>
     <nav>
       <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard"><span class="icon">📊</span> Статистика</div>
+      <div class="nav-item" onclick="showPage('orders')" data-page="orders"><span class="icon">💰</span> Заявки на курс <span id="ordersBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('students')" data-page="students"><span class="icon">👥</span> Ученики</div>
       <div class="nav-item" onclick="showPage('lessons')" data-page="lessons"><span class="icon">🎬</span> Уроки</div>
       <div class="nav-item" onclick="showPage('plans')" data-page="plans"><span class="icon">💎</span> Тарифы и цены</div>
@@ -285,6 +286,22 @@ button:disabled{opacity:.35;cursor:default}
       <div class="page-title">Тарифы и цены</div>
       <div class="page-sub">Сайт показывает тарифы отсюда на трёх языках. Оферту правьте отдельно: там цены записаны текстом.</div>
       <div class="plans-grid" id="plansGrid"><div class="empty"><span class="loader"></span></div></div>
+    </div>
+
+    <!-- ORDERS: заявки на курс (MBank QR) -->
+    <div id="page-orders" class="page">
+      <div class="page-title">Заявки на курс</div>
+      <div class="page-sub">Покупатель оплатил по QR MBank и нажал «Я оплатил». Проверьте поступление в MBank по сумме и коду, затем «Подтвердить»: создастся ученик по тарифу, а логин и пароль покупатель увидит на сайте.</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <button class="btn btn-sm" id="ordF-open" onclick="loadOrders('open')">Ждут</button>
+        <button class="btn btn-sm" id="ordF-paid" onclick="loadOrders('paid')">Оплачены</button>
+        <button class="btn btn-sm" id="ordF-declined" onclick="loadOrders('declined')">Отклонены</button>
+        <button class="btn btn-sm" id="ordF-all" onclick="loadOrders('all')">Все</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Дата</th><th>Покупатель</th><th>Тариф</th><th>Сумма</th><th>Код</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="ordersBody"><tr><td colspan="7" class="empty">—</td></tr></tbody>
+      </table></div>
     </div>
 
     <!-- ACTIVITY -->
@@ -529,12 +546,14 @@ window.showPage = function(name) {
   if (nav.scrollIntoView && window.innerWidth <= 1024) nav.scrollIntoView({ block: 'nearest', inline: 'center' });
   window.scrollTo(0, 0);
   if (name === 'activity') loadActivity();
+  if (name === 'orders') loadOrders(S.ordersFilter || 'open');
 };
 
 async function loadAll() {
   await loadPlans();
   await Promise.all([loadLessons(), loadStudents()]);
   renderDashboard();
+  pollOrdersBadge();
 }
 
 // ── PLANS ────────────────────────────────────────────
@@ -671,7 +690,7 @@ window.suggestLogin = function() {
 };
 
 window.openAddStudent = function() {
-  S.editStudentId = null;
+  S.editStudentId = null; S.pendingOrder = null; $('sSave').textContent = 'Сохранить';
   $('modalStudentTitle').textContent = 'Добавить ученика';
   $('sName').value = ''; $('sLogin').value = ''; $('sLogin').disabled = false; delete $('sLogin').dataset.touched;
   $('sDomain').style.display = ''; $('sPassGroup').style.display = '';
@@ -743,6 +762,7 @@ window.saveStudent = async function() {
         await savePassword(uid, password);
         logActivity(`Добавлен ученик ${email}`);
         closeModal('modalStudent');
+        if (S.pendingOrder) await finishOrder(uid, email, password);
         await loadStudents(); renderDashboard(); openStudentDetail(uid);
       }
     }
@@ -805,6 +825,62 @@ window.openStudentDetail = function(id) {
   openModal('modalStudentDetail');
   loadStudioCredits(id);
 };
+
+// ── ЗАЯВКИ НА КУРС (MBank QR, сервер студии /admin/course-*) ──
+// Тариф → модули: Базовый — модуль 1; С наставником — модули 1+2 и бонус (3); Мини-группа — всё (3) + кредиты студии (даёт сервер)
+const COURSE_MODULES = { basic: 1, mentor: 3, group: 3 };
+const ORDER_ST = { new: ['Не оплатил', 'badge'], pending: ['Ждёт проверки', 'badge badge-red'], paid: ['Оплачено', 'badge badge-green'], declined: ['Отклонено', 'badge'] };
+window.loadOrders = async function(f) {
+  S.ordersFilter = f || 'open';
+  ['open', 'paid', 'declined', 'all'].forEach(x => { const b = $('ordF-' + x); if (b) b.classList.toggle('btn-cyan', x === S.ordersFilter); });
+  $('ordersBody').innerHTML = '<tr><td colspan="7" class="empty"><span class="loader"></span></td></tr>';
+  try {
+    const j = await studioApi('/admin/course-orders?status=' + S.ordersFilter);
+    S.orders = j.list || [];
+    if (S.ordersFilter === 'open') updateOrdersBadge(S.orders.filter(o => o.status === 'pending').length);
+    $('ordersBody').innerHTML = S.orders.length ? S.orders.map(o => {
+      const st = ORDER_ST[o.status] || [o.status, 'badge'];
+      const wa = 'https://wa.me/' + String(o.phone || '').replace(/\D/g, '');
+      const act = ['new', 'pending'].includes(o.status)
+        ? `<button class="btn btn-sm btn-cyan" onclick="confirmOrder('${esc(o.order)}')">Подтвердить</button> <button class="btn btn-sm" onclick="declineOrder('${esc(o.order)}')">Отклонить</button>`
+        : (o.login ? `<span style="font-size:12px;color:var(--muted)">${esc(o.login)}</span>` : '');
+      return `<tr><td data-label="Дата" style="font-size:12px;color:var(--muted)">${fmtDate(o.createdAt)}</td>
+        <td data-label="Покупатель">${esc(o.name)}<div style="font-size:12px"><a href="${wa}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(o.phone)}</a></div></td>
+        <td data-label="Тариф">${planBadge(o.plan)}</td><td data-label="Сумма"><b>${money(o.amount)}</b> сом</td>
+        <td data-label="Код" style="font-family:ui-monospace,Menlo,monospace">${esc(o.code)}</td>
+        <td data-label="Статус"><span class="${st[1]}">${st[0]}</span>${o.note ? `<div style="font-size:11px;color:var(--muted)">${esc(o.note)}</div>` : ''}</td><td>${act}</td></tr>`;
+    }).join('') : '<tr><td colspan="7" class="empty">Заявок нет</td></tr>';
+  } catch (e) { $('ordersBody').innerHTML = `<tr><td colspan="7" class="empty">Сервер не ответил: ${esc(e.message)}</td></tr>`; }
+};
+function updateOrdersBadge(n) { const b = $('ordersBadge'); if (!b) return; b.textContent = n; b.style.display = n ? '' : 'none'; }
+async function pollOrdersBadge() { try { const j = await studioApi('/admin/course-orders?status=pending'); updateOrdersBadge((j.list || []).length); } catch (e) {} }
+window.confirmOrder = function(id) {
+  const o = (S.orders || []).find(x => x.order === id); if (!o) return;
+  openAddStudent();
+  S.pendingOrder = o;
+  $('modalStudentTitle').textContent = `Подтвердить оплату ${money(o.amount)} сом · ${o.code}`;
+  $('sName').value = o.name || ''; suggestLogin();
+  $('sPlan').value = o.plan; $('sUnlocked').value = COURSE_MODULES[o.plan] || 1;
+  $('sSave').textContent = 'Подтвердить и открыть доступ';
+};
+window.declineOrder = async function(id) {
+  const note = prompt('Почему отклоняете? (покупатель увидит этот текст)', 'Оплата не найдена'); if (note === null) return;
+  try { await studioApi('/admin/course/decline', { order: id, note }); logActivity(`Отклонена заявка на курс ${id}`); loadOrders(S.ordersFilter); }
+  catch (e) { alert('Ошибка: ' + e.message); }
+};
+// после создания ученика из заявки: отмечаем оплату на сервере (покупатель увидит логин и пароль на сайте)
+async function finishOrder(uid, email, password) {
+  const o = S.pendingOrder; S.pendingOrder = null; if (!o) return;
+  try {
+    const j = await studioApi('/admin/course/confirm', { order: o.order, uid, login: email, password });
+    logActivity(`Оплата курса подтверждена: ${email}, ${planName(o.plan)}, ${money(o.amount)} сом${j.credits ? `, +${j.credits} кр. студии` : ''}`);
+    const msg = `Здравствуйте, ${o.name}! Оплата получена, доступ к курсу ALIEV AI LAB открыт.\nСайт: https://vashdrugdubai.github.io/aliev-ai-lab/student.html\nЛогин: ${email.replace('@' + LOGIN_DOMAIN, '')}\nПароль: ${password}`;
+    if (confirm(`Готово: доступ открыт${j.credits ? `, начислено ${j.credits} кредитов студии` : ''}. Покупатель увидит логин и пароль на сайте.\n\nОтправить ему логин и пароль ещё и в WhatsApp?`))
+      window.open('https://wa.me/' + String(o.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank');
+  } catch (e) { alert('Ученик создан, но заявку отметить не получилось: ' + e.message + '. Нажмите «Подтвердить» ещё раз позже или напишите покупателю логин и пароль сами.'); }
+  if (S.ordersFilter) loadOrders(S.ordersFilter);
+}
+setInterval(() => { if (auth.currentUser) pollOrdersBadge(); }, 60000);
 
 // ── СТУДИЯ (бета): доступ и кредиты через сервер студии ──
 const STUDIO_URL = 'https://aliev-studio.aliev-ai-lab.workers.dev';

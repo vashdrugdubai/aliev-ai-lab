@@ -1,0 +1,186 @@
+/* Покупка курса через MBank QR (решение автора 14.12).
+   Тариф → имя и WhatsApp → QR + сумма + код → «Я оплатил» → автор получает заявку в Telegram и подтверждает
+   в админке → здесь же покупатель видит логин и пароль от кабинета. Цену и тариф проверяет сервер.
+   SALES_OPEN = false: кнопки «Старт продаж скоро» ведут в WhatsApp. Включать только по «ок» автора.
+   Для проверки до старта: ?salestest=1 */
+(function () {
+  var SALES_OPEN = false;
+  var API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  var WA = 'https://wa.me/971589300286';
+  var IDS = ['basic', 'mentor', 'group'];
+  var KEY = 'aal_order';
+  var open = SALES_OPEN || /[?&]salestest=1/.test(location.search);
+  var T = {
+    ru: { buy: 'Купить', plan: 'Тариф', name: 'Ваше имя и фамилия', phone: 'WhatsApp для связи', next: 'Перейти к оплате',
+      payT: 'Оплата через MBank', s1: 'Откройте MBank → «Платежи» → сканируйте QR.', s2: 'Сумма:', s3: 'В комментарии к переводу напишите код:',
+      to: 'Получатель:', paid: 'Я оплатил', back: 'Назад', waitT: 'Заявка отправлена', wait: 'Проверяем поступление — обычно до 1 часа (с 9:00 до 22:00). Страницу можно закрыть: когда вернётесь, логин и пароль будут здесь.',
+      okT: 'Оплата подтверждена 🎉', ok: 'Ваш доступ к курсу. Сохраните логин и пароль — они понадобятся для входа.', login: 'Логин', pass: 'Пароль', copy: 'Скопировать', copied: 'Скопировано ✓',
+      go: 'Войти в кабинет', decT: 'Оплата не найдена', dec: 'Напишите нам в WhatsApp — разберёмся.', wa: 'Написать в WhatsApp', close: 'Закрыть',
+      errName: 'Введите имя', errPhone: 'Введите номер WhatsApp', errSeats: 'Мест в мини-группе не осталось.', errMany: 'Слишком много заявок. Напишите нам в WhatsApp.', errNet: 'Нет связи с сервером. Попробуйте ещё раз.',
+      noQr: 'QR сейчас недоступен — переведите по реквизитам ниже.', myOrder: 'Ваша заявка на курс', cur: 'сом', prog: 'Статус' },
+    ky: { buy: 'Сатып алуу', plan: 'Тариф', name: 'Атыңыз жана фамилияңыз', phone: 'Байланыш үчүн WhatsApp', next: 'Төлөмгө өтүү',
+      payT: 'MBank аркылуу төлөм', s1: 'MBank ачыңыз → «Төлөмдөр» → QR сканерлеңиз.', s2: 'Сумма:', s3: 'Которуунун комментарийине кодду жазыңыз:',
+      to: 'Алуучу:', paid: 'Төлөдүм', back: 'Артка', waitT: 'Арыз жөнөтүлдү', wait: 'Төлөмдү текшерип жатабыз — адатта 1 саатка чейин (9:00дөн 22:00гө чейин). Баракты жаап койсоңуз болот: кайра кайтканда логин жана сырсөз ушул жерде болот.',
+      okT: 'Төлөм ырасталды 🎉', ok: 'Курска кирүү маалыматыңыз. Логин менен сырсөздү сактап коюңуз.', login: 'Логин', pass: 'Сырсөз', copy: 'Көчүрүү', copied: 'Көчүрүлдү ✓',
+      go: 'Кабинетке кирүү', decT: 'Төлөм табылган жок', dec: 'WhatsApp аркылуу жазыңыз — чечебиз.', wa: 'WhatsApp аркылуу жазуу', close: 'Жабуу',
+      errName: 'Атыңызды жазыңыз', errPhone: 'WhatsApp номериңизди жазыңыз', errSeats: 'Мини-топто орун калган жок.', errMany: 'Арыздар өтө көп. WhatsApp аркылуу жазыңыз.', errNet: 'Сервер менен байланыш жок. Кайра аракет кылыңыз.',
+      noQr: 'QR азыр жок — төмөнкү реквизиттер боюнча которуңуз.', myOrder: 'Курска арызыңыз', cur: 'сом', prog: 'Абалы' },
+    en: { buy: 'Buy', plan: 'Plan', name: 'Your full name', phone: 'WhatsApp number', next: 'Continue to payment',
+      payT: 'Pay with MBank', s1: 'Open MBank → “Payments” → scan the QR.', s2: 'Amount:', s3: 'Write this code in the transfer comment:',
+      to: 'Recipient:', paid: 'I have paid', back: 'Back', waitT: 'Request sent', wait: 'We are checking the payment — usually within 1 hour (9:00–22:00). You can close this page: your login and password will be here when you come back.',
+      okT: 'Payment confirmed 🎉', ok: 'Your course access. Save your login and password — you will need them to sign in.', login: 'Login', pass: 'Password', copy: 'Copy', copied: 'Copied ✓',
+      go: 'Open my course', decT: 'Payment not found', dec: 'Message us on WhatsApp and we will sort it out.', wa: 'Message on WhatsApp', close: 'Close',
+      errName: 'Enter your name', errPhone: 'Enter your WhatsApp number', errSeats: 'No seats left in the mini-group.', errMany: 'Too many requests. Please message us on WhatsApp.', errNet: 'No connection to the server. Please try again.',
+      noQr: 'QR is unavailable right now — use the details below.', myOrder: 'Your course order', cur: 'KGS', prog: 'Status' }
+  };
+  var NAMES = { basic: { ru: 'Базовый', ky: 'Базалык', en: 'Basic' }, mentor: { ru: 'С наставником', ky: 'Насаатчы менен', en: 'With a mentor' }, group: { ru: 'Мини-группа', ky: 'Мини-топ', en: 'Mini-group' } };
+  function lang() { var l = ''; try { l = localStorage.getItem('lang') || ''; } catch (e) {} return T[l] ? l : 'ru'; }
+  function t(k) { return T[lang()][k]; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n) { return Number(n || 0).toLocaleString('ru-RU').replace(/\s/g, ' '); }
+  function saved() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function save(o) { try { o ? localStorage.setItem(KEY, JSON.stringify(o)) : localStorage.removeItem(KEY); } catch (e) {} }
+  function api(path, body) {
+    return fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
+  }
+
+  var css = '#buyBox{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit}'
+    + '#buyBox .bx{background:#111113;border:1px solid #2a2a2e;border-radius:22px;width:100%;max-width:420px;max-height:92vh;overflow:auto;padding:26px 22px 20px;color:#f5f5f7;position:relative}'
+    + '#buyBox h3{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}#buyBox .sub{color:#a1a1a6;font-size:14px;margin-bottom:16px}'
+    + '#buyBox label{display:block;font-size:13px;color:#a1a1a6;margin:12px 0 6px}#buyBox input{width:100%;box-sizing:border-box;background:#1c1c1f;border:1px solid #333;border-radius:12px;padding:13px 14px;font-size:16px;color:#fff}'
+    + '#buyBox .bb{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:50px;border-radius:999px;border:0;background:#f5f5f7;color:#000;font-weight:600;font-size:16px;margin-top:16px;cursor:pointer;text-decoration:none}'
+    + '#buyBox .bb.bsec{background:transparent;color:#a1a1a6;border:1px solid #333;min-height:44px;margin-top:10px}#buyBox .bb.wa{background:#25d366;color:#04210f}#buyBox .bb[disabled]{opacity:.5}'
+    + '#buyBox .x{position:absolute;top:12px;right:14px;background:none;border:0;color:#a1a1a6;font-size:22px;cursor:pointer}'
+    + '#buyBox .qr{display:block;width:220px;height:220px;object-fit:contain;margin:6px auto 10px;background:#fff;border-radius:14px;padding:8px}'
+    + '#buyBox .row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #222;font-size:15px}#buyBox .row b{font-size:17px}'
+    + '#buyBox .code{font-family:ui-monospace,Menlo,monospace;font-size:20px;font-weight:700;letter-spacing:.06em;color:#2dd4bf}'
+    + '#buyBox .err{color:#ff6b6b;font-size:14px;min-height:18px;margin-top:10px}#buyBox .step{font-size:14px;color:#d2d2d7;line-height:1.5;margin:8px 0}'
+    + '#buyBox .acc{background:#1c1c1f;border-radius:14px;padding:6px 14px;margin:14px 0}#buyBox .acc .row:last-child{border:0}#buyBox .acc code{font-size:16px;user-select:all;color:#fff}'
+    + '#buyBox .spin{width:34px;height:34px;border:3px solid #333;border-top-color:#2dd4bf;border-radius:50%;margin:10px auto 14px;animation:bspin 1s linear infinite}@keyframes bspin{to{transform:rotate(360deg)}}'
+    + '#buyBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;background:#1c1c1f;border:1px solid #333;color:#f5f5f7;border-radius:999px;padding:11px 18px;font-size:14px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap}';
+  function box(html) {
+    if (!document.getElementById('buyCss')) { var st = document.createElement('style'); st.id = 'buyCss'; st.textContent = css; document.head.appendChild(st); }
+    var b = document.getElementById('buyBox'); if (!b) { b = document.createElement('div'); b.id = 'buyBox'; document.body.appendChild(b); }
+    b.innerHTML = '<div class="bx"><button class="x" aria-label="close" data-a="close">×</button>' + html + '</div>';
+    b.onclick = function (e) { var a = e.target.closest('[data-a]'); if (e.target === b || (a && a.dataset.a === 'close')) closeBox(); };
+    return b;
+  }
+  function closeBox() { var b = document.getElementById('buyBox'); if (b) b.remove(); stopPoll(); bar(); }
+  var cfg = null;
+  function loadCfg() { return cfg ? Promise.resolve(cfg) : api('/course/config').then(function (j) { if (j._status === 200) cfg = j; return cfg; }).catch(function () { return null; }); }
+
+  // шаг 1: имя и WhatsApp
+  function start(plan) {
+    var o = saved(); if (o && o.plan === plan && (o.status === 'new' || o.status === 'pending')) return o.status === 'new' ? pay(o) : wait(o);
+    var price = (window.__plans && window.__plans[plan] && window.__plans[plan].price) || '';
+    var b = box('<h3>' + esc(NAMES[plan][lang()]) + '</h3><div class="sub">' + t('plan') + (price ? ' · ' + money(price) + ' ' + t('cur') : '') + '</div>'
+      + '<label>' + t('name') + '</label><input id="bName" autocomplete="name" maxlength="60">'
+      + '<label>' + t('phone') + '</label><input id="bPhone" type="tel" autocomplete="tel" placeholder="+996 ___ ___ ___" maxlength="20">'
+      + '<div class="err" id="bErr"></div><button class="bb" id="bNext">' + t('next') + '</button>');
+    loadCfg();
+    b.querySelector('#bNext').onclick = function () {
+      var name = b.querySelector('#bName').value.trim(), phone = b.querySelector('#bPhone').value.trim(), err = b.querySelector('#bErr');
+      if (name.length < 2) { err.textContent = t('errName'); return; }
+      if (phone.replace(/\D/g, '').length < 9) { err.textContent = t('errPhone'); return; }
+      this.disabled = true;
+      var btn = this;
+      api('/course/order', { plan: plan, name: name, phone: phone }).then(function (j) {
+        if (j._status !== 200) { btn.disabled = false; err.textContent = j.error === 'no_seats' ? t('errSeats') : j.error === 'too_many' ? t('errMany') : j.error === 'bad_phone' ? t('errPhone') : t('errNet'); return; }
+        var o = { order: j.order, key: j.key, code: j.code, amount: j.amount, plan: plan, status: 'new' }; save(o); pay(o);
+      }).catch(function () { btn.disabled = false; err.textContent = t('errNet'); });
+    };
+  }
+  // шаг 2: QR, сумма, код
+  function pay(o) {
+    loadCfg().then(function (c) {
+      var mb = (c && c.mbank) || {};
+      var b = box('<h3>' + t('payT') + '</h3><div class="sub">' + esc(NAMES[o.plan][lang()]) + '</div>'
+        + (mb.qr !== false ? '<img class="qr" id="bQr" alt="MBank QR" src="' + API + '/course/qr">' : '') + '<div class="err" id="bQrErr" style="display:none">' + t('noQr') + '</div>'
+        + '<div class="step">' + t('s1') + '</div>'
+        + '<div class="row"><span>' + t('s2') + '</span><b>' + money(o.amount) + ' ' + t('cur') + '</b></div>'
+        + (mb.to ? '<div class="row"><span>' + t('to') + '</span><span>' + esc(mb.to) + (mb.acc ? '<br><small style="color:#a1a1a6">' + esc(mb.acc) + '</small>' : '') + '</span></div>' : '')
+        + '<div class="step" style="margin-top:12px">' + t('s3') + '</div><div class="code">' + esc(o.code) + '</div>'
+        + '<div class="err" id="bErr"></div><button class="bb" id="bPaid">' + t('paid') + '</button><button class="bb bsec" data-a="close">' + t('back') + '</button>');
+      var q = b.querySelector('#bQr'); if (q) q.onerror = function () { q.style.display = 'none'; b.querySelector('#bQrErr').style.display = ''; };
+      b.querySelector('#bPaid').onclick = function () {
+        var btn = this; btn.disabled = true;
+        api('/course/paid', { order: o.order, key: o.key }).then(function (j) {
+          if (j._status !== 200) { btn.disabled = false; b.querySelector('#bErr').textContent = t('errNet'); return; }
+          o.status = j.status; save(o); wait(o);
+        }).catch(function () { btn.disabled = false; b.querySelector('#bErr').textContent = t('errNet'); });
+      };
+    });
+  }
+  // шаг 3: ждём подтверждения
+  var pollT = null;
+  function stopPoll() { if (pollT) { clearInterval(pollT); pollT = null; } }
+  function wait(o) {
+    box('<h3>' + t('waitT') + '</h3><div class="spin"></div><div class="step">' + t('wait') + '</div>'
+      + '<div class="row"><span>' + esc(NAMES[o.plan][lang()]) + '</span><b>' + money(o.amount) + ' ' + t('cur') + '</b></div><div class="row"><span>' + (lang() === 'en' ? 'Code' : 'Код') + '</span><span class="code" style="font-size:16px">' + esc(o.code) + '</span></div>'
+      + '<a class="bb wa" href="' + WA + '?text=' + encodeURIComponent('Оплатил курс, код ' + o.code) + '" target="_blank" rel="noopener">' + t('wa') + '</a><button class="bb bsec" data-a="close">' + t('close') + '</button>');
+    stopPoll(); check(o); pollT = setInterval(function () { check(o); }, 15000);
+  }
+  function check(o) {
+    return api('/course/status?order=' + encodeURIComponent(o.order) + '&key=' + encodeURIComponent(o.key)).then(function (j) {
+      if (j._status === 404) { save(null); bar(); return; }
+      if (j._status !== 200) return;
+      o.status = j.status; save(o);
+      if (j.status === 'paid' && j.access) { stopPoll(); done(o, j.access); }
+      else if (j.status === 'declined') { stopPoll(); declined(o, j.note); }
+      bar();
+    }).catch(function () {});
+  }
+  // шаг 4: доступ
+  function done(o, a) {
+    o.status = 'paid'; o.login = a.login; save(o);
+    var short = String(a.login || '').replace(/@alievacademy\.com$/, '');
+    var b = box('<h3>' + t('okT') + '</h3><div class="sub">' + t('ok') + '</div><div class="acc">'
+      + '<div class="row"><span>' + t('login') + '</span><code>' + esc(short) + '</code></div>'
+      + '<div class="row"><span>' + t('pass') + '</span><code>' + esc(a.password) + '</code></div></div>'
+      + '<button class="bb bsec" id="bCopy">' + t('copy') + '</button>'
+      + '<a class="bb" id="bGo" href="student.html?login=' + encodeURIComponent(short) + '">' + t('go') + '</a>');
+    b.querySelector('#bGo').onclick = function () { o.seen = true; save(o); };
+    b.querySelector('#bCopy').onclick = function () {
+      var btn = this, txt = t('login') + ': ' + short + '\n' + t('pass') + ': ' + a.password;
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { btn.textContent = t('copied'); }).catch(function () { prompt(t('copy'), txt); });
+    };
+  }
+  function declined(o, note) {
+    box('<h3>' + t('decT') + '</h3><div class="step">' + esc(note || '') + '</div><div class="step">' + t('dec') + '</div>'
+      + '<a class="bb wa" href="' + WA + '?text=' + encodeURIComponent('Заявка на курс ' + o.code) + '" target="_blank" rel="noopener">' + t('wa') + '</a><button class="bb bsec" id="bAgain">' + t('close') + '</button>');
+    document.getElementById('bAgain').onclick = function () { save(null); closeBox(); };
+  }
+  // плашка «Ваша заявка» внизу, пока заявка не закрыта
+  function bar() {
+    var o = saved(), el = document.getElementById('buyBar');
+    var show = o && (o.status === 'new' || o.status === 'pending' || (o.status === 'paid' && !o.seen)) && !document.getElementById('buyBox');
+    if (!show) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'buyBar'; document.body.appendChild(el); if (!document.getElementById('buyCss')) { var st = document.createElement('style'); st.id = 'buyCss'; st.textContent = css; document.head.appendChild(st); } }
+    el.textContent = '🧾 ' + t('myOrder') + ' · ' + o.code;
+    el.onclick = function () { reopen(o); };
+  }
+  function reopen(o) {
+    if (o.status === 'new') return pay(o);
+    if (o.status === 'paid') { box('<div class="spin"></div>'); return check(o); }
+    wait(o);
+  }
+
+  // кнопки тарифов
+  function wire() {
+    if (!open) return;
+    var cards = document.querySelectorAll('#plans .plan-card');
+    cards.forEach(function (c, i) {
+      var id = c.getAttribute('data-plan') || IDS[i]; var a = c.querySelector('.btn-buy'); if (!a || !id) return;
+      a.setAttribute('href', '#buy'); a.innerHTML = '<span>' + t('buy') + '</span>';
+      a.onclick = function (e) { e.preventDefault(); start(id); };
+    });
+  }
+  window.AALBuy = { wire: wire, start: start, open: open };
+  document.addEventListener('DOMContentLoaded', function () {
+    wire(); bar();
+    var o = saved(); if (o && o.status === 'pending') check(o);
+  });
+  // тарифы перерисовываются из базы и при смене языка — подключаем кнопки заново
+  var mo = new MutationObserver(function () { wire(); }); document.addEventListener('DOMContentLoaded', function () { var g = document.querySelector('#plans .pricing-grid'); if (g) mo.observe(g, { childList: true }); });
+})();
