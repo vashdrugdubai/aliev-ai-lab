@@ -36,11 +36,11 @@
         function fin(t) { if (done) return; done = true; try { if (id !== null) window.turnstile.remove(id); } catch (e) {} box.remove(); res(t || ''); }
         try {
           id = window.turnstile.render(box, { sitekey: SITEKEY, action: String(action || 'x').replace(/[^\w-]/g, '').slice(0, 32), appearance: 'interaction-only',
-            callback: fin, 'error-callback': function () { fin(''); }, 'timeout-callback': function () { fin(''); }, 'expired-callback': function () { fin(''); } });
-        } catch (e) { fin(''); }
-        setTimeout(function () { fin(''); }, 30000);
+            callback: fin, 'error-callback': function (c) { fin('err:' + String(c || 'x').slice(0, 20)); return true; }, 'timeout-callback': function () { fin('err:timeout'); }, 'expired-callback': function () { fin('err:expired'); } });
+        } catch (e) { fin('err:render'); }
+        setTimeout(function () { fin('err:30s'); }, 30000);
       });
-    }).catch(function () { return ''; });
+    }).catch(function () { return 'err:load'; });
   }
   function needed(user) { try { return !localStorage.getItem('aal_h_' + user.uid); } catch (e) { return true; } }
   // {ok:true} — пускаем; {ok:false, msg} — выйти из аккаунта и показать msg. Нет связи с сервером — пускаем (сервер всё равно проверит).

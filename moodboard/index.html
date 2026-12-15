@@ -291,7 +291,7 @@ $('lbLogin').onclick=auOpen; $('topLogin').onclick=auOpen;
 document.querySelectorAll('.langs button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('lang',lang)}catch(e){};applyLang();});
 fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;applyLang();renderGrid();});
 </script>
-<script src="/guard.js?v=1"></script>
+<script src="/guard.js?v=2"></script>
 <script type="module">
 // Вход — тот же проект Firebase и тот же сохранённый вход, что в студии и кабинете (вошли там — здесь уже вошли)
 const $=id=>document.getElementById(id), t=k=>I18N[lang][k];
