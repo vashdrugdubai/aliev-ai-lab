@@ -837,6 +837,15 @@ await t('мудборд: промпты и полные картинки тол�
   eq((await W.fetch(req('/m/private/moodboard/full/001.png', null, null), env)).status, 404, '/m/ не отдаёт private');
   eq((await W.fetch(req('/m/private/moodboard/data.json', null, null), env)).status, 404);
   eq((await (await W.fetch(req('/moodboard/status', null, null), env)).json()), { total: 3, full: 1, err: null });
+  // зашифрованные PNG из probe-media (те, что браузер не залил): новая версия шифротекста → cron кладёт недостающие в R2, существующие не трогает
+  const viv = crypto.getRandomValues(new Uint8Array(12)), viv2 = crypto.getRandomValues(new Uint8Array(12));
+  probeFiles = { 'mb-002.png.enc.json': { iv: b64(viv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: viv }, ak, png))) },
+    'mb-001.png.enc.json': { iv: b64(viv2), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: viv2 }, ak, new Uint8Array(5000).fill(0x89)))) } };
+  const iv2 = crypto.getRandomValues(new Uint8Array(12));
+  env.__MB_ENC = { ...env.__MB_ENC, iv: b64(iv2), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv2 }, ak, new TextEncoder().encode(JSON.stringify({ list }))))),
+    files: { '002': 'mb-002.png.enc.json', '001': 'mb-001.png.enc.json', '../x': 'mb-002.png.enc.json' } };
+  await W.scheduled({}, env, {});
+  eq([store['studio_meta/moodboard'].data.full, (await r2Bytes('private/moodboard/full/002.png')).length, (await r2Bytes('private/moodboard/full/001.png')).length], [2, 3000, 3000], '002 из probe-media, 001 не перезаписан');
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

@@ -43,7 +43,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.68';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.69';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -1420,13 +1420,20 @@ export async function mbSeedTick(env, D, enc) {
   if (!enc?.ct || !env.MEDIA) return;
   const st = (await D.get('studio_meta/moodboard'))?.data || {};
   if (st.iv === enc.iv) return;
-  const k = await D.get('studio_meta/tplkey'); if (!k?.data.priv) return;
+  const k = await D.get('studio_meta/tplkey'); if (!k?.data.priv) return;   // (enc.files: PNG, которые браузер не смог залить, — зашифрованы тем же ключом в probe-media)
   const pk = await crypto.subtle.importKey('jwk', JSON.parse(k.data.priv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
   const ak = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64u8(enc.k)), { name: 'AES-GCM' }, false, ['decrypt']);
   const all = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct))));
   const list = (all.list || []).filter((x) => /^\d{3}$/.test(x.n) && /^[0-9a-f-]{36}$/.test(x.j) && [0, 1, 2, 3].includes(Number(x.i)))
     .map((x) => ({ n: x.n, p: String(x.p || '').slice(0, 4000), a: String(x.a || '').slice(0, 300), j: x.j, i: Number(x.i) }));
   await env.MEDIA.put(MB_DATA, JSON.stringify({ list }), { httpMetadata: { contentType: 'application/json' } });
+  // 15.12: 037 и 042 (самые большие, 6–9 МБ) не залились из Safari — лежат зашифрованными в probe-media, кладём их в R2, если их там ещё нет
+  for (const [n, src] of Object.entries(enc.files || {})) {
+    if (!/^\d{3}$/.test(n) || !/^[\w.-]+\.enc\.json$/.test(src) || await env.MEDIA.head(mbFullKey(n))) continue;
+    const r = await fetch(PROBE_SRC + src); if (!r.ok) throw new Error(src + ' ' + r.status); const f = await r.json();
+    const buf = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(f.iv) }, ak, b64u8(f.ct)));
+    if ([0x89, 0x50, 0x4e, 0x47].every((b, i) => buf[i] === b)) await env.MEDIA.put(mbFullKey(n), buf, { httpMetadata: { contentType: 'image/png' } });
+  }
   let full = 0; for (const x of list) if (await env.MEDIA.head(mbFullKey(x.n))) full++;
   await D.commit([upd('studio_meta/moodboard', { iv: enc.iv, total: list.length, full, err: null, at: new Date() })]);
 }
