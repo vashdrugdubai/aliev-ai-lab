@@ -313,6 +313,39 @@ await t('ученик не ставит себе certNo без сертифик�
 
 } // SKIP_CERT
 
+console.log('\nОтзывы (15.12)');
+await seed();
+await env.withSecurityRulesDisabled(async (ctx) => {
+  const db = ctx.firestore(), C = Timestamp.fromMillis(Date.now() - 864e5);
+  await setDoc(doc(db, 'students', 'r3'), { name: 'Три урока', email: 'r3@alievai.com', plan: 'basic', status: 'active', unlockedModules: 1, consentAt: C, consentV: 'r1', viewedLessons: ['a', 'b', 'c'] });
+  await setDoc(doc(db, 'students', 'r2'), { name: 'Два урока', email: 'r2@alievai.com', plan: 'basic', status: 'active', unlockedModules: 1, consentAt: C, consentV: 'r1', viewedLessons: ['a', 'b'] });
+  await setDoc(doc(db, 'students', 'rb'), { name: 'Блок', email: 'rb@alievai.com', plan: 'basic', status: 'blocked', unlockedModules: 1, consentAt: C, consentV: 'r1', viewedLessons: ['a', 'b', 'c'] });
+  await setDoc(doc(db, 'reviews_public', 'old'), { name: 'Айгуль', text: 'Отличный курс, сделала мультик', rating: 5 });
+});
+const RV = (o = {}) => ({ name: 'Айгуль', text: 'Курс понравился, за неделю сделала мультик.', rating: 5, showOk: true, status: 'pending', updatedAt: serverTimestamp(), ...o });
+await t('ученик после 3 уроков отправляет отзыв на проверку', () => assertSucceeds(setDoc(doc(stu('r3'), 'reviews', 'r3'), RV())));
+await t('ученик читает свой отзыв', () => assertSucceeds(getDoc(doc(stu('r3'), 'reviews', 'r3'))));
+await t('чужой ученик не читает отзыв', () => assertFails(getDoc(doc(stu('r2'), 'reviews', 'r3'))));
+await t('аноним не читает отзывы на проверке', () => assertFails(getDocs(collection(anon(), 'reviews'))));
+await t('ученик не публикует сам (approved)', () => assertFails(setDoc(doc(stu('r3'), 'reviews', 'r3'), RV({ status: 'approved' }))));
+await t('без галочки согласия — нельзя', () => assertFails(setDoc(doc(stu('r3'), 'reviews', 'r3'), RV({ showOk: false }))));
+await t('слишком короткий текст — нельзя', () => assertFails(setDoc(doc(stu('r3'), 'reviews', 'r3'), RV({ text: 'норм' }))));
+await t('оценка 6 — нельзя', () => assertFails(setDoc(doc(stu('r3'), 'reviews', 'r3'), RV({ rating: 6 }))));
+await t('лишнее поле — нельзя', () => assertFails(setDoc(doc(stu('r3'), 'reviews', 'r3'), RV({ login: 'x' }))));
+await t('после 2 уроков — нельзя', () => assertFails(setDoc(doc(stu('r2'), 'reviews', 'r2'), RV())));
+await t('за другого ученика — нельзя', () => assertFails(setDoc(doc(stu('r2'), 'reviews', 'r3'), RV())));
+await t('заблокированный — нельзя', () => assertFails(setDoc(doc(stu('rb'), 'reviews', 'rb'), RV())));
+await t('без подписи правил — нельзя', () => assertFails(setDoc(doc(stu('sn'), 'reviews', 'sn'), RV())));
+await t('админ видит все отзывы', () => assertSucceeds(getDocs(collection(admin(), 'reviews'))));
+await t('админ публикует: статус + копия без логина', async () => {
+  const A = admin(), b = writeBatch(A); b.set(doc(A, 'reviews_public', 'r3'), { name: 'Айгуль', text: 'Курс понравился', rating: 5, approvedAt: serverTimestamp() });
+  b.update(doc(A, 'reviews', 'r3'), { status: 'approved', checkedAt: serverTimestamp() }); await assertSucceeds(b.commit()); });
+await t('админ не меняет текст ученика', () => assertFails(updateDoc(doc(admin(), 'reviews', 'r3'), { text: 'Лучший курс в мире!!!' })));
+await t('ученик правит опубликованный — снова на проверку', () => assertSucceeds(setDoc(doc(stu('r3'), 'reviews', 'r3'), RV({ text: 'Курс понравился, уже сделала второй ролик.' }))));
+await t('аноним читает опубликованные (главная)', () => assertSucceeds(getDocs(collection(anon(), 'reviews_public'))));
+await t('ученик не пишет в опубликованные', () => assertFails(setDoc(doc(stu('r3'), 'reviews_public', 'r3'), { name: 'x', text: 'y', rating: 5 })));
+await t('аноним не пишет в опубликованные', () => assertFails(setDoc(doc(anon(), 'reviews_public', 'z'), { name: 'x', text: 'y', rating: 5 })));
+
 await env.cleanup();
 console.log(`\nИтого: ${pass} прошло, ${fail} упало из ${pass + fail}`);
 process.exit(fail ? 1 : 0);

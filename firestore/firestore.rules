@@ -154,6 +154,32 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Отзывы учеников (15.12, решение автора): ученик пишет свой отзыв reviews/{uid} после 3-го урока (кабинет считает
+    // уроки без интро, правила — не меньше 3 просмотренных). Статус от ученика всегда «pending» — на модерацию автору.
+    // Публикует только админ: копия без логина (имя, оценка, текст) в reviews_public, её читает главная.
+    match /reviews/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'checkedAt'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected']
+        && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 200;
+      allow create, update: if signedIn() && request.auth.uid == uid && isActiveStudent()
+        && studentDoc().data.get('consentV', null) != null
+        && studentDoc().data.get('viewedLessons', []).size() >= 3
+        && request.resource.data.keys().hasOnly(['name', 'text', 'rating', 'showOk', 'status', 'updatedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.showOk == true
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 40
+        && request.resource.data.text is string && request.resource.data.text.size() >= 20 && request.resource.data.text.size() <= 1000
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.updatedAt == request.time;
+    }
+    match /reviews_public/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Закрытые настройки для вошедших учеников (ссылка на клуб в Telegram — private/club).
     // Читают админ и активные (не заблокированные/удалённые) ученики с открытым модулем; меняет только админ.
     match /private/{id} {
