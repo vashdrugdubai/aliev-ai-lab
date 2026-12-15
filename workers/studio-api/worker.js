@@ -45,7 +45,7 @@ import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.88';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.89';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -424,6 +424,7 @@ export async function tsVerify(env, token, req) {
 async function tsGuard(env, D, req, token, what, origin) {
   const v = await tsVerify(env, token, req); if (v.ok) return null;
   console.log('turnstile fail', what, v.code);
+  try { await D.commit([upd('studio_meta/ts-last', { code: String(v.code).slice(0, 60), what, at: new Date() })]); } catch (e) {}
   try { await botCount(env, D, 'tsfail', req, (n) => `${n} провал(ов) проверки «я не робот» за час (${what}, ${v.code})`); } catch (e) {}
   if (env.TS_MODE === 'soft') return null;
   return json(403, { error: 'bot', code: v.code }, origin);
@@ -2118,7 +2119,7 @@ export default {
       let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
     // покупка курса: картинка QR MBank открыта (её показывают покупателю до входа), остальное — только с сайта
     if (req.method === 'GET' && path === '/course/qr') {
