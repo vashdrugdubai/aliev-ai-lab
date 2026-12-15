@@ -11,6 +11,8 @@
 <!-- Firebase SDK -->
 <script src="onelogin.js?v=1215d"></script>
 <script src="/guard.js?v=2"></script>
+<script src="/free/free.js?v=1"></script>
+<script src="/free/free-kabinet.js?v=1"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
 <script src="cert/cert.js?v=1"></script>
@@ -241,6 +243,8 @@
         OL.show('kicked', { onAgain: () => document.getElementById('loginEmail')?.focus() });
         return;
       }
+      // 15.12: купил курс из бесплатного аккаунта — админ поднял тариф → перезагружаем кабинет, откроются модули
+      if (window._currentUser && window._currentUser.data?.plan === 'free' && d.plan && d.plan !== 'free') { location.reload(); return; }
       if (window._currentUser) window._currentUser.data = d;
       renderDevices(d);
     }, () => {});
@@ -373,7 +377,8 @@
     document.getElementById('dash-greeting').textContent = 'Привет, ' + (data.name || 'студент') + ' 👋';
     const unlocked = data.unlockedModules ?? 0;
     const subEl = document.querySelector('.dash-hero-sub-fu');
-    if (subEl) subEl.innerHTML = unlocked > 0
+    if (subEl && isFree(data)) subEl.innerHTML = 'Тебе открыт <b style="color:#e9fffd">урок 1 — бесплатно</b>. Остальные уроки откроются после покупки курса.<br><button class="pm-continue" style="margin-top:10px" onclick="openTariffs()">Продолжить курс →</button>';
+    else if (subEl) subEl.innerHTML = unlocked > 0
       ? 'Продолжай обучение — ты на правильном пути<br><a data-club href="' + (window._clubUrl || '#') + '" target="_blank" rel="noopener" style="display:' + (window._clubUrl ? 'inline-block' : 'none') + ';margin-top:10px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.35);border-radius:8px;padding:6px 14px;font-size:13px;">💬 Клуб ALIEV AI в Telegram →</a>'
       : 'Аккаунт создан. Модули откроются после оплаты — <a href="https://wa.me/971589300286" target="_blank" style="color:#4ecdc4">напишите нам в WhatsApp</a>';
     refreshProgram();
@@ -382,7 +387,8 @@
     showPage('dashboardPage');
     // 15.12: при первом входе — предложить сменить пароль (один раз), потом правила с подписью
     if (window.needPw && needPw()) openPw();
-    else if (window.needConsent && needConsent()) openConsent();   // правила с подписью — при первом входе
+    else if (window.needConsent && needConsent()) openConsent(isFree(data) ? 'free' : undefined);   // правила с подписью — при первом входе (бесплатный — потом сразу урок 1)
+    else if (isFree(data) && /[?&]free=1/.test(location.search)) { history.replaceState(null, '', location.pathname); openFreeLesson(); }
   }
 
   // ── Программа курса — реальная структура (15.12): интро, Модуль 1, Модуль 2, Бонус ──
@@ -404,6 +410,7 @@
     const u = window._currentUser; if (!u) return;
     const unlocked = u.data?.unlockedModules ?? 0, fb = window._fb, res = {};
     if (!u.preview && u.data?.consentV == null) { window._progLessons = null; return; }   // до подписи правил уроки не читаются
+    if (isFree(u.data)) await loadFreeLessons();
     for (const p of PROGRAM) {
       if (p.mod > unlocked) continue;
       try {
@@ -414,7 +421,7 @@
     }
     window._progLessons = res;
   }
-  const lockText = (mod, unlocked) => unlocked <= 0 ? 'Откроется после оплаты' : 'Доступно в тарифе Мини-группа / С наставником';
+  const lockText = (mod, unlocked) => isFree(window._currentUser?.data) ? 'Откроется после покупки курса' : unlocked <= 0 ? 'Откроется после оплаты' : 'Доступно в тарифе Мини-группа / С наставником';
   // длительность урока: поле lessons.duration (секунды) — заполняется в админке
   const durSec = (l) => { const d = l && l.duration; if (typeof d === 'number') return d; const m = String(d || '').match(/^(\d+):(\d{1,2})$/); return m ? (+m[1] * 60 + +m[2]) : 0; };
   window.durSec = durSec;
@@ -444,10 +451,23 @@
     // ▶ Продолжить — следующий непросмотренный урок по всему курсу
     const nx = unlocked >= 1 ? nextLesson() : null;
     const cont = document.getElementById('pmContinue');
-    if (cont) { cont.style.display = nx ? '' : 'none'; if (nx) { cont.textContent = '▶ Продолжить: ' + nextLabel(nx, true); cont.onclick = () => openCourse(nx.mod, false, nx.idx); } }
+    const free = isFree(u?.data), fl = (window._freeLessons || [])[0], flSeen = !!(fl && seen.has(fl.id)) || !!u?.data?.freeViewedAt;
+    if (cont && free) { cont.style.display = ''; cont.textContent = flSeen ? 'Продолжить курс →' : '▶ Смотреть урок 1 бесплатно'; cont.onclick = () => flSeen ? openTariffs() : openFreeLesson(); }
+    else if (cont) { cont.style.display = nx ? '' : 'none'; if (nx) { cont.textContent = '▶ Продолжить: ' + nextLabel(nx, true); cont.onclick = () => openCourse(nx.mod, false, nx.idx); } }
+    renderFreeRemind();
     // Интро
     const intro = (L[1] || []).find(l => isIntro(l)), introOpen = unlocked >= 1, introSeen = intro && seen.has(intro.id);
-    html += `
+    // 15.12 бесплатный урок 1: вместо интро — карточка урока 1 (открыт), остальное под замком до покупки
+    if (free) html += `
+      <div class="pm-card pm-intro pm-free" onclick="openFreeLesson()">
+        ${bg(PROGRAM_MEDIA[1])}
+        <div class="pm-body">
+          <div class="pm-play">▶</div>
+          <div><div class="pm-kicker">🆓 Бесплатно · Модуль 1, урок 1</div><div class="pm-title">${esc(fl?.title || 'Урок 1')}</div>
+          <div class="pm-meta">${fl && durSec(fl) ? fmtDur(durSec(fl)) + ' · ' : ''}${flSeen ? '✓ Просмотрено' : 'Начните отсюда'}</div></div>
+        </div>
+      </div>`;
+    else html += `
       <div class="pm-card pm-intro${introOpen ? '' : ' pm-locked'}" ${introOpen ? 'onclick="openCourse(1, true)"' : ''}>
         ${bg(PROGRAM_MEDIA.intro)}
         <div class="pm-body">
@@ -1373,8 +1393,8 @@
     <div class="login-title" id="loginTitle">Добро пожаловать</div>
     <div class="login-sub" id="loginSub">Войдите в аккаунт чтобы продолжить</div>
     <div class="form-group">
-      <label>Логин</label>
-      <input type="text" id="loginEmail" placeholder="логин (например, akmaral)" autocomplete="username" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')submitAuth()">
+      <label>Логин или почта</label>
+      <input type="text" id="loginEmail" placeholder="логин (например, akmaral) или почта" autocomplete="username" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')submitAuth()">
     </div>
     <div class="form-group">
       <label>Пароль</label>
@@ -1382,7 +1402,7 @@
     </div>
     <div class="login-error" id="loginError"></div>
     <button class="btn-login" onclick="submitAuth()"><span id="btn-login-text">Войти</span></button>
-    <div class="login-footer">Нет доступа? <a href="https://wa.me/971589300286" target="_blank">Свяжитесь с нами</a></div>
+    <div class="login-footer">Нет доступа? <a href="#free-lesson" data-free-lesson>Смотреть урок 1 бесплатно</a> · <a href="https://wa.me/971589300286" target="_blank">Свяжитесь с нами</a></div>
   </div>
 </div>
 
@@ -1844,7 +1864,7 @@
       const m = _consentMod;
       closeConsent();
       refreshProgram();
-      if (m) openCourse(m);
+      if (m === 'free') openFreeLesson(); else if (m) openCourse(m);
     } catch(e) {
       err.textContent = 'Не удалось сохранить, попробуйте ещё раз. (' + (e.code || e.message) + ')';
     }
@@ -1893,6 +1913,7 @@
   };
 
   async function openCourse(mod, intro, atIdx) {
+    if (mod === 'free') return openFreeLesson();
     const unlocked = window._currentUser?.data?.unlockedModules ?? 0;
     if (mod > unlocked) return;
     // Перед первым уроком ученик один раз соглашается с правилами защиты уроков
@@ -1954,6 +1975,7 @@
     loadMyHomework().then(() => { refreshSidebar(); if (window._refreshHomework) window._refreshHomework(); });
   }
   window.openCourse = openCourse;
+  window.renderLessonList = renderLessonList;
 
   // Статусы уроков: ○ не начат, ▶ смотрит, ✓ просмотрен (90%), 📝 ДЗ сдано, ✅ ДЗ проверено
   window._hw = {};
@@ -2061,6 +2083,7 @@
   async function markViewed(id) {
     const u = window._currentUser, fb = window._fb;
     if (!u || u.preview || !id) return;
+    if (isFree(u.data) && (window._freeLessons || []).some(l => l.id === id)) freeViewed();
     const seen = u.data.viewedLessons || [];
     if (seen.includes(id)) return;
     try {
@@ -2129,7 +2152,7 @@
         clearTimeout(window._viewFallback);
         // «Просмотрен» — когда досмотрел ~90%
         player.on('timeupdate', (t) => { if (t && t.duration > 0 && t.seconds / t.duration >= 0.9 && window._lessons && window._lessons[window._lessonIdx] === lesson) markViewed(lesson.id); });
-        player.on('ended', () => { if (window._lessons && window._lessons[window._lessonIdx] === lesson) markViewed(lesson.id); });
+        player.on('ended', () => { if (window._lessons && window._lessons[window._lessonIdx] === lesson) { markViewed(lesson.id); if (lesson.free && window.onFreeLessonEnded) window.onFreeLessonEnded(); } });
         player.on('play', () => { playing = true; });
         player.on('pause', () => { playing = false; });
         player.on('ended', () => { playing = false; });
@@ -2146,7 +2169,7 @@
     if (club) cl.innerHTML = 'Вопросы по уроку — в <a href="' + escapeHtml(club) + '" target="_blank" rel="noopener">клубе учеников в Telegram</a>.';
     const text = String(l.homework || '').trim();
     if (!text || isIntro(l)) { box.style.display = 'none'; return; }
-    const hw = window._hw[l.id], review = plan !== 'basic' && l.hwReview === true;   // на разбор — только уроки с флагом «ДЗ на разбор»
+    const hw = window._hw[l.id], review = (plan === 'mentor' || plan === 'group') && l.hwReview === true;   // на разбор — только уроки с флагом «ДЗ на разбор»
     const st = !hw ? '' : hw.status === 'checked' ? '<span class="hw-st ok">✅ Проверено</span>' : hw.status === 'done' ? '<span class="hw-st ok">📝 Выполнено</span>' : '<span class="hw-st">📝 Сдано, ждёт проверки</span>';
     let h = `<div class="hw-h"><span>📝 Домашнее задание</span>${st}</div><div class="hw-text">${linkify(text)}</div>`;
     if (hw && hw.reply) h += `<div class="hw-reply"><b>Ответ Айбека:</b><br>${escapeHtml(hw.reply)}</div>`;
@@ -2156,7 +2179,7 @@
         <button class="hw-btn" id="hwSend" onclick="submitHomework()">${hw ? 'Сдать заново' : 'Сдать ДЗ'}</button>
         <div class="hw-note" id="hwMsg">${plan === 'group' ? 'Уходит Айбеку на личный разбор.' : 'Уходит Айбеку на разбор.'} Ответ появится здесь, под уроком.</div>`;
     } else {
-      const why = plan === 'basic' && l.hwReview ? ' Разбор ДЗ есть в тарифах «Мини-группа» и «С наставником».' : ' Результатом можно поделиться в клубе учеников.';
+      const why = (plan === 'basic' || plan === 'free') && l.hwReview ? ' Разбор ДЗ есть в тарифах «Мини-группа» и «С наставником».' : ' Результатом можно поделиться в клубе учеников.';
       h += hw ? '<div class="hw-note">✓ Отмечено как выполненное.' + why + '</div>'
         : `<button class="hw-btn" id="hwSend" onclick="submitHomework()">✓ Отметить выполненным</button><div class="hw-note" id="hwMsg">Это задание — для себя.${why}</div>`;
     }
@@ -2165,7 +2188,7 @@
   window.submitHomework = async function () {
     const u = window._currentUser, fb = window._fb, list = window._lessons || [], idx = window._lessonIdx || 0, l = list[idx];
     if (!u || !l || u.preview) return;
-    const plan = u.data?.plan || 'basic', review = plan !== 'basic' && l.hwReview === true;
+    const plan = u.data?.plan || 'basic', review = (plan === 'mentor' || plan === 'group') && l.hwReview === true;
     const link = review ? (document.getElementById('hwLink').value || '').trim() : '', comment = review ? (document.getElementById('hwComment').value || '').trim() : '';
     const msg = document.getElementById('hwMsg'), btn = document.getElementById('hwSend');
     if (review && !link && !comment) { msg.textContent = 'Добавьте ссылку на ролик или файл, или комментарий.'; return; }
@@ -2224,6 +2247,7 @@
     }
 
     document.getElementById('lessonWarn')?.classList.remove('open');
+    renderFreeNext(l);
     // «Сделать в студии» под видео — уроки про генерацию, пока только для беты
     document.getElementById('studioLessonBtn')?.remove();
     if (window._currentUser?.data?.studioBeta && (l.studio === true || (l.studio !== false && /генерац|seedance|dreamina|elevenlabs|озвуч|нейросет|kling|сцен[ауы] в/i.test((l.title || '') + ' ' + (l.description || ''))))) {

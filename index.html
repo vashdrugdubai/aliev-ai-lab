@@ -68,6 +68,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;border-radius:999px;font-size:17px;font-weight:500;text-decoration:none;transition:background .3s,transform .3s var(--ease)}
 .btn-p{background:var(--ink);color:#000}.btn-p:hover{background:#fff;transform:scale(1.03)}
+.btn-free::before{content:"▶";font-size:13px;margin-right:2px}
+@media(max-width:480px){.btn-free{font-size:16px;padding:0 18px;white-space:nowrap}}
+.free-cta{text-align:center;margin:26px auto 0;color:var(--muted,#a1a1a6);font-size:15px}.free-cta a{color:var(--acc);text-decoration:none;font-weight:500}.free-cta a:hover{text-decoration:underline}
 .btn-l{color:var(--acc);padding:0 6px}.btn-l::after{content:"›";font-size:22px;line-height:1;margin-top:-2px}.btn-l:hover{text-decoration:underline}
 
 /* nav */
@@ -661,7 +664,9 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     <h1 class="h-xl">ALIEV <span class="ai">AI</span> LAB</h1>
     <p class="lead"><span data-i18n="subtitle">Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели</span></p>
     <div class="hero-btns">
-      <a class="btn btn-p" href="#plans"><span data-i18n="nav_plans">Тарифы</span></a>
+      <!-- 15.12 (автор): бесплатный урок 1 после регистрации — окно из /free/free.js -->
+      <a class="btn btn-p btn-free" href="#free-lesson" data-free-lesson><span data-i18n="free_btn">Смотреть первый урок бесплатно</span></a>
+      <a class="btn btn-l" href="#plans"><span data-i18n="nav_plans">Тарифы</span></a>
       <a class="btn btn-l" href="#program"><span data-i18n="btn_program">Смотреть программу</span></a>
     </div>
   </div>
@@ -886,6 +891,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
         <button type="button" class="pay-badge" id="payBadge">🏦 MBank · QR<em data-i18n="pay_tap">Купить →</em></button>
       </div>
       <div class="pay-note"><span data-i18n="pay_note">Разовая оплата через MBank: отсканируйте QR и нажмите «Я оплатил». После проверки логин и пароль от кабинета появятся на этой же странице.</span></div>
+      <p class="free-cta"><span data-i18n="free_cta">Не уверены? Сначала посмотрите урок 1 бесплатно —</span> <a href="#free-lesson" data-free-lesson><span data-i18n="free_cta_a">смотреть урок 1 →</span></a></p>
     </div>
   </div>
 </section>
@@ -966,7 +972,7 @@ const i18n = {
     help: 'Нужна помощь?', login: 'Войти',
     tagline: 'Лаборатория искусственного интеллекта',
     subtitle: 'Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели',
-    btn_pricing: 'ТАРИФЫ', btn_program: 'Смотреть программу',
+    btn_pricing: 'ТАРИФЫ', btn_program: 'Смотреть программу', free_btn: 'Смотреть первый урок бесплатно', free_cta: 'Не уверены? Сначала посмотрите урок 1 бесплатно —', free_cta_a: 'смотреть урок 1 →',
     sound_on: 'Включить звук', sound_off: 'Выключить', soon: 'скоро',
     about_title: 'От идеи до готового мультфильма — на реальных инструментах ИИ',
     about_p1: 'ALIEV AI Lab — онлайн-курс, где вы шаг за шагом делаете свои ролики: пишете сценарий, создаёте героев, оживляете их, озвучиваете и монтируете. Только инструменты, на которых реально делают видео, и практика в каждом уроке.',
@@ -1067,7 +1073,7 @@ const i18n = {
     help: 'Жардам керекпи?', login: 'Кирүү',
     tagline: 'Жасалма интеллект лабораториясы',
     subtitle: 'Өзүңүздүн AI-мультфильмиңизди тартыңыз: биринчи ролик бир жумада, 1–2 мүнөттүк фильм эки жумада',
-    btn_pricing: 'ТАРИФТЕР', btn_program: 'Программаны көрүү',
+    btn_pricing: 'ТАРИФТЕР', btn_program: 'Программаны көрүү', free_btn: 'Биринчи сабакты акысыз көрүү', free_cta: 'Ишенбей жатасызбы? Адегенде 1-сабакты акысыз көрүңүз —', free_cta_a: '1-сабакты көрүү →',
     sound_on: 'Үнүн күйгүзүү', sound_off: 'Өчүрүү', soon: 'жакында',
     about_title: 'Идеядан даяр мультфильмге чейин — чыныгы AI куралдары менен',
     about_p1: 'ALIEV AI Lab — роликтериңизди кадам сайын жасай турган онлайн-курс: сценарий жазасыз, каармандарды түзөсүз, аларды жандандырасыз, үн бересиз жана монтаждайсыз. Видео чындап жасалган куралдар гана жана ар бир сабакта практика.',
@@ -1168,7 +1174,7 @@ const i18n = {
     help: 'Need help?', login: 'Login',
     tagline: 'Artificial Intelligence Laboratory',
     subtitle: 'Make your own AI cartoon: a first clip in one week, a 1–2 minute film in two weeks',
-    btn_pricing: 'PRICING', btn_program: 'View program',
+    btn_pricing: 'PRICING', btn_program: 'View program', free_btn: 'Watch lesson 1 free', free_cta: 'Not sure yet? Watch lesson 1 for free first —', free_cta_a: 'watch lesson 1 →',
     sound_on: 'Turn sound on', sound_off: 'Turn off', soon: 'soon',
     about_title: 'From idea to finished cartoon — with real AI tools',
     about_p1: 'ALIEV AI Lab is an online course where you make your own videos step by step: write the script, create characters, bring them to life, voice them and edit. Only the tools real videos are made with, and practice in every lesson.',
@@ -1553,7 +1559,8 @@ const WORKS = [
 </script>
 <script src="/guard.js?v=2"></script>
 <script src="/js/receipt.js?v=2"></script>
-<script src="buy.js?v=sales5"></script>
+<script src="buy.js?v=sales6"></script>
+<script src="/free/free.js?v=1"></script>
 <script>
 /* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */
 (function () {

@@ -415,7 +415,7 @@ button:disabled{opacity:.35;cursor:default}
     <div class="form-group" id="sPassGroup"><label>Пароль (от 8 символов, постоянный)</label>
       <div style="display:flex;gap:6px"><input id="sPass" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace"><button class="btn btn-sm" type="button" onclick="$('sPass').value=generatePassword(10)">Сгенерировать</button></div>
     </div>
-    <div class="form-group"><label>Тариф</label><select id="sPlan" onchange="syncCreditField();setMods(COURSE_MODULES[this.value]||1)"></select></div>
+    <div class="form-group"><label>Тариф</label><select id="sPlan" onchange="syncCreditField();setMods(COURSE_MODULES[this.value] ?? 1)"></select></div>
     <div class="form-group"><label>Открытые модули</label>
       <input id="sUnlocked" type="hidden" value="1">
       <div class="mods" id="sMods">
@@ -517,6 +517,7 @@ button:disabled{opacity:.35;cursor:default}
     <div class="form-group" style="max-width:220px"><label>Длительность (мин:сек)</label><input id="lDur" placeholder="12:30" inputmode="numeric"></div>
     <div class="form-group"><label>Домашнее задание (1–3 пункта, каждый с новой строки)</label><textarea id="lHomework" rows="3" placeholder="1. Сделайте…"></textarea></div>
     <div class="form-group" style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="lHwReview" style="width:auto"><label for="lHwReview" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">ДЗ на разбор («Мини-группа» и «С наставником» сдают мне; без галочки — «Отметить выполненным»)</label></div>
+    <div class="form-group" style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="lFree" style="width:auto"><label for="lFree" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">🆓 Бесплатный урок — открыт всем после регистрации («Смотреть первый урок бесплатно»)</label></div>
     <div class="form-group"><label>Шпаргалка / промпты (у ученика есть кнопка «Скопировать»)</label><textarea id="lCheat" rows="5" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea></div>
     <div class="form-group"><label>Файлы: по одному на строку «Название | ссылка» (Google Drive, Dropbox и т.п.)</label><textarea id="lFiles" rows="3" placeholder="Шаблон сценария | https://drive.google.com/..."></textarea></div>
     <div class="form-group" style="display:flex;align-items:center;gap:.5rem">
@@ -589,9 +590,9 @@ function fmtDate(ts) {
   const ms = toMs(ts); if (!ms) return '—';
   return new Date(ms).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
 }
-function planName(id) { return S.plans[id]?.name?.ru || PLAN_SEED[id]?.name?.ru || '—'; }
+function planName(id) { if (id === 'free') return '🆓 Бесплатный урок'; return S.plans[id]?.name?.ru || PLAN_SEED[id]?.name?.ru || '—'; }
 function planBadge(id) {
-  const cls = { basic:'badge-muted', mentor:'badge-cyan', group:'badge-yellow' }[id] || 'badge-muted';
+  const cls = { basic:'badge-muted', mentor:'badge-cyan', group:'badge-yellow', free:'badge-green' }[id] || 'badge-muted';
   return `<span class="badge ${cls}">${esc(id ? planName(id) : '—')}</span>`;
 }
 function statusBadge(u) {
@@ -808,10 +809,11 @@ async function loadPlans() {
   } catch(e) { console.error(e); S.plans = JSON.parse(JSON.stringify(PLAN_SEED)); }
   renderPlans();
   // выпадающие списки тарифов
-  $('sPlan').innerHTML = PLAN_IDS.map(id => `<option value="${id}">${esc(planName(id))} — ${money(S.plans[id]?.price)} сом</option>`).join('');
+  $('sPlan').innerHTML = PLAN_IDS.map(id => `<option value="${id}">${esc(planName(id))} — ${money(S.plans[id]?.price)} сом</option>`).join('')
+    + '<option value="free">🆓 Бесплатный урок (только урок 1)</option>';   // 15.12: регистрация с главной «Смотреть первый урок бесплатно»
   $('planFilter').innerHTML = '<option value="">Все тарифы</option>' +
     PLAN_IDS.map(id => `<option value="${id}">${esc(planName(id))}</option>`).join('') +
-    '<option value="_none">Без модулей</option><option value="_blocked">Заблокированы</option><option value="_deleted">Удалённые</option>';
+    '<option value="free">🆓 Бесплатный урок</option><option value="_none">Без модулей</option><option value="_blocked">Заблокированы</option><option value="_deleted">Удалённые</option>';
 }
 
 function renderPlans() {
@@ -890,7 +892,7 @@ window.renderStudents = function() {
     else if (u.status === 'deleted') return false;
     if (f === '_none' && (u.unlockedModules > 0)) return false;
     if (f === '_blocked' && u.status !== 'blocked') return false;
-    if (PLAN_IDS.includes(f) && u.plan !== f) return false;
+    if ((PLAN_IDS.includes(f) || f === 'free') && u.plan !== f) return false;
     return !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
   });
   const body = $('studentsTable');
@@ -948,12 +950,12 @@ window.openAddStudent = function() {
 
 window.openEditStudent = function(id) {
   const u = S.students.find(s => s.id === id); if (!u) return;
-  S.editStudentId = id;
+  S.editStudentId = id; S.pendingOrder = null;
   $('modalStudentTitle').textContent = 'Изменить ученика';
   $('sName').value = u.name || ''; $('sPhone').value = u.phone || ''; phoneHint('sPhone','sPhoneHint');
   $('sLogin').value = u.email || ''; $('sLogin').disabled = true; $('sDomain').style.display = 'none';
   $('sPassGroup').style.display = 'none';
-  $('sPlan').value = PLAN_IDS.includes(u.plan) ? u.plan : 'basic';
+  $('sPlan').value = PLAN_IDS.includes(u.plan) || u.plan === 'free' ? u.plan : 'basic';
   setMods(u.unlockedModules ?? 0); $('sOrderBox').style.display = 'none';
   $('sPay').value = payTypeOf(u); $('sPayGroup').style.display = ''; $('sCreditGroup').style.display = 'none';
   closeModal('modalStudentDetail');
@@ -992,6 +994,11 @@ window.saveStudent = async function() {
       await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, unlockedModules, payType, phone: phoneN ? '+' + phoneN : deleteField() });
       logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модули: ${modsText(unlockedModules)}, ${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'}`);
       closeModal('modalStudent');
+      if (S.pendingOrder) {   // 15.12: оплата из бесплатного аккаунта — отмечаем заявку, пароль не меняем
+        const uid = S.editStudentId, email = $('sLogin').value; S.editStudentId = null;
+        const note = await finishOrder(uid, email, '');
+        alert(String(note || '').replace('Покупатель видит логин и пароль на сайте — отправьте их ещё и в WhatsApp:', 'Курс открыт в аккаунте ученика (логин — его почта ' + email + ', пароль прежний). Кабинет у него обновится сам.'));
+      }
       await loadStudents(); renderDashboard();
     } else {
       const login = $('sLogin').value.trim().toLowerCase().replace(/@.*$/, '');
@@ -1173,11 +1180,13 @@ async function loadConsent(id) {
 
 // ── ЗАЯВКИ НА КУРС (MBank QR, сервер студии /admin/course-*) ──
 // Тариф → модули: Базовый — модуль 1; С наставником — модули 1+2 и бонус (3); Мини-группа — всё (3) + кредиты студии (даёт сервер)
-const COURSE_MODULES = { basic: 1, mentor: 3, group: 3 };
+const COURSE_MODULES = { basic: 1, mentor: 3, group: 3, free: 0 };
 window.COURSE_MODULES = COURSE_MODULES;   // для onchange в окне ученика (тариф → модули)
 const COURSE_CREDITS = { basic: 1000, mentor: 1000, group: 3000 };   // как на сервере: автоматически только при подтверждении оплаты MBank
 const payTypeOf = u => u.payType || (u.paidAt || u.courseOrder ? 'paid' : 'free');
-const payBadge = u => payTypeOf(u) === 'paid'
+const payBadge = u => u.plan === 'free'
+  ? '<span class="badge" style="background:rgba(78,204,163,.12);color:var(--green)" title="Зарегистрировался с главной: «Смотреть первый урок бесплатно»">' + (u.freeViewedAt ? 'урок 1 посмотрел' : 'урок 1 не смотрел') + (u.phone ? ' · ' + esc(u.phone) : '') + '</span>'
+  : payTypeOf(u) === 'paid'
   ? '<span class="badge" style="background:rgba(52,199,89,.15);color:var(--green)">оплатил</span>'
   : '<span class="badge" style="background:rgba(255,255,255,.08);color:var(--muted)">бесплатно (друг)</span>';
 window.syncCreditField = function() {
@@ -1268,20 +1277,36 @@ window.topupAct = async function(act, id) {
 };
 window.confirmOrder = function(id) {
   const o = (S.orders || []).find(x => x.order === id); if (!o) return;
+  // 15.12: заявка из кабинета после бесплатного урока — поднимаем тариф этому же ученику (логин = его почта, пароль он знает сам)
+  const fu = o.fromFree && o.uid ? S.students.find(s => s.id === o.uid && s.status !== 'deleted') : null;
+  if (fu) {
+    openEditStudent(fu.id);
+    S.pendingOrder = o;
+    $('modalStudentTitle').textContent = 'Подтвердить оплату (был бесплатный урок)';
+    $('sPlan').value = o.plan; setMods(COURSE_MODULES[o.plan] || 1);
+    if (!$('sPhone').value && o.phone) { $('sPhone').value = o.phone; phoneHint('sPhone','sPhoneHint'); }
+    orderBox(o, '🆓 Ученик пришёл с бесплатного урока 1 — новый логин не создаём, тариф поднимется в его аккаунте ' + esc(fu.email || ''));
+    $('sSave').textContent = 'Подтвердить и открыть доступ';
+    $('sPay').value = 'paid'; $('sPayGroup').style.display = 'none';
+    return;
+  }
   openAddStudent();
   S.pendingOrder = o;
   $('modalStudentTitle').textContent = 'Подтвердить оплату';
   $('sName').value = o.name || ''; suggestLogin(); $('sPhone').value = o.phone || ''; phoneHint('sPhone','sPhoneHint');
   $('sPlan').value = o.plan; setMods(COURSE_MODULES[o.plan] || 1);
+  orderBox(o);
+  $('sSave').textContent = 'Подтвердить и открыть доступ';
+  $('sPay').value = 'paid'; $('sPayGroup').style.display = 'none'; $('sCreditGroup').style.display = 'none';
+};
+function orderBox(o, note) {
   const wa = 'https://wa.me/' + String(o.phone || '').replace(/\D/g, '');
-  $('sOrderBox').innerHTML = `<div style="font-size:12px;color:var(--muted)">Заявка · ${planBadge(o.plan)}</div><div class="ob-sum">${money(o.amount)} сом</div>
+  $('sOrderBox').innerHTML = (note ? `<div style="font-size:12px;color:var(--cyan);margin-bottom:.5rem">${note}</div>` : '') + `<div style="font-size:12px;color:var(--muted)">Заявка · ${planBadge(o.plan)}</div><div class="ob-sum">${money(o.amount)} сом</div>
     <div style="font-size:12px;color:var(--muted);margin-top:.5rem">Код заявки — сверьте с комментарием к переводу в MBank</div><div class="ob-code">${esc(o.code)}</div>
     <div class="ob-grid"><span>Покупатель</span><span>${esc(o.name)}</span><span>Дата и время</span><span>${esc(fmtDate(o.createdAt))}</span>
       <span>WhatsApp</span><span><a href="${wa}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(o.phone)}</a></span></div>`;
   $('sOrderBox').style.display = '';
-  $('sSave').textContent = 'Подтвердить и открыть доступ';
-  $('sPay').value = 'paid'; $('sPayGroup').style.display = 'none'; $('sCreditGroup').style.display = 'none';
-};
+}
 window.declineOrder = async function(id) {
   const note = prompt('Почему отклоняете? (покупатель увидит этот текст)', 'Оплата не найдена'); if (note === null) return;
   try { await studioApi('/admin/course/decline', { order: id, note }); logActivity(`Отклонена заявка на курс ${id}`); loadOrders(S.ordersFilter); }
@@ -1601,7 +1626,7 @@ window.openAddLesson = function() {
   ['lTitle', 'lDesc', 'lVideo', 'lCheat', 'lFiles', 'lDur', 'lHomework'].forEach(id => $(id).value = '');
   $('lLibrary').value = defaultLibraryId();
   $('lHidden').checked = true;
-  $('lHwReview').checked = false;
+  $('lHwReview').checked = false; $('lFree').checked = false;
   openModal('modalLesson');
 };
 
@@ -1616,7 +1641,7 @@ window.openEditLesson = function(id) {
   $('lLibrary').value = l.libraryId || defaultLibraryId();
   $('lCheat').value = l.cheatsheet || '';
   $('lHomework').value = l.homework || '';
-  $('lHwReview').checked = l.hwReview === true;
+  $('lHwReview').checked = l.hwReview === true; $('lFree').checked = l.free === true;
   $('lFiles').value = filesToText(l.files);
   $('lDur').value = l.duration ? Math.floor(l.duration / 60) + ':' + String(l.duration % 60).padStart(2, '0') : '';
   $('lHidden').checked = !!l.hidden;
@@ -1637,6 +1662,7 @@ window.saveLesson = async function() {
     cheatsheet: $('lCheat').value.replace(/\s+$/, ''),
     homework: $('lHomework').value.replace(/\s+$/, ''),
     hwReview: $('lHwReview').checked,
+    free: $('lFree').checked,
     files: textToFiles($('lFiles').value),
     hidden: $('lHidden').checked,
     duration: (() => { const m = $('lDur').value.trim().match(/^(\d+)(?::(\d{1,2}))?$/); return m ? (+m[1]) * (m[2] != null ? 60 : 60) + (m[2] != null ? +m[2] : 0) : 0; })(),   // секунды; «12:30» или «12» (минуты)
@@ -1708,7 +1734,8 @@ function renderDashboard() {
   $('st-blocked').textContent = list.filter(u => u.status === 'blocked').length;
   $('st-lessons').textContent = S.lessons.filter(l => !l.hidden).length;
   $('planStats').innerHTML = PLAN_IDS.map(id => `<div class="stat-card"><div class="val">${list.filter(u => u.plan === id).length}</div><div class="lbl">${esc(planName(id))}</div></div>`).join('') +
-    `<div class="stat-card"><div class="val">${list.filter(u => !PLAN_IDS.includes(u.plan)).length}</div><div class="lbl">Без тарифа</div></div>`;
+    `<div class="stat-card"><div class="val">${list.filter(u => u.plan === 'free').length}</div><div class="lbl">🆓 Бесплатный урок<br><span style="font-size:11px">посмотрели: ${list.filter(u => u.plan === 'free' && u.freeViewedAt).length}</span></div></div>` +
+    `<div class="stat-card"><div class="val">${list.filter(u => !PLAN_IDS.includes(u.plan) && u.plan !== 'free').length}</div><div class="lbl">Без тарифа</div></div>`;
   const recent = [...list].filter(u => toMs(u.lastLoginAt)).sort((a, b) => toMs(b.lastLoginAt) - toMs(a.lastLoginAt)).slice(0, 10);
   $('recentTable').innerHTML = recent.length ? recent.map(u => `<tr class="row-open" onclick="rowOpen(event,'${esc(u.id)}')">
     <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span></td>
