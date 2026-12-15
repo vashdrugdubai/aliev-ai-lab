@@ -232,6 +232,7 @@ button:disabled{opacity:.35;cursor:default}
       <div class="nav-item" onclick="showPage('lessons')" data-page="lessons"><span class="icon">🎬</span> Уроки</div>
       <div class="nav-item" onclick="showPage('homework')" data-page="homework"><span class="icon">📝</span> Домашки <span id="hwBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('plans')" data-page="plans"><span class="icon">💎</span> Тарифы и цены</div>
+      <div class="nav-item" onclick="showPage('domovoy')" data-page="domovoy"><span class="icon">🧙</span> Вопросы Домовому <span id="dmvBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('activity')" data-page="activity"><span class="icon">⚡</span> Журнал</div>
     </nav>
     <div class="sidebar-bottom">
@@ -322,6 +323,21 @@ button:disabled{opacity:.35;cursor:default}
       <div class="table-wrap"><table>
         <thead><tr><th>Дата</th><th>Покупатель</th><th>Тариф</th><th>Сумма</th><th>Код</th><th>Статус</th><th></th></tr></thead>
         <tbody id="ordersBody"><tr><td colspan="7" class="empty">—</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <!-- DOMOVOY: вопросы помощнику, на которые в базе знаний не нашлось ответа (сервер студии /admin/domovoy) -->
+    <div id="page-domovoy" class="page">
+      <div class="page-title">Вопросы Домовому</div>
+      <div class="page-sub">Сюда попадают вопросы про курс и студию, на которые Домовой не нашёл ответа в текстах сайта, оферты и FAQ. Допишите ответ в FAQ или пришлите текст Claude — он добавит его в базу знаний Домового. Вопросы не по теме сюда не попадают.</div>
+      <div id="dmvStat" class="page-sub" style="margin:0 0 12px"></div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <button class="btn btn-sm" onclick="loadDomovoy()">Обновить</button>
+        <button class="btn btn-sm" onclick="delDomovoy()">Очистить список</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Дата</th><th>Вопрос</th><th>Что ответил Домовой</th><th>Язык · страница</th><th></th></tr></thead>
+        <tbody id="dmvBody"><tr><td colspan="5" class="empty">—</td></tr></tbody>
       </table></div>
     </div>
 
@@ -599,6 +615,7 @@ window.showPage = function(name) {
   if (name === 'orders') loadOrders(S.ordersFilter || 'open');
   if (name === 'plans') loadClub();
   if (name === 'homework') loadHomework();
+  if (name === 'domovoy') loadDomovoy();
 };
 
 // ── ДОМАШКИ ──
@@ -1077,6 +1094,29 @@ async function finishOrder(uid, email, password) {
   if (S.ordersFilter) loadOrders(S.ordersFilter);
 }
 setInterval(() => { if (auth.currentUser) pollOrdersBadge(); }, 60000);
+
+// ── ВОПРОСЫ ДОМОВОМУ (помощник на сайте; ответы Haiku, лимиты на сервере) ──
+function dmvBadgeSet(n) { const b = $('dmvBadge'); if (!b) return; b.textContent = n; b.style.display = n ? '' : 'none'; }
+window.loadDomovoy = async function() {
+  $('dmvBody').innerHTML = '<tr><td colspan="5" class="empty"><span class="loader"></span></td></tr>';
+  try {
+    const j = await studioApi('/admin/domovoy'); S.dmv = j.list || [];
+    $('dmvStat').textContent = `Сегодня (по Бишкеку): ${j.today.n} ответов ИИ, расход $${j.today.usd.toFixed(3)} из $${j.capUsd} в сутки · лимит ${j.perUser} вопросов в день на человека`;
+    dmvBadgeSet(S.dmv.length);
+    $('dmvBody').innerHTML = S.dmv.length ? S.dmv.map(q => `<tr><td data-label="Дата" style="font-size:12px;color:var(--muted)">${fmtDate(q.at)}</td>
+      <td data-label="Вопрос"><b>${esc(q.q)}</b></td><td data-label="Ответ" style="font-size:12px;color:var(--muted)">${esc(q.a || '')}</td>
+      <td data-label="Язык" style="font-size:12px;color:var(--muted)">${esc((q.lang || '').toUpperCase())} · ${esc(q.page || '')}</td>
+      <td><button class="btn btn-sm" onclick="delDomovoy('${esc(q.id)}')">Убрать</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">Вопросов без ответа нет</td></tr>';
+  } catch (e) { $('dmvBody').innerHTML = `<tr><td colspan="5" class="empty">Сервер не ответил: ${esc(e.message)}</td></tr>`; }
+};
+window.delDomovoy = async function(id) {
+  const ids = id ? [id] : (S.dmv || []).map(q => q.id); if (!ids.length) return;
+  if (!id && !confirm('Очистить весь список вопросов (' + ids.length + ')?')) return;
+  try { await studioApi('/admin/domovoy/del', { ids }); loadDomovoy(); } catch (e) { alert('Ошибка: ' + e.message); }
+};
+async function pollDmvBadge() { try { const j = await studioApi('/admin/domovoy'); dmvBadgeSet((j.list || []).length); } catch (e) {} }
+setTimeout(() => { if (auth.currentUser) pollDmvBadge(); }, 5000);
+setInterval(() => { if (auth.currentUser) pollDmvBadge(); }, 300000);
 
 // ── СТУДИЯ: открыта всем ученикам; здесь — кредиты через сервер студии ──
 const STUDIO_URL = 'https://aliev-studio.aliev-ai-lab.workers.dev';
