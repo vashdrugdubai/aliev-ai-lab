@@ -340,6 +340,12 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .welv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transform:translateZ(0);-webkit-transform:translateZ(0)}
 .welsnd{position:absolute;right:19%;bottom:23%;z-index:2;display:inline-flex;align-items:center;gap:.3rem;font:500 12px Inter,-apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:.32rem .7rem;cursor:pointer;opacity:.72;transition:opacity .2s}
 .welsnd:hover,.welsnd.on{opacity:1}
+.welsnd.gone{opacity:0!important;pointer-events:none;transition:opacity .4s}
+/* 15.12: своя кнопка ▶, если браузер не дал автозапуск (энергосбережение на iPhone); системную большую кнопку прячем */
+.welplay{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,20,30,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:24px;padding-left:5px;cursor:pointer;display:none;align-items:center;justify-content:center}
+.welplay.show{display:flex}
+@media (max-width:720px){.welplay{top:28%;z-index:3}}
+#welV::-webkit-media-controls,#welV::-webkit-media-controls-start-playback-button,#welV::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}
 .welsnd.on{color:#5fe1e6;border-color:rgba(95,225,230,.5)}
 .welv + .home-hero{position:relative;z-index:2;margin-top:-6.5rem;padding-top:0}
 .feat{position:relative;overflow:hidden;border-radius:28px;height:min(600px,72vh);background:#05080d;display:grid;grid-template-columns:1fr auto;align-items:center;cursor:pointer;isolation:isolate}
@@ -945,7 +951,11 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <main id="v-home" class="view">
     <div class="wrap">
       <!-- 14.12: приветственный ролик автора — вверху главной, без звука, кнопка «со звуком» (на телефоне — на всю ширину) -->
-      <section id="welSec" class="welv"><video id="welV" poster="tpl/welcome.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+      <section id="welSec" class="welv"><video id="welV" poster="tpl/welcome.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto" disablepictureinpicture></video><script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
+        (function(){ var v = document.getElementById('welV'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
+          var ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4';
+          var p = v.play(); if (p && p.catch) p.catch(function(){}); })();</script>
+        <button class="welplay" id="welPlay" aria-label="Play">▶</button>
         <button class="welsnd sndb" id="welSnd" onclick="welSound()"><span class="sic" id="welIc"></span><span id="welTx" data-i="wel_on">Включить звук</span></button></section>
       <section class="hero home-hero">
         <div class="h-label" data-i="hero_l">Студия ИИ-видео</div>
@@ -2037,16 +2047,22 @@ TEMPLATES.push({id:'onephoto', rec:'seed25', cats:['fantasy','trends'], fmt:'cin
 // 15.12: значок звука везде один — белый динамик в полупрозрачном кружке (без красного перечёркнутого): выкл — 🔈, вкл — 🔊
 function sndIc(on){ return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M15.5 10a3 3 0 0 1 0 4"/>') + '</svg>'; }
 window.__sndUi = function(){ const v = $('welV'), b = $('welSnd'); if (!v || !b) return; b.classList.toggle('on', !v.muted); $('welIc').innerHTML = sndIc(!v.muted); const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); };
-function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return; const on = v.muted;
-  v.muted = !on; if (on) { v.currentTime = 0; v.volume = 1; v.play().catch(() => { v.muted = true; welUi(); }); } welUi();
+function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return;
+  // 15.12: «Включить звук» — звук включается, ролик идёт с начала, кнопка исчезает
+  v.muted = false; v.currentTime = 0; v.volume = 1;
+  v.play().then(() => { b.classList.add('gone'); $('welPlay')?.classList.remove('show'); }).catch(() => { v.muted = true; welUi(); }); welUi();
   function welUi(){ b.classList.toggle('on', !v.muted); $('welIc').innerHTML = sndIc(!v.muted); const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); } }
 // приветственное видео играет по кругу всегда (без паузы при прокрутке — просьба автора 14.12); пауза только на скрытой вкладке
 (function(){ const v = document.getElementById('welV'); if (!v) return; { const ic = document.getElementById('welIc'); if (ic) ic.innerHTML = sndIc(false); } v.muted = true; v.defaultMuted = true;
   // ролик выбираем сразу (телефон — вертикальная версия)
-  const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4';
-  const go = () => { if (v.paused && !document.hidden) v.play().catch(()=>{}); };
+  if (!v.src) { const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'; }
+  const pb = document.getElementById('welPlay');
+  v.addEventListener('playing', () => pb && pb.classList.remove('show'));
+  if (pb) pb.addEventListener('click', (e) => { e.stopPropagation(); v.play().catch(()=>{}); });
+  const go = () => { if (v.paused && !document.hidden) v.play().then(() => pb && pb.classList.remove('show')).catch(() => { if (pb && v.paused) pb.classList.add('show'); }); };
   go(); v.addEventListener('loadedmetadata', go, { once: true }); v.addEventListener('canplay', go);
   addEventListener('touchstart', go, { once: true, passive: true }); addEventListener('click', go, { once: true });
+    setTimeout(() => { if (v.paused && !document.hidden && pb) pb.classList.add('show'); }, 2500);   // автозапуск так и не случился (энергосбережение) — показываем нашу ▶
   document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); else v.play().catch(()=>{}); }); })();
 // черновики видит только админ (и локальный просмотр файла / localhost)
 const draftOk = () => (window.LIVE && LIVE.on && LIVE.me && LIVE.me.admin) || /^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
