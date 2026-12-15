@@ -27,7 +27,7 @@
 
   var T = {
     ru: { title: 'Домовой', sub: 'помощник ALIEV AI LAB', hi: ["О, новенький! Ну давай, удиви меня…", "Опять смотришь и ничего не покупаешь? Я всё вижу 👀", "Чего стоишь? Курс сам себя не пройдёт!", "Я тут 300 лет живу, а ты всё думаешь… Спрашивай уже!", "Видео нейросетью? Да я научу даже деда. Ну, почти."], idle: ["Эй, ты там уснул?", "Я тоже так умею 😴", "Нажми уже что-нибудь, мне скучно"], what: 'Что тебе?', tongue: 'Бе-бе-бе! 😛 Спроси меня что-нибудь', oops: 'Ой… 😳', yawn: 'А-а-ах… 🥱', hmm: 'Хм-м…', dance: '♪ ♫',
-      first: 'Здравствуйте! Я Домовой. Выберите вопрос или напишите свой — отвечу про курс, тарифы, оплату, вход и студию.',
+      first: 'Ну, здравствуй! Я Домовой, 300 лет тут живу и всё про курс знаю. Жми на вопрос или пиши свой — про тарифы, оплату, вход и студию.',
       ph: 'Напишите вопрос…', send: 'Отправить', hide: 'Скрыть Домового', wa: 'Написать Айбеку в WhatsApp',
       left: 'Осталось сообщений сегодня: {n}', limit: 'На сегодня лимит вопросов закончился. Напишите Айбеку в WhatsApp — он ответит лично.',
       off: 'Я помогаю только по курсу и студии.', think: 'Домовой думает…', err: 'Не получилось ответить. Напишите Айбеку в WhatsApp.', show: 'Показать тарифы',
@@ -39,7 +39,7 @@
         ['Нужен ли опыт?', 'Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана.'],
         ['Оплата из другой страны', 'Напишите Айбеку в WhatsApp — подскажем удобный способ оплаты.', 'wa']] },
     ky: { title: 'Домовой', sub: 'ALIEV AI LAB жардамчысы', hi: ["О, жаңы келдиңби! Кана, таң калтырчы…", "Дагы карап турасың, бирок эч нерсе албайсыңбы? Мен баарын көрүп турам 👀", "Эмне турасың? Курс өзүнөн өзү өтүлбөйт!", "Мен бул жерде 300 жылдан бери жашайм, а сен дагы эле ойлонуп жатасың… Сура эми!", "Нейросеть менен видеобу? Чоң атаңды да үйрөтөм. Дээрлик."], idle: ["Эй, уктап калдыңбы?", "Мен да ушинтип алам 😴", "Бир нерсени бас эми, мага кызык эмес болуп калды"], what: 'Эмне керек?', tongue: 'Бе-бе-бе! 😛 Менден бир нерсе сура', oops: 'Ой… 😳', yawn: 'А-а-ах… 🥱', hmm: 'Хм-м…', dance: '♪ ♫',
-      first: 'Саламатсызбы! Мен Домовоймун. Суроону тандаңыз же өзүңүз жазыңыз — курс, тарифтер, төлөм, кирүү жана студия боюнча жооп берем.',
+      first: 'Кел, саламатсыңбы! Мен Домовоймун, бул жерде 300 жыл жашайм, курс жөнүндө баарын билем. Суроону бас же өзүң жаз — тарифтер, төлөм, кирүү жана студия боюнча.',
       ph: 'Сурооңузду жазыңыз…', send: 'Жөнөтүү', hide: 'Домовойду жашыруу', wa: 'Айбекке WhatsApp аркылуу жазуу',
       left: 'Бүгүн калган билдирүүлөр: {n}', limit: 'Бүгүнкү суроолор лимити бүттү. Айбекке WhatsApp аркылуу жазыңыз — өзү жооп берет.',
       off: 'Мен курс жана студия боюнча гана жардам берем.', think: 'Домовой ойлонуп жатат…', err: 'Жооп бере албадым. Айбекке WhatsApp аркылуу жазыңыз.', show: 'Тарифтерди көрсөтүү',
@@ -51,7 +51,7 @@
         ['Тажрыйба керекпи?', 'Жок. Курс нөлдөн башталат: ар бир курал экран жазуусунда көрсөтүлөт.'],
         ['Башка өлкөдөн төлөө', 'Айбекке WhatsApp аркылуу жазыңыз — ыңгайлуу төлөө жолун айтып беребиз.', 'wa']] },
     en: { title: 'Domovoy', sub: 'ALIEV AI LAB helper', hi: ["Oh, a new face! Go on, surprise me…", "Looking again and not buying? I see everything 👀", "Why just stand there? The course won’t finish itself!", "I’ve lived here for 300 years and you’re still thinking… Just ask!", "AI video? I could teach even grandpa. Well, almost."], idle: ["Hey, did you fall asleep?", "I can do that too 😴", "Click something already, I’m bored"], what: 'What do you need?', tongue: 'Bleh! 😛 Ask me something', oops: 'Oops… 😳', yawn: 'Ahh… 🥱', hmm: 'Hmm…', dance: '♪ ♫',
-      first: 'Hello! I’m Domovoy. Pick a question or type your own — I answer about the course, plans, payment, login and the studio.',
+      first: 'Well, hello! I’m Domovoy — 300 years in this house, I know everything about the course. Tap a question or type your own: plans, payment, login, the studio.',
       ph: 'Type your question…', send: 'Send', hide: 'Hide Domovoy', wa: 'Message Aibek on WhatsApp',
       left: 'Messages left today: {n}', limit: 'You’ve reached today’s question limit. Message Aibek on WhatsApp — he’ll reply personally.',
       off: 'I only help with the course and the studio.', think: 'Domovoy is thinking…', err: 'Couldn’t answer. Please message Aibek on WhatsApp.', show: 'Show plans',
