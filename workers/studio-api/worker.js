@@ -45,7 +45,7 @@ import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.91';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.92';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -421,10 +421,13 @@ export async function tsVerify(env, token, req) {
   if (j.hostname && !TS_HOSTS.includes(j.hostname)) return { ok: false, code: 'host' };
   return { ok: true };
 }
+async function tsOkMark(D, what) {
+  try { const o = (await D.get('studio_meta/ts-ok'))?.data || {}; await D.commit([upd('studio_meta/ts-ok', { what, at: new Date(), n: Number(o.n || 0) + 1 })]); } catch (e) { console.log('tsok', e.message); }
+}
 // проверка + счёт провалов; вернёт Response 403, если надо отказать (иначе null)
 async function tsGuard(env, D, req, token, what, origin) {
   const v = await tsVerify(env, token, req);
-  if (v.ok) { if (!v.off) { try { await D.commit([upd('studio_meta/ts-ok', { what, at: new Date() }, { merge: true }), inc('studio_meta/ts-ok', 'n', 1)]); } catch (e) {} } return null; }
+  if (v.ok) { if (!v.off) await tsOkMark(D, what); return null; }
   console.log('turnstile fail', what, v.code);
   try { await D.commit([upd('studio_meta/ts-last', { code: String(v.code).slice(0, 60), what, at: new Date() })]); } catch (e) {}
   try { await botCount(env, D, 'tsfail', req, (n) => `${n} провал(ов) проверки «я не робот» за час (${what}, ${v.code})`); } catch (e) {}
@@ -2113,6 +2116,17 @@ export default {
     let D;
     const getDb = async () => D || (D = db(await googleAccessToken(JSON.parse(env.FIREBASE_SA))));
     // публично (кнопка «Студия» в кабинете): дата открытия для всех учеников; ставит админ через POST /admin/open-date
+    // 15.12: страница alievai.com/tscheck — живой человек жмёт кнопку, сервер говорит, прошла ли проверка «я не робот» (ничего не создаёт)
+    if (req.method === 'POST' && path === '/public/tscheck') {
+      if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
+      try { const D0 = await getDb(), b = await req.json().catch(() => ({}));
+        if ((await rlHit(D0, 'tscheck', clientIp(req), [20, 3600])).over) return json(429, { error: 'too_many' }, origin);
+        const v = await tsVerify(env, b.ts, req), ua = String(req.headers.get('User-Agent') || '').slice(0, 120);
+        if (v.ok && !v.off) await tsOkMark(D0, 'проверка ' + ua.replace(/^Mozilla\/5\.0 \(/, '').slice(0, 40));
+        if (!v.ok) await D0.commit([upd('studio_meta/ts-last', { code: String(v.code).slice(0, 60), what: 'проверка', at: new Date() })]);
+        return json(200, { ok: v.ok, off: !!v.off, code: v.code || '' }, origin);
+      } catch (e) { console.log('tscheck', e.message); return json(500, { error: 'server' }, origin); }
+    }
     if (req.method === 'GET' && path === '/public/status') {
       let openDate = null; try { openDate = (await (await getDb()).get('studio_meta/public'))?.data.openDate || null; } catch (e) {}
       return json(200, { open: openMode(env) !== 'closed', mode: openMode(env), openDate }, origin);
