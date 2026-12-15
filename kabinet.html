@@ -1957,7 +1957,7 @@
 
   // Статусы уроков: ○ не начат, ▶ смотрит, ✓ просмотрен (90%), 📝 ДЗ сдано, ✅ ДЗ проверено
   window._hw = {};
-  window.loadMyHomework = () => loadMyHomework();
+  window.loadMyHomework = loadMyHomework;   // (скрипт не модуль: стрелка вызывала сама себя → переполнение стека)
   async function loadMyHomework() {
     const u = window._currentUser, fb = window._fb; if (!u || u.preview) return;
     try { const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'homework'), fb.where('uid', '==', u.uid))); const m = {}; snap.forEach(d => { m[d.data().lessonId] = d.data(); }); window._hw = m; }
