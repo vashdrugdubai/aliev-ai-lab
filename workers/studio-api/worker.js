@@ -45,7 +45,8 @@ import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.81';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.82';   // видно на /health — так проверяем, что задеплоена свежая версия
+const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -233,6 +234,22 @@ const dayKey = (d = new Date()) => new Date(d.getTime() + 6 * 3600e3).toISOStrin
 // Деньги вернули вручную в MBank → кредиты списываем обратно (сколько осталось, не больше начисленного)
 async function payStatus(D, id, o, fields) { await D.commit([upd(`studio_payments/${id}`, fields, { merge: true, updateTime: o.updateTime })]); }
 // Атомарно: заявка pending → paid, кредиты += N, запись в историю. Повтор ничего не начислит (условие updateTime на заявке).
+// 15.12: одно место для «Подтвердить / Отклонить» пополнения (админка /dubai, студия, самотест PAY_TEST).
+// Раньше ошибка записи пряталась за 'changed_meanwhile' — теперь повторяем один раз со свежей заявкой и отдаём текст ошибки.
+async function adminPayAction(env, D, id, o, act, by, note) {
+  for (let i = 0; i < 2; i++) {
+    if (i) o = await D.get(`studio_payments/${id}`);
+    if (!o) return { ok: false, error: 'order_not_found' };
+    if (o.data.status !== 'pending') return { ok: false, error: 'bad_state', status: o.data.status };
+    try {
+      if (act === 'confirm') await creditOrder(D, id, o, by);
+      else await payStatus(D, id, o, { status: 'declined', confirmedBy: by, declinedAt: new Date(), note: String(note || '').slice(0, 200) });
+      const who = o.data.email || o.data.uid, sum = `${o.data.amount} сом → ${o.data.credits} кр.`;
+      await notify(env, act === 'confirm' ? `✅ пополнение подтверждено: ${sum}, ${who}, код ${o.data.code}. Кредиты начислены.` : `✖ пополнение отклонено: ${sum}, ${who}, код ${o.data.code}.`);
+      return { ok: true, status: act === 'confirm' ? 'paid' : 'declined', credited: act === 'confirm' ? o.data.credits : 0 };
+    } catch (e) { console.log('pay ' + act, id, e.message); if (i) return { ok: false, error: 'write_failed', detail: String(e.message || e).slice(0, 300) }; }
+  }
+}
 async function creditOrder(D, id, o, by) {
   await D.commit([upd(`studio_payments/${id}`, { status: 'paid', paidAt: new Date(), confirmedBy: by }, { merge: true, updateTime: o.updateTime }),
     inc(`studio_users/${o.data.uid}`, 'credits', o.data.credits),
@@ -1389,6 +1406,42 @@ export async function onephotoE2ETick(env, D, self) {
   if (!out.jobs) await notify(env, `проверка «Одно фото»: заказ не принят — ${r.status} ${JSON.stringify(out).slice(0, 200)}`);
 }
 // 15.12: ONEPHOTO_APPLY="v2" — один раз заменить промпт шаблона на усиленный (старый сохраняется в studio_prompts/onephoto-v1)
+// 15.12: живая проверка пополнения MBank (просьба автора): две тестовые заявки → «Не пришла» / «Оплата пришла» тем же кодом,
+// что у кнопок (adminPayAction), с Telegram; итог в studio_meta/paytest и на /selftest; тестовые документы потом удаляются.
+// Запуск — PAY_TEST="1" в wrangler.toml (один раз, флаг в документе), выключить — "0".
+export const PAYTEST = 'studio_meta/paytest', PAYTEST_UID = 'e2e-paytest';
+export async function payTestTick(env, D) {
+  if (env.PAY_TEST !== '1' || (await D.get(PAYTEST))) return;
+  const R = { startedAt: new Date().toISOString(), steps: [] }, step = (t) => R.steps.push(t);
+  await D.commit([upd(PAYTEST, R, { mustNotExist: true })]);   // один прогон
+  const uid = PAYTEST_UID, email = 'test-oplata@alievai.com', made = [];
+  try {
+    await D.commit([upd(`studio_users/${uid}`, { credits: 0, email }, { merge: true })]);
+    for (const k of [1, 2]) {
+      const id = 'st' + Date.now().toString(36) + rand(3) + k; made.push(id);
+      await D.commit([upd(`studio_payments/${id}`, { uid, email, pack: 'p500', amount: 500, credits: 500, currency: 'KGS', method: 'mbank', status: 'pending', code: 'ST-TEST0' + k, student: false, test: true, createdAt: new Date() }, { mustNotExist: true })]);
+      await notify(env, `[ТЕСТ] заявка на оплату MBank: 500 сом → 500 кр., ${email}, код ST-TEST0${k}. Проверьте поступление в MBank и подтвердите в /dubai → Заявки → Пополнение: ${ADMIN_TOPUPS_URL}`);
+    }
+    step(`созданы 2 заявки ${made.join(', ')} (ждут проверки), Telegram «заявка на оплату»`);
+    const d = await adminPayAction(env, D, made[0], await D.get(`studio_payments/${made[0]}`), 'decline', 'selftest', 'тест: оплата не найдена');
+    const c1 = Number((await D.get(`studio_users/${uid}`))?.data.credits || 0), s1 = (await D.get(`studio_payments/${made[0]}`))?.data.status;
+    step(`«Не пришла» ST-TEST01 → ответ ${JSON.stringify(d)}; статус ${s1}; кредиты ${c1}`);
+    const c = await adminPayAction(env, D, made[1], await D.get(`studio_payments/${made[1]}`), 'confirm', 'selftest');
+    const c2 = Number((await D.get(`studio_users/${uid}`))?.data.credits || 0), s2 = (await D.get(`studio_payments/${made[1]}`))?.data.status, h = await D.get(`studio_users/${uid}/history/${made[1]}`);
+    step(`«Оплата пришла» ST-TEST02 → ответ ${JSON.stringify(c)}; статус ${s2}; кредиты ${c2}; запись в истории ${h ? 'есть' : 'нет'}`);
+    const again = await adminPayAction(env, D, made[1], await D.get(`studio_payments/${made[1]}`), 'confirm', 'selftest');
+    const c3 = Number((await D.get(`studio_users/${uid}`))?.data.credits || 0);
+    step(`повторное «Оплата пришла» → ${JSON.stringify(again)}; кредиты ${c3} (не должны вырасти)`);
+    R.ok = d.ok && s1 === 'declined' && c1 === 0 && c.ok && s2 === 'paid' && c2 === 500 && !!h && !again.ok && c3 === 500;
+  } catch (e) { R.ok = false; R.error = String(e.message || e).slice(0, 300); }
+  try {   // тестовые заявки и пользователя удаляем (просьба автора)
+    await D.commit([...made.map((id) => del(`studio_payments/${id}`)), ...made.map((id) => del(`studio_users/${uid}/history/${id}`)), del(`studio_users/${uid}`)]);
+    step('тестовые заявки, история и тестовый пользователь удалены'); R.cleaned = true;
+  } catch (e) { R.cleaned = false; step('не удалось удалить: ' + e.message); }
+  R.doneAt = new Date().toISOString();
+  await D.commit([upd(PAYTEST, R)]);
+}
+const payTestHtml = (r, esc) => !r ? '' : `<h2>Пополнение MBank: живая проверка кнопок (${esc(r.doneAt || 'идёт…')})</h2><p><b>${r.ok ? '✅ всё сработало' : r.doneAt ? '❌ ошибка' : '⏳'}</b>${r.error ? ' — ' + esc(r.error) : ''}</p><ol>${(r.steps || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
 export async function onephotoApplyTick(env, D) {
   if (env.ONEPHOTO_APPLY !== 'v2' || (await D.get('studio_meta/onephotoapply'))?.data?.done) return;
   const cur = await D.get('studio_prompts/onephoto'), nv = await D.get('studio_prompts/onephoto-v2'); if (!nv?.data?.prompt) return;
@@ -1714,12 +1767,12 @@ function faceHtml(ft, base, esc) {
   return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
 <table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
 }
-function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2) {
+function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-${omniProbeHtml(op, base, esc)}${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${onephotoE2EHtml(oe, base, esc)}${oe2 ? onephotoE2EHtml(oe2, base, esc).replace('<h3>', '<h3>v2, усиленный промпт: ') : ''}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${payTestHtml(pt, esc)}${omniProbeHtml(op, base, esc)}${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${onephotoE2EHtml(oe, base, esc)}${oe2 ? onephotoE2EHtml(oe2, base, esc).replace('<h3>', '<h3>v2, усиленный промпт: ') : ''}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -1873,6 +1926,7 @@ export default {
     try { await newTplSeedTick(env, D, '__TPL_ENC' in env ? env.__TPL_ENC : TPL_ENC); } catch (e) { console.log('tplseed', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC2' in env ? env.__TPL_ENC2 : TPL_ENC2, 'studio_meta/newtplseed2'); } catch (e) { console.log('tplseed2b', e.message); }
     try { await onephotoApplyTick(env, D); } catch (e) { console.log('onephotoapply', e.message); }
+    try { await payTestTick(env, D); } catch (e) { console.log('paytest', e.message); }
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
     try { if (!env.__NO_DOLL) await brothersKlingTick(env, D); } catch (e) { console.log('brotherskling', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
@@ -1932,9 +1986,9 @@ export default {
       let kt = null; try { kt = (await (await getDb()).get('studio_meta/klingtest'))?.data; } catch (e) {}
       let ct = null; try { ct = (await (await getDb()).get('studio_meta/cartoontest'))?.data; } catch (e) {}
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
-      const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null, oe = null, oe2 = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; oe = (await (await getDb()).get(OPE2E))?.data; oe2 = (await (await getDb()).get(OPE2E_V2))?.data; } catch (e) {}
+      const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null, oe = null, oe2 = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; oe = (await (await getDb()).get(OPE2E))?.data; oe2 = (await (await getDb()).get(OPE2E_V2))?.data; } catch (e) {} let pt = null; try { pt = (await (await getDb()).get(PAYTEST))?.data; } catch (e) {}
       let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
-      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
@@ -2392,7 +2446,7 @@ export default {
         const id = 'st' + Date.now().toString(36) + rand(3);
         const credits = packCredits(pack, student), code = payCodeOf(me.uid);   // этот же код человек видит до оплаты и пишет в комментарии MBank
         await D.commit([upd(`studio_payments/${id}`, { uid: me.uid, email: me.email || '', pack: b.pack, amount: pack.price, credits, currency: 'KGS', method: 'mbank', status: 'pending', code, student, createdAt: new Date() }, { mustNotExist: true })]);
-        await notify(env, `заявка на оплату MBank: ${pack.price} сом → ${credits} кр., ${me.email || me.uid}, код ${code}. Проверьте поступление и подтвердите в студии (Баланс → Заявки).`);
+        await notify(env, `заявка на оплату MBank: ${pack.price} сом → ${credits} кр., ${me.email || me.uid}, код ${code}. Проверьте поступление в MBank и подтвердите в /dubai → Заявки → Пополнение: ${ADMIN_TOPUPS_URL}`);
         return json(200, { order: id, code, amount: pack.price, credits }, origin);
       }
       if (req.method === 'GET' && path === '/pay/my') {
@@ -2407,6 +2461,10 @@ export default {
           const st = url.searchParams.get('status') || 'pending';
           const list = (await D.list('studio_payments', '?pageSize=300')).filter((o) => st === 'all' || o.data.status === st)
             .map((o) => ({ order: o.id, ...o.data })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 100);
+          // 15.12: для /dubai → Заявки → Пополнение — имя и логин из карточки ученика (если есть)
+          const uids = [...new Set(list.map((o) => o.uid).filter(Boolean))];
+          const names = Object.fromEntries(await Promise.all(uids.map(async (u) => { try { const d = (await D.get(`students/${u}`))?.data; return [u, d ? { name: d.name || '', login: d.email || '' } : null]; } catch (e) { return [u, null]; } })));
+          list.forEach((o) => { const n = names[o.uid]; if (n) { o.name = n.name; if (!o.email) o.email = n.login; } });
           return json(200, { list }, origin);
         }
         const b = await req.json();
@@ -2419,10 +2477,8 @@ export default {
         const id = String(b.order || ''); if (!/^st[a-z0-9]{8,24}$/.test(id)) return json(400, { error: 'bad_order' }, origin);
         const o = await D.get(`studio_payments/${id}`); if (!o) return json(404, { error: 'order_not_found' }, origin);
         if (path === '/admin/pay/confirm' || path === '/admin/pay/decline') {
-          if (o.data.status !== 'pending') return json(409, { error: 'bad_state', status: o.data.status }, origin);
-          try { if (path === '/admin/pay/confirm') await creditOrder(D, id, o, me.email); else await payStatus(D, id, o, { status: 'declined', confirmedBy: me.email, note: String(b.note || '').slice(0, 200) }); }
-          catch (e) { return json(409, { error: 'changed_meanwhile' }, origin); }
-          return json(200, { ok: true, status: path === '/admin/pay/confirm' ? 'paid' : 'declined', credited: path === '/admin/pay/confirm' ? o.data.credits : 0 }, origin);
+          const r = await adminPayAction(env, D, id, o, path.endsWith('confirm') ? 'confirm' : 'decline', me.email, b.note);
+          return json(r.ok ? 200 : 409, r, origin);
         }
         if (path === '/admin/pay/refund') {   // деньги админ вернул сам в MBank → кредиты обратно (не больше, чем осталось)
           if (o.data.status !== 'paid') return json(409, { error: 'bad_state', status: o.data.status }, origin);

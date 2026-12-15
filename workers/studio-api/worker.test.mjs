@@ -506,13 +506,14 @@ await t('открытие ученикам: OPEN=students — ученик ку�
 });
 
 await t('оплата MBank: заявка → админ подтверждает → кредиты; повтор не начисляет; ученику без бонуса; Telegram', async () => {
-  reset({ OPEN: 'students' }); put('students/s1', { status: 'active' });
+  reset({ OPEN: 'students' }); put('students/s1', { status: 'active', name: 'Айбек Тест', email: 'aibek@alievai.com' });
   const cfg = await (await W.fetch(req('/pay/config', null, 'stu'), env)).json(); eq(cfg.packs.p1500.credits, 1500, 'ученику без бонуса');
   eq((await W.fetch(req('/pay/manual', { pack: 'p999' }, 'stu'), env)).status, 400);
   const o = await (await W.fetch(req('/pay/manual', { pack: 'p1500' }, 'stu'), env)).json(); eq([o.amount, o.credits, o.code, cfg.code], [1500, 1500, 'ST-S1', 'ST-S1']);
   if (!tg.some((x) => /MBank: 1500 сом/.test(x))) throw new Error('нет оповещения');
+  if (!tg.some((x) => /\/dubai → Заявки → Пополнение: https:\/\/alievai\.com\/dubai#topups/.test(x))) throw new Error('нет ссылки на /dubai в оповещении');
   eq((await W.fetch(req('/admin/pay/confirm', { order: o.order }, 'stu'), env)).status, 403, 'не админ');
-  eq((await (await W.fetch(req('/admin/payments'), env)).json()).list.length, 1);
+  { const l = (await (await W.fetch(req('/admin/payments'), env)).json()).list; eq([l.length, l[0].name], [1, 'Айбек Тест'], 'имя из карточки'); }
   eq((await (await W.fetch(req('/admin/pay/confirm', { order: o.order }), env)).json()).credited, 1500); eq(cr('s1'), 1500);
   eq((await W.fetch(req('/admin/pay/confirm', { order: o.order }), env)).status, 409, 'второй раз нельзя'); eq(cr('s1'), 1500);
   eq(store[`studio_users/s1/history/${o.order}`].data.kind, 'topup');
@@ -958,6 +959,16 @@ await t('15.12: Telegram — новый ученик вручную, подтв�
   eq([store['students/s1'].data.pwAsked, !!store['students/s1'].data.pwChangedAt, store['credentials/s1'].data.password, !!store['credentials/s1'].data.selfChangedAt], [true, true, '', true]);
   eq((await W.fetch(req('/auth/pw', { changed: false }, 'user'), env)).status, 404, 'не ученик');
   eq(mod.newStudentText({ name: 'А', email: 'a@alievai.com', plan: 'group', unlockedModules: 1, payType: 'paid' }, 'x').includes('С наставником · Модуль 1 · оплатил'), true);
+});
+
+await t('15.12: живая проверка пополнения PAY_TEST — отклонить / подтвердить / повтор, Telegram, удаление', async () => {
+  reset({ OPEN: '1', PAY_TEST: '1' });
+  await W.scheduled({}, env, {});
+  const r = store['studio_meta/paytest'].data;
+  if (!r.ok) throw new Error('paytest: ' + JSON.stringify(r));
+  eq(r.cleaned, true); eq(Object.keys(store).some((k) => k.startsWith('studio_payments/') || k.startsWith('studio_users/e2e-paytest')), false, 'тестовые удалены');
+  if (!tg.some((x) => /пополнение подтверждено/.test(x)) || !tg.some((x) => /пополнение отклонено/.test(x))) throw new Error('нет Telegram: ' + tg.join(' | '));
+  await W.scheduled({}, env, {}); eq(store['studio_meta/paytest'].data.doneAt, r.doneAt, 'один прогон');
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

@@ -428,6 +428,7 @@
 
   /* ── админ: заявки MBank (подтвердить / отклонить / вернуть) и реквизиты + QR ── */
   let payView = 'pending';
+  const APST = { pending: ['ждёт проверки', 'текшерүүдө', 'waiting'], paid: ['оплачено', 'төлөндү', 'paid'], declined: ['отклонено', 'четке кагылды', 'declined'], refunded: ['возврат', 'кайтарылды', 'refunded'] };
   let apSeq = 0;
   async function adminPays() {
     if (!LIVE.me.admin) return;
@@ -436,10 +437,10 @@
     if (my !== apSeq) return;   // пришёл более свежий вызов — рисует он (иначе были две копии карточки)
     document.querySelectorAll('#apCard,#apSet').forEach((e) => e.remove());
     const row = (o) => `<div class="eq" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap"><b>${num(o.amount)} сом</b> → ${num(o.credits)} кр. · ${esc(o.email || o.uid)} · <b>${esc(o.code || '')}</b> · ${esc(String(o.createdAt || '').slice(0, 16).replace('T', ' '))}
-      ${o.status === 'pending' ? `<button class="btn btn-sm btn-gold" onclick="livePay('confirm','${o.order}')">✓ ${esc(W('Оплата пришла', 'Төлөм келди', 'Paid'))}</button><button class="btn btn-sm" onclick="livePay('decline','${o.order}')">✗ ${esc(W('Не пришла', 'Келген жок', 'Not paid'))}</button>` : ''}
-      ${o.status === 'paid' ? `<button class="btn btn-sm" onclick="livePay('refund','${o.order}')">↺ ${esc(W('Вернул деньги', 'Акчаны кайтардым', 'Refunded'))}</button>` : ''}</div>`;
+      · ${esc(W(...(APST[o.status] || [o.status, o.status, o.status])))}</div>`;   // 15.12: только история — подтверждают в админке курса (Заявки → Пополнение студии)
     const host = document.getElementById('profAdmin'); if (!host) return;
-    host.insertAdjacentHTML('afterbegin', `<div class="panel bal-card" id="apCard"><div class="lbl" style="margin:0">${esc(W('Заявки MBank', 'MBank өтүнмөлөрү', 'MBank requests'))} · ${esc(W('только админ', 'админ гана', 'admin only'))}</div>
+    host.insertAdjacentHTML('afterbegin', `<div class="panel bal-card" id="apCard"><div class="lbl" style="margin:0">${esc(W('Заявки MBank — история', 'MBank өтүнмөлөрү — тарых', 'MBank requests — history'))} · ${esc(W('только админ', 'админ гана', 'admin only'))}</div>
+      <div class="eq" style="color:var(--gold,#f3c969)">${esc(W('Подтверждать и отклонять — в админке курса: Заявки → Пополнение студии.', 'Ырастоо жана четке кагуу — курстун админкасында: Өтүнмөлөр → Студияны толуктоо.', 'Confirm or decline in the course admin: Requests → Studio top-ups.'))}</div>
       <div class="eq"><a href="#" onclick="livePayView('pending');return false">${esc(W('ждут', 'күтүүдө', 'waiting'))}</a> · <a href="#" onclick="livePayView('paid');return false">${esc(W('оплачены', 'төлөндү', 'paid'))}</a> · <a href="#" onclick="livePayView('all');return false">${esc(W('все', 'баары', 'all'))}</a></div>
       ${j.list.length ? j.list.map(row).join('') : `<div class="eq">${esc(W('Пусто', 'Бош', 'Empty'))}</div>`}</div>
       <div class="panel bal-card" id="apSet"><div class="lbl" style="margin:0">⚙ ${esc(W('Настройки оплаты', 'Төлөм жөндөөлөрү', 'Payment settings'))} · MBank</div>
