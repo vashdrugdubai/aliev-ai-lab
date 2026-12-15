@@ -1277,6 +1277,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 
 <script src="cv.js"></script>
 <script src="../onelogin.js?v=1215d"></script>
+<script src="/guard.js?v=1"></script>
 <script>
 /* ═════════ ТЕКСТЫ RU / KY / EN ═════════ */
 const I = {
@@ -2831,6 +2832,11 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
         if (!u) { settled = true; return showGuest(); }   // 14.12: без входа — студия открыта для просмотра
         setStep(4);
         const isAdmin = ADMIN_EMAILS.includes(String(u.email || '').toLowerCase());
+        // 15.12 защита от ботов: после входа/регистрации — невидимая проверка «я не робот» + лимит 10 входов за 10 мин
+        if (!isAdmin && window.AALGuard && (window._olFresh || AALGuard.needed(u))) {
+          const g = await AALGuard.human(u, AU.reg ? 'register' : 'login');
+          if (!g.ok) { settled = true; window._olFresh = false; try { await A.signOut(auth); } catch (e) {} showGuest(); return toast(g.msg); }
+        }
         // один активный вход (общий с кабинетом): вход здесь выбивает другие устройства; не больше 2 устройств (с 15.12), с 3-го — окно
         const OL = window.OneLogin;
         if (!isAdmin && OL) {
@@ -2902,6 +2908,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
     window.doLogout = () => { Promise.race([A.signOut(auth), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).finally(hardLogout); };
     window.getIdToken = () => auth.currentUser ? auth.currentUser.getIdToken() : null;
     window.myUid = () => auth.currentUser ? auth.currentUser.uid : '';
+    window._aalUser = () => auth.currentUser;
   } catch (e) { fail(e); }
 }
 </script>

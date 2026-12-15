@@ -10,6 +10,7 @@
 
 <!-- Firebase SDK -->
 <script src="onelogin.js?v=1215d"></script>
+<script src="/guard.js?v=1"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
 <script type="module">
@@ -126,11 +127,16 @@
           catch (e) { if (i === LOGIN_DOMAINS.length - 1 || !/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code || '')) throw e; }
         }
       }
+      // 15.12 защита от ботов: невидимая проверка «я не робот» + не больше 10 входов за 10 мин с одного IP
+      if (window.AALGuard) { const g = await AALGuard.human(cred.user, 'login');
+        if (!g.ok) { try { await signOut(auth); } catch (x) {} const er = new Error(g.msg); er.code = 'aal/guard'; throw er; } }
       await handleDeviceCheck(cred.user);
     } catch(e) {
       window._loginInProgress = false;
       document.getElementById('btn-login-text').textContent = 'Войти';
-      if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/user-not-found') {
+      if (e.code === 'aal/guard') {
+        errEl.textContent = e.message;
+      } else if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/user-not-found') {
         errEl.textContent = 'Неверный логин или пароль';
       } else if (e.code === 'permission-denied') {
         errEl.textContent = 'Вход прервался. Нажмите «Войти» ещё раз. Если не помогает — свяжитесь с администратором.';

@@ -15,6 +15,10 @@
       headers: { ...(isForm ? {} : { 'Content-Type': 'application/json' }), Authorization: 'Bearer ' + tok },
       body: opt.body ? (isForm ? opt.body : JSON.stringify(opt.body)) : undefined });
     const j = await r.json().catch(() => ({}));
+    // 15.12: новый аккаунт без проверки «я не робот» — проходим её и повторяем запрос один раз
+    if (r.status === 403 && j.error === 'human' && !opt._h && window.AALGuard) {
+      const u = window._aalUser && window._aalUser(); if (u) { const g = await window.AALGuard.human(u, 'login'); if (g.ok) return api(path, { ...opt, _h: 1 }); }
+    }
     if (!r.ok) { const e = new Error(j.error || 'http ' + r.status); e.status = r.status; e.data = j; throw e; }
     return j;
   }
@@ -410,10 +414,13 @@
   window.payDone = payDone = async function () {
     if (!payLive()) return origPayDone();
     try {
-      const o = await api('/pay/manual', { body: { pack: PACK_IDS[payPack] } }); closePay();
+      const ts = window.AALGuard ? await window.AALGuard.token('pay') : '';   // 15.12: невидимая проверка «я не робот»
+      const o = await api('/pay/manual', { body: { pack: PACK_IDS[payPack], ts } }); closePay();
       toast(W(`Заявка принята: ${num(o.amount)} сом → ${num(o.credits)} кр. Кредиты придут после проверки оплаты.`, `Өтүнмө кабыл алынды: ${num(o.amount)} сом → ${num(o.credits)} кр. Кредиттер төлөм текшерилгенден кийин келет.`, `Request received: ${num(o.amount)} som → ${num(o.credits)} cr. Credits arrive after the payment is checked.`));
       payList();
-    } catch (e) { toast(e.data && e.data.error === 'too_many_pending' ? W('Уже есть 3 заявки в ожидании. Дождитесь проверки.', 'Күтүүдө 3 өтүнмө бар. Текшерүүнү күтүңүз.', '3 requests are already waiting. Please wait for the check.') : e.message); }
+    } catch (e) { if (e.data && e.data.error === 'bot') return toast(window.AALGuard.msg('bot'));
+      if (e.data && e.data.error === 'too_many') return toast(W('Слишком много заявок за час. Подождите немного.', 'Бир саатта өтүнмө өтө көп. Бир аз күтө туруңуз.', 'Too many requests this hour. Please wait a little.'));
+      toast(e.data && e.data.error === 'too_many_pending' ? W('Уже есть 3 заявки в ожидании. Дождитесь проверки.', 'Күтүүдө 3 өтүнмө бар. Текшерүүнү күтүңүз.', '3 requests are already waiting. Please wait for the check.') : e.message); }
   };
   const PST = { pending: ['⏳', 'ждёт проверки', 'текшерүүнү күтүүдө', 'waiting'], paid: ['✓', 'зачислено', 'түштү', 'credited'], declined: ['✗', 'оплата не найдена', 'төлөм табылган жок', 'payment not found'], refunded: ['↺', 'деньги возвращены', 'акча кайтарылды', 'refunded'] };
   async function payList() {

@@ -85,8 +85,11 @@
       if (phone.replace(/\D/g, '').length < 9) { err.textContent = t('errPhone'); return; }
       this.disabled = true;
       var btn = this;
-      api('/course/order', { plan: plan, name: name, phone: phone }).then(function (j) {
-        if (j._status !== 200) { btn.disabled = false; err.textContent = j.error === 'no_seats' ? t('errSeats') : j.error === 'too_many' ? t('errMany') : j.error === 'bad_phone' ? t('errPhone') : t('errNet'); return; }
+      // 15.12: невидимая проверка «я не робот» (Cloudflare Turnstile), токен проверяет сервер
+      (window.AALGuard ? window.AALGuard.token('order') : Promise.resolve('')).then(function (ts) {
+        return api('/course/order', { plan: plan, name: name, phone: phone, ts: ts });
+      }).then(function (j) {
+        if (j._status !== 200) { btn.disabled = false; err.textContent = j.error === 'no_seats' ? t('errSeats') : j.error === 'too_many' ? t('errMany') : j.error === 'bad_phone' ? t('errPhone') : j.error === 'bot' && window.AALGuard ? window.AALGuard.msg('bot') : t('errNet'); return; }
         var o = { order: j.order, key: j.key, code: j.code, amount: j.amount, plan: plan, status: 'new' }; save(o); pay(o);
       }).catch(function () { btn.disabled = false; err.textContent = t('errNet'); });
     };

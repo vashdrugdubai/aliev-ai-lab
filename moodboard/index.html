@@ -291,6 +291,7 @@ $('lbLogin').onclick=auOpen; $('topLogin').onclick=auOpen;
 document.querySelectorAll('.langs button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('lang',lang)}catch(e){};applyLang();});
 fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;applyLang();renderGrid();});
 </script>
+<script src="/guard.js?v=1"></script>
 <script type="module">
 // Вход — тот же проект Firebase и тот же сохранённый вход, что в студии и кабинете (вошли там — здесь уже вошли)
 const $=id=>document.getElementById(id), t=k=>I18N[lang][k];
@@ -298,18 +299,23 @@ try{
  const [{initializeApp},A]=await Promise.all([import('/studio/fb/firebase-app.js'),import('/studio/fb/firebase-auth.js')]);
  const app=initializeApp({apiKey:"AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs",authDomain:"alievai.com",projectId:"aliev-ai-lab"});
  const auth=A.initializeAuth(app,{persistence:[A.browserLocalPersistence,A.indexedDBLocalPersistence,A.inMemoryPersistence]});
- A.onAuthStateChanged(auth,u=>{ AUTH.ready=true; setUser(u||null); if(u)auClose(); });
+ // 15.12 защита от ботов: после входа — невидимая проверка «я не робот» (и лимит 10 входов за 10 мин), потом промпты
+ let fresh=false;
+ A.onAuthStateChanged(auth,async u=>{
+  if(u&&window.AALGuard&&(fresh||AALGuard.needed(u))){ fresh=false; const g=await AALGuard.human(u,'login');
+   if(!g.ok){ try{await A.signOut(auth);}catch(e){} AUTH.ready=true; setUser(null); $('auErr').textContent=g.msg; return; } }
+  AUTH.ready=true; setUser(u||null); if(u)auClose(); });
  const err=e=>{const c=String(e&&e.code||''); $('auErr').textContent=/popup-closed|cancelled-popup/.test(c)?t('errPopup'):/network/.test(c)?t('errNet'):t('errCred');};
  $('auGo').onclick=async()=>{ const em=$('auEmail').value.trim(), pw=$('auPass').value; $('auErr').textContent='';
   if(!em||!pw){$('auErr').textContent=t('errEmpty');return;}
-  try{ if(em.includes('@')) await A.signInWithEmailAndPassword(auth,em,pw);
+  try{ fresh=true; if(em.includes('@')) await A.signInWithEmailAndPassword(auth,em,pw);
    else { // ученики входят логином без домена: имя@alievai.com, потом старый имя@alievacademy.com
     const doms=['alievai.com','alievacademy.com'];
     for(let i=0;i<doms.length;i++){ try{ await A.signInWithEmailAndPassword(auth,em.toLowerCase()+'@'+doms[i],pw); break; } catch(e){ if(i===doms.length-1||!/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code||''))throw e; } } }
   }catch(e){err(e);} };
  $('auPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('auGo').click()});
  $('auG').onclick=async()=>{ $('auErr').textContent='';
-  try{ const pr=new A.GoogleAuthProvider(); pr.setCustomParameters({prompt:'select_account'}); await A.signInWithPopup(auth,pr,A.browserPopupRedirectResolver); }catch(e){err(e);} };
+  try{ fresh=true; const pr=new A.GoogleAuthProvider(); pr.setCustomParameters({prompt:'select_account'}); await A.signInWithPopup(auth,pr,A.browserPopupRedirectResolver); }catch(e){err(e);} };
  // во встроенных браузерах Instagram/TikTok Google не пускает
  if(/Instagram|FBAN|FBAV|TikTok|musical_ly|Line\//i.test(navigator.userAgent)) $('auG').hidden=true;
 }catch(e){ AUTH.ready=true; setUser(null); }
