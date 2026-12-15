@@ -73,7 +73,7 @@ service cloud.firestore {
     }
 
     // Уроки (videoId Bunny): только вошедший активный ученик, принявший правила защиты уроков,
-    // только открытые ему модули и не скрытые уроки.
+    // только открытые ему модули (или урок с флагом free — бесплатный урок 1) и не скрытые уроки.
     // Запрос ученика обязан содержать where('hidden', '==', false).
     match /lessons/{id} {
       allow read: if isAdmin()
@@ -81,7 +81,10 @@ service cloud.firestore {
             && studentDoc().data.get('consentAt', null) != null
             && studentDoc().data.get('consentV', null) != null
             && resource.data.hidden == false
-            && resource.data.module <= studentDoc().data.get('unlockedModules', 0));
+            && (resource.data.module <= studentDoc().data.get('unlockedModules', 0)
+                // Бесплатный урок (решение автора 15.12): урок с флагом free — любому ученику, в т.ч. тарифу 'free' (модулей 0).
+                // Запрос кабинета: where('free', '==', true) + where('hidden', '==', false)
+                || resource.data.get('free', false) == true));
       allow write: if isAdmin();
     }
 
@@ -125,7 +128,7 @@ service cloud.firestore {
         let d = request.resource.data;
         let plan = studentDoc().data.get('plan', 'basic');
         // на разбор — только уроки с флагом hwReview (решение автора 15.12: уроки 5 и 7–14) и только «Мини-группа»/«С наставником»
-        let review = plan != 'basic' && get(/databases/$(database)/documents/lessons/$(d.lessonId)).data.get('hwReview', false) == true;
+        let review = plan in ['mentor', 'group'] && get(/databases/$(database)/documents/lessons/$(d.lessonId)).data.get('hwReview', false) == true;
         return d.uid == request.auth.uid
           && d.lessonId is string && d.lessonId.size() > 0 && d.lessonId.size() <= 100
           && id == request.auth.uid + '_' + d.lessonId
