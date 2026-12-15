@@ -9,6 +9,10 @@
 <meta name="description" content="Онлайн-курс нейросетей: как делать видео нейросетью с нуля. Kling, Seedance, Midjourney, ElevenLabs. Первый мультик за неделю. Обучение AI в Бишкеке, Кыргызстане и СНГ.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://alievai.com/">
+<link rel="alternate" hreflang="ru" href="https://alievai.com/">
+<link rel="alternate" hreflang="ky" href="https://alievai.com/?lang=ky">
+<link rel="alternate" hreflang="x-default" href="https://alievai.com/">
+<script>/* ?lang=ky|ru|en: язык из ссылки (для hreflang) + canonical на себя */(function(){try{var m=/[?&]lang=(ru|ky|en)\b/.exec(location.search);if(!m)return;localStorage.setItem("lang",m[1]);if(m[1]!=="ru"){var c=document.querySelector('link[rel="canonical"]');if(c)c.href="https://alievai.com/?lang="+m[1];}}catch(e){}})();</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ALIEV AI LAB">
 <meta property="og:locale" content="ru_RU">
@@ -1112,6 +1116,7 @@ const i18n = {
 
 function setLang(lang) {
   const t = i18n[lang] || i18n.ru;
+  document.title = ({ ru: 'Курс нейросетей и ИИ-видео с нуля — ALIEV AI LAB, Бишкек', ky: 'Нейросеть курсу: ИИ-видео нөлдөн — ALIEV AI LAB, Бишкек', en: 'AI video course from scratch — ALIEV AI LAB, Bishkek' })[lang] || document.title;
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     if (t[key]) el.textContent = t[key];
