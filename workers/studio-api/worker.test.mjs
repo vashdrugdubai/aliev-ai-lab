@@ -833,6 +833,18 @@ await t('ФИО против имени в карточке: латиница/к
   if (!tg.some((x) => /^PHOTO ⚠ ФИО не совпадает \(в карточке: Айбек Алиев\)/.test(x))) throw new Error('нет ⚠: ' + tg.join(' | '));
 });
 
+await t('подпись правил: город/страна/провайдер/IP из Cloudflare + «⚠️ IP из другой страны»', async () => {
+  const { homeCountry, geoLine } = mod;
+  eq(homeCountry({ country: 'kg' }).cc, 'KG'); eq(homeCountry({ phone: '+996700111222' }).cc, 'KG'); eq(homeCountry({ phone: '+77011234567' }).cc, 'KZ');
+  eq(homeCountry({}, 'Mozilla/5.0 (iPhone) | 430×932 | Asia/Bishkek').cc, 'KG'); eq(homeCountry({}, ''), null);
+  eq(geoLine({ city: 'Vienna', country: 'AT', isp: 'CDNEXT Datacamp Limited', asn: 212238, ip: '192.132.192.22' }), 'Vienna, AT · провайдер CDNEXT Datacamp Limited (AS212238) · IP 192.132.192.22');
+  const withCf = (r, cf, ip) => { const x = new Request(r, { headers: new Headers([...r.headers, ['CF-Connecting-IP', ip]]) }); Object.defineProperty(x, 'cf', { value: cf }); return x; };
+  reset(); put('consents/u1', { v: 'r3', name: 'Нурдин Отунчиев', sig: 'data:image/png;base64,iVBORw0KGgo=', device: 'UA | 430×932 | Asia/Bishkek' }); put('students/u1', { email: 'nurdin@alievai.com', plan: 'basic', name: 'NURDIN OTUNCHIEV' });
+  eq((await W.fetch(withCf(req('/auth/consent-ip', { v: 'r3' }, 'user'), { city: 'Vienna', country: 'AT', asn: 212238, asOrganization: 'CDNEXT Datacamp Limited' }, '192.132.192.22'), env)).status, 200); await new Promise((r) => setTimeout(r, 20));
+  const c = store['consents/u1'].data; eq(c.ip, '192.132.192.22'); eq(c.city, 'Vienna'); eq(c.country, 'AT'); eq(c.isp, 'CDNEXT Datacamp Limited'); eq(c.asn, 212238); eq(c.homeCountry, 'KG'); eq(c.ipOther, true);
+  if (!tg.some((x) => /📍 По IP \(приблизительно\): Vienna, AT · провайдер CDNEXT Datacamp Limited \(AS212238\) · IP 192\.132\.192\.22\n⚠️ IP из другой страны \(в профиле KG\)/.test(x))) throw new Error('нет строки IP: ' + tg.join(' | '));
+});
+
 await t('ДЗ: /course/homework-notify — только mentor/group, только сданное, одно сообщение на сдачу, не чаще раза в минуту', async () => {
   reset(); put('students/u1', { name: 'Нурс Артелов', email: 'nurs@alievai.com', plan: 'basic' }); put('homework/u1_m1-l5', { status: 'submitted', link: 'https://x/1', comment: 'готово' }); put('homework/u1_m1-l3', { status: 'submitted', link: 'https://x/0' });
   eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l5' }, 'user'), env)).status, 403, 'базовый');

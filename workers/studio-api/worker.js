@@ -43,7 +43,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.78';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.79';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -258,7 +258,7 @@ export const devLabel = (d) => `${DEV_ICON[d.t] || '💻'} ${[d.os, d.br].filter
 export function mergeDevices(list, dev, where, now = Date.now()) {
   const arr = (Array.isArray(list) ? list : []).filter((d) => d && d.k && d.k !== dev.k).map((d) => ({ ...d, first: asDate(d.first), last: asDate(d.last) }));
   const old = (Array.isArray(list) ? list : []).find((d) => d && d.k === dev.k);
-  arr.unshift({ k: dev.k, t: dev.t, os: dev.os, br: dev.br, city: where.city, country: where.country, first: asDate(old?.first) || new Date(now), last: new Date(now), n: Number(old?.n || 0) + 1 });
+  arr.unshift({ k: dev.k, t: dev.t, os: dev.os, br: dev.br, city: where.city, country: where.country, ...(where.isp ? { isp: where.isp } : {}), first: asDate(old?.first) || new Date(now), last: new Date(now), n: Number(old?.n || 0) + 1 });
   return arr.slice(0, 10);
 }
 // места (не больше DEV_MAX): {ok, slots} — устройство есть или есть свободное место; {limit:true} — 3-е устройство
@@ -272,6 +272,23 @@ export function slotStep(list, dev, where, now = Date.now()) {
 }
 // что показываем ученику (без лишнего): ключ, тип, система, браузер, город, последний вход
 export const slotsOut = (slots) => (Array.isArray(slots) ? slots : []).map((d) => ({ k: d.k, t: devType(d.t, d.os), os: d.os || '', br: d.br || '', city: d.city || '', last: d.last instanceof Date ? d.last.toISOString() : String(d.last || '') }));
+// Где человек по IP — только данные Cloudflare (request.cf: city/region/country/asn/asOrganization), сторонних сервисов нет.
+// Город по IP приблизительный: VPN, iCloud Private Relay, хостинги и мобильные операторы часто дают другой город/страну.
+export function ipGeo(req) {
+  const cf = req.cf || {};
+  return { ip: String(req.headers.get('CF-Connecting-IP') || '').replace(/[^0-9a-fA-F:.]/g, '').slice(0, 45), city: clean(cf.city, 40), region: clean(cf.region, 40),
+    country: clean(cf.country, 4).toUpperCase(), asn: Number(cf.asn) || 0, isp: clean(cf.asOrganization, 60) };
+}
+export const geoLine = (g) => [[g.city, g.country].filter(Boolean).join(', ') || '—', g.isp || g.asn ? `провайдер ${g.isp || '—'}${g.asn ? ' (AS' + g.asn + ')' : ''}` : '', g.ip ? 'IP ' + g.ip : ''].filter(Boolean).join(' · ');
+// Страна ученика «по профилю»: поле students.country → код телефона → часовой пояс устройства из подписи
+const PHONE_CC = [['996', 'KG'], ['998', 'UZ'], ['992', 'TJ'], ['993', 'TM'], ['994', 'AZ'], ['995', 'GE'], ['971', 'AE'], ['966', 'SA'], ['974', 'QA'], ['374', 'AM'], ['375', 'BY'], ['380', 'UA'], ['90', 'TR'], ['76', 'KZ'], ['77', 'KZ'], ['7', 'RU'], ['82', 'KR'], ['49', 'DE'], ['44', 'GB'], ['1', 'US']];
+const TZ_CC = { 'Asia/Bishkek': 'KG', 'Asia/Frunze': 'KG', 'Asia/Almaty': 'KZ', 'Asia/Astana': 'KZ', 'Asia/Qostanay': 'KZ', 'Asia/Aqtobe': 'KZ', 'Asia/Aqtau': 'KZ', 'Asia/Oral': 'KZ', 'Asia/Atyrau': 'KZ', 'Asia/Qyzylorda': 'KZ', 'Asia/Tashkent': 'UZ', 'Asia/Samarkand': 'UZ', 'Asia/Dushanbe': 'TJ', 'Asia/Dubai': 'AE', 'Europe/Moscow': 'RU', 'Europe/Istanbul': 'TR', 'Asia/Seoul': 'KR' };
+export function homeCountry(st, device) {
+  const own = String(st?.country || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(own)) return { cc: own, src: 'profile' };
+  const p = String(st?.phone || '').replace(/\D/g, ''); if (p) for (const [c, cc] of PHONE_CC) if (p.startsWith(c)) return { cc, src: 'phone' };
+  const tz = (String(device || '').match(/\|\s*([A-Za-z_]+\/[A-Za-z_\/+-]+)\s*$/) || [])[1]; if (tz && TZ_CC[tz]) return { cc: TZ_CC[tz], src: 'tz' };
+  return null;
+}
 async function authLogin(env, D, me, b, cf, ctx) {
   const sid = String(b.sid || '').replace(/[^\w-]/g, '').slice(0, 64);
   const os = clean(b.os, 30), dev = { k: String(b.k || '').replace(/[^\w-]/g, '').slice(0, 40), os, br: clean(b.br, 30), t: devType(b.t, os) };
@@ -281,7 +298,7 @@ async function authLogin(env, D, me, b, cf, ctx) {
     if (!s) return { status: 200, body: { ok: true, none: true } };   // админ или клиент студии без кабинета — не считаем
     if (s.data.status === 'blocked') return { status: 200, body: { blocked: true, auto: !!s.data.blockAuto, reason: s.data.blockAuto ? '' : (s.data.blockReason || '') } };
     if (s.data.status === 'deleted') return { status: 200, body: { deleted: true } };
-    const now = Date.now(), where = { city: clean(cf?.city, 40), country: clean(cf?.country, 4) };
+    const now = Date.now(), where = { city: clean(cf?.city, 40), country: clean(cf?.country, 4), ...(cf?.asOrganization ? { isp: clean(cf.asOrganization, 60) } : {}), ...(Number(cf?.asn) ? { asn: Number(cf.asn) } : {}) };
     const st = slotStep(s.data.slots, dev, where, now);
     if (st.limit) {
       // 3-е устройство: не пускаем, сессию не трогаем; пишем попытку и (не чаще раза в 30 мин) — автору в Telegram
@@ -1989,19 +2006,21 @@ export default {
     if (req.method === 'POST' && path === '/auth/consent-ip') {
       try { const b = await req.json().catch(() => ({})), v = String(b.v || '').slice(0, 40), c = await D.get(`consents/${me.uid}`);
         if (!c || !v || c.data.v !== v) return json(409, { error: 'no_consent' }, origin);
-        if (!c.data.ip) { const cf = req.cf || {};
-          await D.commit([upd(`consents/${me.uid}`, { ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date() }, { merge: true })]);
+        if (!c.data.ip) { const g = ipGeo(req);
+          await D.commit([upd(`consents/${me.uid}`, { ...g, ipAt: new Date() }, { merge: true })]);
           // автору в Telegram: «✍ Правила подписаны» + картинка подписи (решение автора 14.12), один раз — вместе с первой записью IP
           try { const st = (await D.get(`students/${me.uid}`))?.data || {}, PL = PLAN_RU;
             // архив: каждая подписанная версия правил хранится отдельно и навсегда (consents_hist/{uid}_{v}) — новая подпись не затирает старую
             const cardName = String(st.name || ''), mism = !nameMatches(cardName, c.data.name);
-            await D.commit([upd(`consents/${me.uid}`, { cardName, nameMismatch: mism }, { merge: true })]);
+            // ⚠️ IP из другой страны — не ошибка, только пометка (VPN, роуминг, Private Relay)
+            const home = homeCountry(st, c.data.device), ipOther = !!(home && g.country && home.cc !== g.country);
+            await D.commit([upd(`consents/${me.uid}`, { cardName, nameMismatch: mism, homeCountry: home?.cc || '', homeSrc: home?.src || '', ipOther }, { merge: true })]);
             const hid = `consents_hist/${me.uid}_${v.replace(/[^A-Za-z0-9_.-]/g, '_')}`;
             if (!(await D.get(hid))) await D.commit([upd(hid, { uid: me.uid, name: c.data.name || '', sig: c.data.sig || '', v, text: c.data.text || '', at: c.data.at || new Date(), device: c.data.device || '',
-              ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date(), email: st.email || me.email || '', plan: st.plan || '', cardName, nameMismatch: mism })]);
+              ...g, ipAt: new Date(), email: st.email || me.email || '', plan: st.plan || '', cardName, nameMismatch: mism, homeCountry: home?.cc || '', ipOther })]);
             const when = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-            const geo = [cf.city, cf.country].filter(Boolean).join(', ') || '—';
-            const cap = (mism ? `⚠ ФИО не совпадает (в карточке: ${cardName || '—'})\n` : '') + `✍ Правила подписаны: ${c.data.name || '—'}, логин ${st.email || me.email || '—'}, тариф ${PL[st.plan] || st.plan || '—'}, ${when} (Дубай), ${geo}`;
+            const cap = (mism ? `⚠ ФИО не совпадает (в карточке: ${cardName || '—'})\n` : '') + `✍ Правила подписаны: ${c.data.name || '—'}, логин ${st.email || me.email || '—'}, тариф ${PL[st.plan] || st.plan || '—'}, ${when} (Дубай)`
+              + `\n📍 По IP (приблизительно): ${geoLine(g)}` + (ipOther ? `\n⚠️ IP из другой страны (в профиле ${home.cc}) — VPN/роуминг, не ошибка` : '');
             console.log('NOTIFY', cap); const tp = tgPhoto(env, c.data.sig, cap).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(tp); else await tp;
           } catch (e) { console.log('consent-tg', e.message); } }
         return json(200, { ok: true }, origin);
