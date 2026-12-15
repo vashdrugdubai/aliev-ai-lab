@@ -43,7 +43,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.73';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.74';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -1262,7 +1262,7 @@ export async function newTplSeedTick(env, D, enc) {
    cron один раз отправляет POST /jobs от тестового клиента e2e-kling (не админ, обычная цена ×1,5, свои кредиты),
    шаблон «Бокс», фото — ИИ-лицо из превью шаблона, галочка согласия. Токен разовый, лежит только в Firestore. */
 async function e2eMe(D, tok) {
-  if (tok.startsWith('e2e1:')) { const o = await D.get('studio_meta/e2e-onephoto');   // 15.12: проверка «Одно фото» через заказ клиента
+  if (tok.startsWith('e2e1:')) { const o = await D.get(OPE2E);   // 15.12: проверка «Одно фото» через заказ клиента
     return o?.data.token && o.data.token === tok && !o.data.used ? { uid: 'e2e-onephoto', email: 'e2e-onephoto@studio.test', admin: false, e2e: true } : null; }
   const d = await D.get('studio_meta/klinge2e');
   return d?.data.token && d.data.token === tok && !d.data.used ? { uid: 'e2e-kling', email: 'e2e-kling@studio.test', admin: false, e2e: true } : null;
@@ -1290,25 +1290,26 @@ export async function klingE2ETick(env, D, self) {
    Один раз (E2E_ONEPHOTO=1): тестовый клиент (не админ, не ученик → цена ×1,5), 300 кредитов, фотореалистичное ИИ-лицо (previews/boxing.jpg —
    то самое, что BytePlus отклонял как «real person»), галочка согласия. Итог — studio_meta/e2e-onephoto, раздел на /selftest и Telegram. */
 export const ONEPHOTO_E2E_CREDITS = 300;
+const OPE2E = 'studio_meta/e2e-onephoto-2';   // -2: первая попытка 15.12 ушла с 401 (токен e2e1: не узнавал вход), units не тратились
 export async function onephotoE2ETick(env, D, self) {
   if (env.E2E_ONEPHOTO !== '1' || !env.KLING_API_KEY) return;
-  const d = await D.get('studio_meta/e2e-onephoto');
+  const d = await D.get(OPE2E);
   if (d) {
     if (d.data.job && !d.data.done) { const j = await D.get(`studio_users/e2e-onephoto/jobs/${d.data.job}`);
       if (j && ['succeeded', 'failed', 'refunded'].includes(j.data.status)) { const u = await D.get('studio_users/e2e-onephoto');
-        await D.commit([upd('studio_meta/e2e-onephoto', { done: true, status: j.data.status, videoKey: j.data.videoKey || null, error: j.data.errorText || null, creditsAfter: Number(u?.data.credits || 0), doneAt: new Date() }, { merge: true })]);
+        await D.commit([upd(OPE2E, { done: true, status: j.data.status, videoKey: j.data.videoKey || null, error: j.data.errorText || null, creditsAfter: Number(u?.data.credits || 0), doneAt: new Date() }, { merge: true })]);
         await notify(env, `проверка «Одно фото — 10 образов» (тестовый клиент, Kling 3.0 Omni): ${j.data.status}. /selftest`); } }
     return;
   }
   const token = 'e2e1:' + rand(24);
-  await D.commit([upd('studio_meta/e2e-onephoto', { token, at: new Date() }), upd('studio_users/e2e-onephoto', { credits: ONEPHOTO_E2E_CREDITS }, { merge: true })]);
+  await D.commit([upd(OPE2E, { token, at: new Date() }), upd('studio_users/e2e-onephoto', { credits: ONEPHOTO_E2E_CREDITS }, { merge: true })]);
   const img = await fetch('https://alievai.com/previews/boxing.jpg'); const buf = new Uint8Array(await img.arrayBuffer());
   let bin = ''; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
   // как шлёт страница: модель шаблона по умолчанию (страница сама ставит kling30o; шлём seed25, чтобы проверить, что сервер не пустит на Seedance)
   const body = { model: 'seed25', res: '720p', duration: 15, ratio: '16:9', parts: 1, tpl: 'onephoto', vals: {}, prompt: 'One photo template test', title: 'Проверка: Одно фото — 10 образов', images: ['data:image/jpeg;base64,' + btoa(bin)], consent: true, audio: true };
   const r = await self.fetch(new Request(`${env.SELF_URL || SELF_URL}/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, Origin: 'https://alievai.com' }, body: JSON.stringify(body) }), env, { waitUntil: () => {} });
   const out = await r.json().catch(() => ({}));
-  await D.commit([upd('studio_meta/e2e-onephoto', { used: true, httpStatus: r.status, resp: JSON.stringify(out).slice(0, 500), job: out.jobs?.[0]?.id || null, model: out.jobs?.[0]?.model || null, charged: out.charged ?? null, creditsStart: ONEPHOTO_E2E_CREDITS, expect: videoPrice('kling30o', 15, false, '720p', '16:9', true, 1), done: !out.jobs }, { merge: true })]);
+  await D.commit([upd(OPE2E, { used: true, httpStatus: r.status, resp: JSON.stringify(out).slice(0, 500), job: out.jobs?.[0]?.id || null, model: out.jobs?.[0]?.model || null, charged: out.charged ?? null, creditsStart: ONEPHOTO_E2E_CREDITS, expect: videoPrice('kling30o', 15, false, '720p', '16:9', true, 1), done: !out.jobs }, { merge: true })]);
   if (!out.jobs) await notify(env, `проверка «Одно фото»: заказ не принят — ${r.status} ${JSON.stringify(out).slice(0, 200)}`);
 }
 function onephotoE2EHtml(e, base, esc) {
@@ -1832,7 +1833,7 @@ export default {
       let kt = null; try { kt = (await (await getDb()).get('studio_meta/klingtest'))?.data; } catch (e) {}
       let ct = null; try { ct = (await (await getDb()).get('studio_meta/cartoontest'))?.data; } catch (e) {}
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
-      const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null, oe = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; oe = (await (await getDb()).get('studio_meta/e2e-onephoto'))?.data; } catch (e) {}
+      const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null, oe = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; oe = (await (await getDb()).get(OPE2E))?.data; } catch (e) {}
       let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
@@ -1881,7 +1882,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-    let me; try { me = tok.startsWith('e2e:') ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
+    let me; try { me = /^e2e1?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
     try { await getDb(); } catch (e) { return json(500, { error: 'no_service_account' }, origin); }
     // мудборд: промпты и полные картинки — любому вошедшему (ученик или клиент студии)

@@ -435,6 +435,15 @@ await t('шаблон с лицами: с реальным фото → Kling 3.
   eq(mod.videoPrice('kling30', 5), 79); eq(mod.videoPrice('kling30', 10), 139); eq(mod.videoPrice('kling30', 15), 189);
   eq(mod.videoPrice('kling30', 5, true), 69); eq(mod.videoPrice('kling30', 10, true), 119); eq(mod.videoPrice('kling30', 15, true), 169);
 });
+await t('15.12 проверка «Одно фото» через заказ тестового клиента: Kling Omni, списано 169 (клиент ×1,5), один раз', async () => {
+  reset({ OPEN: '1', KLING_API_KEY: 'k', KLING_FACES: 'on', E2E_ONEPHOTO: '1' }); put('studio_meta/kling', { left: 60, syncAt: new Date().toISOString() });
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'ko1' } }) : Response.json({ data: [{ status: 'running' }] });
+  await W.scheduled({}, env, {});
+  const d = Object.entries(store).find(([k]) => /e2e-onephoto/.test(k))?.[1].data;
+  eq([d.httpStatus, d.model, d.charged, d.expect], [200, 'kling30o', 169, 169]);
+  const n = (calls.prov || []).filter((c) => c.method === 'POST' && /omni-video/.test(c.url)).length; await W.scheduled({}, env, {});
+  eq((calls.prov || []).filter((c) => c.method === 'POST' && /omni-video/.test(c.url)).length, n, 'один раз');
+});
 await t('Kling: мало units → 503 kling_low, кредиты не списаны, Telegram «Kling: мало units» (раз в час); < 30 — оповещение один раз', async () => {
   reset({ KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('studio_users/u1', { credits: 2000 }); put('studio_meta/kling', { left: 10, syncAt: new Date().toISOString() });
   provReply = () => Response.json({ code: 0, data: { id: 'kt1' } });
