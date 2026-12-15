@@ -233,6 +233,7 @@ button:disabled{opacity:.35;cursor:default}
       <div class="nav-item" onclick="showPage('students')" data-page="students"><span class="icon">👥</span> Ученики</div>
       <div class="nav-item" onclick="showPage('lessons')" data-page="lessons"><span class="icon">🎬</span> Уроки</div>
       <div class="nav-item" onclick="showPage('homework')" data-page="homework"><span class="icon">📝</span> Домашки <span id="hwBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
+      <div class="nav-item" onclick="showPage('reviews')" data-page="reviews"><span class="icon">💬</span> Отзывы <span id="rvBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('plans')" data-page="plans"><span class="icon">💎</span> Тарифы и цены</div>
       <div class="nav-item" onclick="showPage('domovoy')" data-page="domovoy"><span class="icon">🧙</span> Вопросы Домовому <span id="dmvBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('activity')" data-page="activity"><span class="icon">⚡</span> Журнал</div>
@@ -374,6 +375,20 @@ button:disabled{opacity:.35;cursor:default}
         <button class="btn btn-sm" id="hwF-all" onclick="renderHomework('all')">Все</button>
       </div>
       <div id="hwList"><div class="empty">—</div></div>
+    </div>
+
+    <!-- REVIEWS: отзывы учеников (15.12). Ученик пишет после 3-го урока → reviews/{uid} (pending).
+         «Опубликовать» копирует имя, оценку и текст (без логина) в reviews_public — их показывает главная. -->
+    <div id="page-reviews" class="page">
+      <div class="page-title">Отзывы</div>
+      <div class="page-sub">Ученики оставляют отзыв в кабинете после 3-го урока. На главную попадают только опубликованные вами. Пока опубликованных нет — блок «Отзывы» на главной скрыт.</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <button class="btn btn-sm" id="rvF-pending" onclick="renderReviews('pending')">На проверке</button>
+        <button class="btn btn-sm" id="rvF-approved" onclick="renderReviews('approved')">Опубликованы</button>
+        <button class="btn btn-sm" id="rvF-rejected" onclick="renderReviews('rejected')">Скрыты</button>
+        <button class="btn btn-sm" id="rvF-all" onclick="renderReviews('all')">Все</button>
+      </div>
+      <div id="rvList"><div class="empty">—</div></div>
     </div>
 
     <!-- ACTIVITY -->
@@ -534,6 +549,7 @@ button:disabled{opacity:.35;cursor:default}
   </div>
 </div>
 
+<script src="/js/receipt.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail }
@@ -653,7 +669,61 @@ window.showPage = function(name) {
   if (name === 'orders') { ordTab(S.ordTab || 'course'); pollTopupsBadge(); }
   if (name === 'plans') loadClub();
   if (name === 'homework') loadHomework();
+  if (name === 'reviews') loadReviews();
   if (name === 'domovoy') loadDomovoy();
+};
+
+// ── ОТЗЫВЫ (15.12) ──
+async function loadReviews() {
+  $('rvList').innerHTML = '<div class="empty">Загружаю…</div>';
+  try {
+    const snap = await getDocs(collection(db, 'reviews'));
+    S.reviews = []; snap.forEach(d => S.reviews.push({ id: d.id, ...d.data() }));
+    S.reviews.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+    rvBadge(); renderReviews(S.rvFilter || 'pending');
+  } catch (e) { $('rvList').innerHTML = `<div class="empty">Не удалось загрузить: ${esc(e.code || e.message)}</div>`; }
+}
+function rvBadge() { const n = (S.reviews || []).filter(r => r.status === 'pending').length; const b = $('rvBadge'); if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; } }
+const RV_ST = { pending: '<span class="badge" style="background:rgba(246,201,14,.15);color:#f6c90e">на проверке</span>', approved: '<span class="badge" style="background:rgba(52,199,89,.15);color:var(--green)">опубликован</span>', rejected: '<span class="badge">скрыт</span>' };
+window.renderReviews = function (f) {
+  S.rvFilter = f;
+  ['pending', 'approved', 'rejected', 'all'].forEach(k => $('rvF-' + k).classList.toggle('btn-cyan', k === f));
+  const list = (S.reviews || []).filter(r => f === 'all' || r.status === f);
+  if (!list.length) { $('rvList').innerHTML = '<div class="empty">Пока ничего нет</div>'; return; }
+  $('rvList').innerHTML = list.map(r => {
+    const st = S.students.find(s => s.id === r.id) || {};
+    return `<div style="border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:rgba(255,255,255,.02)">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
+        <div><b>${esc(r.name)}</b> <span style="color:#ffd166">${'★'.repeat(r.rating || 0)}</span> <span style="color:var(--muted);font-size:12px">${esc(st.name || '')} · ${esc(st.email || r.id)} · ${esc(planName(st.plan))}</span></div>
+        <div style="font-size:12px;color:var(--muted)">${fmtDate(r.updatedAt)} ${RV_ST[r.status] || ''}</div>
+      </div>
+      <div style="font-size:14px;white-space:pre-line;margin:8px 0">${esc(r.text)}</div>
+      ${r.note ? `<div style="font-size:12px;color:var(--muted)">Причина: ${esc(r.note)}</div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        ${r.status !== 'approved' ? `<button class="btn btn-sm btn-cyan" onclick="reviewAct('${esc(r.id)}','approve',this)">Опубликовать на сайте</button>` : ''}
+        ${r.status !== 'rejected' ? `<button class="btn btn-sm" onclick="reviewAct('${esc(r.id)}','reject',this)">${r.status === 'approved' ? 'Снять с сайта' : 'Не публиковать'}</button>` : ''}
+      </div></div>`;
+  }).join('');
+};
+window.reviewAct = async function (id, act, btn) {
+  const r = (S.reviews || []).find(x => x.id === id); if (!r) return;
+  let note = '';
+  if (act === 'reject') { note = prompt('Причина (ученик увидит её в кабинете). Можно оставить пустым:', '') ; if (note === null) return; note = note.trim().slice(0, 200); }
+  btn.disabled = true;
+  try {
+    const b = writeBatch(db);
+    if (act === 'approve') {
+      b.set(doc(db, 'reviews_public', id), { name: r.name, text: r.text, rating: r.rating || 5, approvedAt: serverTimestamp() });
+      b.update(doc(db, 'reviews', id), { status: 'approved', note: deleteField(), checkedAt: serverTimestamp() });
+    } else {
+      b.delete(doc(db, 'reviews_public', id));
+      b.update(doc(db, 'reviews', id), { status: 'rejected', note, checkedAt: serverTimestamp() });
+    }
+    await b.commit();
+    Object.assign(r, { status: act === 'approve' ? 'approved' : 'rejected', note: act === 'approve' ? '' : note });
+    logActivity(`Отзыв ${act === 'approve' ? 'опубликован' : 'скрыт'}: ${r.name}`);
+    rvBadge(); renderReviews(S.rvFilter);
+  } catch (e) { btn.disabled = false; alert('Не удалось сохранить: ' + (e.code || e.message)); }
 };
 
 // ── ДОМАШКИ ──
@@ -706,6 +776,7 @@ async function loadAll() {
   pollOrdersBadge();
   if (/^#(topups|orders)$/.test(location.hash)) { S.ordTab = location.hash === '#topups' ? 'topup' : 'course'; showPage('orders'); }   // ссылка из Telegram
   getDocs(collection(db, 'homework')).then(snap => { S.homework = []; snap.forEach(d => S.homework.push({ id: d.id, ...d.data() })); hwBadge(); }).catch(() => {});
+  getDocs(collection(db, 'reviews')).then(snap => { S.reviews = []; snap.forEach(d => S.reviews.push({ id: d.id, ...d.data() })); rvBadge(); }).catch(() => {});
 }
 
 // ── PLANS ────────────────────────────────────────────
@@ -1128,7 +1199,8 @@ window.loadOrders = async function(f) {
       const wa = 'https://wa.me/' + String(o.phone || '').replace(/\D/g, '');
       const act = ['new', 'pending'].includes(o.status)
         ? `<button class="btn btn-sm btn-cyan" onclick="confirmOrder('${esc(o.order)}')">Подтвердить</button> <button class="btn btn-sm" onclick="declineOrder('${esc(o.order)}')">Отклонить</button>`
-        : (o.login ? `<span style="font-size:12px;color:var(--muted)">${esc(o.login)}</span>` : '');
+        : (o.login ? `<span style="font-size:12px;color:var(--muted)">${esc(o.login)}</span>` : '')
+          + (o.status === 'paid' ? ` <button class="btn btn-sm" title="Электронное подтверждение оплаты для покупателя" onclick="orderReceipt('${esc(o.order)}')">🧾 PDF</button>` : '');
       return `<tr><td data-label="Дата" style="font-size:12px;color:var(--muted)">${fmtDate(o.createdAt)}</td>
         <td data-label="Покупатель">${esc(o.name)}<div style="font-size:12px"><a href="${wa}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(o.phone)}</a></div></td>
         <td data-label="Тариф">${planBadge(o.plan)}</td><td data-label="Сумма"><b>${money(o.amount)}</b> сом</td>
@@ -1136,6 +1208,11 @@ window.loadOrders = async function(f) {
         <td data-label="Статус"><span class="${st[1]}">${st[0]}</span>${o.note ? `<div style="font-size:11px;color:var(--muted)">${esc(o.note)}</div>` : ''}</td><td>${act}</td></tr>`;
     }).join('') : '<tr><td colspan="7" class="empty">Заявок нет</td></tr>';
   } catch (e) { $('ordersBody').innerHTML = `<tr><td colspan="7" class="empty">Сервер не ответил: ${esc(e.message)}</td></tr>`; }
+};
+// 15.12: электронное подтверждение оплаты (сумма, дата, код) — PDF для покупателя, можно отправить в WhatsApp
+window.orderReceipt = function (id) {
+  const o = (S.orders || []).find(x => x.order === id); if (!o || !window.AALReceipt) return;
+  window.AALReceipt.download({ code: o.code, amount: o.amount, date: o.doneAt || o.createdAt, plan: o.plan, name: o.name, login: o.login, lang: 'ru' });
 };
 // счётчики: на каждой вкладке свой, в меню — сумма новых заявок (курс + пополнение)
 function updateOrdersBadge() {
@@ -1215,6 +1292,8 @@ async function finishOrder(uid, email, password) {
   const o = S.pendingOrder; S.pendingOrder = null; if (!o) return;
   try {
     const j = await studioApi('/admin/course/confirm', { order: o.order, uid, login: email, password });
+    // 15.12: данные оплаты сразу в карточку (для текста WhatsApp с подтверждением оплаты); на сервере они тоже записаны
+    const su = S.students.find(s => s.id === uid); if (su) Object.assign(su, { courseOrder: o.order, paidAmount: o.amount, paidAt: { seconds: Date.now() / 1000 } });
     logActivity(`Оплата курса подтверждена: ${email}, ${planName(o.plan)}, ${money(o.amount)} сом${j.credits ? `, +${j.credits} кр. студии` : ''}`);
     if (S.ordersFilter) loadOrders(S.ordersFilter);
     return `Оплата подтверждена, доступ открыт${j.credits ? `, начислено ${j.credits} кредитов студии` : ''}. Покупатель видит логин и пароль на сайте — отправьте их ещё и в WhatsApp:`;
@@ -1240,7 +1319,13 @@ window.phoneHint = function(inputId, hintId) {
 };
 function waText(u) {
   const c = S.creds[u.id] || {}, pw = c.password ? c.password : (c.selfChangedAt ? 'вы сменили его сами при первом входе' : '— (спросите у меня)');
-  return `Здравствуйте, ${u.name || ''}! Добро пожаловать в ALIEV AI LAB 🎬\nТариф: ${planName(u.plan)}\nВход: https://alievai.com\nЛогин: ${shortLogin(u.email)}\nПароль: ${pw}\nПосле входа подпишите правила в кабинете и начинайте с Урока 1. Вопросы — пишите сюда.`;
+  return `Здравствуйте, ${u.name || ''}! Добро пожаловать в ALIEV AI LAB 🎬\nТариф: ${planName(u.plan)}\nВход: https://alievai.com\nЛогин: ${shortLogin(u.email)}\nПароль: ${pw}\nПосле входа подпишите правила в кабинете и начинайте с Урока 1. Вопросы — пишите сюда.` + payText(u);
+}
+// 15.12: электронное подтверждение оплаты в том же сообщении: сумма, дата, код заявки; PDF — в кабинете
+function payText(u) {
+  if (!u.paidAmount || !window.AALReceipt) return '';
+  const code = window.AALReceipt.codeOf(u.courseOrder);
+  return `\n\n🧾 Подтверждение оплаты\nСумма: ${money(u.paidAmount)} сом\nДата: ${window.AALReceipt.fmtDate(u.paidAt, 'ru')}${code ? `\nКод заявки: ${code}` : ''}\nПолучатель в MBank: ${window.AALReceipt.RECIPIENT}\nPDF-подтверждение можно скачать в кабинете (блок «Подтверждение оплаты»).`;
 }
 window.syncWaBtn = function(btnId, inputId) {
   const b = $(btnId); if (!b) return; const n = normPhone(inputId ? $(inputId).value : '');

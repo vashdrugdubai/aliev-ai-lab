@@ -559,7 +559,65 @@
   };
   window.updateCert = updateCert;
   window.renderModules = renderModules; window.updateProgress = updateProgress;
-  window.refreshProgram = async function () { renderModules(); updateProgress(); updateCert(false); await loadProgramLessons(); renderModules(); updateProgress(); if (window.loadMyHomework) await window.loadMyHomework(); updateCert(); };
+
+  // ── 15.12: подтверждение оплаты (PDF) — из карточки ученика: paidAmount, paidAt, courseOrder (код AAL-XXXXX) ──
+  function renderPayReceipt() {
+    const u = window._currentUser, d = u?.data || {}, sec = document.getElementById('payRcpSection');
+    if (!sec) return;
+    if (u?.preview || !d.paidAmount || !window.AALReceipt) { sec.style.display = 'none'; return; }
+    const R = window.AALReceipt, code = R.codeOf(d.courseOrder);
+    const rd = { code, amount: d.paidAmount, date: d.paidAt, plan: d.plan, name: d.name || '', login: u.email, lang: 'ru' };
+    document.getElementById('payRcpInfo').textContent = 'Оплачено ' + Number(d.paidAmount).toLocaleString('ru-RU') + ' сом · ' + R.fmtDate(d.paidAt, 'ru') + (code ? ' · код ' + code : '') + '. Получатель платежа в MBank: ' + R.RECIPIENT + '.';
+    document.getElementById('payRcpBtn').onclick = () => R.download(rd);
+    sec.style.display = '';
+  }
+  // ── 15.12: отзыв после 3-го урока → reviews/{uid} со статусом pending; на сайт попадает только после проверки автором ──
+  let rvRating = 0, rvLoaded = false;
+  function rvStars() {
+    const box = document.getElementById('rvStars'); if (!box) return;
+    box.innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-label="${n}" class="${n <= rvRating ? 'on' : ''}" data-n="${n}">★</button>`).join('');
+    box.querySelectorAll('button').forEach(b => b.onclick = () => { rvRating = +b.dataset.n; rvStars(); });
+  }
+  async function renderReview() {
+    const u = window._currentUser, sec = document.getElementById('reviewSection'); if (!sec || !u || u.preview) return;
+    const seen = new Set(u.data?.viewedLessons || []), L = window._progLessons;
+    if (!L) return;
+    const watched = Object.values(L).flat().filter(l => !isIntro(l) && seen.has(l.id)).length;
+    if (watched < 3) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    if (rvLoaded) return; rvLoaded = true;
+    const fb = window._fb, st = document.getElementById('rvState');
+    document.getElementById('rvName').value = (u.data?.name || '').split(/\s+/)[0] || '';
+    rvRating = 5; rvStars();
+    try {
+      const s = await fb.getDoc(fb.doc(fb.db, 'reviews', u.uid));
+      if (s.exists()) {
+        const r = s.data(); rvRating = r.rating || 5; rvStars();
+        document.getElementById('rvText').value = r.text || ''; document.getElementById('rvName').value = r.name || ''; document.getElementById('rvOk').checked = !!r.showOk;
+        st.textContent = r.status === 'approved' ? '✅ Ваш отзыв опубликован на сайте. Спасибо! Если измените его, он снова уйдёт на проверку.'
+          : r.status === 'rejected' ? 'Отзыв не прошёл проверку' + (r.note ? ': ' + r.note : '') + '. Можно исправить и отправить снова.'
+          : '⏳ Отзыв на проверке у Айбека. Можно поправить текст и отправить ещё раз.';
+        document.getElementById('rvSend').textContent = 'Обновить отзыв';
+      }
+    } catch (e) { console.warn('reviews', e.code || e.message); }
+    document.getElementById('rvSend').onclick = sendReview;
+  }
+  async function sendReview() {
+    const u = window._currentUser, fb = window._fb, msg = document.getElementById('rvMsg'), btn = document.getElementById('rvSend');
+    const text = document.getElementById('rvText').value.trim().replace(/\s+\n/g, '\n'), name = document.getElementById('rvName').value.trim().replace(/\s+/g, ' ');
+    if (text.length < 20) { msg.textContent = 'Напишите хотя бы пару предложений (от 20 символов).'; return; }
+    if (name.length < 2) { msg.textContent = 'Укажите, как подписать отзыв.'; return; }
+    if (!document.getElementById('rvOk').checked) { msg.textContent = 'Отметьте галочку — без неё отзыв нельзя показать на сайте.'; return; }
+    btn.disabled = true; msg.textContent = 'Отправляем…';
+    try {
+      await fb.setDoc(fb.doc(fb.db, 'reviews', u.uid), { name: name.slice(0, 40), text: text.slice(0, 1000), rating: rvRating || 5, showOk: true, status: 'pending', updatedAt: fb.serverTimestamp() });
+      msg.textContent = ''; document.getElementById('rvState').textContent = '⏳ Спасибо! Отзыв отправлен Айбеку на проверку. После проверки он может появиться на сайте.';
+      btn.textContent = 'Обновить отзыв';
+    } catch (e) { msg.textContent = 'Не получилось отправить: ' + (e.code === 'permission-denied' ? 'отзыв можно оставить после 3-го урока.' : 'нет связи, попробуйте ещё раз.'); }
+    btn.disabled = false;
+  }
+  window.renderExtras = function () { try { renderPayReceipt(); } catch (e) {} renderReview(); };
+  window.refreshProgram = async function () { renderModules(); updateProgress(); updateCert(false); await loadProgramLessons(); renderModules(); updateProgress(); if (window.loadMyHomework) await window.loadMyHomework(); updateCert(); window.renderExtras && window.renderExtras(); };
 </script>
 
 <style>
@@ -1019,6 +1077,16 @@
   @media (max-width: 480px) { .fu-user-email { display: none; } .fu-logo-text { display: none; } .fu-club-btn { padding: 6px 10px; font-size: 12px; } }
   .dash-studio-wrap { padding: 2rem 2.5rem 0; background: #03090c; }
   .dash-devices-wrap { padding: 0 2.5rem 3.5rem; background: #03090c; }
+  #payRcpSection, #reviewSection { padding-bottom: 1.6rem; }
+  .rv-btn { margin-top: .9rem; background: linear-gradient(135deg,#4ecdc4,#2a9d8f); color: #001014; border: 0; border-radius: 10px; padding: .7rem 1.2rem; font: 600 14px 'DM Sans',sans-serif; cursor: pointer; }
+  .rv-btn:disabled { opacity: .5; cursor: default; }
+  .rv-form { display: flex; flex-direction: column; gap: .7rem; margin-top: .8rem; }
+  .rv-form textarea, .rv-form input[type=text], .rv-form #rvName { width: 100%; background: rgba(0,0,0,.35); border: 1px solid rgba(78,205,196,.25); border-radius: 10px; color: #e6f1f3; padding: .7rem .8rem; font: 15px 'DM Sans',sans-serif; resize: vertical; }
+  .rv-stars { display: flex; gap: .3rem; }
+  .rv-stars button { background: none; border: 0; font-size: 28px; line-height: 1; cursor: pointer; color: rgba(255,255,255,.25); padding: 0 .1rem; }
+  .rv-stars button.on { color: #ffd166; }
+  .rv-ok { font-size: 13px; color: rgba(200,216,224,.8); display: flex; gap: .5rem; align-items: flex-start; }
+  .rv-form .rv-btn { align-self: flex-start; }
   .dash-devices { max-width: 980px; margin: 0 auto; padding: 1.3rem 1.5rem; border-radius: 16px; border: 1px solid rgba(78,205,196,.18); background: rgba(10,22,32,.75); }
   .dd-t { font-size: 16px; color: #e3f1f4; font-weight: 600; }
   .dd-n { font-size: 12px; font-weight: 500; color: #4ecdc4; border: 1px solid rgba(78,205,196,.35); border-radius: 20px; padding: 2px 9px; margin-left: 6px; vertical-align: 2px; }
@@ -1514,6 +1582,30 @@
         <div class="dd-s">Курс открыт на 2 устройствах — например, телефон и ноутбук. Чтобы войти с нового, выйдите здесь на одном из старых.</div></div>
       <div id="devList" class="dd-list"></div>
       <div id="devMsg" class="dd-msg"></div>
+    </div>
+  </section>
+
+  <!-- 15.12: подтверждение оплаты (PDF) и отзыв после 3-го урока (сначала на модерацию автору) -->
+  <section class="dash-devices-wrap" id="payRcpSection" style="display:none">
+    <div class="dash-devices">
+      <div class="dd-head"><div class="dd-t">🧾 Подтверждение оплаты</div>
+        <div class="dd-s" id="payRcpInfo"></div></div>
+      <button class="rv-btn" id="payRcpBtn" type="button">Скачать подтверждение (PDF)</button>
+    </div>
+  </section>
+  <section class="dash-devices-wrap" id="reviewSection" style="display:none">
+    <div class="dash-devices">
+      <div class="dd-head"><div class="dd-t">💬 Оставить отзыв</div>
+        <div class="dd-s" id="rvSub">Вы прошли 3 урока — расскажите, как вам курс. Отзыв сначала прочитает Айбек, и только после проверки он может появиться на сайте.</div></div>
+      <div id="rvState" class="dd-msg"></div>
+      <form id="rvForm" class="rv-form" onsubmit="return false">
+        <div class="rv-stars" id="rvStars" role="radiogroup" aria-label="Оценка"></div>
+        <textarea id="rvText" maxlength="1000" rows="4" placeholder="Что получилось, что понравилось, что было сложно (от 20 символов)"></textarea>
+        <input id="rvName" maxlength="40" placeholder="Как подписать отзыв (например: Айгуль, Бишкек)">
+        <label class="rv-ok"><input type="checkbox" id="rvOk"> Разрешаю показать этот отзыв на сайте alievai.com с этим именем</label>
+        <button class="rv-btn" id="rvSend" type="button">Отправить на проверку</button>
+        <div id="rvMsg" class="dd-msg"></div>
+      </form>
     </div>
   </section>
 
@@ -2392,6 +2484,7 @@
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
-<script src="/domovoy/domovoy.js?v=4" defer></script>
+<script src="/js/receipt.js?v=1" defer></script>
+<script src="/domovoy/domovoy.js?v=5" defer></script>
 </body>
 </html>

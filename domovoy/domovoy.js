@@ -32,7 +32,7 @@
       left: 'Осталось сообщений сегодня: {n}', limit: 'На сегодня лимит вопросов закончился. Напишите Айбеку в WhatsApp — он ответит лично.',
       off: 'Я помогаю только по курсу и студии.', think: 'Домовой думает…', err: 'Не получилось ответить. Напишите Айбеку в WhatsApp.', show: 'Показать тарифы',
       chips: [
-        ['Тарифы и цены', 'Тарифов три: «Базовый», «С наставником» и «Мини-группа». Цены и что входит — в разделе «Тарифы», сейчас покажу.', 'plans'],
+        ['Тарифы и цены', 'Тарифов три. «Базовый»: Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии. «Мини-группа» и «С наставником» — весь курс, 14 уроков. Цены и что входит — в разделе «Тарифы», сейчас покажу.', 'plans'],
         ['Как оплатить через MBank?', 'Нажмите «Купить» у тарифа, впишите имя и WhatsApp и оплатите по QR в MBank. Оплату проверяем с 9:00 до 22:00 по Бишкеку, обычно до часа, и открываем доступ в кабинет.'],
         ['Как войти в кабинет?', 'Логин и пароль появляются на сайте сразу после подтверждения оплаты. Вход — alievai.com/kabinet. Активным может быть только один вход: если войти на другом устройстве, первое выйдет. Забыли пароль — напишите Айбеку в WhatsApp.'],
         ['Что такое студия?', 'ALIEV AI Studio — наша студия ИИ-видео прямо на сайте: шаблоны, свои герои, голоса. Посмотреть можно без входа, вход нужен, чтобы создать ролик и оплатить кредиты. Ученикам курса кредиты дешевле.'],
@@ -44,7 +44,7 @@
       left: 'Бүгүн калган билдирүүлөр: {n}', limit: 'Бүгүнкү суроолор лимити бүттү. Айбекке WhatsApp аркылуу жазыңыз — өзү жооп берет.',
       off: 'Мен курс жана студия боюнча гана жардам берем.', think: 'Домовой ойлонуп жатат…', err: 'Жооп бере албадым. Айбекке WhatsApp аркылуу жазыңыз.', show: 'Тарифтерди көрсөтүү',
       chips: [
-        ['Тарифтер жана баалар', 'Үч тариф бар: «Базалык», «Насаатчы менен» жана «Мини-топ». Баалары жана эмне кирери «Тарифтер» бөлүмүндө — азыр көрсөтөм.', 'plans'],
+        ['Тарифтер жана баалар', 'Үч тариф бар. «Базалык»: 1-модуль = 8 сабак (15–30 сек мультфильм) + студиянын 1 000 кредити. «Мини-топ» жана «Устат менен» — толук курс, 14 сабак. Баалары жана эмне кирери «Тарифтер» бөлүмүндө — азыр көрсөтөм.', 'plans'],
         ['MBank менен кантип төлөйм?', 'Тарифтеги «Сатып алуу» баскычын басып, атыңызды жана WhatsApp жазыңыз да, MBank’та QR боюнча төлөңүз. Төлөмдү Бишкек убактысы менен 9:00–22:00 текшеребиз, адатта бир сааттын ичинде, анан кабинет ачылат.'],
         ['Кабинетке кантип кирем?', 'Логин менен сырсөз төлөм ырасталгандан кийин дароо сайтта көрүнөт. Кирүү — alievai.com/kabinet. Бир эле учурда бир гана кирүү иштейт: башка түзмөктөн кирсеңиз, биринчиси чыгып калат. Сырсөздү унутсаңыз — Айбекке WhatsApp аркылуу жазыңыз.'],
         ['Студия деген эмне?', 'ALIEV AI Studio — сайттагы ИИ-видео студиябыз: шаблондор, өз каармандарыңыз, үндөр. Кирбей эле карасаңыз болот, ролик жасап, кредит төлөө үчүн кирүү керек. Курстун окуучуларына кредиттер арзаныраак.'],
@@ -56,7 +56,7 @@
       left: 'Messages left today: {n}', limit: 'You’ve reached today’s question limit. Message Aibek on WhatsApp — he’ll reply personally.',
       off: 'I only help with the course and the studio.', think: 'Domovoy is thinking…', err: 'Couldn’t answer. Please message Aibek on WhatsApp.', show: 'Show plans',
       chips: [
-        ['Plans and prices', 'There are three plans: Basic, With mentor and Mini-group. Prices and what’s included are in the Plans section — I’ll show you.', 'plans'],
+        ['Plans and prices', 'There are three plans. Basic: Module 1 = 8 lessons (a 15–30 sec cartoon) + 1,000 studio credits. Mini-group and With mentor: the full course, 14 lessons. Prices and what’s included are in the Plans section — I’ll show you.', 'plans'],
         ['How to pay with MBank?', 'Tap “Buy” on a plan, enter your name and WhatsApp, and pay by QR in MBank. We check payments 9:00–22:00 Bishkek time, usually within an hour, then open your account.'],
         ['How do I log in?', 'Your login and password appear on the site right after your payment is confirmed. Log in at alievai.com/kabinet. Only one active login is allowed: signing in on another device logs out the first. Forgot your password? Message Aibek on WhatsApp.'],
         ['What is the studio?', 'ALIEV AI Studio is our AI video studio right on the site: templates, your own characters, voices. You can look around without logging in; logging in is needed to create videos and pay for credits. Course students get cheaper credits.'],

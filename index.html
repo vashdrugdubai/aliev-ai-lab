@@ -183,6 +183,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .prog-head{margin-bottom:56px}
 .week{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;padding:56px 0;border-top:1px solid var(--line)}
 .week-side{position:sticky;top:96px;align-self:start}
+.rev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:40px}
+.rev-card{border:1px solid rgba(78,205,196,.22);border-radius:18px;padding:22px;background:rgba(10,22,32,.6)}
+.rev-card .st{color:#ffd166;letter-spacing:2px;font-size:15px}.rev-card p{margin:10px 0 14px;line-height:1.55;color:#d2d2d7;white-space:pre-line}.rev-card b{font-size:14px;color:#fff}
+.week-tag{display:inline-block;margin-top:12px;font-size:13px;font-weight:600;color:#8fe8d8;border:1px solid rgba(78,205,196,.35);border-radius:999px;padding:4px 12px}
+.prog-note{max-width:680px;margin:18px auto 0;color:#a1a1a6;font-size:16px;line-height:1.5}
 .week-side h3{font-size:clamp(26px,3.2vw,38px);font-weight:700;letter-spacing:-.025em;line-height:1.1;text-wrap:balance}
 .lessons{list-style:none;display:grid}
 .lessons li{display:flex;gap:20px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line);font-size:clamp(18px,1.8vw,21px);font-weight:500;letter-spacing:-.01em}
@@ -501,7 +506,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
      "name": "Сколько длится курс?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "14 уроков по 5–12 минут. Первый мультик 15–30 секунд — за неделю, фильм 1–2 минуты — за 2 недели. В неделю — около часа на уроки и ещё 3–5 часов на практику. Доступ к урокам — на весь срок работы платформы."
+      "text": "Весь курс — 14 уроков по 5–12 минут (в тарифах «Мини-группа» и «С наставником»; в «Базовом» — Модуль 1: 8 уроков). Первый мультик 15–30 секунд — за неделю, фильм 1–2 минуты — за 2 недели. В неделю — около часа на уроки и ещё 3–5 часов на практику. Доступ к урокам — на весь срок работы платформы."
      }
     },
     {
@@ -509,7 +514,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
      "name": "Какие есть тарифы?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "«Базовый» — 4 999 сом: модуль 1 и 1 000 кредитов студии. «Мини-группа» — 17 499 сом: весь курс, проверка домашек в Telegram-группе, 1 000 кредитов. «С наставником» — 43 999 сом по акции до 31 января 2027 года (обычная цена 87 499): личная проверка домашек, Zoom в мини-группе по договорённости, 3 000 кредитов, мест мало."
+      "text": "«Базовый» — 4 999 сом: Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии. «Мини-группа» — 17 499 сом: весь курс (14 уроков), проверка домашек в Telegram-группе, 1 000 кредитов. «С наставником» — 43 999 сом по акции до 31 января 2027 года (обычная цена 87 499): личная проверка домашек, Zoom в мини-группе по договорённости, 3 000 кредитов, мест мало."
      }
     },
     {
@@ -606,7 +611,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     <button class="popup-close" aria-label="✕" onclick="document.getElementById('helpOverlay').classList.remove('open')">✕</button>
     <div class="popup-title"><span data-i18n="help">Нужна помощь?</span></div>
     <h4>WhatsApp</h4>
-    <p><a href="https://wa.me/971589300286">+971 589 300 286</a><br><a href="mailto:vashdrugdubai@gmail.com">vashdrugdubai@gmail.com</a></p>
+    <p><a href="https://wa.me/971589300286">+971 589 300 286</a><br><a href="mailto:aybek.alliev@gmail.com">aybek.alliev@gmail.com</a></p>
     <div class="popup-divider"></div>
     <h4>Instagram</h4>
     <p><a href="https://instagram.com/alievkgz">@alievkgz</a></p>
@@ -685,7 +690,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     <p class="lead rv d2" style="margin-top:18px"><span data-i18n="about_p2">За первую неделю вы сделаете короткий мультик на 15–30 секунд, за 2 недели — фильм на 1–2 минуты. В бонусе — explainer-видео и презентации.</span></p>
     <div class="about-grid">
       <div class="stat rv"><b class="grad">2</b><span data-i18n="stat1">недели · 14 уроков</span></div>
-      <div class="stat rv d1"><b class="grad">14</b><span data-i18n="stat2">видеоуроков</span></div>
+      <div class="stat rv d1"><b class="grad">14</b><span data-i18n="stat2">видеоуроков во всём курсе</span></div>
       <div class="stat rv d2"><b class="grad">∞</b><span data-i18n="stat3">доступ к урокам на весь срок работы платформы</span></div>
     </div>
     <div class="feats">
@@ -715,10 +720,11 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     <div class="prog-head center">
       <div class="eyebrow rv"><span data-i18n="modules_title">Что вас ждёт</span></div>
       <h2 class="h-l rv"><span data-i18n="prog_title">14 уроков. От идеи до фильма.</span></h2>
+      <p class="prog-note rv d1"><span data-i18n="prog_note">14 уроков — весь курс, в тарифах «Мини-группа» и «С наставником». «Базовый»: Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии.</span></p>
     </div>
     
     <div class="week">
-      <div class="week-side rv"><h3><span data-i18n="g1">Неделя 1 · Первый мультик 15–30 секунд</span></h3></div>
+      <div class="week-side rv"><h3><span data-i18n="g1">Неделя 1 · Первый мультик 15–30 секунд</span></h3><div class="week-tag"><span data-i18n="g1_tag">Модуль 1 · во всех тарифах</span></div></div>
       <ol class="lessons">
         <li class="rv"><span class="n">01</span><span data-i18n="l1">Как устроен курс: путь от идеи до мультика</span></li>
         <li class="rv"><span class="n">02</span><span data-i18n="l2">Что умеют нейросети и регистрация в сервисах</span></li>
@@ -731,7 +737,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       </ol>
     </div>
     <div class="week">
-      <div class="week-side rv"><h3><span data-i18n="g2">Неделя 2 · Фильм 1–2 минуты</span></h3></div>
+      <div class="week-side rv"><h3><span data-i18n="g2">Неделя 2 · Фильм 1–2 минуты</span></h3><div class="week-tag"><span data-i18n="g2_tag">Модуль 2 · Мини-группа и С наставником</span></div></div>
       <ol class="lessons">
         <li class="rv"><span class="n">09</span><span data-i18n="l9">Сценарий серии: сцены и диалоги</span></li>
         <li class="rv"><span class="n">10</span><span data-i18n="l10">Реальные герои коллажем: один облик в каждой сцене</span></li>
@@ -741,7 +747,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       </ol>
     </div>
     <div class="week">
-      <div class="week-side rv"><h3><span data-i18n="g3">Бонус</span></h3></div>
+      <div class="week-side rv"><h3><span data-i18n="g3">Бонус</span></h3><div class="week-tag"><span data-i18n="g3_tag">Бонус · Мини-группа и С наставником</span></div></div>
       <ol class="lessons">
         <li class="rv"><span class="n">14</span><span data-i18n="l14">Explainer-видео и презентации</span></li>
       </ol>
@@ -787,7 +793,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
         <div class="astats rv">
           <div class="acmp"><b><s>$2500</s><i>→</i><em data-i18n="stat_from">от 4 999 сом</em></b><span data-i18n="stat_paid">я заплатил — вы получаете то же в разы дешевле</span></div>
           <div><b>10+</b><span data-i18n="stat_tools">AI-инструментов</span></div>
-          <div><b>14</b><span data-i18n="stat2">видеоуроков</span></div>
+          <div><b>14</b><span data-i18n="stat2">видеоуроков во всём курсе</span></div>
         </div>
       </div>
     </div>
@@ -807,6 +813,18 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 </section>
 
 <!-- ТАРИФЫ: цены подтягиваются из админки (Firestore plans) -->
+<!-- ОТЗЫВЫ (15.12): только реальные отзывы учеников, опубликованные автором в /dubai → «Отзывы» (Firestore reviews_public).
+     Пока опубликованных нет — блок скрыт. -->
+<section class="sec reviews" id="reviews" hidden>
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow rv in"><span data-i18n="rev_label">Отзывы</span></div>
+      <h2 class="h-l rv in"><span data-i18n="rev_title">Что говорят ученики</span></h2>
+    </div>
+    <div class="rev-grid" id="revGrid"></div>
+  </div>
+</section>
+
 <section class="sec plans" id="plans">
   <div class="wrap">
     <div class="center">
@@ -821,7 +839,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
         <div class="plan-usd">≈ $57</div>
         <div class="plan-desc"><span data-i18n="plan1_desc">Онлайн-уроки в своём темпе</span></div>
         <ul class="plan-features">
-          <li><span data-i18n="f1_1">14 видеоуроков: мультик, фильм и бонус</span></li>
+          <li><span data-i18n="f1_1">Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии</span></li>
           <li><span data-i18n="f1_2">Доступ к урокам на весь срок работы платформы</span></li>
           <li><span data-i18n="f1_4">Доступ с телефона и компьютера</span></li>
           <li><span data-i18n="f1_5">Сертификат о прохождении</span></li>
@@ -887,8 +905,8 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       <details class="faq-item rv"><summary><span data-i18n="q2">Нужен ли опыт в монтаже или дизайне?</span></summary><p><span data-i18n="a2">Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана, шаг за шагом. Если умеете пользоваться телефоном — справитесь.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q8">Нужен ли мощный компьютер?</span></summary><p><span data-i18n="a8">Нет! Все нейросети (Kling, Seedance, Midjourney, ElevenLabs и наша студия) работают в облаке — через браузер. Хватит обычного телефона или любого ноутбука и стабильного интернета. Видеокарта и дорогой компьютер не нужны.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q9">Чему я научусь?</span></summary><p><span data-i18n="a9">Делать ИИ-видео и фото: Kling, Seedance, Midjourney, озвучка, промпты. Ролики для Instagram, рекламы и заказов.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q3">Сколько длится курс?</span></summary><p><span data-i18n="a3">14 уроков по 5–12 минут. Первый мультик 15–30 секунд — за неделю, фильм 1–2 минуты — за 2 недели. В неделю — около часа на уроки и ещё 3–5 часов на практику. Доступ к урокам — на весь срок работы платформы.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q10">Какие есть тарифы?</span></summary><p><span data-i18n="a10">«Базовый» — 4 999 сом: модуль 1 и 1 000 кредитов студии. «Мини-группа» — 17 499 сом: весь курс, проверка домашек в Telegram-группе, 1 000 кредитов. «С наставником» — 43 999 сом по акции до 31 января 2027 года (обычная цена 87 499): личная проверка домашек, Zoom в мини-группе по договорённости, 3 000 кредитов, мест мало.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q3">Сколько длится курс?</span></summary><p><span data-i18n="a3">Весь курс — 14 уроков по 5–12 минут (в тарифах «Мини-группа» и «С наставником»; в «Базовом» — Модуль 1: 8 уроков). Первый мультик 15–30 секунд — за неделю, фильм 1–2 минуты — за 2 недели. В неделю — около часа на уроки и ещё 3–5 часов на практику. Доступ к урокам — на весь срок работы платформы.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q10">Какие есть тарифы?</span></summary><p><span data-i18n="a10">«Базовый» — 4 999 сом: Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии. «Мини-группа» — 17 499 сом: весь курс (14 уроков), проверка домашек в Telegram-группе, 1 000 кредитов. «С наставником» — 43 999 сом по акции до 31 января 2027 года (обычная цена 87 499): личная проверка домашек, Zoom в мини-группе по договорённости, 3 000 кредитов, мест мало.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q4">Нужны ли платные подписки?</span></summary><p><span data-i18n="a4">Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q6">Как оплатить курс?</span></summary><p><span data-i18n="a6">Через MBank по QR-коду прямо на сайте: выберите тариф и нажмите «Купить». Оплату проверяем с 9:00 до 22:00 по Бишкеку, обычно в течение часа. После проверки логин и пароль появятся на сайте, и Айбек пришлёт их в WhatsApp. Из Казахстана, Узбекистана, России, ОАЭ и других стран — напишите в WhatsApp, подберём удобный способ.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q5">Как проходит разбор домашних заданий?</span></summary><p><span data-i18n="a5">На тарифах «Мини-группа» и «С наставником» — да, к урокам 5 и 7–14. В «Мини-группе» вы сдаёте задание в личном кабинете, и я разбираю его в Telegram-группе учеников. В тарифе «С наставником» разбираю ваши задания лично. На «Базовом» проверки нет, вопросы можно задать в Клубе учеников (Telegram).</span></p></details>
@@ -908,7 +926,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
   <div class="wrap">
     <div class="foot">
       <div><h5><span data-i18n="footer_about">О платформе</span></h5><a href="oferta"><span data-i18n="footer_oferta">Публичная оферта</span></a><a href="privacy"><span data-i18n="footer_privacy">Политика конфиденциальности</span></a></div>
-      <div><h5><span data-i18n="footer_contacts">Контакты</span></h5><a href="mailto:vashdrugdubai@gmail.com">vashdrugdubai@gmail.com</a><a href="https://wa.me/971589300286">+971 589 300 286</a></div>
+      <div><h5><span data-i18n="footer_contacts">Контакты</span></h5><a href="mailto:aybek.alliev@gmail.com">aybek.alliev@gmail.com</a><a href="https://wa.me/971589300286">+971 589 300 286</a></div>
       <div><h5><span data-i18n="footer_social">Соцсети</span></h5><a href="https://instagram.com/alievkgz" target="_blank" rel="noopener">instagram.com/alievkgz</a></div>
     </div>
     <div class="copy"><span data-i18n="footer_copy">© 2026 ALIEV AI Lab. Все права защищены.</span></div>
@@ -959,16 +977,16 @@ const i18n = {
     feat4_title: 'Сертификат', feat4_desc: 'Электронный сертификат ALIEV AI LAB (PDF) после прохождения всех уроков тарифа',
     g1: 'Неделя 1 · Первый мультик 15–30 секунд', g2: 'Неделя 2 · Фильм 1–2 минуты', g3: 'Бонус',
     l1: 'Как устроен курс: путь от идеи до мультика', l2: 'Что умеют нейросети и регистрация в сервисах', l3: 'Идея, сценарий и первый промпт', l4: 'Ваш герой: мультяшный, реальный, свой голос', l5: 'Оживляем героя: первое видео 15 секунд', l6: 'Голос и звук героя', l7: 'Сборка ролика: монтаж, музыка и титры', l8: 'Экспорт, частые ошибки и ваш мультик 15–30 секунд', l9: 'Сценарий серии: сцены и диалоги', l10: 'Реальные герои коллажем: один облик в каждой сцене', l11: 'Сцены и motion transfer', l12: 'Озвучка, музыка и другие языки', l13: 'Монтаж и итоговый фильм 1–2 минуты', l14: 'Explainer-видео и презентации',
-    footer_about: 'О платформе', footer_oferta: 'Публичная оферта', footer_privacy: 'Политика конфиденциальности',
+    rev_label: 'Отзывы', rev_title: 'Что говорят ученики', footer_about: 'О платформе', footer_oferta: 'Публичная оферта', footer_privacy: 'Политика конфиденциальности',
     footer_contacts: 'Контакты', footer_social: 'Соцсети', footer_copy: '© 2026 ALIEV AI Lab. Все права защищены.',
     pricing_title: 'Выберите тариф', pricing_sub: 'Единоразовая оплата через MBank — без подписки',
     plan_badge: 'Популярный', plan1_name: 'Базовый', plan2_name: 'Мини-группа', plan3_name: 'С наставником', plan1_desc: 'Онлайн-уроки в своём темпе', plan2_desc: 'Уроки + разбор домашек в группе', plan3_desc: 'До 3 человек, живые занятия в Zoom', plan3_promo: 'акция до 31 января 2027', seats_left: 'Осталось мест: 3',
-    f1_1: '14 видеоуроков: мультик, фильм и бонус', f1_2: 'Доступ к урокам на весь срок работы платформы', f1_3: 'Шпаргалка к каждому уроку', f1_4: 'Доступ с телефона и компьютера', f1_5: 'Сертификат о прохождении',
+    f1_1: 'Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии', f1_2: 'Доступ к урокам на весь срок работы платформы', f1_3: 'Шпаргалка к каждому уроку', f1_4: 'Доступ с телефона и компьютера', f1_5: 'Сертификат о прохождении',
     f2_1: 'Всё из тарифа «Базовый»', f2_2: 'Разбор домашних заданий в группе', f2_3: 'Мастер-класс', f_group: 'Группа для вопросов и поддержки', f_club: '🎁 Доступ в Клуб учеников (Telegram)',
     f3_1: 'Всё из тарифа «Мини-группа»', f3_2: 'Zoom-занятия в мини-группе до 3 человек + личный разбор каждой домашки', f3_3: 'Живые занятия в Zoom (по согласованному графику)', f3_4: 'Месяц занятий', f3_5: 'Делаем ваши проекты вместе',
     buy_105: 'Старт продаж скоро', buy_205: 'Старт продаж скоро', buy_500: 'Старт продаж скоро', cur: 'сом',
     pay_title: 'Способы оплаты', pay_tap: 'Купить →', pay_wa: 'Перевод через WhatsApp', pay_note: 'Разовая оплата через MBank: отсканируйте QR и нажмите «Я оплатил». После проверки логин и пароль от кабинета появятся на этой же странице.',
-    stat1: 'недели · 14 уроков', stat2: 'видеоуроков', stat3: 'доступ к урокам на весь срок работы платформы',
+    stat1: 'недели · 14 уроков', stat2: 'видеоуроков во всём курсе (Мини-группа и С наставником)', stat3: 'доступ к урокам на весь срок работы платформы',
     modules_title: 'Что вас ждёт',
     author_label: 'Об авторе', author_title: 'Почему именно я?', author_role: 'AI-эксперт · Дубай',
     cert_badge: '✓ СЕРТИФИКАТ',
@@ -1002,9 +1020,9 @@ const i18n = {
     q9: 'Чему я научусь?',
     a9: 'Делать ИИ-видео и фото: Kling, Seedance, Midjourney, озвучка, промпты. Ролики для Instagram, рекламы и заказов.',
     q3: 'Сколько длится курс?',
-    a3: '14 уроков по 5–12 минут. Первый мультик 15–30 секунд — за неделю, фильм 1–2 минуты — за 2 недели. В неделю — около часа на уроки и ещё 3–5 часов на практику. Доступ к урокам — на весь срок работы платформы.',
+    a3: 'Весь курс — 14 уроков по 5–12 минут (в тарифах «Мини-группа» и «С наставником»; в «Базовом» — Модуль 1: 8 уроков). Первый мультик 15–30 секунд — за неделю, фильм 1–2 минуты — за 2 недели. В неделю — около часа на уроки и ещё 3–5 часов на практику. Доступ к урокам — на весь срок работы платформы.',
     q10: 'Какие есть тарифы?',
-    a10: '«Базовый» — 4 999 сом: модуль 1 и 1 000 кредитов студии. «Мини-группа» — 17 499 сом: весь курс, проверка домашек в Telegram-группе, 1 000 кредитов. «С наставником» — 43 999 сом по акции до 31 января 2027 года (обычная цена 87 499): личная проверка домашек, Zoom в мини-группе по договорённости, 3 000 кредитов, мест мало.',
+    a10: '«Базовый» — 4 999 сом: Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии. «Мини-группа» — 17 499 сом: весь курс (14 уроков), проверка домашек в Telegram-группе, 1 000 кредитов. «С наставником» — 43 999 сом по акции до 31 января 2027 года (обычная цена 87 499): личная проверка домашек, Zoom в мини-группе по договорённости, 3 000 кредитов, мест мало.',
     q4: 'Нужны ли платные подписки?',
     a4: 'Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.',
     q6: 'Как оплатить курс?',
@@ -1033,7 +1051,7 @@ const i18n = {
     works_title: 'Миллионы просмотров. Те же инструменты, что в курсе.',
     works_top: 'Самый популярный ролик — 3,1 млн просмотров',
     works_views: 'просмотров',
-    prog_title: '14 уроков. От идеи до фильма.',
+    prog_title: '14 уроков. От идеи до фильма.', prog_note: '14 уроков — весь курс, в тарифах «Мини-группа» и «С наставником». «Базовый»: Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии.', g1_tag: 'Модуль 1 · во всех тарифах', g2_tag: 'Модуль 2 · Мини-группа и С наставником', g3_tag: 'Бонус · Мини-группа и С наставником',
     club_label: 'Клуб ALIEV AI',
     club_title: 'Клуб учеников — в каждом тарифе.',
     club_text: 'Закрытая группа в Telegram, где ученики показывают ролики, задают вопросы и узнают новые приёмы.',
@@ -1060,16 +1078,16 @@ const i18n = {
     feat4_title: 'Сертификат', feat4_desc: 'Тарифтин бардык сабактарын өткөндөн кийин ALIEV AI LAB электрондук сертификаты (PDF)',
     g1: '1-апта · 15–30 секунддук биринчи мультфильм', g2: '2-апта · 1–2 мүнөттүк фильм', g3: 'Бонус',
     l1: 'Курс кантип түзүлгөн: идеядан мультфильмге чейин', l2: 'Нейросеттер эмне кыла алат жана сервистерге катталуу', l3: 'Идея, сценарий жана биринчи промпт', l4: 'Сиздин каарман: мультфильм каарманы, чыныгы адам, өз үнүңүз', l5: 'Каарманды жандандыруу: биринчи 15 секунддук видео', l6: 'Каармандын үнү жана добуштары', l7: 'Роликти чогултуу: монтаж, музыка жана титрлер', l8: 'Экспорт, көп кездешкен каталар жана 15–30 секунддук мультфильмиңиз', l9: 'Сериянын сценарийи: сахналар жана диалогдор', l10: 'Чыныгы каармандар коллаж аркылуу: ар бир сахнада бирдей көрүнүш', l11: 'Сахналар жана motion transfer', l12: 'Үн коштоо, музыка жана башка тилдер', l13: 'Монтаж жана 1–2 мүнөттүк жыйынтыкчы фильм', l14: 'Explainer-видео жана презентациялар',
-    footer_about: 'Платформа жөнүндө', footer_oferta: 'Коомдук оферта', footer_privacy: 'Купуялык саясаты',
+    rev_label: 'Пикирлер', rev_title: 'Окуучулар эмне дейт', footer_about: 'Платформа жөнүндө', footer_oferta: 'Коомдук оферта', footer_privacy: 'Купуялык саясаты',
     footer_contacts: 'Байланыш', footer_social: 'Социалдык тармактар', footer_copy: '© 2026 ALIEV AI Lab. Бардык укуктар корголгон.',
     pricing_title: 'Тарифти тандаңыз', pricing_sub: 'MBank аркылуу бир жолку төлөм — жазылуусуз',
     plan_badge: 'Популярдуу', plan1_name: 'Базалык', plan2_name: 'Мини-топ', plan3_name: 'Устат менен', plan1_desc: 'Өз ылдамдыгыңызда онлайн-сабактар', plan2_desc: 'Сабактар + үй тапшырмаларды топто талдоо', plan3_desc: '3 кишиге чейин, Zoom аркылуу жандуу сабактар', plan3_promo: 'акция 31-январь 2027-жылга чейин', seats_left: 'Калган орун: 3',
-    f1_1: '14 видеосабак: мультфильм, фильм жана бонус', f1_2: 'Платформа иштеген бүт мөөнөткө сабактарга жетки', f1_3: 'Ар бир сабакка шпаргалка', f1_4: 'Телефон жана компьютерден кирүү', f1_5: 'Бүтүргөндүгү тууралуу сертификат',
+    f1_1: '1-модуль = 8 сабак (15–30 сек мультфильм) + студиянын 1 000 кредити', f1_2: 'Платформа иштеген бүт мөөнөткө сабактарга жетки', f1_3: 'Ар бир сабакка шпаргалка', f1_4: 'Телефон жана компьютерден кирүү', f1_5: 'Бүтүргөндүгү тууралуу сертификат',
     f2_1: '«Базалык» тарифтин баары', f2_2: 'Үй тапшырмаларды топто талдоо', f2_3: 'Мастер-класс', f_group: 'Суроолор жана колдоо үчүн топ', f_club: '🎁 Окуучулар клубуна жетки (Telegram)',
     f3_1: '«Мини-топ» тарифтин баары', f3_2: '3 кишиге чейинки мини-топто Zoom-сабактар + ар бир үй тапшырманы жеке талдоо', f3_3: 'Zoom аркылуу жандуу сабактар (макулдашылган график боюнча)', f3_4: 'Бир ай бою сабактар', f3_5: 'Долбоорлоруңузду бирге жасайбыз',
     buy_105: 'Сатуу жакында башталат', buy_205: 'Сатуу жакында башталат', buy_500: 'Сатуу жакында башталат', cur: 'сом',
     pay_title: 'Төлөм ыкмалары', pay_tap: 'Сатып алуу →', pay_wa: 'WhatsApp аркылуу которуу', pay_note: 'MBank аркылуу бир жолку төлөм: QR сканерлеп, «Төлөдүм» баскычын басыңыз. Текшергенден кийин кабинеттин логини жана сырсөзү ушул эле баракта чыгат.',
-    stat1: 'жума · 14 сабак', stat2: 'видеосабак', stat3: 'платформа иштеген бүт мөөнөткө жетки',
+    stat1: 'жума · 14 сабак', stat2: 'толук курстагы видеосабак (Мини-топ жана Устат менен)', stat3: 'платформа иштеген бүт мөөнөткө жетки',
     modules_title: 'Сизди эмне күтүп жатат',
     author_label: 'Автор жөнүндө', author_title: 'Эмне үчүн мен?', author_role: 'AI-эксперт · Дубай',
     cert_badge: '✓ СЕРТИФИКАТ',
@@ -1103,9 +1121,9 @@ const i18n = {
     q9: 'Эмнени үйрөнөм?',
     a9: 'ИИ менен видео жана сүрөт жасаганды: Kling, Seedance, Midjourney, үн берүү, промпттор. Instagram, жарнама жана заказдар үчүн роликтер.',
     q3: 'Курс канча убакытка созулат?',
-    a3: '14 сабак, ар бири 5–12 мүнөт. Биринчи 15–30 секунддук мультик — бир жумада, 1–2 мүнөттүк фильм — эки жумада. Жумасына сабактарга болжол менен бир саат жана практикага дагы 3–5 саат. Сабактарга кирүү — платформа иштеген бүт мөөнөткө.',
+    a3: 'Толук курс — 14 сабак, ар бири 5–12 мүнөт («Мини-топ» жана «Устат менен» тарифтеринде; «Базалыкта» — 1-модуль: 8 сабак). Биринчи 15–30 секунддук мультик — бир жумада, 1–2 мүнөттүк фильм — эки жумада. Жумасына сабактарга болжол менен бир саат жана практикага дагы 3–5 саат. Сабактарга кирүү — платформа иштеген бүт мөөнөткө.',
     q10: 'Кандай тарифтер бар?',
-    a10: '«Базалык» — 4 999 сом: 1-модуль жана студиянын 1 000 кредити. «Мини-топ» — 17 499 сом: толук курс, үй тапшырмаларын Telegram-топто текшерүү, 1 000 кредит. «Устат менен» — 43 999 сом, акция 2027-жылдын 31-январына чейин (кадимки баасы 87 499): үй тапшырмаларын жеке текшерүү, макулдашуу боюнча мини-топто Zoom, 3 000 кредит, орун аз.',
+    a10: '«Базалык» — 4 999 сом: 1-модуль = 8 сабак (15–30 сек мультфильм) + студиянын 1 000 кредити. «Мини-топ» — 17 499 сом: толук курс (14 сабак), үй тапшырмаларын Telegram-топто текшерүү, 1 000 кредит. «Устат менен» — 43 999 сом, акция 2027-жылдын 31-январына чейин (кадимки баасы 87 499): үй тапшырмаларын жеке текшерүү, макулдашуу боюнча мини-топто Zoom, 3 000 кредит, орун аз.',
     q4: 'Акылуу жазылуулар керекпи?',
     a4: 'Өзүнчө жазылуулар керек эмес. Биздин ALIEV AI Studio студиябыз ачылды — орусча, кыргызча жана англисче. Ар бир тарифте студиянын кредиттери бар: «Базалык» жана «Мини-топ» тарифтеринде 1 000, «Устат менен» тарифинде 3 000. Андан ары даяр роликтер үчүн гана MBank аркылуу төлөйсүз. Ошондой эле популярдуу сервистерде — Dreamina, CapCut жана башкаларда иштөөгө үйрөтөбүз.',
     q6: 'Курс үчүн кантип төлөсө болот?',
@@ -1134,7 +1152,7 @@ const i18n = {
     works_title: 'Миллиондогон көрүү. Курстагы эле куралдар.',
     works_top: 'Эң популярдуу ролик — 3,1 млн көрүү',
     works_views: 'көрүү',
-    prog_title: '14 сабак. Идеядан фильмге чейин.',
+    prog_title: '14 сабак. Идеядан фильмге чейин.', prog_note: '14 сабак — толук курс, «Мини-топ» жана «Устат менен» тарифтеринде. «Базалык»: 1-модуль = 8 сабак (15–30 сек мультфильм) + студиянын 1 000 кредити.', g1_tag: '1-модуль · бардык тарифтерде', g2_tag: '2-модуль · Мини-топ жана Устат менен', g3_tag: 'Бонус · Мини-топ жана Устат менен',
     club_label: 'ALIEV AI клубу',
     club_title: 'Окуучулар клубу — ар бир тарифте.',
     club_text: 'Окуучулар роликтерин көрсөтүп, суроо берип, жаңы ыкмаларды үйрөнгөн жабык Telegram тобу.',
@@ -1161,16 +1179,16 @@ const i18n = {
     feat4_title: 'Certificate', feat4_desc: 'Electronic ALIEV AI LAB certificate (PDF) after completing all lessons of your plan',
     g1: 'Week 1 · Your first 15–30 sec cartoon', g2: 'Week 2 · A 1–2 minute film', g3: 'Bonus',
     l1: 'How the course works: from idea to cartoon', l2: 'What AI can do + signing up for the tools', l3: 'Idea, script and your first prompt', l4: 'Your hero: cartoon, real person, your own voice', l5: 'Bring your hero to life: first 15-second video', l6: 'Your hero\'s voice and sound', l7: 'Putting the video together: editing, music and titles', l8: 'Export, common mistakes and your 15–30 sec cartoon', l9: 'Episode script: scenes and dialogue', l10: 'Real characters from a collage: one look in every scene', l11: 'Scenes and motion transfer', l12: 'Voice-over, music and other languages', l13: 'Editing and your final 1–2 minute film', l14: 'Explainer videos and presentations',
-    footer_about: 'About platform', footer_oferta: 'Public offer', footer_privacy: 'Privacy policy',
+    rev_label: 'Reviews', rev_title: 'What students say', footer_about: 'About platform', footer_oferta: 'Public offer', footer_privacy: 'Privacy policy',
     footer_contacts: 'Contacts', footer_social: 'Social media', footer_copy: '© 2026 ALIEV AI Lab. All rights reserved.',
     pricing_title: 'Choose your plan', pricing_sub: 'One-time payment via MBank — no subscription',
     plan_badge: 'Popular', plan1_name: 'Basic', plan2_name: 'Mini-group', plan3_name: 'With mentor', plan1_desc: 'Online lessons at your own pace', plan2_desc: 'Lessons + homework reviews in the group', plan3_desc: 'Up to 3 people, live Zoom sessions', plan3_promo: 'promo until Jan 31, 2027', seats_left: 'Seats left: 3',
-    f1_1: '14 video lessons: cartoon, film and bonus', f1_2: 'Access to the lessons for as long as the platform operates', f1_3: 'Cheat sheet for every lesson', f1_4: 'Access from phone and computer', f1_5: 'Certificate of completion',
+    f1_1: 'Module 1 = 8 lessons (a 15–30 sec cartoon) + 1,000 studio credits', f1_2: 'Access to the lessons for as long as the platform operates', f1_3: 'Cheat sheet for every lesson', f1_4: 'Access from phone and computer', f1_5: 'Certificate of completion',
     f2_1: 'Everything in Basic', f2_2: 'Homework reviews in the group', f2_3: 'Master class', f_group: 'Group for questions and support', f_club: '🎁 Access to the Students Club (Telegram)',
     f3_1: 'Everything in Mini-group', f3_2: 'Zoom sessions in a mini-group of up to 3 people + personal review of every homework', f3_3: 'Live Zoom sessions (on an agreed schedule)', f3_4: 'One month of sessions', f3_5: 'We build your projects together',
     buy_105: 'Sales open soon', buy_205: 'Sales open soon', buy_500: 'Sales open soon', cur: 'KGS',
     pay_title: 'Payment methods', pay_tap: 'Buy →', pay_wa: 'Transfer via WhatsApp', pay_note: 'One-time payment via MBank: scan the QR and tap “I have paid”. After we check it, your login and password appear right on this page.',
-    stat1: 'weeks · 14 lessons', stat2: 'video lessons', stat3: 'access for as long as the platform operates',
+    stat1: 'weeks · 14 lessons', stat2: 'video lessons in the full course (Mini-group and With mentor)', stat3: 'access for as long as the platform operates',
     modules_title: 'What awaits you',
     author_label: 'About the author', author_title: 'Why me?', author_role: 'AI expert · Dubai',
     cert_badge: '✓ CERTIFICATE',
@@ -1204,9 +1222,9 @@ const i18n = {
     q9: 'What will I learn?',
     a9: 'To make AI videos and images: Kling, Seedance, Midjourney, voice-over, prompts. Videos for Instagram, ads and client orders.',
     q3: 'How long is the course?',
-    a3: '14 lessons, 5–12 minutes each. Your first 15–30 second cartoon in a week, a 1–2 minute film in two weeks. About an hour of lessons and 3–5 hours of practice per week. Access to the lessons for as long as the platform operates.',
+    a3: 'The full course is 14 lessons, 5–12 minutes each (in the Mini-group and With mentor plans; Basic includes Module 1: 8 lessons). Your first 15–30 second cartoon in a week, a 1–2 minute film in two weeks. About an hour of lessons and 3–5 hours of practice per week. Access to the lessons for as long as the platform operates.',
     q10: 'What plans are there?',
-    a10: '“Basic” — 4,999 som: module 1 and 1,000 studio credits. “Mini-group” — 17,499 som: the full course, homework review in a Telegram group, 1,000 credits. “With mentor” — 43,999 som, promo until 31 January 2027 (regular price 87,499): personal homework review, Zoom in a mini-group by arrangement, 3,000 credits, few seats left.',
+    a10: '“Basic” — 4,999 som: Module 1 = 8 lessons (a 15–30 sec cartoon) + 1,000 studio credits. “Mini-group” — 17,499 som: the full course (14 lessons), homework review in a Telegram group, 1,000 credits. “With mentor” — 43,999 som, promo until 31 January 2027 (regular price 87,499): personal homework review, Zoom in a mini-group by arrangement, 3,000 credits, few seats left.',
     q4: 'Will I need paid subscriptions?',
     a4: 'No separate subscriptions needed. Our ALIEV AI Studio is already open — in Russian, Kyrgyz and English. Every plan includes studio credits: 1,000 on Basic and Mini-group, 3,000 on With mentor. After that you pay only for finished videos, via MBank. We also teach popular services — Dreamina, CapCut and others.',
     q6: 'How do I pay for the course?',
@@ -1235,7 +1253,7 @@ const i18n = {
     works_title: 'Millions of views. The same tools as in the course.',
     works_top: 'Most popular video — 3.1M views',
     works_views: 'views',
-    prog_title: '14 lessons. From idea to film.',
+    prog_title: '14 lessons. From idea to film.', prog_note: '14 lessons is the full course, in the Mini-group and With mentor plans. Basic: Module 1 = 8 lessons (a 15–30 sec cartoon) + 1,000 studio credits.', g1_tag: 'Module 1 · in every plan', g2_tag: 'Module 2 · Mini-group and With mentor', g3_tag: 'Bonus · Mini-group and With mentor',
     club_label: 'ALIEV AI Club',
     club_title: 'The Students Club — with every plan.',
     club_text: 'A private Telegram group where students share videos, ask questions and pick up new techniques.',
@@ -1455,6 +1473,23 @@ const WORKS = [
 </script>
 
 <script>
+// 15.12: отзывы — только опубликованные автором (reviews_public). Нет ни одного — блок остаётся скрытым.
+(function () {
+  var U = 'https://firestore.googleapis.com/v1/projects/aliev-ai-lab/databases/(default)/documents/reviews_public?pageSize=30&key=AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs';
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  fetch(U).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    var list = ((j && j.documents) || []).map(function (d) { var f = d.fields || {}; return { name: f.name && f.name.stringValue, text: f.text && f.text.stringValue, rating: Number((f.rating && f.rating.integerValue) || 5), at: (f.approvedAt && f.approvedAt.timestampValue) || '' }; })
+      .filter(function (r) { return r.name && r.text; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    if (!list.length) return;
+    document.getElementById('revGrid').innerHTML = list.map(function (r) {
+      return '<div class="rev-card"><div class="st">' + '★★★★★'.slice(0, Math.max(1, Math.min(5, r.rating))) + '</div><p>' + esc(r.text) + '</p><b>' + esc(r.name) + '</b></div>';
+    }).join('');
+    document.getElementById('reviews').hidden = false;
+  }).catch(function () {});
+})();
+</script>
+
+<script>
 // Тарифы и цены из админки (Firestore plans). Если база недоступна, остаётся то, что выше в HTML.
 (function () {
   var URL_PLANS = 'https://firestore.googleapis.com/v1/projects/aliev-ai-lab/databases/(default)/documents/plans?key=AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs';
@@ -1517,7 +1552,8 @@ const WORKS = [
 })();
 </script>
 <script src="/guard.js?v=2"></script>
-<script src="buy.js?v=sales3"></script>
+<script src="/js/receipt.js?v=1"></script>
+<script src="buy.js?v=sales4"></script>
 <script>
 /* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */
 (function () {
@@ -1543,6 +1579,6 @@ const WORKS = [
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
-<script src="/domovoy/domovoy.js?v=4" defer></script>
+<script src="/domovoy/domovoy.js?v=5" defer></script>
 </body>
 </html>
