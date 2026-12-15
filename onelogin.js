@@ -2,23 +2,33 @@
    Решение автора 14.12: вместо привязки к браузеру — одна активная сессия. Новый вход с другого браузера/устройства
    сразу завершает старый. Устройство считается по системе, экрану и часовому поясу (не по браузеру и не по адресу сайта):
    Safari/Chrome/приватный режим на одном телефоне — одно устройство, переезд на свой домен ничего не меняет.
-   2 устройства за сутки — предупреждение, 3 и больше — сервер студии временно блокирует и пишет автору в Telegram. */
+   15.12 (решение автора): не больше 2 устройств (телефон + ноутбук). С 3-го войти нельзя — окно «выйдите на одном из них в кабинете
+   или напишите в WhatsApp», автору — Telegram. Место освобождает ученик в кабинете («Мои устройства») или админ («Сбросить устройства»). */
 (function () {
   const API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
   const WA = 'https://wa.me/971589300286';
   const SID = '_asid', DK = '_adk';
   const T = {
     ru: { kicked: 'Вы вошли на другом устройстве. Здесь вход завершён.',
-      warn: 'Доступ к курсу — только для вас. Если вход будет с 3 разных устройств за сутки, аккаунт временно заблокируется.',
-      warnT: 'Новое устройство', blockT: 'Аккаунт временно заблокирован', blockS: 'Напишите администратору.',
+      warn: 'Это ваше <b>2-е устройство из 2</b>. С третьего войти не получится — сначала выйдите на одном из этих в кабинете → «Мои устройства».',
+      warnT: 'Новое устройство', limitT: 'У вас уже 2 устройства',
+      limit: 'Выйдите на одном из них в кабинете (раздел «Мои устройства») или напишите нам в WhatsApp.',
+      out: 'Вы вышли на этом устройстве. Место освобождено.',
+      phone: 'Телефон', tablet: 'Планшет', pc: 'Компьютер', blockT: 'Аккаунт временно заблокирован', blockS: 'Напишите администратору.',
       reason: 'Причина: ', wa: 'Написать в WhatsApp', ok: 'Понятно', login: 'Войти снова' },
     ky: { kicked: 'Сиз башка түзмөктөн кирдиңиз. Бул жерде кирүү аяктады.',
-      warn: 'Курска кирүү — сиз үчүн гана. Бир суткада 3 башка түзмөктөн кирсеңиз, аккаунт убактылуу бөгөттөлөт.',
-      warnT: 'Жаңы түзмөк', blockT: 'Аккаунт убактылуу бөгөттөлдү', blockS: 'Администраторго жазыңыз.',
+      warn: 'Бул сиздин <b>2 түзмөктүн 2-си</b>. Үчүнчүсүнөн кире албайсыз — адегенде кабинеттеги «Менин түзмөктөрүм» бөлүмүндө булардын биринен чыгыңыз.',
+      warnT: 'Жаңы түзмөк', limitT: 'Сизде 2 түзмөк бар',
+      limit: 'Кабинетте («Менин түзмөктөрүм») алардын биринен чыгыңыз же бизге WhatsApp аркылуу жазыңыз.',
+      out: 'Бул түзмөктөн чыктыңыз. Орун бошотулду.',
+      phone: 'Телефон', tablet: 'Планшет', pc: 'Компьютер', blockT: 'Аккаунт убактылуу бөгөттөлдү', blockS: 'Администраторго жазыңыз.',
       reason: 'Себеби: ', wa: 'WhatsApp аркылуу жазуу', ok: 'Түшүндүм', login: 'Кайра кирүү' },
     en: { kicked: 'You signed in on another device. This session has ended.',
-      warn: 'Course access is for you only. If you sign in from 3 different devices within 24 hours, the account will be temporarily blocked.',
-      warnT: 'New device', blockT: 'Account temporarily blocked', blockS: 'Please contact the administrator.',
+      warn: 'This is your <b>2nd device of 2</b>. A third one will not be able to sign in — first sign out on one of these in your account → “My devices”.',
+      warnT: 'New device', limitT: 'You already have 2 devices',
+      limit: 'Sign out on one of them in your account (“My devices”) or message us on WhatsApp.',
+      out: 'You signed out on this device. The slot is free.',
+      phone: 'Phone', tablet: 'Tablet', pc: 'Computer', blockT: 'Account temporarily blocked', blockS: 'Please contact the administrator.',
       reason: 'Reason: ', wa: 'Message on WhatsApp', ok: 'Got it', login: 'Sign in again' },
   };
   const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -34,7 +44,8 @@
     const ipadDesk = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
     const os = /iPhone/.test(ua) ? 'iPhone' : (/iPad/.test(ua) || ipadDesk) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
     const br = /Edg/.test(ua) ? 'Edge' : /YaBrowser/.test(ua) ? 'Yandex' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser';
-    return { os, br };
+    const t = /iPhone/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua)) ? 'phone' : (os === 'iPad' || /Android/.test(ua)) ? 'tablet' : 'pc';
+    return { os, br, t };
   }
   function hash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
   // ключ устройства: без браузера и без адреса сайта; запоминаем, чтобы масштаб страницы на ПК не менял его
@@ -59,9 +70,13 @@
   // новый вход: новая сессия (старые выбиваются), учёт устройства. {ok,warn} | {blocked,auto,reason} | {offline} (сервер недоступен)
   async function login(user) {
     const s = newSid(); const i = info();
-    const r = await call('/auth/login', await user.getIdToken(), { sid: s, k: deviceKey(), os: i.os, br: i.br });
+    const r = await call('/auth/login', await user.getIdToken(), { sid: s, k: deviceKey(), os: i.os, br: i.br, t: i.t });
     r.sid = s; return r;
   }
+  // «Выйти на этом устройстве» (кабинет): освобождает место. {ok,self,devices} | {offline,status}
+  async function release(user, k) { return call('/auth/release', await user.getIdToken(), { sid: sid(), k }); }
+  const ICON = { phone: '📱', tablet: '📱', pc: '💻' };
+  const devName = (d) => [d.os, d.br].filter(Boolean).join(' · ');
   async function check(user) { return call('/auth/check?sid=' + encodeURIComponent(sid()), await user.getIdToken()); }
 
   /* ── экраны поверх страницы ── */
@@ -71,6 +86,7 @@
     + '#olBox p{margin:0 0 18px;font-size:15px;line-height:1.5;color:#aab2bf}#olBox p b{color:#e8ebf0}'
     + '#olBox .ol-b{display:block;width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;margin-top:8px}'
     + '#olBox .ol-wa{background:#25d366;color:#04210f}#olBox .ol-ok{background:#2dd4bf;color:#042a26}#olBox .ol-2{background:transparent;color:#aab2bf;border:1px solid #2c323d}'
+    + '#olBox .ol-d{text-align:left;background:#0c0f14;border:1px solid #262b35;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.9;color:#aab2bf}#olBox .ol-d b{color:#e8ebf0;font-weight:600}'
     + '#olBox .ol-l{margin-top:16px;display:flex;gap:6px;justify-content:center}#olBox .ol-l button{background:none;border:1px solid #2c323d;color:#8b93a1;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}#olBox .ol-l button.on{color:#e8ebf0;border-color:#4b5563}';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let last = null;
@@ -81,6 +97,10 @@
     box.setAttribute('role', 'dialog'); box.dataset.kind = kind;
     let h = '';
     if (kind === 'warn') h = `<div class="ol-i">🔐</div><h3>${t('warnT')}</h3><p>${t('warn')}</p><button class="ol-b ol-ok" data-a="close">${t('ok')}</button>`;
+    else if (kind === 'limit') h = `<div class="ol-i">📵</div><h3>${t('limitT')}</h3>`
+      + (opt.devices && opt.devices.length ? `<div class="ol-d">${opt.devices.map((d) => `<div>${ICON[d.t] || '💻'} <b>${esc(t(d.t) || '')}</b> · ${esc(devName(d))}</div>`).join('')}</div>` : '')
+      + `<p>${t('limit')}</p><a class="ol-b ol-wa" href="${WA}?text=${encodeURIComponent('Здравствуйте! Не могу войти в кабинет: пишет «У вас уже 2 устройства».')}" target="_blank" rel="noopener">${t('wa')}</a><button class="ol-b ol-2" data-a="close">${t('ok')}</button>`;
+    else if (kind === 'out') h = `<div class="ol-i">✅</div><h3>${t('out')}</h3><p></p><button class="ol-b ol-ok" data-a="again">${t('login')}</button>`;
     else if (kind === 'kicked') h = `<div class="ol-i">📱</div><h3>${t('kicked')}</h3><p></p><button class="ol-b ol-ok" data-a="again">${t('login')}</button>`;
     else h = `<div class="ol-i">🔒</div><h3>${t('blockT')}</h3><p>${opt.reason ? t('reason') + '<b>' + esc(opt.reason) + '</b><br>' : ''}${t('blockS')}</p>`
       + `<a class="ol-b ol-wa" href="${WA}" target="_blank" rel="noopener">${t('wa')}</a><button class="ol-b ol-2" data-a="again">${t('login')}</button>`;
@@ -89,11 +109,11 @@
     box.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.l) { L = b.dataset.l; ls.set('lang', L); show(...last); return; }
-      if (b.dataset.a === 'close') hide();
+      if (b.dataset.a === 'close') { hide(); if (opt.onClose) opt.onClose(); }
       if (b.dataset.a === 'again') { hide(); if (opt.onAgain) opt.onAgain(); }
     };
   }
   function hide() { const b = document.getElementById('olBox'); if (b) b.remove(); }
 
-  window.OneLogin = { login, check, sid, newSid, clearSid: () => ls.del(SID), deviceKey, info, t, show, hide, lang: () => L, API, WA };
+  window.OneLogin = { login, check, release, ICON, devName, sid, newSid, clearSid: () => ls.del(SID), deviceKey, info, t, show, hide, lang: () => L, API, WA };
 })();

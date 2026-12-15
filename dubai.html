@@ -964,19 +964,25 @@ window.openStudentDetail = function(id) {
     : pw
     ? `<span style="font-family:ui-monospace,Menlo,monospace;user-select:all">${esc(pw)}</span> <button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(pw))}, this)">Скопировать</button>`
     : '<span style="color:var(--muted)">не задан в админке — нажмите «Сменить пароль»</span>';
-  // Один активный вход (14.12): последний вход и устройства пишет сервер студии; 3+ устройства за сутки — автоблок
+  // Один активный вход (14.12): последний вход и устройства пишет сервер студии
   const place = (x) => [[x?.city, x?.country].filter(Boolean).join(', '), x?.isp].filter(Boolean).map(esc).join(' · ');
   const ll = u.lastLogin;
   const lastHtml = ll && ll.at
     ? `${fmtDate(ll.at)} <span style="color:var(--muted)">· ${esc([ll.os, ll.br].filter(Boolean).join(' · ') || 'устройство')}${place(ll) ? ' · ' + place(ll) : ''}</span>`
     : fmtDate(u.lastLoginAt);
-  const day = Date.now() - 864e5;
-  const recentKeys = new Set((u.loginLog || []).filter(x => toMs(x.at) > day).map(x => x.k));
-  const devs = Array.isArray(u.devices) ? u.devices : [];
-  const dev = devs.length
-    ? devs.map(d => `<div style="font-size:12px;padding:2px 0">${recentKeys.has(d.k) ? '🟢' : '⚪️'} ${esc([d.os, d.br].filter(Boolean).join(' · ') || 'устройство')}${place(d) ? ' · ' + place(d) : ''} <span style="color:var(--muted)">· ${fmtDate(d.last)} · входов: ${Number(d.n || 1)}</span></div>`).join('')
-      + `<div style="font-size:11px;color:var(--muted);margin-top:2px">За сутки: ${recentKeys.size} из 3 (с 3-го — автоблок)</div>`
-    : (u.deviceId ? `${esc(u.deviceInfo || 'устройство')} <span style="color:var(--muted)">· старая привязка</span>` : '<span style="color:var(--muted)">ещё нет входов</span>');
+  // Лимит 2 устройства (15.12): места — students.slots (пишет сервер), попытки с 3-го — limitLog, освобождения — releaseLog, история — devices
+  const DT = { phone: ['📱', 'Телефон'], tablet: ['📱', 'Планшет'], pc: ['💻', 'Компьютер'] };
+  const dType = (d) => DT[d.t || (/iPhone|Android/.test(d.os || '') ? 'phone' : /iPad/.test(d.os || '') ? 'tablet' : 'pc')];
+  const dLine = (d, extra) => { const [ic, nm] = dType(d); return `<div style="font-size:12px;padding:3px 0">${ic} <b>${nm}</b> · ${esc([d.os, d.br].filter(Boolean).join(' · ') || 'устройство')}${place(d) ? ' · ' + place(d) : ''} <span style="color:var(--muted)">· ${extra}</span></div>`; };
+  const slots = Array.isArray(u.slots) ? u.slots : [];
+  const hist = Array.isArray(u.devices) ? u.devices : [];
+  const lim = Array.isArray(u.limitLog) ? u.limitLog : [];
+  const rel = (Array.isArray(u.releaseLog) ? u.releaseLog : []).filter(x => toMs(x.at) > Date.now() - 30 * 864e5);
+  const dev = `<div style="font-size:12px;margin-bottom:4px"><b>${slots.length} из 2</b> <span style="color:var(--muted)">мест занято</span></div>`
+    + (slots.length ? slots.map(d => dLine(d, 'посл. вход ' + fmtDate(d.last) + (d.k === u.sessionDev && u.sessionId && u.sessionId !== 'out' ? ' · <span style="color:var(--green)">● активная сессия</span>' : ''))).join('') : '<div style="font-size:12px;color:var(--muted)">мест не занято — первые 2 устройства займут их при входе</div>')
+    + (lim.length ? `<div style="font-size:12px;color:var(--orange,#f6a609);margin-top:8px">⚠️ Попытки войти с 3-го устройства: ${lim.length}${lim.length >= 10 ? '+' : ''}</div>` + lim.slice(0, 5).map(d => dLine(d, fmtDate(d.at))).join('') : '')
+    + (rel.length ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">Сам освобождал места за 30 дней: ${rel.length}${rel.length >= 3 ? ' — часто, возможна передача аккаунта' : ''}</div>` : '')
+    + (hist.length ? `<details style="margin-top:6px"><summary style="font-size:11px;color:var(--muted);cursor:pointer">Все устройства, с которых входил (${hist.length})</summary>${hist.map(d => dLine(d, fmtDate(d.last) + ' · входов: ' + Number(d.n || 1))).join('')}</details>` : '');
   $('detailBody').innerHTML = `
     <div class="detail-row"><div class="dk">Логин</div><div class="dv"><span style="user-select:all">${esc(u.email) || '—'}</span> ${u.email ? `<button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(u.email))}, this)">Скопировать</button>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Пароль</div><div class="dv">${pwHtml}</div></div>
@@ -1307,9 +1313,9 @@ window.changePassword = async function() {
 
 window.resetDevice = async function(id) {
   const u = S.students.find(s => s.id === id); if (!u) return;
-  if (!confirm(`Сбросить устройства у ${u.email}? Список устройств и счёт входов за сутки обнулятся.`)) return;
+  if (!confirm(`Сбросить устройства у ${u.email}? Оба места освободятся: ученик сможет войти с любых 2 устройств. Попытки с 3-го устройства тоже обнулятся.`)) return;
   try {
-    await updateDoc(doc(db, 'students', id), { deviceId: deleteField(), deviceInfo: deleteField(), deviceBoundAt: deleteField(), deviceSelfChangedAt: deleteField(), devices: deleteField(), loginLog: deleteField() });
+    await updateDoc(doc(db, 'students', id), { slots: deleteField(), limitLog: deleteField(), limitTgAt: deleteField(), deviceId: deleteField(), deviceInfo: deleteField(), deviceBoundAt: deleteField(), deviceSelfChangedAt: deleteField(), loginLog: deleteField() });
     logActivity(`Сброшены устройства: ${u.email}`);
     closeModal('modalStudentDetail'); await loadStudents(); openStudentDetail(id);
   } catch(e) { alert('Ошибка: ' + e.message); }

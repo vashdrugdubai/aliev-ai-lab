@@ -1251,7 +1251,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 <div class="toast" id="toast"></div>
 
 <script src="cv.js"></script>
-<script src="../onelogin.js"></script>
+<script src="../onelogin.js?v=1215d"></script>
 <script>
 /* ═════════ ТЕКСТЫ RU / KY / EN ═════════ */
 const I = {
@@ -2806,14 +2806,14 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
         if (!u) { settled = true; return showGuest(); }   // 14.12: без входа — студия открыта для просмотра
         setStep(4);
         const isAdmin = ADMIN_EMAILS.includes(String(u.email || '').toLowerCase());
-        // один активный вход (общий с кабинетом): вход здесь выбивает другие устройства, 3+ устройства за сутки — блок
+        // один активный вход (общий с кабинетом): вход здесь выбивает другие устройства; не больше 2 устройств (с 15.12), с 3-го — окно
         const OL = window.OneLogin;
         if (!isAdmin && OL) {
           const r = (window._olFresh || !OL.sid()) ? await OL.login(u) : await OL.check(u);
           window._olFresh = false;
-          if (r.blocked || r.kicked) {
+          if (r.blocked || r.kicked || r.limit) {   // limit: 3-е устройство при лимите 2 (15.12) — окно с устройствами и WhatsApp
             settled = true; OL.clearSid(); try { await A.signOut(auth); } catch (e) {}
-            OL.show(r.blocked ? 'blocked' : 'kicked', { onAgain: () => askLogin() }); return showGuest();
+            if (r.limit) OL.show('limit', { devices: r.devices }); else OL.show(r.blocked ? 'blocked' : r.out ? 'out' : 'kicked', { onAgain: () => askLogin() }); return showGuest();
           }
           if (r.warn) setTimeout(() => OL.show('warn'), 600);
           if (!window._olTimer) {
@@ -2821,7 +2821,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
               const cu = auth.currentUser; if (!cu || !OL.sid()) return;
               const c = await OL.check(cu); if (!c.kicked && !c.blocked) return;
               OL.clearSid(); try { await A.signOut(auth); } catch (e) {}
-              OL.show(c.blocked ? 'blocked' : 'kicked', { onAgain: () => askLogin() }); location.replace(location.pathname + location.hash);
+              OL.show(c.blocked ? 'blocked' : c.out ? 'out' : 'kicked', { onAgain: () => askLogin() }); location.replace(location.pathname + location.hash);
             };
             window._olTimer = setInterval(tick, 45000);
             document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });

@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&display=swap" rel="stylesheet">
 
 <!-- Firebase SDK -->
-<script src="onelogin.js"></script>
+<script src="onelogin.js?v=1215d"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
 <script type="module">
@@ -180,6 +180,14 @@
     }
     // Один активный вход: новая сессия выбивает прежнюю, сервер считает устройства (3+ за сутки — блок)
     const lr = await OL.login(user);
+    if (lr.limit) {   // 3-е устройство (лимит 2): не пускаем, показываем окно с устройствами и WhatsApp
+      await signOut(auth); OL.clearSid();
+      window._loginInProgress = false;
+      document.getElementById('btn-login-text').textContent = 'Войти';
+      showPage('loginPage');
+      OL.show('limit', { devices: lr.devices });
+      return;
+    }
     if (lr.blocked || lr.deleted) {
       await signOut(auth);
       window._loginInProgress = false;
@@ -212,6 +220,12 @@
       const d = snap.data();
       const stop = async () => { if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; } await signOut(auth); window._currentUser = null; };
       if (d.status === 'blocked') { await stop(); showBlocked('blocked', d.blockReason, d.blockAuto); return; }
+      if (d.sessionId === 'out') {   // «Выйти на этом устройстве» для этого же устройства — место освобождено
+        await stop(); OL.clearSid(); showPage('loginPage');
+        document.getElementById('loginError').textContent = OL.t('out');
+        OL.show('out', { onAgain: () => document.getElementById('loginEmail')?.focus() });
+        return;
+      }
       if (d.status === 'deleted') { await stop(); showPage('loginPage'); document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.'; return; }
       if (d.sessionId && d.sessionId !== OL.sid()) {
         await stop(); OL.clearSid(); showPage('loginPage');
@@ -220,6 +234,7 @@
         return;
       }
       if (window._currentUser) window._currentUser.data = d;
+      renderDevices(d);
     }, () => {});
   }
 
@@ -255,8 +270,17 @@
         // вход сохранён, а сессии ещё нет (первый заход после обновления сайта) — считаем это входом
         const lr = await OL.login(user);
         if (lr.blocked) { await signOut(auth); showBlocked('blocked', lr.reason, lr.auto); return; }
+        if (lr.limit) { await signOut(auth); OL.clearSid(); showPage('loginPage'); OL.show('limit', { devices: lr.devices }); return; }
         writeSelf = !!lr.offline;
         if (lr.warn) setTimeout(() => OL.show('warn'), 300);
+      } else if (data.sessionId === 'out') {
+        await signOut(auth); OL.clearSid(); showPage('loginPage');
+        document.getElementById('loginError').textContent = OL.t('out'); return;
+      } else if ((data.slots || []).length < 2 && !(data.slots || []).some(x => x.k === OL.deviceKey()) && data.sessionId === OL.sid()) {
+        // вход сохранён с прошлой версии сайта, а место за этим устройством ещё не записано — занимаем его (новая сессия)
+        const lr = await OL.login(user);
+        if (lr.limit) { await signOut(auth); OL.clearSid(); showPage('loginPage'); OL.show('limit', { devices: lr.devices }); return; }
+        writeSelf = !!lr.offline;
       } else if (data.sessionId && data.sessionId !== OL.sid()) {
         // пока страница была закрыта, вошли с другого устройства
         await signOut(auth); OL.clearSid(); showPage('loginPage');
@@ -290,6 +314,48 @@
       if (window._refreshHomework) window._refreshHomework();
     } catch (e) { console.warn('Клуб: ссылка недоступна', e.code || e.message); }
   }
+  // ── Мои устройства (лимит 2): список из students/{uid}.slots (пишет сервер), «Выйти на этом устройстве» освобождает место ──
+  const DEV_T = { phone: 'Телефон', tablet: 'Планшет', pc: 'Компьютер' };
+  const devTypeOf = (d) => d.t || (/iPhone|Android/.test(d.os || '') ? 'phone' : /iPad/.test(d.os || '') ? 'tablet' : 'pc');
+  const escH = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function devWhen(v) {
+    const ms = v && typeof v.toDate === 'function' ? v.toDate().getTime() : Date.parse(v); if (!ms) return '';
+    const m = Math.round((Date.now() - ms) / 60000);
+    if (m < 2) return 'только что'; if (m < 60) return m + ' мин назад';
+    const d = new Date(ms), today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1);
+    const hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === today.toDateString()) return 'сегодня в ' + hm;
+    if (d.toDateString() === y.toDateString()) return 'вчера в ' + hm;
+    return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ' в ' + hm;
+  }
+  function renderDevices(data) {
+    const box = document.getElementById('devList'); if (!box) return;
+    const u = window._currentUser; if (u && u.preview) { document.getElementById('devicesSection').style.display = 'none'; return; }
+    const me = OL.deviceKey(), slots = Array.isArray(data?.slots) ? data.slots : [];
+    document.getElementById('devCount').textContent = slots.length + ' из 2';
+    let h = slots.map(d => {
+      const t = devTypeOf(d), cur = d.k === me;
+      const meta = ['Последний вход: ' + (cur ? 'сейчас' : (devWhen(d.last) || '—')), d.city].filter(Boolean).map(escH).join(' · ');
+      return `<div class="dd-item${cur ? ' cur' : ''}"><div class="dd-ico">${t === 'pc' ? '💻' : '📱'}</div>
+        <div class="dd-txt"><div class="dd-name">${DEV_T[t]}${cur ? '<span class="dd-cur">это устройство</span>' : ''}</div>
+        <div class="dd-meta">${escH([d.os, d.br].filter(Boolean).join(' · '))}</div><div class="dd-meta">${meta}</div></div>
+        <button class="dd-out" data-k="${escH(d.k)}" data-cur="${cur ? 1 : ''}" data-name="${escH(DEV_T[t] + ' · ' + [d.os, d.br].filter(Boolean).join(' · '))}">Выйти на этом устройстве</button></div>`;
+    }).join('');
+    for (let i = slots.length; i < 2; i++) h += '<div class="dd-free">Свободное место</div>';
+    box.innerHTML = h;
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('.dd-out'); if (!b) return;
+    const cur = !!b.dataset.cur, msg = document.getElementById('devMsg');
+    if (!confirm(cur ? 'Выйти на этом устройстве? Место освободится, войти снова можно логином и паролем.' : `Выйти на устройстве «${b.dataset.name}»? Место освободится для нового устройства.`)) return;
+    msg.textContent = ''; b.disabled = true; b.textContent = 'Выходим…';
+    const r = await OL.release(auth.currentUser, b.dataset.k);
+    if (!r.ok) { b.disabled = false; b.textContent = 'Выйти на этом устройстве';
+      msg.textContent = r.status === 409 ? 'Вы вошли на другом устройстве — обновите страницу.' : 'Не получилось. Проверьте интернет и попробуйте ещё раз.'; return; }
+    if (r.self) return;   // своё устройство: сервер поставил sessionId 'out' — подписка покажет экран входа
+    renderDevices({ slots: r.devices });
+  });
+
   function loadDashboard(email, data) {
     updateStudioCard(data);
     loadClub();
@@ -303,6 +369,7 @@
       ? 'Продолжай обучение — ты на правильном пути<br><a data-club href="' + (window._clubUrl || '#') + '" target="_blank" rel="noopener" style="display:' + (window._clubUrl ? 'inline-block' : 'none') + ';margin-top:10px;color:#4ecdc4;text-decoration:none;border:1px solid rgba(78,205,196,0.35);border-radius:8px;padding:6px 14px;font-size:13px;">💬 Клуб ALIEV AI в Telegram →</a>'
       : 'Аккаунт создан. Модули откроются после оплаты — <a href="https://wa.me/971589300286" target="_blank" style="color:#4ecdc4">напишите нам в WhatsApp</a>';
     refreshProgram();
+    renderDevices(data);
     window._freshLogin = false;
     showPage('dashboardPage');
     // 15.12: при первом входе — предложить сменить пароль (один раз), потом правила с подписью
@@ -878,6 +945,25 @@
   .fu-club-btn.sm { padding: 5px 11px; font-size: 12px; }
   @media (max-width: 480px) { .fu-user-email { display: none; } .fu-logo-text { display: none; } .fu-club-btn { padding: 6px 10px; font-size: 12px; } }
   .dash-studio-wrap { padding: 2rem 2.5rem 0; background: #03090c; }
+  .dash-devices-wrap { padding: 0 2.5rem 3.5rem; background: #03090c; }
+  .dash-devices { max-width: 980px; margin: 0 auto; padding: 1.3rem 1.5rem; border-radius: 16px; border: 1px solid rgba(78,205,196,.18); background: rgba(10,22,32,.75); }
+  .dd-t { font-size: 16px; color: #e3f1f4; font-weight: 600; }
+  .dd-n { font-size: 12px; font-weight: 500; color: #4ecdc4; border: 1px solid rgba(78,205,196,.35); border-radius: 20px; padding: 2px 9px; margin-left: 6px; vertical-align: 2px; }
+  .dd-s { font-size: 12.5px; color: #5d7f8c; line-height: 1.55; margin: 6px 0 14px; }
+  .dd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dd-item { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 12px; background: rgba(4,12,18,.8); border: 1px solid rgba(78,205,196,.12); min-width: 0; }
+  .dd-item.cur { border-color: rgba(78,205,196,.45); }
+  .dd-ico { font-size: 28px; line-height: 1; }
+  .dd-txt { flex: 1; min-width: 0; }
+  .dd-name { font-size: 14px; color: #c8dde4; font-weight: 600; }
+  .dd-cur { font-size: 10.5px; color: #04201d; background: #4ecdc4; border-radius: 10px; padding: 1px 7px; margin-left: 6px; font-weight: 600; vertical-align: 1px; }
+  .dd-meta { font-size: 12px; color: #5d7f8c; margin-top: 3px; overflow-wrap: anywhere; }
+  .dd-out { flex: none; background: transparent; color: #f08a8a; border: 1px solid rgba(240,138,138,.35); border-radius: 8px; padding: 8px 11px; font-size: 12px; cursor: pointer; font-family: inherit; }
+  .dd-out:hover { background: rgba(240,138,138,.08); }
+  .dd-out:disabled { opacity: .5; cursor: default; }
+  .dd-free { display: flex; align-items: center; justify-content: center; padding: 14px; border-radius: 12px; border: 1px dashed rgba(78,205,196,.2); color: #3f6270; font-size: 13px; min-height: 58px; }
+  .dd-msg { font-size: 12px; color: #f08a8a; margin-top: 10px; min-height: 0; }
+  @media (max-width: 700px) { .dash-devices-wrap { padding: 0 1.2rem 2.5rem; } .dash-devices { padding: 1.1rem; } .dd-list { grid-template-columns: 1fr; } .dd-item { flex-wrap: wrap; } .dd-out { width: 100%; } }
   .dash-studio-card { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 1.2rem; cursor: pointer; padding: 1.3rem 1.5rem; border-radius: 16px; border: 1px solid rgba(78,205,196,.35); background: radial-gradient(ellipse at 0% 0%, rgba(78,205,196,.16), rgba(10,22,32,.9) 60%); }
   .dsc-ico { font-size: 2rem; }
   .dsc-txt { flex: 1; }
@@ -1336,6 +1422,16 @@
       <div style="text-align:center;margin:-1rem 0 1.6rem"><button id="pmContinue" class="pm-continue" style="display:none"></button></div>
       <div class="fu-modules-grid pm-grid" id="modulesGrid">
       </div>
+    </div>
+  </section>
+
+  <!-- Мои устройства (лимит 2, 15.12) -->
+  <section class="dash-devices-wrap" id="devicesSection">
+    <div class="dash-devices">
+      <div class="dd-head"><div class="dd-t">🔐 Мои устройства <span id="devCount" class="dd-n"></span></div>
+        <div class="dd-s">Курс открыт на 2 устройствах — например, телефон и ноутбук. Чтобы войти с нового, выйдите здесь на одном из старых.</div></div>
+      <div id="devList" class="dd-list"></div>
+      <div id="devMsg" class="dd-msg"></div>
     </div>
   </section>
 
