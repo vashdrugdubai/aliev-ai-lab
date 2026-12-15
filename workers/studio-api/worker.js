@@ -43,7 +43,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.66';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.67';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -1411,52 +1411,46 @@ async function tplSeedTick(env, D) {
 }
 /* ───────── Мудборд alievai.com/moodboard (15.12, решение автора) ─────────
    Всем — только уменьшенные картинки с водяным знаком (лежат на сайте). Промпт, «Скопировать» и полная картинка — только вошедшим.
-   Список (промпт, параметры, адрес на CDN Midjourney) — в moodboard.enc.js, зашифрован ключом /tplkey. Cron расшифровывает его в R2 private/moodboard/data.json
-   и понемногу (по 4 в минуту) переносит полные PNG с CDN Midjourney в R2 private/moodboard/full/NNN.png. private/ через /m/ не отдаётся. */
+   Список (промпт, параметры) и ключ заливки — в moodboard.enc.js, зашифрованы ключом /tplkey; cron расшифровывает их в R2 private/moodboard/data.json.
+   Полные PNG: CDN Midjourney не отдаёт их серверу (403), поэтому они заливаются один раз с сайта через POST /moodboard/upload/NNN
+   (заголовок «Authorization: MB <ключ заливки>», только PNG, только если файла ещё нет) в R2 private/moodboard/full/NNN.png. private/ через /m/ не отдаётся. */
 const MB_DATA = 'private/moodboard/data.json', mbFullKey = (n) => `private/moodboard/full/${n}.png`;
-const mbCdn = (x) => `https://cdn.midjourney.com/${x.j}/0_${x.i}.png`;
-async function mbList(env) { const o = env.MEDIA && await env.MEDIA.get(MB_DATA); return o ? JSON.parse(await new Response(o.body).text()).list || [] : null; }
-async function mbFetchFull(env, x) {
-  const r = await fetch(mbCdn(x), { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15', Accept: 'image/png,image/*' } });
-  if (!r.ok) throw new Error('cdn ' + r.status);
-  const buf = await r.arrayBuffer(); if (buf.byteLength < 1000) throw new Error('cdn short');
-  await env.MEDIA.put(mbFullKey(x.n), buf, { httpMetadata: { contentType: 'image/png' } }); return buf;
-}
+async function mbRead(env) { const o = env.MEDIA && await env.MEDIA.get(MB_DATA); return o ? JSON.parse(await new Response(o.body).text()) : null; }
 export async function mbSeedTick(env, D, enc) {
   if (!enc?.ct || !env.MEDIA) return;
   const st = (await D.get('studio_meta/moodboard'))?.data || {};
-  if (st.iv === enc.iv && st.full >= st.total) return;
-  let list;
-  if (st.iv !== enc.iv) {
-    const k = await D.get('studio_meta/tplkey'); if (!k?.data.priv) return;
-    const pk = await crypto.subtle.importKey('jwk', JSON.parse(k.data.priv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
-    const ak = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64u8(enc.k)), { name: 'AES-GCM' }, false, ['decrypt']);
-    const all = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct))));
-    list = (all.list || []).filter((x) => /^\d{3}$/.test(x.n) && /^[0-9a-f-]{36}$/.test(x.j) && [0, 1, 2, 3].includes(Number(x.i)))
-      .map((x) => ({ n: x.n, p: String(x.p || '').slice(0, 4000), a: String(x.a || '').slice(0, 300), j: x.j, i: Number(x.i) }));
-    await env.MEDIA.put(MB_DATA, JSON.stringify({ list }), { httpMetadata: { contentType: 'application/json' } });
-    await D.commit([upd('studio_meta/moodboard', { iv: enc.iv, total: list.length, full: 0, at: new Date() })]);
-  } else list = await mbList(env) || [];
-  let full = 0, tried = 0, err = null;
-  for (const x of list) {
-    if (await env.MEDIA.head(mbFullKey(x.n))) { full++; continue; }
-    if (tried >= 4 || err) continue;
-    tried++; try { await mbFetchFull(env, x); full++; } catch (e) { err = `${x.n}: ${e.message}`.slice(0, 200); }
-  }
-  await D.commit([upd('studio_meta/moodboard', { iv: enc.iv, total: list.length, full, err, at: new Date() })]);
+  if (st.iv === enc.iv) return;
+  const k = await D.get('studio_meta/tplkey'); if (!k?.data.priv) return;
+  const pk = await crypto.subtle.importKey('jwk', JSON.parse(k.data.priv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+  const ak = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64u8(enc.k)), { name: 'AES-GCM' }, false, ['decrypt']);
+  const all = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct))));
+  const list = (all.list || []).filter((x) => /^\d{3}$/.test(x.n)).map((x) => ({ n: x.n, p: String(x.p || '').slice(0, 4000), a: String(x.a || '').slice(0, 300) }));
+  const up = /^[0-9a-f]{32,}$/.test(String(all.up || '')) ? all.up : null;
+  await env.MEDIA.put(MB_DATA, JSON.stringify({ list, up }), { httpMetadata: { contentType: 'application/json' } });
+  let full = 0; for (const x of list) if (await env.MEDIA.head(mbFullKey(x.n))) full++;
+  await D.commit([upd('studio_meta/moodboard', { iv: enc.iv, total: list.length, full, err: null, at: new Date() })]);
+}
+async function mbUpload(req, env, D, n, origin) {
+  const d = await mbRead(env); if (!d?.up) return json(503, { error: 'not_ready' }, origin);
+  const key = (req.headers.get('Authorization') || '').replace(/^MB\s+/i, '');
+  if (key.length !== d.up.length || key !== d.up) return json(403, { error: 'key' }, origin);
+  if (!d.list.some((x) => x.n === n)) return json(404, { error: 'not_found' }, origin);
+  if (await env.MEDIA.head(mbFullKey(n))) return json(409, { error: 'exists' }, origin);
+  const buf = new Uint8Array(await req.arrayBuffer());
+  if (buf.length < 1000 || buf.length > 25e6 || ![0x89, 0x50, 0x4e, 0x47].every((b, i) => buf[i] === b)) return json(400, { error: 'png' }, origin);
+  await env.MEDIA.put(mbFullKey(n), buf, { httpMetadata: { contentType: 'image/png' } });
+  await D.commit([inc('studio_meta/moodboard', 'full', 1)]);
+  return json(200, { ok: true }, origin);
 }
 async function mbRoutes(req, env, path, origin) {
   if (req.method !== 'GET') return null;
   if (path === '/moodboard/data') {
-    const list = await mbList(env); if (!list) return json(503, { error: 'not_ready' }, origin);
-    return json(200, { list: list.map((x) => ({ n: x.n, p: x.p, a: x.a })) }, origin);
+    const d = await mbRead(env); if (!d) return json(503, { error: 'not_ready' }, origin);
+    return json(200, { list: d.list.map((x) => ({ n: x.n, p: x.p, a: x.a })) }, origin);
   }
   const m = /^\/moodboard\/full\/(\d{3})$/.exec(path); if (!m) return null;
-  let body; const o = await env.MEDIA.get(mbFullKey(m[1]));
-  if (o) body = o.body;
-  else { const x = (await mbList(env) || []).find((y) => y.n === m[1]); if (!x) return json(404, { error: 'not_found' }, origin);
-    try { body = await mbFetchFull(env, x); } catch (e) { return json(502, { error: 'cdn' }, origin); } }
-  return new Response(body, { headers: { ...cors(origin), 'Content-Type': 'image/png', 'Content-Disposition': `attachment; filename="aliev-ai-moodboard-${m[1]}.png"`, 'Cache-Control': 'private, max-age=3600' } });
+  const o = await env.MEDIA.get(mbFullKey(m[1])); if (!o) return json(404, { error: 'not_ready' }, origin);
+  return new Response(o.body, { headers: { ...cors(origin), 'Content-Type': 'image/png', 'Content-Disposition': `attachment; filename="aliev-ai-moodboard-${m[1]}.png"`, 'Cache-Control': 'private, max-age=3600' } });
 }
 // 14.12 17:26 автор: образец «Танца» обрезать до 4 сек → разовая замена R2 tpl/dance-ref.mp4 (TPL_SEED2="1"), потом ключ удаляем
 async function tplSeed2Tick(env, D) {
@@ -1659,6 +1653,10 @@ export default {
     if (req.method === 'GET' && path === '/facekey') {   // открытый ключ для шифрования фото пробы (закрытый — только на сервере)
       try { return json(200, { jwk: await faceKey(await getDb()) }, origin); } catch (e) { return json(500, { error: e.message }, origin); }
     }
+    // мудборд: разовая заливка полных PNG с сайта (ключ заливки знает только автор кода — он зашифрован в moodboard.enc.js)
+    { const um = /^\/moodboard\/upload\/(\d{3})$/.exec(path);
+      if (req.method === 'POST' && um) { if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
+        try { return await mbUpload(req, env, await getDb(), um[1], origin); } catch (e) { console.log('mb upload', e.message); return json(500, { error: 'server' }, origin); } } }
     if (req.method === 'GET' && path === '/moodboard/status') {   // мудборд: сколько полных картинок уже в R2 (без промптов)
       let m = null; try { m = (await (await getDb()).get('studio_meta/moodboard'))?.data; } catch (e) {}
       return json(200, { total: m?.total || 0, full: m?.full || 0, err: m?.err || null }, origin);
