@@ -11,6 +11,7 @@ const TOKENS = {
   admin: { localId: 'admin1', email: 'aybek.alliev@gmail.com', emailVerified: true },
   user: { localId: 'u1', email: 'client@example.com', emailVerified: true },
   stu: { localId: 's1', email: 'aigerim@alievacademy.com', emailVerified: false },
+  fresh: { localId: 'n1', email: 'new@example.com', emailVerified: false, createdAt: String(Date.now()) },
 };
 
 /* ── поддельный Firestore ── */
@@ -51,6 +52,8 @@ globalThis.fetch = async (url, opt = {}) => {
   url = String(url);
   if (url.startsWith('https://raw.githubusercontent.com/vashdrugdubai/aliev-ai-lab/')) { const f = probeFiles[url.split('/').pop()]; return f ? Response.json(f) : new Response('?', { status: 404 }); }
   if (url.includes('/accounts:lookup?key=')) { const t = JSON.parse(opt.body).idToken; return TOKENS[t] ? Response.json({ users: [TOKENS[t]] }) : Response.json({}, { status: 400 }); }
+  if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') { const tk = opt.body.get('response'); (calls.ts ||= []).push({ tk, ip: opt.body.get('remoteip') });
+    return Response.json(tk === 'good' ? { success: true, hostname: 'alievai.com' } : tk === 'evil' ? { success: true, hostname: 'evil.example' } : { success: false, 'error-codes': ['invalid-input-response'] }); }
   if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'AT' });
   if (url.startsWith('https://firestore.googleapis.com/')) return fsFetch(url, opt);
   if (url.startsWith('https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks')) {
@@ -969,6 +972,60 @@ await t('15.12: живая проверка пополнения PAY_TEST — о
   eq(r.cleaned, true); eq(Object.keys(store).some((k) => k.startsWith('studio_payments/') || k.startsWith('studio_users/e2e-paytest')), false, 'тестовые удалены');
   if (!tg.some((x) => /пополнение подтверждено/.test(x)) || !tg.some((x) => /пополнение отклонено/.test(x))) throw new Error('нет Telegram: ' + tg.join(' | '));
   await W.scheduled({}, env, {}); eq(store['studio_meta/paytest'].data.doneAt, r.doneAt, 'один прогон');
+});
+
+await t('15.12 защита от ботов: Turnstile, «человек» для новых аккаунтов, лимиты по IP/аккаунту, Telegram', async () => {
+  const rq = (path, body, token, ip = '9.9.9.9') => new Request('https://studio.example' + path, { method: body ? 'POST' : 'GET', headers: { Origin: O, 'Content-Type': 'application/json', 'CF-Connecting-IP': ip, ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  // без секрета — всё как раньше
+  reset(); put('plans/basic', { price: 4999 });
+  eq((await W.fetch(rq('/course/order', { plan: 'basic', name: 'Айгерим', phone: '+996555123456' }), env)).status, 200, 'без TURNSTILE_SECRET проверки нет');
+  eq((await W.fetch(rq('/auth/human', { kind: 'register' }, 'fresh'), env)).status, 200); eq(!!store['bot_human/n1'], true, 'отметка ставится и без секрета');
+  // с секретом
+  reset({ TURNSTILE_SECRET: 's', HUMAN_SINCE: '2020-01-01T00:00:00Z' }); put('plans/basic', { price: 4999 });
+  eq((await W.fetch(rq('/course/order', { plan: 'basic', name: 'Айгерим', phone: '+996555123456' }), env)).status, 403, 'без токена — бот');
+  eq((await W.fetch(rq('/course/order', { plan: 'basic', name: 'Айгерим', phone: '+996555123456', ts: 'bad' }), env)).status, 403);
+  eq((await W.fetch(rq('/course/order', { plan: 'basic', name: 'Айгерим', phone: '+996555123456', ts: 'evil' }), env)).status, 403, 'чужой домен');
+  eq((await W.fetch(rq('/course/order', { plan: 'basic', name: 'Айгерим', phone: '+996555123456', ts: 'good' }), env)).status, 200);
+  eq(calls.ts.at(-1).ip, '9.9.9.9');
+  // новый аккаунт без /auth/human — ни роликов, ни пополнения, ни промптов мудборда; старые аккаунты не трогаем
+  eq((await (await W.fetch(rq('/pay/manual', { pack: 'p500', ts: 'good' }, 'fresh'), env)).json()).error, 'human');
+  eq((await W.fetch(rq('/moodboard/full/001', null, 'fresh'), env)).status, 403);
+  eq((await W.fetch(rq('/pay/manual', { pack: 'p500', ts: 'good' }, 'user'), env)).status, 200, 'старый аккаунт (без createdAt) — как раньше');
+  eq((await W.fetch(rq('/auth/human', { ts: 'bad' }, 'fresh'), env)).status, 403);
+  eq((await W.fetch(rq('/auth/human', { ts: 'good' }, 'fresh'), env)).status, 200);
+  eq((await W.fetch(rq('/pay/manual', { pack: 'p500' }, 'fresh'), env)).status, 403, 'пополнение — тоже с токеном');
+  eq((await W.fetch(rq('/pay/manual', { pack: 'p500', ts: 'good' }, 'fresh'), env)).status, 200, 'после проверки — можно');
+  // лимит входов: 10 за 10 мин с IP
+  reset();
+  for (let i = 0; i < 10; i++) eq((await W.fetch(rq('/auth/human', {}, i % 2 ? 'user' : 'stu', '5.5.5.5'), env)).status, 200);
+  eq((await W.fetch(rq('/auth/human', {}, 'user', '5.5.5.5'), env)).status, 429, '11-й вход за 10 мин');
+  eq((await W.fetch(rq('/auth/human', {}, 'user', '6.6.6.6'), env)).status, 200, 'другой IP');
+  eq(tg.filter((x) => /Подозрительно.*входов/.test(x)).length, 1, 'TG один раз');
+  await W.fetch(rq('/auth/human', {}, 'user', '5.5.5.5'), env); eq(tg.filter((x) => /Подозрительно.*входов/.test(x)).length, 1, 'не чаще раза в час');
+  // много регистраций с одного IP → TG
+  reset();
+  for (const id of ['r1', 'r2', 'r3']) { TOKENS[id] = { localId: id, email: id + '@x.com', createdAt: String(Date.now()) }; await W.fetch(rq('/auth/human', {}, id, '7.7.7.7'), env); }
+  eq(tg.some((x) => /3 регистраций с одного IP/.test(x) && x.includes('7.7.7.7')), true, tg.join('|'));
+  // пополнение: 5 в час с IP
+  reset();
+  for (let i = 0; i < 5; i++) { put(`studio_payments/x${i}`, {}); await W.fetch(rq('/pay/manual', { pack: 'p500' }, i % 2 ? 'user' : 'stu', '8.8.8.8'), env); for (const k of Object.keys(store)) if (k.startsWith('studio_payments/')) delete store[k]; }
+  eq((await W.fetch(rq('/pay/manual', { pack: 'p500' }, 'user', '8.8.8.8'), env)).status, 429, '6-я заявка за час');
+  eq(tg.some((x) => /заявок на пополнение с одного IP/.test(x)), true);
+  // заявки на курс: 3 за час → TG
+  reset(); put('plans/basic', { price: 4999 });
+  for (let i = 0; i < 3; i++) await W.fetch(rq('/course/order', { plan: 'basic', name: 'Бот', phone: '+996555000' + (100 + i) }, null, '4.4.4.4'), env);
+  eq(tg.some((x) => /3 заявок на курс с одного IP/.test(x)), true);
+  // Домовой: общий потолок на IP, даже если менять id браузера; 20 на вошедший аккаунт
+  reset(); claudeReply = verdict({ answer: 'Да.', known: true, off_topic: false });
+  const ask = (dev, token, ip = '3.3.3.3') => W.fetch(new Request('https://studio.example/assistant', { method: 'POST', headers: { Origin: O, 'Content-Type': 'application/json', 'CF-Connecting-IP': ip, ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ q: 'вопрос', lang: 'ru', dev }) }), env);
+  const ipk = Object.keys(store); await ask('a1'); const k = Object.keys(store).find((x) => x.startsWith('rl/dmvip_') && !ipk.includes(x)); store[k].data.n = 60;
+  let j = await (await ask('a2')).json(); eq(j.limit, true, 'потолок IP');
+  for (let i = 0; i < 20; i++) await ask('b' + i, 'user', '2.2.2.' + i);
+  j = await (await ask('zz', 'user', '1.1.1.1')).json(); eq(j.limit, true, '20 в сутки на аккаунт');
+  // cron чистит просроченные окна
+  put('rl/old', { n: 1, exp: new Date(Date.now() - 1000).toISOString() }); put('rl/new', { n: 1, exp: new Date(Date.now() + 1e6).toISOString() });
+  const RD = Date.prototype.getUTCMinutes; Date.prototype.getUTCMinutes = () => 7; try { await W.scheduled({}, env, {}); } finally { Date.prototype.getUTCMinutes = RD; }
+  eq([!!store['rl/old'], !!store['rl/new']], [false, true]);
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);

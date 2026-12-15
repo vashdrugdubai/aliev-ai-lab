@@ -45,7 +45,7 @@ import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.86';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.87';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -141,7 +141,7 @@ async function whoAmI(idToken) {
   const u = (await r.json()).users?.[0];
   if (!u) return null;
   const email = String(u.email || '').toLowerCase();
-  return { uid: u.localId, email, admin: u.emailVerified === true && ADMIN_EMAILS.includes(email) };
+  return { uid: u.localId, email, admin: u.emailVerified === true && ADMIN_EMAILS.includes(email), createdAt: Number(u.createdAt) || 0 };
 }
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64urlStr = (s) => b64url(new TextEncoder().encode(s));
@@ -363,6 +363,105 @@ async function authRelease(env, D, me, b) {
   return { status: 503, body: { error: 'busy' } };
 }
 
+/* ───────── защита от ботов (15.12, просьба автора) ─────────
+   1) Cloudflare Turnstile (невидимая проверка): токен из браузера проверяем здесь (siteverify). Секрет TURNSTILE_SECRET —
+      пока его нет, проверка выключена (всё работает как раньше). TS_MODE="soft" — только считать и писать в Telegram, не блокировать.
+   2) Лимиты по IP и по аккаунту (окна в Firestore rl/…; старые чистит cron раз в час).
+   3) «Человек проверен»: после входа/регистрации страница зовёт POST /auth/human (Turnstile + лимит 10 входов за 10 мин).
+      Аккаунтам, созданным после HUMAN_SINCE, без этой отметки (bot_human/{uid}) нельзя: ролики, озвучка, голоса, резюме-ИИ,
+      пополнение, промпты и оригиналы мудборда. Так боты, которые регистрируются напрямую через Firebase, ничего не получат.
+   4) Подозрительное (много регистраций/заявок с одного IP, упёрлись в лимит, провал Turnstile) → Telegram, не чаще раза в час. */
+export const RL = {
+  auth: [10, 600],        // входов/регистраций с одного IP за 10 мин
+  authu: [10, 600],       // входов одного аккаунта за 10 мин
+  order: [5, 3600],       // заявок на курс с одного IP в час (плюс прежние 5 в сутки)
+  pay: [5, 3600],         // заявок на пополнение студии с одного IP в час
+  payu: [5, 3600],        // и с одного аккаунта в час
+  jobsip: [60, 86400],    // роликов в сутки с одного IP (на человека — DAY_JOBS, как было)
+  dmvip: [60, 86400],     // сообщений Домовому в сутки с одного IP (на браузер — 20, как было)
+  dmvu: [20, 86400],      // сообщений Домовому в сутки на вошедший аккаунт
+};
+export const ALERT = { reg: 3, order: 3, pay: 3, tsfail: 5 };   // сколько за час с одного IP → Telegram
+const HUMAN_SINCE_DEF = '2026-12-16T00:00:00Z';
+const TS_HOSTS = ['alievai.com', 'www.alievai.com', 'alievacademy.com', 'www.alievacademy.com', 'vashdrugdubai.github.io'];
+export const clientIp = (req) => String(req.headers.get('CF-Connecting-IP') || 'x');
+// окно фиксированное: ключ = вид + номер окна + хэш IP/uid. Возвращает {n (после этого раза), over}
+export async function rlHit(D, kind, who, lim, win, count = true) {
+  const [max, sec] = lim || RL[kind]; const w = Math.floor(Date.now() / 1000 / sec);
+  const id = `rl/${kind}_${w}_${await ipHash(String(who))}`; const r0 = await D.get(id).catch(() => null); const n = Number(r0?.data.n || 0);
+  if (n >= max) return { n, over: true, max };
+  if (count) await D.commit([upd(id, { n: n + 1, exp: new Date((w + 2) * sec * 1000) })]).catch((e) => console.log('rl', e.message));
+  return { n: n + 1, over: false, max };
+}
+// Telegram о подозрительном: один раз в час на (вид, IP)
+export async function botAlert(env, D, kind, req, text) {
+  const ip = clientIp(req), h = Math.floor(Date.now() / 3600e3), id = `rl_alert/${kind}_${h}_${await ipHash(ip)}`;
+  try { await D.commit([upd(id, { at: new Date(), exp: new Date((h + 2) * 3600e3) }, { mustNotExist: true })]); } catch (e) { return false; }
+  const cf = req.cf || {}; const where = [cf.city, cf.country].filter(Boolean).join(', ');
+  await notify(env, `⚠️ Подозрительно: ${text}\nIP ${ip.replace(/[^0-9a-fA-F:.]/g, '').slice(0, 45)}${where ? ' (' + where + ')' : ''}${cf.asOrganization ? ', ' + String(cf.asOrganization).slice(0, 50) : ''}`);
+  return true;
+}
+// считаем событие за час с IP; на пороге ALERT[kind] — Telegram
+async function botCount(env, D, kind, req, text) {
+  const r = await rlHit(D, 'a_' + kind, clientIp(req), [1e9, 3600]);
+  if (r.n >= ALERT[kind]) await botAlert(env, D, kind, req, text(r.n));
+}
+// Turnstile: {ok} или {ok:false, code}. Нет секрета → проверка выключена. Сбой самого Cloudflare → пропускаем (лимиты всё равно действуют)
+export async function tsVerify(env, token, req) {
+  if (!env.TURNSTILE_SECRET) return { ok: true, off: true };
+  token = String(token || '');
+  if (!token || token.length > 2048) return { ok: false, code: 'missing' };
+  let j; try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST',
+      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token, remoteip: clientIp(req) }) });
+    j = await r.json();
+  } catch (e) { console.log('turnstile', e.message); return { ok: true, down: true }; }
+  if (!j.success) return { ok: false, code: (j['error-codes'] || [])[0] || 'fail' };
+  if (j.hostname && !TS_HOSTS.includes(j.hostname)) return { ok: false, code: 'host' };
+  return { ok: true };
+}
+// проверка + счёт провалов; вернёт Response 403, если надо отказать (иначе null)
+async function tsGuard(env, D, req, token, what, origin) {
+  const v = await tsVerify(env, token, req); if (v.ok) return null;
+  console.log('turnstile fail', what, v.code);
+  try { await botCount(env, D, 'tsfail', req, (n) => `${n} провал(ов) проверки «я не робот» за час (${what}, ${v.code})`); } catch (e) {}
+  if (env.TS_MODE === 'soft') return null;
+  return json(403, { error: 'bot', code: v.code }, origin);
+}
+const humanSince = (env) => Date.parse(env.HUMAN_SINCE || HUMAN_SINCE_DEF) || 0;
+// маршруты, куда новый аккаунт без отметки «человек» не пускаем (только когда Turnstile включён)
+export const HUMAN_ROUTES = ['POST /jobs', 'POST /tts', 'POST /voices/clone', 'POST /cv/ai', 'POST /cv/unlock', 'POST /check-photo', 'POST /pay/manual', 'GET /moodboard/data', 'GET /moodboard/full'];
+export async function needHuman(env, D, me, req, path) {
+  if (!env.TURNSTILE_SECRET || env.TS_MODE === 'soft' || me.admin || me.e2e) return false;
+  const p = path.startsWith('/moodboard/full/') ? '/moodboard/full' : path;
+  if (!HUMAN_ROUTES.includes(req.method + ' ' + p)) return false;
+  if (!me.createdAt || me.createdAt < humanSince(env)) return false;   // старые аккаунты не трогаем
+  return !(await D.get(`bot_human/${me.uid}`).catch(() => null));
+}
+// POST /auth/human {ts, kind:'login'|'register'} — после входа/регистрации на сайте
+async function authHuman(env, D, me, req, origin) {
+  const b = await req.json().catch(() => ({})); const ip = clientIp(req);
+  const a = await rlHit(D, 'auth', ip), u = await rlHit(D, 'authu', me.uid);
+  if (a.over || u.over) {
+    await botAlert(env, D, 'authlim', req, `больше ${RL.auth[0]} входов/регистраций за 10 мин (${me.email || me.uid})`);
+    return json(429, { error: 'too_many', wait: 600 }, origin);
+  }
+  const bad = await tsGuard(env, D, req, b.ts, 'вход', origin); if (bad) return bad;
+  const fresh = me.createdAt && Date.now() - me.createdAt < 15 * 60e3;
+  if (fresh) await botCount(env, D, 'reg', req, (n) => `${n} регистраций с одного IP за час (последняя: ${me.email || me.uid})`);
+  if (!(await D.get(`bot_human/${me.uid}`).catch(() => null))) await D.commit([upd(`bot_human/${me.uid}`, { at: new Date(), ip: await ipHash(ip), fresh: !!fresh })]);
+  return json(200, { ok: true }, origin);
+}
+// cron раз в час: стираем просроченные окна лимитов
+async function rlCleanTick(D) {
+  if (new Date().getUTCMinutes() !== 7) return;
+  const now = Date.now();
+  for (const c of ['rl', 'rl_alert']) {
+    const old = (await D.list(c, '?pageSize=300')).filter((d) => d.data.exp && Date.parse(d.data.exp) < now);
+    for (let i = 0; i < old.length; i += 100) await D.commit(old.slice(i, i + 100).map((d) => del(`${c}/${d.id}`)));
+  }
+}
+
 /* ───────── продажа курса: MBank QR (решение автора 14.12) ─────────
    Покупатель без входа: тариф → имя и WhatsApp → QR + сумма + код → «Я оплатил» → автору в Telegram →
    автор подтверждает в админке (там же создаётся ученик) → покупатель на той же странице видит логин и пароль.
@@ -390,7 +489,10 @@ async function courseRoutes(req, env, D, path, url, origin, ctx) {
     if (!price) return json(409, { error: 'no_price' }, origin);
     if (plan === 'group' && p.seatsLeft !== undefined && p.seatsLeft !== null && Number(p.seatsLeft) <= 0) return json(409, { error: 'no_seats' }, origin);
     const rl = `course_rl/${dayKey()}_${await ipHash(req.headers.get('CF-Connecting-IP') || 'x')}`; const r0 = await D.get(rl);
-    if (Number(r0?.data.n || 0) >= COURSE_DAY_LIMIT) return json(429, { error: 'too_many' }, origin);
+    if (Number(r0?.data.n || 0) >= COURSE_DAY_LIMIT) { await botAlert(env, D, 'orderday', req, `больше ${COURSE_DAY_LIMIT} заявок на курс за сутки (${name}, ${phone})`); return json(429, { error: 'too_many' }, origin); }
+    const bad = await tsGuard(env, D, req, b.ts, 'заявка на курс', origin); if (bad) return bad;
+    if ((await rlHit(D, 'order', clientIp(req))).over) { await botAlert(env, D, 'orderlim', req, `больше ${RL.order[0]} заявок на курс за час`); return json(429, { error: 'too_many' }, origin); }
+    await botCount(env, D, 'order', req, (n) => `${n} заявок на курс с одного IP за час (последняя: ${name}, ${phone})`);
     const id = 'co' + Date.now().toString(36) + rand(3), key = rand(16), code = courseCode(id);
     await D.commit([upd(`course_orders/${id}`, { plan, planName: COURSE_PLANS[plan].name, amount: price, currency: 'KGS', name, phone, code, key, status: 'new', createdAt: new Date() }, { mustNotExist: true }),
       upd(rl, { n: Number(r0?.data.n || 0) + 1, at: new Date() })]);
@@ -1896,6 +1998,14 @@ export async function dmvAsk(env, D, { q, lang, hist }) {
 }
 async function dmvRoute(req, env, D, origin) {
   const b = await req.json().catch(() => ({}));
+  // 15.12 защита: кроме лимита на браузер (IP + id браузера, его можно подделать) — общий потолок на IP и 20/сутки на вошедший аккаунт
+  const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  const me = tok && !/^e2e/.test(tok) ? await whoAmI(tok).catch(() => null) : null;
+  if (String(b.q || '').trim().length >= 2) {
+    const ipr = await rlHit(D, 'dmvip', clientIp(req), null, null, false);
+    const ur = me ? await rlHit(D, 'dmvu', me.uid, null, null, false) : { over: false };
+    if (ipr.over || ur.over) { if (ipr.over) await botAlert(env, D, 'dmvip', req, `больше ${RL.dmvip[0]} сообщений Домовому за сутки с одного IP`); return json(200, { limit: true, left: 0, wa: 1 }, origin); }
+  }
   const q = String(b.q || '').replace(/\s+/g, ' ').trim().slice(0, 300), lang = ['ru', 'ky', 'en'].includes(b.lang) ? b.lang : 'ru';
   const page = String(b.page || '').slice(0, 60);
   if (q.length < 2) return json(400, { error: 'empty' }, origin);
@@ -1909,6 +2019,7 @@ async function dmvRoute(req, env, D, origin) {
   if (!env.ANTHROPIC_API_KEY) return json(503, { error: 'no_key', wa: 1 }, origin);
   let v; try { v = await dmvAsk(env, D, { q, lang, hist }); } catch (e) { console.log('dmv', e.message); try { await D.commit([upd('studio_meta/dmv-err', { msg: String(e.message).slice(0, 300), at: new Date() })]); } catch (e2) {} return json(502, { error: 'ai', wa: 1 }, origin); }
   const a = v.off_topic ? DMV_OFF[lang] : v.answer || DMV_OFF[lang];
+  try { await rlHit(D, 'dmvip', clientIp(req)); if (me) await rlHit(D, 'dmvu', me.uid); } catch (e) {}
   const writes = [upd(rl, { n: n + 1, at: new Date() }),
     upd(`studio_meta/dmv-${day}`, { usd: Math.round((Number(sp?.data.usd || 0) + v.usd) * 1e6) / 1e6, n: Number(sp?.data.n || 0) + 1 }, { merge: true })];
   if (!v.known && !v.off_topic) writes.push(upd(`dmv_unanswered/${Date.now().toString(36)}${rand(4)}`, { q, a, lang, page, at: new Date() }));
@@ -1946,6 +2057,7 @@ export default {
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
     try { if (!env.__NO_DOLL) await brothersKlingTick(env, D); } catch (e) { console.log('brotherskling', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
+    try { await rlCleanTick(D); } catch (e) { console.log('rlclean', e.message); }
   },
 
   async fetch(req, env, ctx) {
@@ -2006,7 +2118,7 @@ export default {
       let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
     // покупка курса: картинка QR MBank открыта (её показывают покупателю до входа), остальное — только с сайта
     if (req.method === 'GET' && path === '/course/qr') {
@@ -2054,6 +2166,8 @@ export default {
     let me; try { me = /^e2e[12]?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
     try { await getDb(); } catch (e) { return json(500, { error: 'no_service_account' }, origin); }
+    // новый аккаунт без проверки «я не робот» — без роликов, оплаты и промптов (страница сама пройдёт /auth/human и повторит)
+    try { if (await needHuman(env, D, me, req, path)) return json(403, { error: 'human' }, origin); } catch (e) { console.log('needHuman', e.message); }
     // мудборд: промпты и полные картинки — любому вошедшему (ученик или клиент студии)
     if (path.startsWith('/moodboard/')) { try { const r = await mbRoutes(req, env, D, me, path, origin); if (r) return r; } catch (e) { console.log('moodboard', e.message); return json(500, { error: 'server' }, origin); } return json(404, { error: 'not_found' }, origin); }
     // админка /dubai → «Вопросы Домовому»: вопросы без ответа в базе знаний + расход за сегодня
@@ -2073,6 +2187,9 @@ export default {
     if (req.method === 'POST' && path === '/auth/login') {
       try { const r = await authLogin(env, D, me, await req.json().catch(() => ({})), req.cf, ctx); return json(r.status, r.body, origin); }
       catch (e) { console.log('auth', e.message); return json(500, { error: 'server' }, origin); }
+    }
+    if (req.method === 'POST' && path === '/auth/human') {
+      try { return await authHuman(env, D, me, req, origin); } catch (e) { console.log('human', e.message); return json(500, { error: 'server' }, origin); }
     }
     if (req.method === 'POST' && path === '/auth/release') {
       try { const r = await authRelease(env, D, me, await req.json().catch(() => ({}))); return json(r.status, r.body, origin); }
@@ -2196,6 +2313,8 @@ export default {
           uLim = await D.get(`studio_users/${me.uid}`);
           const dj = uLim?.data.dayKey === today ? Number(uLim.data.dayJobs || 0) : 0, maxJ = Number(env.DAY_JOBS || 20);
           if (dj + parts > maxJ) return json(429, { error: 'day_limit', limit: maxJ, used: dj }, origin);
+          if ((await rlHit(D, 'jobsip', clientIp(req), [Number(env.JOBS_IP_DAY || RL.jobsip[0]), RL.jobsip[1]])).over) {   // 15.12: много аккаунтов с одного IP
+            await botAlert(env, D, 'jobsip', req, `больше ${env.JOBS_IP_DAY || RL.jobsip[0]} роликов за сутки с одного IP (${me.email || me.uid})`); return json(429, { error: 'day_limit', limit: maxJ, used: dj }, origin); }
           if (CATALOG[m].prov === 'ark') { const b = budgetOf(await D.get('studio_meta/byteplus'));   // бюджет BytePlus в месяц
             if (b.left != null && b.left < Number(env.STOP_USD || 5)) return json(503, { error: 'paused' }, origin); }
           spend = await D.get(`studio_meta/spend-${today}`); const cap = Number(env.DAY_USD || 40);
@@ -2457,6 +2576,10 @@ export default {
       }
       if (req.method === 'POST' && path === '/pay/manual') {
         const b = await req.json(); const pack = PACKS[b.pack]; if (!pack) return json(400, { error: 'bad_pack' }, origin);
+        const bad = await tsGuard(env, D, req, b.ts, 'пополнение студии', origin); if (bad) return bad;
+        const pi = await rlHit(D, 'pay', clientIp(req)), pu = pi.over ? pi : await rlHit(D, 'payu', me.uid);
+        if (pi.over || pu.over) { await botAlert(env, D, 'paylim', req, `больше ${RL.pay[0]} заявок на пополнение за час (${me.email || me.uid})`); return json(429, { error: 'too_many' }, origin); }
+        await botCount(env, D, 'pay', req, (n) => `${n} заявок на пополнение с одного IP за час (последняя: ${me.email || me.uid})`);
         const mine = await D.list('studio_payments', `?pageSize=300`);
         if (mine.filter((o) => o.data.uid === me.uid && o.data.status === 'pending').length >= MAX_PENDING) return json(429, { error: 'too_many_pending' }, origin);
         const id = 'st' + Date.now().toString(36) + rand(3);
