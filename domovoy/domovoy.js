@@ -7,7 +7,7 @@
   if (window.__domovoy) return; window.__domovoy = 1;
   var BASE = window.DOMOVOY_BASE || (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, '') : '/domovoy/'; })();
   var WA = 'https://wa.me/971589300286?text=' + encodeURIComponent('Здравствуйте! Вопрос по ALIEV AI LAB');
-  var LIMIT = 20, IDLE_TONGUE = 40000;
+  var LIMIT = 20, IDLE_TONGUE = 30000 + Math.random() * 30000;   // 30–60 сек без действий
   var API = window.DOMOVOY_API || 'https://aliev-studio.aliev-ai-lab.workers.dev/assistant';
   function devId() { try { var d = localStorage.getItem('dmv_dev'); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('dmv_dev', d); } return d; } catch (e) { return ''; } }
   // v-*.webp — анимированные ролики (Dreamina, зелёный фон вырезан), остальное — позы с листа
@@ -23,9 +23,10 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function lang() { try { var l = localStorage.getItem('lang'); return (l === 'ky' || l === 'en') ? l : 'ru'; } catch (e) { return 'ru'; } }
   function rnd(a, b) { return a + Math.random() * (b - a); }
+  function one(a) { return Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : a; }
 
   var T = {
-    ru: { title: 'Домовой', sub: 'помощник ALIEV AI LAB', hi: 'Привет! Я Домовой 👋 Помогу с курсом и студией.', what: 'Что тебе?', tongue: 'Бе-бе-бе! 😛 Спроси меня что-нибудь', oops: 'Ой… 😳', yawn: 'А-а-ах… 🥱', hmm: 'Хм-м…', dance: '♪ ♫',
+    ru: { title: 'Домовой', sub: 'помощник ALIEV AI LAB', hi: ["О, новенький! Ну давай, удиви меня…", "Опять смотришь и ничего не покупаешь? Я всё вижу 👀", "Чего стоишь? Курс сам себя не пройдёт!", "Я тут 300 лет живу, а ты всё думаешь… Спрашивай уже!", "Видео нейросетью? Да я научу даже деда. Ну, почти."], idle: ["Эй, ты там уснул?", "Я тоже так умею 😴", "Нажми уже что-нибудь, мне скучно"], what: 'Что тебе?', tongue: 'Бе-бе-бе! 😛 Спроси меня что-нибудь', oops: 'Ой… 😳', yawn: 'А-а-ах… 🥱', hmm: 'Хм-м…', dance: '♪ ♫',
       first: 'Здравствуйте! Я Домовой. Выберите вопрос или напишите свой — отвечу про курс, тарифы, оплату, вход и студию.',
       ph: 'Напишите вопрос…', send: 'Отправить', hide: 'Скрыть Домового', wa: 'Написать Айбеку в WhatsApp',
       left: 'Осталось сообщений сегодня: {n}', limit: 'На сегодня лимит вопросов закончился. Напишите Айбеку в WhatsApp — он ответит лично.',
@@ -37,7 +38,7 @@
         ['Что такое студия?', 'ALIEV AI Studio — наша студия ИИ-видео прямо на сайте: шаблоны, свои герои, голоса. Посмотреть можно без входа, вход нужен, чтобы создать ролик и оплатить кредиты. Ученикам курса кредиты дешевле.'],
         ['Нужен ли опыт?', 'Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана.'],
         ['Оплата из другой страны', 'Напишите Айбеку в WhatsApp — подскажем удобный способ оплаты.', 'wa']] },
-    ky: { title: 'Домовой', sub: 'ALIEV AI LAB жардамчысы', hi: 'Салам! Мен Домовоймун 👋 Курс жана студия боюнча жардам берем.', what: 'Эмне керек?', tongue: 'Бе-бе-бе! 😛 Менден бир нерсе сура', oops: 'Ой… 😳', yawn: 'А-а-ах… 🥱', hmm: 'Хм-м…', dance: '♪ ♫',
+    ky: { title: 'Домовой', sub: 'ALIEV AI LAB жардамчысы', hi: ["О, жаңы келдиңби! Кана, таң калтырчы…", "Дагы карап турасың, бирок эч нерсе албайсыңбы? Мен баарын көрүп турам 👀", "Эмне турасың? Курс өзүнөн өзү өтүлбөйт!", "Мен бул жерде 300 жылдан бери жашайм, а сен дагы эле ойлонуп жатасың… Сура эми!", "Нейросеть менен видеобу? Чоң атаңды да үйрөтөм. Дээрлик."], idle: ["Эй, уктап калдыңбы?", "Мен да ушинтип алам 😴", "Бир нерсени бас эми, мага кызык эмес болуп калды"], what: 'Эмне керек?', tongue: 'Бе-бе-бе! 😛 Менден бир нерсе сура', oops: 'Ой… 😳', yawn: 'А-а-ах… 🥱', hmm: 'Хм-м…', dance: '♪ ♫',
       first: 'Саламатсызбы! Мен Домовоймун. Суроону тандаңыз же өзүңүз жазыңыз — курс, тарифтер, төлөм, кирүү жана студия боюнча жооп берем.',
       ph: 'Сурооңузду жазыңыз…', send: 'Жөнөтүү', hide: 'Домовойду жашыруу', wa: 'Айбекке WhatsApp аркылуу жазуу',
       left: 'Бүгүн калган билдирүүлөр: {n}', limit: 'Бүгүнкү суроолор лимити бүттү. Айбекке WhatsApp аркылуу жазыңыз — өзү жооп берет.',
@@ -49,7 +50,7 @@
         ['Студия деген эмне?', 'ALIEV AI Studio — сайттагы ИИ-видео студиябыз: шаблондор, өз каармандарыңыз, үндөр. Кирбей эле карасаңыз болот, ролик жасап, кредит төлөө үчүн кирүү керек. Курстун окуучуларына кредиттер арзаныраак.'],
         ['Тажрыйба керекпи?', 'Жок. Курс нөлдөн башталат: ар бир курал экран жазуусунда көрсөтүлөт.'],
         ['Башка өлкөдөн төлөө', 'Айбекке WhatsApp аркылуу жазыңыз — ыңгайлуу төлөө жолун айтып беребиз.', 'wa']] },
-    en: { title: 'Domovoy', sub: 'ALIEV AI LAB helper', hi: 'Hi! I’m Domovoy 👋 I can help with the course and the studio.', what: 'What do you need?', tongue: 'Bleh! 😛 Ask me something', oops: 'Oops… 😳', yawn: 'Ahh… 🥱', hmm: 'Hmm…', dance: '♪ ♫',
+    en: { title: 'Domovoy', sub: 'ALIEV AI LAB helper', hi: ["Oh, a new face! Go on, surprise me…", "Looking again and not buying? I see everything 👀", "Why just stand there? The course won’t finish itself!", "I’ve lived here for 300 years and you’re still thinking… Just ask!", "AI video? I could teach even grandpa. Well, almost."], idle: ["Hey, did you fall asleep?", "I can do that too 😴", "Click something already, I’m bored"], what: 'What do you need?', tongue: 'Bleh! 😛 Ask me something', oops: 'Oops… 😳', yawn: 'Ahh… 🥱', hmm: 'Hmm…', dance: '♪ ♫',
       first: 'Hello! I’m Domovoy. Pick a question or type your own — I answer about the course, plans, payment, login and the studio.',
       ph: 'Type your question…', send: 'Send', hide: 'Hide Domovoy', wa: 'Message Aibek on WhatsApp',
       left: 'Messages left today: {n}', limit: 'You’ve reached today’s question limit. Message Aibek on WhatsApp — he’ll reply personally.',
@@ -215,7 +216,7 @@
       walkTo((x + t) / 2, function () { act = 'trip'; pose('stumble'); face(t < x); mode(['trip']); later(function () { say(T[lang()].oops, 1500); face(false); pose('shy', 1); mode([]); later(function () { walkTo(t); }, 1350); }, 1100); }); },
     wave: function () { act = 'wave'; face(false); pose('wave', 1); mode(['wave']); later(idle, 2600); },
     perch: function () { var c = perchCand(); if (!c) return B.sit(); walkTo(c.px, function () { jumpUp(c.el); }); },
-    tongue: function () { act = 'tongue'; face(false); pose('tongue', 1); mode([]); say(T[lang()].tongue, 3000); later(function () { pose('stand'); }, 1750); later(function () { act = 'idle'; B.walk(); }, 3000); }
+    tongue: function () { act = 'tongue'; face(false); pose('tongue', 1); mode([]); say(one(T[lang()].idle), 3200); later(function () { pose('stand'); }, 1750); later(function () { act = 'idle'; B.walk(); }, 3000); }
   };
   // между прогулками — мелочи на месте
   var PLAN = [['look', 22], ['beard', 14], ['yawn', 10], ['turn', 10], ['hat', 8], ['hop', 8], ['joy', 8], ['dance', 10], ['trip', 6], ['wave', 4]];
@@ -297,7 +298,7 @@
   setInterval(tick, 1000);
   // встал на кнопку/текст (прокрутили страницу) — отходит
   setInterval(function () { layout(); if (hidden || open || perchEl || act !== 'idle' || freeAt(x)) return; var s = freeSpots(); if (!s.length) return; s.sort(function (a, b) { return Math.abs(a - x) - Math.abs(b - x); }); clear(); walkTo(s[0]); }, 1500);
-  ['mousemove', 'scroll', 'keydown', 'touchstart', 'click'].forEach(function (e) { addEventListener(e, function () { lastUser = Date.now(); tongued = false; }, { passive: true }); });
+  ['mousemove', 'scroll', 'keydown', 'touchstart', 'click'].forEach(function (e) { addEventListener(e, function () { lastUser = Date.now(); if (tongued) IDLE_TONGUE = 30000 + Math.random() * 30000; tongued = false; }, { passive: true }); });
 
   root.addEventListener('mouseenter', function () { busyHover = true; if (!open && /idle|sit|sleep|stand|look/.test(act) && !perchEl) { clear(); act = 'idle'; root.classList.remove('lying'); pose('wave'); face(false); mode(['wave']); } });
   root.addEventListener('mouseleave', function () { busyHover = false; if (!open && act === 'idle') idle(); });
@@ -383,7 +384,7 @@
       pose('sit'); img.onload = function () { img.onload = null; place(home()); };
       idle();
       var seen = false; try { seen = sessionStorage.getItem('dmv_hi') === '1'; sessionStorage.setItem('dmv_hi', '1'); } catch (e) {}
-      if (!seen) later(function () { act = 'hi'; pose('wave', 1); mode(['wave']); say(T[lang()].hi, 4500); later(idle, 2600); }, 400);
+      if (!seen) later(function () { act = 'hi'; pose('wave', 1); mode(['wave']); say(one(T[lang()].hi), 5000); later(idle, 2600); }, 400);
     }, 2600);
   }
   var lastLang = lang(); setInterval(function () { var l = lang(); if (l !== lastLang) { lastLang = l; texts(); } }, 1000);
