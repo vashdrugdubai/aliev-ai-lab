@@ -7,10 +7,13 @@
   var BASE = window.DOMOVOY_BASE || (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, '') : '/domovoy/'; })();
   var WA = 'https://wa.me/971589300286?text=' + encodeURIComponent('Здравствуйте! Вопрос по ALIEV AI LAB');
   var LIMIT = 20, IDLE_TONGUE = 40000;
-  var STATIC = { stand: 'mashet', walk: 'idet', peek: 'vyglyadyvaet', sit: 'sidit', sleep: 'sidit', yawn: 'mashet', beard: 'pokazyvaet', dance: 'palec', stumble: 'idet', what: 'mashet', tongue: 'palec', wave: 'mashet', point: 'pokazyvaet', thumbs: 'palec' };
+  // v-*.webp — анимированные ролики (Dreamina, зелёный фон вырезан), остальное — позы с листа
+  var STATIC = { stand: 'v-stand.webp', walk: 'v-walk.webp', run: 'v-run.webp', wave: 'v-wave.webp', thumbs: 'v-thumbs.webp', dance: 'v-dance.webp', what: 'v-what.webp', tongue: 'v-tongue.webp', beard: 'v-beard.webp', look: 'v-look.webp', turn: 'v-turn.webp', hat: 'v-surprise.webp', hop: 'v-what1.webp', peek: 'vyglyadyvaet.webp', sit: 'sidit.webp', sleep: 'sidit.webp', yawn: 'mashet.webp', stumble: 'idet.webp', point: 'pokazyvaet.webp' };
+  var KCLIP = 1.174; // холст ролика выше персонажа
   var CLIPS = window.DOMOVOY_CLIPS || {};
-  function src(a) { return BASE + (CLIPS[a] || (STATIC[a] + '.webp')); }
-  Object.keys(STATIC).forEach(function (k) { var i = new Image(); i.src = src(k); });
+  function src(a) { return BASE + (CLIPS[a] || STATIC[a]); }
+  ['stand', 'walk', 'sit', 'peek'].forEach(function (k) { var i = new Image(); i.src = src(k); });
+  setTimeout(function () { Object.keys(STATIC).forEach(function (k) { var i = new Image(); i.src = src(k); }); }, 3500);
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function lang() { try { var l = localStorage.getItem('lang'); return (l === 'ky' || l === 'en') ? l : 'ru'; } catch (e) { return 'ru'; } }
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -56,31 +59,31 @@
 
   var css = '\
 #dmv{position:fixed;left:0;bottom:6px;z-index:900;--h:150px;height:var(--h);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;will-change:transform}\
-#dmv .who{position:relative;height:100%;cursor:pointer;display:block;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}\
-#dmv .who img{height:100%;width:auto;display:block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));transform-origin:50% 100%;user-select:none;-webkit-user-drag:none}\
+#dmv .who{position:relative;height:100%;width:calc(var(--h) * .74);cursor:pointer;display:block;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}\
+#dmv .who img{position:absolute;bottom:0;left:-50%;right:-50%;margin:0 auto;height:calc(var(--h) * var(--k,1));width:auto;display:block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));transform-origin:50% 100%;user-select:none;-webkit-user-drag:none}\
 #dmv.flip .who img{transform:scaleX(-1)}\
 #dmv.big .who{transform:scale(1.18)}\
 #dmv.breathe .who img{animation:dB 3.6s ease-in-out infinite}@keyframes dB{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.985)}}\
-#dmv.walk .who img{animation:dS .45s ease-in-out infinite}#dmv.walk.flip .who img{animation:dSf .45s ease-in-out infinite}\
+#dmv.st.walk .who img{animation:dS .45s ease-in-out infinite}#dmv.st.walk.flip .who img{animation:dSf .45s ease-in-out infinite}\
 @keyframes dS{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-6px) rotate(1.5deg)}}\
 @keyframes dSf{0%,100%{transform:scaleX(-1) translateY(0) rotate(-1.5deg)}50%{transform:scaleX(-1) translateY(-6px) rotate(1.5deg)}}\
-#dmv.wave .who img{animation:dW 1.1s ease-in-out infinite}@keyframes dW{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(3deg)}}\
+#dmv.st.wave .who img{animation:dW 1.1s ease-in-out infinite}@keyframes dW{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(3deg)}}\
 #dmv.sleep .who img{animation:dZ 4.5s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55)) brightness(.85)}@keyframes dZ{0%,100%{transform:rotate(-7deg) scale(1,1)}50%{transform:rotate(-7deg) scale(1.03,.97)}}\
 #dmv.yawn .who img{animation:dY 2.2s ease-in-out}@keyframes dY{0%{transform:none}35%,60%{transform:scale(.97,1.09) rotate(-2deg)}100%{transform:none}}\
 #dmv.beard .who img{animation:dBr .6s ease-in-out 4}@keyframes dBr{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg) translateY(-2px)}}\
-#dmv.dance .who img{animation:dD .5s ease-in-out infinite}@keyframes dD{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-12px) rotate(6deg)}}\
+#dmv.st.dance .who img{animation:dD .5s ease-in-out infinite}@keyframes dD{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-12px) rotate(6deg)}}\
 #dmv.trip .who img{animation:dT 1.1s cubic-bezier(.3,.7,.4,1)}@keyframes dT{0%{transform:none}25%{transform:rotate(28deg) translateY(4px)}45%{transform:rotate(20deg) translateY(8px)}100%{transform:none}}\
 #dmv.trip.flip .who img{animation:dTf 1.1s cubic-bezier(.3,.7,.4,1)}@keyframes dTf{0%{transform:scaleX(-1)}25%{transform:scaleX(-1) rotate(-28deg) translateY(4px)}45%{transform:scaleX(-1) rotate(-20deg) translateY(8px)}100%{transform:scaleX(-1)}}\
-#dmv.nod .who img{animation:dN .32s ease-in-out 3}@keyframes dN{0%,100%{transform:none}50%{transform:translateY(4px) rotate(2deg)}}\
+#dmv.st.nod .who img{animation:dN .32s ease-in-out 3}@keyframes dN{0%,100%{transform:none}50%{transform:translateY(4px) rotate(2deg)}}\
 #dmv.tongue .who img{animation:dTg .4s ease-in-out 5}@keyframes dTg{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.03)}}\
 #dmv.pop .who img{animation:dP .5s cubic-bezier(.3,1.6,.5,1)}@keyframes dP{0%{transform:scale(.85) translateY(12px)}100%{transform:none}}\
-#dmv.peek .who img{animation:dK 1.1s cubic-bezier(.2,.8,.3,1) both;filter:none}@keyframes dK{0%{transform:translateX(100%)}100%{transform:none}}\
+#dmv.peek .who img{left:auto;right:0;margin:0;animation:dK 1.1s cubic-bezier(.2,.8,.3,1) both;filter:none}@keyframes dK{0%{transform:translateX(100%)}100%{transform:none}}\
 #dmv .z{position:absolute;left:62%;top:6%;font:700 18px/1 sans-serif;color:#cfe8ff;opacity:0;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.6)}\
 #dmv.sleep .z{animation:dZz 2.4s ease-out infinite}#dmv.sleep .z.z2{animation-delay:.8s;font-size:14px}#dmv.sleep .z.z3{animation-delay:1.6s;font-size:11px}\
 @keyframes dZz{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(26px,-46px) rotate(12deg)}}\
 #dmv .x{position:absolute;top:-6px;right:-4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(20,18,40,.88);color:#cfc9ff;font-size:15px;line-height:26px;text-align:center;cursor:pointer;opacity:0;transition:opacity .2s;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.4)}\
 #dmv:hover .x,#dmv.touch .x{opacity:1}#dmv.peek .x,#dmv.moving .x{display:none}\
-#dmv .bub{position:absolute;bottom:calc(100% - 26px);right:60%;background:#fff;color:#1a1530;font-size:14px;line-height:1.35;padding:9px 13px;border-radius:16px;width:max-content;max-width:220px;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(6px) scale(.96);transition:opacity .3s,transform .3s;pointer-events:none}\
+#dmv .bub{position:absolute;z-index:2;bottom:calc(100% - 26px);right:60%;background:#fff;color:#1a1530;font-size:14px;line-height:1.35;padding:9px 13px;border-radius:16px;width:max-content;max-width:220px;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(6px) scale(.96);transition:opacity .3s,transform .3s;pointer-events:none}\
 #dmv.bubR .bub{right:auto;left:60%}#dmv .bub.on{opacity:1;transform:none}\
 #dmvTab{position:fixed;right:-10px;bottom:22px;z-index:900;width:58px;height:58px;border-radius:50% 0 0 50%;background:rgba(24,20,52,.92) url(' + BASE + 'golova.webp) 8px 50%/48px no-repeat;border:1px solid rgba(160,150,255,.35);cursor:pointer;display:none;box-shadow:0 6px 20px rgba(0,0,0,.45);transition:right .25s}\
 #dmvTab:hover{right:0}\
@@ -126,10 +129,11 @@
 
   function later(f, ms) { tmr.push(setTimeout(f, ms)); }
   function clear() { tmr.forEach(clearTimeout); tmr = []; ivs.forEach(clearInterval); ivs = []; }
-  function pose(a) { var s = src(a); if (img.getAttribute('src') !== s) img.src = s; }
+  var rs = 0;
+  function pose(a, restart) { var f = CLIPS[a] || STATIC[a], clip = /^v-/.test(f) || !!CLIPS[a], s = BASE + f; if (restart && clip) s += '#' + (++rs); if (img.getAttribute('src') !== s) img.src = s; img.style.setProperty('--k', clip ? KCLIP : 1); root.classList.toggle('st', !clip); }
   function mode(list) { MODES.forEach(function (c) { root.classList.remove(c); }); (list || []).forEach(function (c) { root.classList.add(c); }); }
   function face(left) { root.classList.toggle('flip', !!left); }
-  function width() { var r = img.getBoundingClientRect().width; if (r) w = r; return w; }
+  function width() { var r = who.getBoundingClientRect().width; if (r) w = r; return w; }
   function home() { return innerWidth - width() - (innerWidth < 640 ? 6 : 14); }
   function place(px, dur) { x = Math.max(0, Math.min(px, innerWidth - width())); root.style.transition = dur ? 'transform ' + dur + 'ms linear' : 'none'; root.style.transform = 'translateX(' + x + 'px)'; root.classList.toggle('bubR', x < innerWidth / 2); }
   function say(txt, ms) { bub.textContent = txt; bub.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(function () { bub.classList.remove('on'); }, ms || 3000); }
@@ -155,8 +159,8 @@
   function walkTo(px, then, fast) {
     px = Math.max(0, Math.min(px, innerWidth - width()));
     var d = Math.abs(px - x); if (d < 8) { then ? then() : idle(); return; }
-    act = 'walk'; root.classList.add('moving'); face(px < x); pose('walk'); mode(['walk']);
-    var dur = fast ? Math.min(900, d / speed() * 250) : d / speed() * 1000; place(px, dur);
+    act = 'walk'; root.classList.add('moving'); face(px < x); pose(fast ? 'run' : 'walk'); mode(['walk']);
+    var dur = fast ? Math.min(1100, d / speed() * 300) : d / speed() * 1000; place(px, dur);
     later(function () { root.classList.remove('moving'); then ? then() : idle(); }, dur + 30);
   }
   function idle() { act = 'idle'; root.classList.remove('moving'); if (open) { pose('point'); face(true); mode(['pop']); } else { pose('sit'); face(false); mode(['breathe']); } }
@@ -167,14 +171,17 @@
     sit: function () { act = 'sit'; pose('sit'); face(false); mode(['breathe', 'pop']); later(idle, rnd(5000, 9000)); },
     sleep: function () { act = 'sleep'; pose('sleep'); face(false); mode(['sleep']); later(function () { mode(['pop']); idle(); }, rnd(9000, 14000)); },
     yawn: function () { act = 'yawn'; pose('yawn'); face(false); mode(['yawn']); say(T[lang()].yawn, 2000); later(idle, 2400); },
-    beard: function () { act = 'beard'; pose('beard'); mode(['beard']); say(T[lang()].hmm, 2000); later(idle, 2600); },
-    dance: function () { act = 'dance'; var p = ['wave', 'thumbs', 'point', 'thumbs'], i = 0; mode(['dance']); say(T[lang()].dance, 2600);
-      ivs.push(setInterval(function () { pose(p[i++ % p.length]); face(i % 2); }, 420)); later(function () { ivs.forEach(clearInterval); ivs = []; idle(); }, 3000); },
+    beard: function () { act = 'beard'; face(false); pose('beard', 1); mode([]); say(T[lang()].hmm, 2000); later(idle, 3000); },
+    look: function () { act = 'look'; face(false); pose('look', 1); mode([]); later(idle, 2050); },
+    turn: function () { act = 'turn'; face(false); pose('turn', 1); mode([]); later(idle, 1900); },
+    hat: function () { act = 'hat'; face(false); pose('hat', 1); mode([]); later(function () { say(T[lang()].oops, 1500); }, 500); later(idle, 1300); },
+    hop: function () { act = 'hop'; face(false); pose('hop', 1); mode([]); later(idle, 1350); },
+    dance: function () { act = 'dance'; face(false); pose('dance', 1); mode(['dance']); say(T[lang()].dance, 2000); later(idle, 2100); },
     trip: function () { var s = freeSpots().filter(function (p) { return Math.abs(p - x) > 160; }); if (!s.length) return B.walk(); var t = s[Math.floor(Math.random() * s.length)];
       walkTo((x + t) / 2, function () { act = 'trip'; pose('stumble'); face(t < x); mode(['trip']); later(function () { say(T[lang()].oops, 1800); pose('stand'); face(false); mode(['nod']); later(function () { walkTo(t); }, 1300); }, 1100); }); },
-    tongue: function () { act = 'tongue'; face(false); pose('tongue'); mode(['tongue', 'pop']); say(T[lang()].tongue, 3200); later(function () { act = 'idle'; B.walk(); }, 3000); }
+    tongue: function () { act = 'tongue'; face(false); pose('tongue', 1); mode([]); say(T[lang()].tongue, 3000); later(function () { pose('stand'); }, 1750); later(function () { act = 'idle'; B.walk(); }, 3000); }
   };
-  var PLAN = [['walk', 34], ['sit', 14], ['sleep', 10], ['yawn', 10], ['beard', 9], ['dance', 11], ['trip', 7], ['stand', 5]];
+  var PLAN = [['walk', 30], ['sit', 10], ['sleep', 7], ['yawn', 4], ['beard', 8], ['dance', 8], ['trip', 5], ['look', 12], ['turn', 4], ['hat', 6], ['hop', 6]];
   function pick() { var r = Math.random() * 100, s = 0; for (var i = 0; i < PLAN.length; i++) { s += PLAN[i][1]; if (r < s) return PLAN[i][0]; } return 'walk'; }
   function tick() {
     if (hidden || open || busyHover || document.hidden || reduce) return;
@@ -212,7 +219,7 @@
     if (extra === 'plans' && document.getElementById('plans')) { var b = document.createElement('button'); b.className = 'act g'; b.textContent = T[lang()].show; b.onclick = function () { closeChat(); document.getElementById('plans').scrollIntoView({ behavior: 'smooth' }); }; d.appendChild(document.createElement('br')); d.appendChild(b); }
     ms.appendChild(d); ms.scrollTop = ms.scrollHeight; return d;
   }
-  function thumbs() { clear(); pose('thumbs'); face(false); mode(['pop']); later(function () { if (open) idle(); }, 2600); }
+  function thumbs() { clear(); pose('thumbs', 1); face(false); mode([]); later(function () { if (open) idle(); }, 2600); }
   function ask(q, ci) {
     if (busy) return; var t = T[lang()]; msg(q, 'u');
     if (ci != null) { var c = t.chips[ci]; setTimeout(function () { msg(c[1], 'b', c[2]); thumbs(); }, 350); return; }
@@ -239,8 +246,8 @@
   function click() {
     if (open) return closeChat();
     clear(); act = 'what'; root.classList.remove('moving');
-    place(x); pose('what'); face(false); mode(['big', 'nod']); say(T[lang()].what, 1300);
-    later(function () { mode([]); walkTo(home(), openChat, true); }, 1000);
+    place(x); pose('what', 1); face(false); mode(['big', 'nod']); say(T[lang()].what, 1400);
+    later(function () { mode([]); walkTo(home(), openChat, true); }, 1350);
   }
   function openChat() {
     open = true; texts(); width(); chat.style.setProperty('--cw', (w + 6) + 'px'); chat.style.setProperty('--ch', (root.getBoundingClientRect().height || 84) + 'px');
@@ -272,7 +279,7 @@
       pose('sit'); img.onload = function () { img.onload = null; place(home()); };
       idle();
       var seen = false; try { seen = sessionStorage.getItem('dmv_hi') === '1'; sessionStorage.setItem('dmv_hi', '1'); } catch (e) {}
-      if (!seen) later(function () { act = 'hi'; pose('wave'); mode(['wave']); say(T[lang()].hi, 4500); later(idle, 2600); }, 400);
+      if (!seen) later(function () { act = 'hi'; pose('wave', 1); mode(['wave']); say(T[lang()].hi, 4500); later(idle, 2600); }, 400);
     }, 2600);
   }
   var lastLang = lang(); setInterval(function () { var l = lang(); if (l !== lastLang) { lastLang = l; texts(); } }, 1000);
