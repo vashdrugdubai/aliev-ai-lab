@@ -5,10 +5,29 @@
 <script>/* красивый адрес без .html */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Мудборд — ALIEV AI LAB</title>
-<meta name="description" content="Мудборд ALIEV AI LAB: 100 кадров из Midjourney с промптами. Нажмите на кадр — увидите промпт и сможете его скопировать.">
-<meta property="og:title" content="Мудборд ALIEV AI LAB — 100 кадров с промптами">
-<meta property="og:image" content="https://alievai.com/moodboard/img/017.webp">
+<!-- SEO -->
+<title>Мудборд Midjourney: 100 кадров с промптами — ALIEV AI LAB</title>
+<meta name="description" content="100 кадров из Midjourney с промптами для ИИ-видео: идеи для героев, сцен и стиля. Промпты открываются после бесплатного входа. Мудборд курса нейросетей ALIEV AI LAB.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://alievai.com/moodboard/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ALIEV AI LAB">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://alievai.com/moodboard/">
+<meta property="og:title" content="Мудборд Midjourney — 100 кадров с промптами">
+<meta property="og:description" content="Идеи для героев, сцен и стиля ваших ИИ-роликов. Kling, Seedance, Midjourney.">
+<meta property="og:image" content="https://alievai.com/og/moodboard.jpg">
+<meta property="og:image:secure_url" content="https://alievai.com/og/moodboard.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Мудборд Midjourney ALIEV AI LAB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Мудборд Midjourney — 100 кадров с промптами">
+<meta name="twitter:description" content="Идеи для героев, сцен и стиля ваших ИИ-роликов. Kling, Seedance, Midjourney.">
+<meta name="twitter:image" content="https://alievai.com/og/moodboard.jpg">
+<link rel="icon" href="/og/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/og/icon-180.png">
 <link href="/fonts/inter.css?v=1512" rel="stylesheet">
 <style>
 :root{--bg:#000;--bg2:#05080d;--bg3:#0b1118;--ink:#f5f5f7;--dim:#a1a1a6;--mute:#6e6e73;--line:rgba(255,255,255,.10);--acc:#5fe1e6;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:dark}
@@ -33,6 +52,10 @@ h1{font-size:clamp(40px,8vw,84px);font-weight:700;letter-spacing:-.035em;line-he
 .chip.on{background:var(--ink);color:#000;border-color:var(--ink)}
 .chip small{opacity:.55;margin-left:5px;font-size:12px}
 .grid{columns:4 260px;column-gap:10px;padding:10px 14px 80px;max-width:1600px;margin:0 auto}
+/* SEO/CLS: место под фильтры и сетку до загрузки data.json */
+.chips{min-height:86px}.grid{min-height:100vh}.top{min-height:59px}
+@media (max-width:600px){.top{min-height:55px}}
+@media (max-width:700px){.chips{min-height:132px}}
 .card{break-inside:avoid;margin:0 0 10px;position:relative;border-radius:14px;overflow:hidden;background:var(--bg3);cursor:zoom-in;display:block;width:100%;opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
 .card.in{opacity:1;transform:none}
 .card img{display:block;width:100%;height:auto;transition:transform .6s var(--ease),filter .4s}
@@ -183,7 +206,7 @@ function applyLang(){
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
  document.querySelectorAll('.langs button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
- document.title=t('title')+' — ALIEV AI LAB';
+ document.title=({ru:'Мудборд Midjourney: 100 кадров с промптами — ALIEV AI LAB',ky:'Midjourney мудборду: промпттору менен 100 кадр — ALIEV AI LAB',en:'Midjourney moodboard: 100 frames with prompts — ALIEV AI LAB'})[lang]||document.title;
  renderChips(); if(cur>=0) show(cur);
 }
 function renderChips(){
@@ -197,7 +220,7 @@ function renderGrid(){
  const g=$('grid'); g.innerHTML='';
  view=DATA.filter(d=>cat==='all'||d.c===cat);
  view.forEach((d,i)=>{const b=document.createElement('button'); b.className='card'; b.setAttribute('aria-label',t('cats')[d.c]+' '+d.n);
-  b.innerHTML=`<img src="img/${d.n}-s.webp" width="${d.w}" height="${d.h}" loading="lazy" decoding="async" alt="" draggable="false">`;
+  b.innerHTML=`<img src="img/${d.n}-s.webp" width="${d.w}" height="${d.h}" loading="lazy" decoding="async" alt="${t('cats')[d.c]} — кадр Midjourney № ${d.n}" draggable="false">`;
   b.onclick=()=>open(i); g.appendChild(b); io?io.observe(b):b.classList.add('in');});
 }
 const promptOf=d=>AUTH.prompts&&AUTH.prompts[d.n];

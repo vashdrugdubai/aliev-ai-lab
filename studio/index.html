@@ -4,8 +4,29 @@
 <script>/* красивый адрес без .html: /kabinet.html → /kabinet, /index.html → / */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<title>Студия ИИ-видео — ALIEV AI LAB</title>
+<!-- SEO -->
+<title>Студия ИИ-видео онлайн: Kling и Seedance — ALIEV AI LAB</title>
+<meta name="description" content="Сделайте видео нейросетью без подписок: шаблоны на Kling и Seedance, озвучка ElevenLabs, оплата MBank. Студия ИИ-видео из Кыргызстана на русском, кыргызском и английском.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://alievai.com/studio/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ALIEV AI LAB">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://alievai.com/studio/">
+<meta property="og:title" content="Студия ИИ-видео ALIEV AI — ваша идея, готовый ролик">
+<meta property="og:description" content="Шаблоны на Kling и Seedance, озвучка ElevenLabs, оплата MBank. RU · KY · EN.">
+<meta property="og:image" content="https://alievai.com/og/studio.jpg">
+<meta property="og:image:secure_url" content="https://alievai.com/og/studio.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Студия ИИ-видео ALIEV AI LAB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Студия ИИ-видео ALIEV AI — ваша идея, готовый ролик">
+<meta name="twitter:description" content="Шаблоны на Kling и Seedance, озвучка ElevenLabs, оплата MBank. RU · KY · EN.">
+<meta name="twitter:image" content="https://alievai.com/og/studio.jpg">
+<link rel="icon" href="/og/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/og/icon-180.png">
 <link href="/fonts/inter.css?v=1512" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -22,7 +43,7 @@ a{color:inherit}
 .hidden{display:none!important}
 
 /* космический фон */
-.space{position:fixed;inset:0;z-index:-1;background:url('../top-bg.png') center top/cover no-repeat}
+.space{position:fixed;inset:0;z-index:-1;background:url('../top-bg.webp') center top/cover no-repeat}
 .space::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 90% 60% at 50% 0%,rgba(6,13,20,.35) 0%,rgba(6,13,20,.88) 60%,#060d14 100%)}
 #stars{position:absolute;inset:0;width:100%;height:100%}
 
@@ -1127,7 +1148,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <!-- РЕЗЮМЕ / CV -->
   <main id="v-cv" class="view hidden">
     <div class="wrap">
-      <div class="page-h"><div><div class="h-label" data-i="t_cv">Резюме</div><h1 class="h-title" data-i="cv_t" style="margin-top:.6rem">Резюме, фото и видео-визитка</h1></div></div>
+      <div class="page-h"><div><div class="h-label" data-i="t_cv">Резюме</div><h2 class="h-title" data-i="cv_t" style="margin-top:.6rem">Резюме, фото и видео-визитка</h2></div></div>
       <div class="cv-top" id="cvTop"></div>
 
       <section class="cv-sec on" id="cvSecBuild"><div id="cvApp"></div></section>
@@ -1139,7 +1160,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <!-- СРАВНЕНИЕ МОДЕЛЕЙ (отдельная страница #/compare) -->
   <main id="v-compare" class="view hidden">
     <div class="wrap">
-      <div class="page-h"><div><div class="h-label" data-i="cmp_lbl">Сравнение моделей</div><h1 class="h-title" data-i="cmp_t" style="margin-top:.6rem">Один промпт — шесть моделей</h1></div></div>
+      <div class="page-h"><div><div class="h-label" data-i="cmp_lbl">Сравнение моделей</div><h2 class="h-title" data-i="cmp_t" style="margin-top:.6rem">Один промпт — шесть моделей</h2></div></div>
       <div class="cmp-prompt" id="cmpPromptP"></div>
       <div class="cmp-grid" id="cmpPage"></div>
     </div>
@@ -1158,7 +1179,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <main id="v-library" class="view hidden">
     <div class="wrap">
       <div class="page-h">
-        <div><div class="h-label" data-i="t_lib">Мои ролики</div><h1 class="h-title" data-i="lib_t" style="margin-top:.6rem">Ваша видеотека</h1></div>
+        <div><div class="h-label" data-i="t_lib">Мои ролики</div><h2 class="h-title" data-i="lib_t" style="margin-top:.6rem">Ваша видеотека</h2></div>
         <div class="filters" id="filters"></div>
       </div>
       <div class="lib" id="lib"></div>
@@ -1169,7 +1190,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <!-- ПРОФИЛЬ -->
   <main id="v-profile" class="view hidden">
     <div class="wrap prof">
-      <div class="page-h"><div><div class="h-label" data-i="t_prof">Профиль</div><h1 class="h-title" id="profName" style="margin-top:.6rem">—</h1><div class="prof-em" id="profEmail"></div></div></div>
+      <div class="page-h"><div><div class="h-label" data-i="t_prof">Профиль</div><h2 class="h-title" id="profName" style="margin-top:.6rem">—</h2><div class="prof-em" id="profEmail"></div></div></div>
       <div class="prof-grid">
         <div>
           <div class="panel prof-card">
@@ -1193,7 +1214,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 
   <main id="v-balance" class="view hidden">
     <div class="wrap">
-      <div class="page-h"><div><div class="h-label" data-i="t_bal">Баланс</div><h1 class="h-title" data-i="bal_t" style="margin-top:.6rem">Кредиты</h1></div></div>
+      <div class="page-h"><div><div class="h-label" data-i="t_bal">Баланс</div><h2 class="h-title" data-i="bal_t" style="margin-top:.6rem">Кредиты</h2></div></div>
       <div class="bal-grid">
         <div>
           <div class="panel bal-card">
@@ -1795,7 +1816,7 @@ function setLang(l){
   document.querySelectorAll('[data-ih]').forEach(e => e.innerHTML = t(e.dataset.ih));
   document.querySelectorAll('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip));
   document.querySelectorAll('.langs button,.prof-lang button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
-  document.title = t('login_t') + ' — ALIEV AI LAB';
+  document.title = ({ru:'Студия ИИ-видео онлайн: Kling и Seedance — ALIEV AI LAB', ky:'ИИ-видео студиясы онлайн: Kling жана Seedance — ALIEV AI LAB', en:'AI Video Studio online: Kling & Seedance — ALIEV AI LAB'})[l] || document.title;
   renderAll();
 }
 

@@ -4,14 +4,29 @@
 <script>/* красивый адрес без .html: /kabinet.html → /kabinet, /index.html → / */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ALIEV AI LAB — курс AI-мультфильмов</title>
-<meta name="description" content="Онлайн-курс ALIEV AI LAB: за неделю — мультик 15–30 секунд, за 2 недели — фильм 1–2 минуты. Ролики делаете в нашей студии ALIEV AI Studio (RU/KY/EN), оплата MBank.">
+<!-- SEO -->
+<title>Курс нейросетей и ИИ-видео с нуля — ALIEV AI LAB, Бишкек</title>
+<meta name="description" content="Онлайн-курс нейросетей: как делать видео нейросетью с нуля. Kling, Seedance, Midjourney, ElevenLabs. Первый мультик за неделю. Обучение AI в Бишкеке, Кыргызстане и СНГ.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://alievai.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ALIEV AI LAB">
-<meta property="og:title" content="ALIEV AI LAB — снимите свой AI-мультфильм">
-<meta property="og:description" content="Первый мультик за неделю, фильм 1–2 минуты за 2 недели. Только реальные инструменты и готовый результат.">
-<meta property="og:image" content="https://alievai.com/top-bg.png">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://alievai.com/">
+<meta property="og:title" content="Курс нейросетей ALIEV AI LAB — ИИ-видео с нуля">
+<meta property="og:description" content="Первый мультик за неделю, фильм 1–2 минуты за 2 недели. Kling, Seedance, Midjourney, ElevenLabs. Онлайн, для Кыргызстана и СНГ.">
+<meta property="og:image" content="https://alievai.com/og/main.jpg">
+<meta property="og:image:secure_url" content="https://alievai.com/og/main.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Курс нейросетей ALIEV AI LAB — ИИ-видео с нуля">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Курс нейросетей ALIEV AI LAB — ИИ-видео с нуля">
+<meta name="twitter:description" content="Первый мультик за неделю, фильм 1–2 минуты за 2 недели. Kling, Seedance, Midjourney, ElevenLabs. Онлайн, для Кыргызстана и СНГ.">
+<meta name="twitter:image" content="https://alievai.com/og/main.jpg">
+<link rel="icon" href="/og/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/og/icon-180.png">
 <link href="/fonts/inter.css?v=1512" rel="stylesheet">
 <style>
 /* VOICE: apple.com — коротко, крупно, много воздуха; тёмный космос, но строго.
@@ -101,7 +116,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* story: sticky promises */
 .story{position:relative;height:320vh;background:var(--bg)}
 .story-stick{position:sticky;top:0;height:100svh;overflow:hidden;display:grid;place-items:center}
-.story-bg{position:absolute;inset:-10%;background:radial-gradient(ellipse 60% 45% at 50% 55%,rgba(95,225,230,.16),transparent 70%),url("top-bg.png") center/cover;opacity:.35}
+.story-bg{position:absolute;inset:-10%;background:radial-gradient(ellipse 60% 45% at 50% 55%,rgba(95,225,230,.16),transparent 70%),url("top-bg.webp") center/cover;opacity:.35}
 .story-label{position:absolute;top:13vh;left:0;right:0;text-align:center;z-index:2}
 .slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 22px;opacity:0;transform:scale(.94) translateY(30px);transition:opacity .7s var(--ease),transform .9s var(--ease);pointer-events:none}
 .slide.on{opacity:1;transform:none}
@@ -310,6 +325,202 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 .sndb.on{color:#fff!important}
 .hero-media .sound{position:absolute;top:64px;right:max(16px,calc((100vw - 1080px)/2));z-index:3;margin:0}
 </style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://alievai.com/#org",
+   "name": "ALIEV AI LAB",
+   "alternateName": "ALIEV AI",
+   "url": "https://alievai.com/",
+   "logo": "https://alievai.com/og/icon-512.png",
+   "image": "https://alievai.com/og/main.jpg",
+   "description": "Онлайн-курс нейросетей и студия ИИ-видео: учим делать видео нейросетью с нуля.",
+   "founder": {
+    "@type": "Person",
+    "name": "Айбек Алиев",
+    "alternateName": "Aibek Aliev"
+   },
+   "sameAs": [
+    "https://www.instagram.com/alievkgz/"
+   ],
+   "contactPoint": {
+    "@type": "ContactPoint",
+    "contactType": "customer support",
+    "telephone": "+971589300286",
+    "email": "aybek.alliev@gmail.com",
+    "availableLanguage": [
+     "ru",
+     "ky",
+     "en"
+    ],
+    "areaServed": [
+     "KG",
+     "KZ",
+     "UZ",
+     "RU",
+     "AE"
+    ]
+   }
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://alievai.com/#site",
+   "url": "https://alievai.com/",
+   "name": "ALIEV AI LAB",
+   "inLanguage": "ru",
+   "publisher": {
+    "@id": "https://alievai.com/#org"
+   }
+  },
+  {
+   "@type": "Course",
+   "@id": "https://alievai.com/#course",
+   "name": "ALIEV AI LAB — курс нейросетей и ИИ-видео с нуля",
+   "description": "Онлайн-курс: как делать видео нейросетью с нуля. 14 уроков по 5–12 минут, первый мультик 15–30 секунд за неделю, фильм 1–2 минуты за 2 недели. Kling, Seedance, Midjourney, ElevenLabs, ChatGPT, CapCut. Обучение AI для Бишкека, Кыргызстана и СНГ.",
+   "url": "https://alievai.com/",
+   "image": "https://alievai.com/og/main.jpg",
+   "inLanguage": [
+    "ru",
+    "ky",
+    "en"
+   ],
+   "educationalLevel": "Beginner",
+   "teaches": [
+    "ИИ-видео",
+    "как делать видео нейросетью",
+    "Kling",
+    "Seedance",
+    "Midjourney",
+    "ElevenLabs",
+    "монтаж в CapCut"
+   ],
+   "provider": {
+    "@id": "https://alievai.com/#org"
+   },
+   "author": {
+    "@type": "Person",
+    "name": "Айбек Алиев"
+   },
+   "offers": [
+    {
+     "@type": "Offer",
+     "name": "Базовый",
+     "category": "Paid",
+     "price": "4999",
+     "priceCurrency": "KGS",
+     "availability": "https://schema.org/InStock",
+     "url": "https://alievai.com/#plans"
+    },
+    {
+     "@type": "Offer",
+     "name": "Мини-группа",
+     "category": "Paid",
+     "price": "17499",
+     "priceCurrency": "KGS",
+     "availability": "https://schema.org/InStock",
+     "url": "https://alievai.com/#plans"
+    },
+    {
+     "@type": "Offer",
+     "name": "С наставником",
+     "category": "Paid",
+     "price": "43999",
+     "priceCurrency": "KGS",
+     "availability": "https://schema.org/InStock",
+     "url": "https://alievai.com/#plans",
+     "priceValidUntil": "2027-01-31",
+     "priceSpecification": [
+      {
+       "@type": "UnitPriceSpecification",
+       "price": "43999",
+       "priceCurrency": "KGS"
+      },
+      {
+       "@type": "UnitPriceSpecification",
+       "priceType": "https://schema.org/StrikethroughPrice",
+       "price": "87499",
+       "priceCurrency": "KGS"
+      }
+     ]
+    }
+   ],
+   "hasCourseInstance": [
+    {
+     "@type": "CourseInstance",
+     "courseMode": "Online",
+     "courseWorkload": "PT10H",
+     "inLanguage": "ru"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://alievai.com/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Для кого этот курс?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Для всех, кто хочет научиться делать видео нейросетью с нуля: новичков, блогеров, предпринимателей, SMM-специалистов. Ролики и мультфильмы — для себя, семьи или бизнеса. Занятия онлайн: учиться можно из Бишкека, любого города Кыргызстана и стран СНГ."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Нужен ли опыт в монтаже или дизайне?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана, шаг за шагом."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Сколько длится курс?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "14 уроков по 5–12 минут. Первый мультик 15–30 секунд — за неделю, фильм 1–2 минуты — за 2 недели. В неделю — около часа на уроки и ещё 3–5 часов на практику. Доступ к урокам — на весь срок работы платформы."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Нужны ли платные подписки?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Как проходит разбор домашних заданий?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "На тарифе «Мини-группа» вы сдаёте задание в личном кабинете, и я разбираю его в общей группе. На тарифе «С наставником» я разбираю ваши задания лично. На тарифе «Базовый» вопросы можно задать в Клубе учеников (Telegram)."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Как оплатить курс?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Через MBank по QR-коду прямо на сайте: выберите тариф и нажмите «Купить». Оплату проверяем с 9:00 до 22:00 по Бишкеку, обычно в течение часа. Из Казахстана, Узбекистана, ОАЭ и других стран — напишите в WhatsApp, подскажем удобный способ."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Учите ли вы зарабатывать на роликах?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Доход не обещаем — это зависит от вас. Но в курсе есть бонус-урок (скоро) — как получать оплату за ролики через Dreamina Earn и как брать первые заказы: мультфильмы на праздники, ролики для бизнеса."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
 </head>
 <body>
 
@@ -487,7 +698,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     </div>
     <div class="author-grid">
       <figure class="author-photo rv">
-        <img src="author.jpg" alt="Aibek Aliev" loading="lazy" id="authorImg">
+        <img src="author.jpg" alt="Айбек Алиев — автор курса нейросетей ALIEV AI LAB" loading="lazy" id="authorImg">
         <figcaption><b>Aibek Aliev</b><span data-i18n="author_role">AI-эксперт · Дубай</span></figcaption>
       </figure>
       <div>
@@ -596,13 +807,13 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
   <div class="wrap">
     <h2 class="h-l center rv"><span data-i18n="faq_title">Частые вопросы</span></h2>
     <div class="faq-list">
-      
-      <details class="faq-item rv"><summary><span data-i18n="q1">Нужен ли опыт в монтаже или дизайне?</span></summary><p><span data-i18n="a1">Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана, шаг за шагом.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q2">Сколько времени нужно в неделю?</span></summary><p><span data-i18n="a2">Около часа на уроки и ещё 3–5 часов на практику. Уроки короткие, по 5–12 минут.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q3">Нужны ли платные подписки?</span></summary><p><span data-i18n="a3">Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q4">Учите ли вы зарабатывать на роликах?</span></summary><p><span data-i18n="a4">Доход не обещаем — это зависит от вас. Но в курсе есть бонус-урок (скоро) — как получать оплату за ролики через Dreamina Earn и как брать первые заказы: мультфильмы на праздники, ролики для бизнеса.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q5">Как проходит разбор домашних заданий?</span></summary><p><span data-i18n="a5">На тарифе «Мини-группа» вы сдаёте задание в личном кабинете, и я разбираю его в общей группе. На тарифе «С наставником» я разбираю ваши задания лично. На тарифе «Базовый» вопросы можно задать в группе поддержки.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q6">Как оплатить из Казахстана, Узбекистана, ОАЭ?</span></summary><p><span data-i18n="a6">Напишите в WhatsApp, подскажем удобный способ.</span> <a class="faq-wa" href="https://wa.me/971589300286" target="_blank" rel="noopener">WhatsApp +971 589 300 286 ↗</a></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q1">Для кого этот курс?</span></summary><p><span data-i18n="a1">Для всех, кто хочет научиться делать видео нейросетью с нуля: новичков, блогеров, предпринимателей, SMM-специалистов. Ролики и мультфильмы — для себя, семьи или бизнеса. Занятия онлайн: учиться можно из Бишкека, любого города Кыргызстана и стран СНГ.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q2">Нужен ли опыт в монтаже или дизайне?</span></summary><p><span data-i18n="a2">Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана, шаг за шагом.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q3">Сколько длится курс?</span></summary><p><span data-i18n="a3">14 уроков по 5–12 минут. Первый мультик 15–30 секунд — за неделю, фильм 1–2 минуты — за 2 недели. В неделю — около часа на уроки и ещё 3–5 часов на практику. Доступ к урокам — на весь срок работы платформы.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q4">Нужны ли платные подписки?</span></summary><p><span data-i18n="a4">Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q5">Как проходит разбор домашних заданий?</span></summary><p><span data-i18n="a5">На тарифе «Мини-группа» вы сдаёте задание в личном кабинете, и я разбираю его в общей группе. На тарифе «С наставником» я разбираю ваши задания лично. На тарифе «Базовый» вопросы можно задать в Клубе учеников (Telegram).</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q6">Как оплатить курс?</span></summary><p><span data-i18n="a6">Через MBank по QR-коду прямо на сайте: выберите тариф и нажмите «Купить». Оплату проверяем с 9:00 до 22:00 по Бишкеку, обычно в течение часа. Из Казахстана, Узбекистана, ОАЭ и других стран — напишите в WhatsApp, подскажем удобный способ.</span> <a class="faq-wa" href="https://wa.me/971589300286" target="_blank" rel="noopener">WhatsApp +971 589 300 286 ↗</a></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q7">Учите ли вы зарабатывать на роликах?</span></summary><p><span data-i18n="a7">Доход не обещаем — это зависит от вас. Но в курсе есть бонус-урок (скоро) — как получать оплату за ролики через Dreamina Earn и как брать первые заказы: мультфильмы на праздники, ролики для бизнеса.</span></p></details>
     </div>
   </div>
 </section>
@@ -697,17 +908,20 @@ const i18n = {
     pr3_title: 'Explainer-видео и презентации',
     pr3_desc: 'Анимированная инфографика с озвучкой и презентация, которую не стыдно показать.',
     faq_title: 'Частые вопросы',
-    q1: 'Нужен ли опыт в монтаже или дизайне?',
-    a1: 'Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана, шаг за шагом.',
-    q2: 'Сколько времени нужно в неделю?',
-    a2: 'Около часа на уроки и ещё 3–5 часов на практику. Уроки короткие, по 5–12 минут.',
-    q3: 'Нужны ли платные подписки?',
-    a3: 'Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.',
-    q4: 'Учите ли вы зарабатывать на роликах?',
-    a4: 'Доход не обещаем — это зависит от вас. Но в курсе есть бонус-урок (скоро) — как получать оплату за ролики через Dreamina Earn и как брать первые заказы: мультфильмы на праздники, ролики для бизнеса.',
+    q1: 'Для кого этот курс?',
+    a1: 'Для всех, кто хочет научиться делать видео нейросетью с нуля: новичков, блогеров, предпринимателей, SMM-специалистов. Ролики и мультфильмы — для себя, семьи или бизнеса. Занятия онлайн: учиться можно из Бишкека, любого города Кыргызстана и стран СНГ.',
+    q2: 'Нужен ли опыт в монтаже или дизайне?',
+    a2: 'Нет. Курс начинается с нуля: каждый инструмент показан на записи экрана, шаг за шагом.',
+    q3: 'Сколько длится курс?',
+    a3: '14 уроков по 5–12 минут. Первый мультик 15–30 секунд — за неделю, фильм 1–2 минуты — за 2 недели. В неделю — около часа на уроки и ещё 3–5 часов на практику. Доступ к урокам — на весь срок работы платформы.',
+    q4: 'Нужны ли платные подписки?',
+    a4: 'Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.',
     q5: 'Как проходит разбор домашних заданий?',
-    a5: 'На тарифе «Мини-группа» вы сдаёте задание в личном кабинете, и я разбираю его в общей группе. На тарифе «С наставником» я разбираю ваши задания лично. На тарифе «Базовый» вопросы можно задать в группе поддержки.',
-    q6: 'Как оплатить из Казахстана, Узбекистана, ОАЭ?', a6: 'Напишите в WhatsApp, подскажем удобный способ.',
+    a5: 'На тарифе «Мини-группа» вы сдаёте задание в личном кабинете, и я разбираю его в общей группе. На тарифе «С наставником» я разбираю ваши задания лично. На тарифе «Базовый» вопросы можно задать в Клубе учеников (Telegram).',
+    q6: 'Как оплатить курс?',
+    a6: 'Через MBank по QR-коду прямо на сайте: выберите тариф и нажмите «Купить». Оплату проверяем с 9:00 до 22:00 по Бишкеку, обычно в течение часа. Из Казахстана, Узбекистана, ОАЭ и других стран — напишите в WhatsApp, подскажем удобный способ.',
+    q7: 'Учите ли вы зарабатывать на роликах?',
+    a7: 'Доход не обещаем — это зависит от вас. Но в курсе есть бонус-урок (скоро) — как получать оплату за ролики через Dreamina Earn и как брать первые заказы: мультфильмы на праздники, ролики для бизнеса.',
     nav_program: 'Программа',
     nav_club: 'Клуб',
     nav_plans: 'Тарифы',
@@ -777,17 +991,20 @@ const i18n = {
     pr3_title: 'Explainer-видео жана презентациялар',
     pr3_desc: 'Үн коштоосу бар анимацияланган инфографика жана көрсөтүүгө уят эмес презентация.',
     faq_title: 'Көп берилүүчү суроолор',
-    q1: 'Монтаж же дизайн боюнча тажрыйба керекпи?',
-    a1: 'Жок. Курс нөлдөн башталат: ар бир курал экран жазуусунда кадам сайын көрсөтүлөт.',
-    q2: 'Жумасына канча убакыт керек?',
-    a2: 'Сабактарга болжол менен бир саат жана практикага дагы 3–5 саат. Сабактар кыска, 5–12 мүнөттөн.',
-    q3: 'Акылуу жазылуулар керекпи?',
-    a3: 'Өзүнчө жазылуулар керек эмес. Биздин ALIEV AI Studio студиябыз ачылды — орусча, кыргызча жана англисче. Ар бир тарифте студиянын кредиттери бар: «Базалык» жана «Мини-топ» тарифтеринде 1 000, «Устат менен» тарифинде 3 000. Андан ары даяр роликтер үчүн гана MBank аркылуу төлөйсүз. Ошондой эле популярдуу сервистерде — Dreamina, CapCut жана башкаларда иштөөгө үйрөтөбүз.',
-    q4: 'Роликтерден акча табууну үйрөтөсүзбү?',
-    a4: 'Киреше убада кылбайбыз — бул сизден көз каранды. Бирок курста бонус-сабак бар (жакында): Dreamina Earn аркылуу роликтер үчүн кантип акча алуу жана алгачкы заказдарды кантип алуу — майрамдарга мультфильмдер, бизнес үчүн роликтер.',
+    q1: 'Бул курс кимдер үчүн?',
+    a1: 'Нейросеть менен видео жасаганды нөлдөн үйрөнгүсү келген ар бир адам үчүн: башталгычтар, блогерлер, ишкерлер, SMM-адистер. Роликтер жана мультфильмдер — өзүңүз, үй-бүлөңүз же бизнесиңиз үчүн. Сабактар онлайн: Бишкектен, Кыргызстандын каалаган шаарынан жана КМШ өлкөлөрүнөн окуй аласыз.',
+    q2: 'Монтаж же дизайн боюнча тажрыйба керекпи?',
+    a2: 'Жок. Курс нөлдөн башталат: ар бир курал экран жазуусунда кадам сайын көрсөтүлөт.',
+    q3: 'Курс канча убакытка созулат?',
+    a3: '14 сабак, ар бири 5–12 мүнөт. Биринчи 15–30 секунддук мультик — бир жумада, 1–2 мүнөттүк фильм — эки жумада. Жумасына сабактарга болжол менен бир саат жана практикага дагы 3–5 саат. Сабактарга кирүү — платформа иштеген бүт мөөнөткө.',
+    q4: 'Акылуу жазылуулар керекпи?',
+    a4: 'Өзүнчө жазылуулар керек эмес. Биздин ALIEV AI Studio студиябыз ачылды — орусча, кыргызча жана англисче. Ар бир тарифте студиянын кредиттери бар: «Базалык» жана «Мини-топ» тарифтеринде 1 000, «Устат менен» тарифинде 3 000. Андан ары даяр роликтер үчүн гана MBank аркылуу төлөйсүз. Ошондой эле популярдуу сервистерде — Dreamina, CapCut жана башкаларда иштөөгө үйрөтөбүз.',
     q5: 'Үй тапшырмалары кантип талданат?',
-    a5: '«Мини-топ» тарифинде тапшырманы жеке кабинетте тапшырасыз, мен аны жалпы топто талдайм. «Устат менен» тарифинде тапшырмаларыңызды жеке талдайм. «Базалык» тарифте суроолорду колдоо тобунда берсеңиз болот.',
-    q6: 'Казакстандан, Өзбекстандан, БАЭден кантип төлөсө болот?', a6: 'WhatsApp’ка жазыңыз, ыңгайлуу жолун айтып беребиз.',
+    a5: '«Мини-топ» тарифинде тапшырманы жеке кабинетте тапшырасыз, мен аны жалпы топто талдайм. «Устат менен» тарифинде тапшырмаларыңызды жеке талдайм. «Базалык» тарифте суроолорду Окуучулар клубунда (Telegram) берсеңиз болот.',
+    q6: 'Курс үчүн кантип төлөсө болот?',
+    a6: 'Сайттагы MBank QR-коду аркылуу: тарифти тандап, «Сатып алуу» баскычын басыңыз. Төлөмдү Бишкек убактысы менен 9:00–22:00 арасында, адатта бир сааттын ичинде текшеребиз. Казакстандан, Өзбекстандан, БАЭден жана башка өлкөлөрдөн — WhatsApp’ка жазыңыз, ыңгайлуу жолун айтып беребиз.',
+    q7: 'Роликтерден акча табууну үйрөтөсүзбү?',
+    a7: 'Киреше убада кылбайбыз — бул сизден көз каранды. Бирок курста бонус-сабак бар (жакында): Dreamina Earn аркылуу роликтер үчүн кантип акча алуу жана алгачкы заказдарды кантип алуу — майрамдарга мультфильмдер, бизнес үчүн роликтер.',
     nav_program: 'Программа',
     nav_club: 'Клуб',
     nav_plans: 'Тарифтер',
@@ -857,17 +1074,20 @@ const i18n = {
     pr3_title: 'Explainer videos and presentations',
     pr3_desc: 'Animated infographics with voice-over and a presentation you will be proud to show.',
     faq_title: 'FAQ',
-    q1: 'Do I need editing or design experience?',
-    a1: 'No. The course starts from zero: every tool is shown step by step in screen recordings.',
-    q2: 'How much time do I need per week?',
-    a2: 'About an hour for lessons and 3–5 more hours of practice. Lessons are short, 5–12 minutes each.',
-    q3: 'Will I need paid subscriptions?',
-    a3: 'No separate subscriptions needed. Our ALIEV AI Studio is already open — in Russian, Kyrgyz and English. Every plan includes studio credits: 1,000 on Basic and Mini-group, 3,000 on With mentor. After that you pay only for finished videos, via MBank. We also teach popular services — Dreamina, CapCut and others.',
-    q4: 'Do you teach how to earn money with videos?',
-    a4: 'We don’t promise income — that depends on you. But the course has a bonus lesson (coming soon): how to get paid for your videos through Dreamina Earn and how to land your first orders — holiday cartoons, videos for businesses.',
+    q1: 'Who is this course for?',
+    a1: 'For anyone who wants to learn to make videos with AI from scratch: beginners, bloggers, entrepreneurs, SMM specialists. Videos and cartoons for yourself, your family or your business. Classes are online: study from Bishkek, anywhere in Kyrgyzstan or the CIS.',
+    q2: 'Do I need editing or design experience?',
+    a2: 'No. The course starts from zero: every tool is shown step by step in screen recordings.',
+    q3: 'How long is the course?',
+    a3: '14 lessons, 5–12 minutes each. Your first 15–30 second cartoon in a week, a 1–2 minute film in two weeks. About an hour of lessons and 3–5 hours of practice per week. Access to the lessons for as long as the platform operates.',
+    q4: 'Will I need paid subscriptions?',
+    a4: 'No separate subscriptions needed. Our ALIEV AI Studio is already open — in Russian, Kyrgyz and English. Every plan includes studio credits: 1,000 on Basic and Mini-group, 3,000 on With mentor. After that you pay only for finished videos, via MBank. We also teach popular services — Dreamina, CapCut and others.',
     q5: 'How are homework reviews done?',
-    a5: 'On the “Mini-group” plan you submit homework in your account and I review it in the shared group. On the “With mentor” plan I review your homework personally. On the “Basic” plan you can ask questions in the support group.',
-    q6: 'How can I pay from Kazakhstan, Uzbekistan or the UAE?', a6: 'Message us on WhatsApp and we’ll suggest a convenient way.',
+    a5: 'On the “Mini-group” plan you submit homework in your account and I review it in the shared group. On the “With mentor” plan I review your homework personally. On the “Basic” plan you can ask questions in the Students Club (Telegram).',
+    q6: 'How do I pay for the course?',
+    a6: 'Via MBank QR code right on the site: choose a plan and tap “Buy”. We check payments 9:00–22:00 Bishkek time, usually within an hour. From Kazakhstan, Uzbekistan, the UAE or other countries — message us on WhatsApp and we’ll suggest a convenient way.',
+    q7: 'Do you teach how to earn money with videos?',
+    a7: 'We don’t promise income — that depends on you. But the course has a bonus lesson (coming soon): how to get paid for your videos through Dreamina Earn and how to land your first orders — holiday cartoons, videos for businesses.',
     nav_program: 'Program',
     nav_club: 'Club',
     nav_plans: 'Pricing',
@@ -933,7 +1153,7 @@ const WORKS = [
   const reel = document.getElementById('reel');
   reel.innerHTML = WORKS.map((w, i) =>
     `<a class="work rv${i % 3 ? ' d' + (i % 3) : ''}${w.ar === '16/9' ? ' wide' : ''}" style="--ar:${esc(w.ar || '9/16')}"${w.url ? ` href="${esc(w.url)}" target="_blank" rel="noopener"` : ''}>
-      ${w.ar === '16/9' ? `<img class="wbg" src="${esc(w.poster)}" alt="" loading="lazy">` : ''}<img class="wpo" src="${esc(w.poster)}" alt="" loading="lazy">
+      ${w.ar === '16/9' ? `<img class="wbg" src="${esc(w.poster)}" alt="" loading="lazy">` : ''}<img class="wpo" src="${esc(w.poster)}" alt="Пример ИИ-видео ${i + 1}, сделанного нейросетью" loading="lazy">
       <video muted loop playsinline preload="none" data-src="${esc(w.video)}"></video>
       ${w.views ? `<div class="work-cap"><b>${esc(w.views)}</b><span data-i18n="works_views">просмотров</span></div>` : ''}</a>`).join('');
   if (typeof setLang === 'function') { try { setLang(localStorage.getItem('lang') || 'ru'); } catch (e) {} }
