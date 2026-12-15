@@ -84,6 +84,7 @@ nav{flex:1;padding:1rem 0}
 .club-box{margin-top:1.2rem;padding:1rem;border:1px solid var(--border);border-radius:12px;background:rgba(78,205,196,0.03)}
 .btn:not(.btn-cyan):not(.btn-red):not(.btn-wa){background:rgba(255,255,255,0.04);border-color:var(--border);color:var(--muted)}
 .btn:not(.btn-cyan):not(.btn-red):hover:not(:disabled){color:var(--text);border-color:rgba(78,205,196,0.35)}
+.otabs{display:flex;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--border)}.otab{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;font-size:14px;padding:.55rem .9rem;cursor:pointer;display:flex;gap:6px;align-items:center;margin-bottom:-1px}.otab.active{color:var(--text,#fff);border-bottom-color:var(--cyan)}
 .table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 tr.row-open{cursor:pointer}
 tr.row-open:hover td{background:rgba(78,205,196,0.05)}
@@ -228,7 +229,7 @@ button:disabled{opacity:.35;cursor:default}
     </div>
     <nav>
       <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard"><span class="icon">📊</span> Статистика</div>
-      <div class="nav-item" onclick="showPage('orders')" data-page="orders"><span class="icon">💰</span> Заявки на курс <span id="ordersBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
+      <div class="nav-item" onclick="showPage('orders')" data-page="orders"><span class="icon">💰</span> Заявки <span id="ordersBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('students')" data-page="students"><span class="icon">👥</span> Ученики</div>
       <div class="nav-item" onclick="showPage('lessons')" data-page="lessons"><span class="icon">🎬</span> Уроки</div>
       <div class="nav-item" onclick="showPage('homework')" data-page="homework"><span class="icon">📝</span> Домашки <span id="hwBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
@@ -313,7 +314,12 @@ button:disabled{opacity:.35;cursor:default}
 
     <!-- ORDERS: заявки на курс (MBank QR) -->
     <div id="page-orders" class="page">
-      <div class="page-title">Заявки на курс</div>
+      <div class="page-title">Заявки</div>
+      <div class="otabs">
+        <button class="otab active" id="oTab-course" onclick="ordTab('course')">Курс <span id="oCntCourse" class="badge badge-red" style="display:none"></span></button>
+        <button class="otab" id="oTab-topup" onclick="ordTab('topup')">Пополнение студии <span id="oCntTopup" class="badge badge-red" style="display:none"></span></button>
+      </div>
+      <div id="oPane-course">
       <div class="page-sub">Покупатель оплатил по QR MBank и нажал «Я оплатил». Проверьте поступление в MBank по сумме и коду, затем «Подтвердить»: создастся ученик по тарифу, а логин и пароль покупатель увидит на сайте.</div>
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <button class="btn btn-sm" id="ordF-open" onclick="loadOrders('open')">Ждут</button>
@@ -325,6 +331,21 @@ button:disabled{opacity:.35;cursor:default}
         <thead><tr><th>Дата</th><th>Покупатель</th><th>Тариф</th><th>Сумма</th><th>Код</th><th>Статус</th><th></th></tr></thead>
         <tbody id="ordersBody"><tr><td colspan="7" class="empty">—</td></tr></tbody>
       </table></div>
+      </div>
+      <!-- 15.12: пополнение кредитов студии (MBank, код ST-…) — раньше подтверждалось в студии, теперь здесь -->
+      <div id="oPane-topup" style="display:none">
+      <div class="page-sub">Клиент студии перевёл деньги по QR MBank и нажал «Я оплатил». Найдите перевод в MBank по сумме и коду ST-…, затем «Подтвердить» — кредиты сразу появятся у клиента. «Вернуть» — если вы вернули деньги в MBank: кредиты спишутся обратно.</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <button class="btn btn-sm" id="topF-pending" onclick="loadTopups('pending')">Ждут</button>
+        <button class="btn btn-sm" id="topF-paid" onclick="loadTopups('paid')">Оплачены</button>
+        <button class="btn btn-sm" id="topF-declined" onclick="loadTopups('declined')">Отклонены</button>
+        <button class="btn btn-sm" id="topF-all" onclick="loadTopups('all')">Все</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Дата</th><th>Клиент</th><th>Сумма</th><th>Код</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="topupsBody"><tr><td colspan="6" class="empty">—</td></tr></tbody>
+      </table></div>
+      </div>
     </div>
 
     <!-- DOMOVOY: вопросы помощнику, на которые в базе знаний не нашлось ответа (сервер студии /admin/domovoy) -->
@@ -629,7 +650,7 @@ window.showPage = function(name) {
   if (nav.scrollIntoView && window.innerWidth <= 1024) nav.scrollIntoView({ block: 'nearest', inline: 'center' });
   window.scrollTo(0, 0);
   if (name === 'activity') loadActivity();
-  if (name === 'orders') loadOrders(S.ordersFilter || 'open');
+  if (name === 'orders') { ordTab(S.ordTab || 'course'); pollTopupsBadge(); }
   if (name === 'plans') loadClub();
   if (name === 'homework') loadHomework();
   if (name === 'domovoy') loadDomovoy();
@@ -683,6 +704,7 @@ async function loadAll() {
   await Promise.all([loadLessons(), loadStudents()]);
   renderDashboard();
   pollOrdersBadge();
+  if (/^#(topups|orders)$/.test(location.hash)) { S.ordTab = location.hash === '#topups' ? 'topup' : 'course'; showPage('orders'); }   // ссылка из Telegram
   getDocs(collection(db, 'homework')).then(snap => { S.homework = []; snap.forEach(d => S.homework.push({ id: d.id, ...d.data() })); hwBadge(); }).catch(() => {});
 }
 
@@ -1100,7 +1122,7 @@ window.loadOrders = async function(f) {
   try {
     const j = await studioApi('/admin/course-orders?status=' + S.ordersFilter);
     S.orders = j.list || [];
-    if (S.ordersFilter === 'open') updateOrdersBadge(S.orders.filter(o => o.status === 'pending').length);
+    if (S.ordersFilter === 'open') { S.nCourse = S.orders.filter(o => o.status === 'pending').length; updateOrdersBadge(); }
     $('ordersBody').innerHTML = S.orders.length ? S.orders.map(o => {
       const st = ORDER_ST[o.status] || [o.status, 'badge'];
       const wa = 'https://wa.me/' + String(o.phone || '').replace(/\D/g, '');
@@ -1115,8 +1137,58 @@ window.loadOrders = async function(f) {
     }).join('') : '<tr><td colspan="7" class="empty">Заявок нет</td></tr>';
   } catch (e) { $('ordersBody').innerHTML = `<tr><td colspan="7" class="empty">Сервер не ответил: ${esc(e.message)}</td></tr>`; }
 };
-function updateOrdersBadge(n) { const b = $('ordersBadge'); if (!b) return; b.textContent = n; b.style.display = n ? '' : 'none'; }
-async function pollOrdersBadge() { try { const j = await studioApi('/admin/course-orders?status=pending'); updateOrdersBadge((j.list || []).length); } catch (e) {} }
+// счётчики: на каждой вкладке свой, в меню — сумма новых заявок (курс + пополнение)
+function updateOrdersBadge() {
+  const set = (id, n) => { const b = $(id); if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; } };
+  set('oCntCourse', S.nCourse || 0); set('oCntTopup', S.nTopup || 0); set('ordersBadge', (S.nCourse || 0) + (S.nTopup || 0));
+}
+async function pollTopupsBadge() { try { const j = await studioApi('/admin/payments?status=pending'); S.nTopup = (j.list || []).length; updateOrdersBadge(); } catch (e) {} }
+async function pollOrdersBadge() {
+  try { const j = await studioApi('/admin/course-orders?status=pending'); S.nCourse = (j.list || []).length; updateOrdersBadge(); } catch (e) {}
+  pollTopupsBadge();
+}
+window.ordTab = function(t) {
+  S.ordTab = t;
+  ['course', 'topup'].forEach(x => { $('oTab-' + x).classList.toggle('active', x === t); $('oPane-' + x).style.display = x === t ? '' : 'none'; });
+  if (t === 'course') loadOrders(S.ordersFilter || 'open'); else loadTopups(S.topFilter || 'pending');
+  const h = t === 'topup' ? '#topups' : '#orders'; if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
+};
+// ── Пополнение студии (MBank, код ST-…): сервер студии /admin/payments, /admin/pay/confirm|decline|refund ──
+const TOP_ST = { pending: ['Ждёт проверки', 'badge badge-red'], paid: ['Оплачено', 'badge badge-green'], declined: ['Отклонено', 'badge'], refunded: ['Возврат', 'badge'] };
+window.loadTopups = async function(f) {
+  S.topFilter = f || 'pending';
+  ['pending', 'paid', 'declined', 'all'].forEach(x => { const b = $('topF-' + x); if (b) b.classList.toggle('btn-cyan', x === S.topFilter); });
+  $('topupsBody').innerHTML = '<tr><td colspan="6" class="empty"><span class="loader"></span></td></tr>';
+  try {
+    const j = await studioApi('/admin/payments?status=' + S.topFilter);
+    S.topups = j.list || [];
+    if (S.topFilter === 'pending') { S.nTopup = S.topups.length; updateOrdersBadge(); }
+    $('topupsBody').innerHTML = S.topups.length ? S.topups.map(o => {
+      const st = TOP_ST[o.status] || [o.status, 'badge'];
+      const act = o.status === 'pending'
+        ? `<button class="btn btn-sm btn-cyan" onclick="topupAct('confirm','${esc(o.order)}')">Подтвердить</button> <button class="btn btn-sm" onclick="topupAct('decline','${esc(o.order)}')">Отклонить</button>`
+        : o.status === 'paid' ? `<button class="btn btn-sm" onclick="topupAct('refund','${esc(o.order)}')">Вернуть</button>` : '';
+      return `<tr><td data-label="Дата" style="font-size:12px;color:var(--muted)">${fmtDate(o.createdAt)}</td>
+        <td data-label="Клиент"><div>${esc(o.name || '—')}<div style="font-size:12px;color:var(--muted)">${esc(o.email || o.uid || '')}${o.student ? ' · ученик' : ''}</div></div></td>
+        <td data-label="Сумма"><div><b>${money(o.amount)}</b> сом<div style="font-size:12px;color:var(--muted)">→ ${money(o.credits)} кр.</div></div></td>
+        <td data-label="Код" style="font-family:ui-monospace,Menlo,monospace">${esc(o.code || '')}</td>
+        <td data-label="Статус"><span class="${st[1]}">${st[0]}</span>${o.note ? `<div style="font-size:11px;color:var(--muted)">${esc(o.note)}</div>` : ''}</td><td>${act}</td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="empty">Заявок нет</td></tr>';
+  } catch (e) { $('topupsBody').innerHTML = `<tr><td colspan="6" class="empty">Сервер не ответил: ${esc(e.message)}</td></tr>`; }
+};
+window.topupAct = async function(act, id) {
+  const o = (S.topups || []).find(x => x.order === id); if (!o) return;
+  const who = o.name || o.email || o.uid;
+  let note = '';
+  if (act === 'confirm') { if (!confirm(`Деньги пришли в MBank?\n${money(o.amount)} сом, код ${o.code}\n${who} получит ${money(o.credits)} кредитов.`)) return; }
+  else if (act === 'decline') { note = prompt('Почему отклоняете? (клиент увидит статус «не пришла»)', 'Оплата не найдена'); if (note === null) return; }
+  else { if (!confirm(`Вы уже вернули ${money(o.amount)} сом в MBank? Кредиты (до ${money(o.credits)}) спишутся у клиента.`)) return; note = 'возврат'; }
+  try {
+    const r = await studioApi('/admin/pay/' + act, { order: id, note });
+    logActivity(act === 'confirm' ? `Пополнение студии подтверждено: ${who}, ${money(o.amount)} сом → ${money(o.credits)} кр.` : act === 'decline' ? `Отклонено пополнение студии ${o.code}: ${who}` : `Возврат пополнения ${o.code}: списано ${money(r.creditsTaken || 0)} кр.`);
+    loadTopups(S.topFilter);
+  } catch (e) { alert('Ошибка: ' + e.message); loadTopups(S.topFilter); }
+};
 window.confirmOrder = function(id) {
   const o = (S.orders || []).find(x => x.order === id); if (!o) return;
   openAddStudent();
