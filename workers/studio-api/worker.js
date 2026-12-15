@@ -410,6 +410,7 @@ async function botCount(env, D, kind, req, text) {
 export async function tsVerify(env, token, req) {
   if (!env.TURNSTILE_SECRET) return { ok: true, off: true };
   token = String(token || '');
+  if (/^err:/.test(token)) return { ok: false, code: token.slice(0, 30) };   // ошибка виджета в браузере (код Cloudflare)
   if (!token || token.length > 2048) return { ok: false, code: 'missing' };
   let j; try {
     const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST',
