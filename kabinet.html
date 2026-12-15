@@ -13,6 +13,7 @@
 <script src="/guard.js?v=2"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
+<script src="cert/cert.js?v=1"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
@@ -492,8 +493,73 @@
     if (pctEl) pctEl.textContent = pct + '%';
     if (note) note.textContent = all.length ? 'Просмотрено уроков: ' + done + ' из ' + all.length : 'Пока ничего не просмотрено';
   }
+  // ── Сертификат (15.12): «Базовый» — все уроки тарифа; «Мини-группа»/«С наставником» — плюс все ДЗ на разбор приняты.
+  // Когда условия выполнены, кабинет сам просит сервер выдать сертификат (сервер проверяет условия заново, даёт номер и пишет автору в Telegram).
+  const CERT_API = 'https://aliev-studio.aliev-ai-lab.workers.dev/course/cert-issue';
+  const wordHw = (n) => n % 10 === 1 && n % 100 !== 11 ? 'домашнее задание' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'домашних задания' : 'домашних заданий';
+  function certLeft() {
+    const u = window._currentUser, d = u?.data || {}, seen = new Set(d.viewedLessons || []), L = window._progLessons;
+    if (!L) return null;
+    const all = Object.values(L).flat().filter(l => !isIntro(l));
+    const review = d.plan === 'mentor' || d.plan === 'group';
+    const lessons = all.filter(l => !seen.has(l.id)).length;
+    const hw = review ? all.filter(l => l.hwReview === true && window._hw?.[l.id]?.status !== 'checked').length : 0;
+    return { total: all.length, lessons, hw, review, ok: all.length > 0 && !lessons && !hw };
+  }
+  let certBusy = false;
+  async function updateCert(tryIssue) {
+    const box = document.getElementById('certBox'), u = window._currentUser; if (!box) return;
+    const d = u?.data || {};
+    if (!u || (d.unlockedModules ?? 0) < 1) { box.style.display = 'none'; return; }
+    box.style.display = '';
+    if (d.certNo) {
+      box.innerHTML = `<div class="cb-ico">🎓</div><div class="cb-txt"><div class="cb-t">Ваш сертификат готов</div><div class="cb-s">№ ${escapeHtml(d.certNo)} · ${escapeHtml(d.certName || '')}</div></div>`
+        + `<button id="cbPdf" onclick="downloadCert()">Скачать PDF</button><a class="cb-l" href="cert/${encodeURIComponent(d.certNo)}" target="_blank" rel="noopener">Проверить ↗</a>`;
+      return;
+    }
+    const left = certLeft();
+    if (!left) { box.innerHTML = `<div class="cb-ico">🎓</div><div class="cb-txt"><div class="cb-t">Сертификат ALIEV AI LAB</div><div class="cb-s">Электронный сертификат (PDF) — после прохождения всех уроков тарифа.</div></div>`; return; }
+    if (left.ok && !u.preview) {
+      box.innerHTML = `<div class="cb-ico">🎓</div><div class="cb-txt"><div class="cb-t">Все условия выполнены</div><div class="cb-s">Готовим ваш сертификат…</div></div>`;
+      if (tryIssue !== false) issueCert();
+      return;
+    }
+    const parts = [];
+    if (left.lessons) parts.push('посмотреть ' + left.lessons + ' ' + wordLessons(left.lessons));
+    if (left.hw) parts.push('сдать на проверку ' + left.hw + ' ' + wordHw(left.hw) + ' и дождаться, когда их примут');
+    box.innerHTML = `<div class="cb-ico">🎓</div><div class="cb-txt"><div class="cb-t">Сертификат ALIEV AI LAB (PDF)</div><div class="cb-s">${left.review ? 'Выдаётся после всех уроков тарифа и принятия всех домашних заданий.' : 'Выдаётся после прохождения всех уроков тарифа.'}`
+      + (parts.length ? ' Осталось: ' + parts.join(', ') + '.' : '') + `</div></div>`;
+  }
+  async function issueCert() {
+    if (certBusy) return; certBusy = true;
+    const u = window._currentUser, fb = window._fb;
+    try {
+      const tk = await fb.auth.currentUser.getIdToken();
+      const r = await fetch(CERT_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: '{}' });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.no) { Object.assign(u.data, { certNo: j.no, certName: j.name, certAt: j.issuedAt }); window._certData = j; updateCert(false); return; }
+      const box = document.getElementById('certBox');
+      if (box) box.innerHTML = `<div class="cb-ico">🎓</div><div class="cb-txt"><div class="cb-t">Сертификат пока не выдан</div><div class="cb-s">${j.error === 'not_ready' ? 'Сервер ещё не видит все пройденные уроки или принятые задания. Обновите страницу чуть позже.' : 'Не получилось связаться с сервером. Обновите страницу или напишите Айбеку в WhatsApp.'}</div></div>`;
+    } catch (e) { console.warn('Сертификат:', e.message); }
+    finally { certBusy = false; }
+  }
+  window.downloadCert = async function () {
+    const u = window._currentUser, d = u?.data || {}, b = document.getElementById('cbPdf'); if (!d.certNo || !window.AlievCert) return;
+    if (b) { b.disabled = true; b.textContent = 'Готовим PDF…'; }
+    try {
+      let c = window._certData;
+      if (!c || c.no !== d.certNo) {   // номер, имя, тариф и дата — с сервера (тот же вызов возвращает уже выданный сертификат)
+        const tk = await window._fb.auth.currentUser.getIdToken();
+        c = await (await fetch(CERT_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: '{}' })).json();
+        window._certData = c;
+      }
+      await AlievCert.pdf({ no: c.no || d.certNo, name: c.name || d.certName, plan: c.plan || d.plan, issuedAt: c.issuedAt || d.certAt, course: c.course });
+    } catch (e) { alert('Не получилось сделать PDF. Попробуйте ещё раз или откройте кабинет на компьютере.'); console.warn(e); }
+    finally { if (b) { b.disabled = false; b.textContent = 'Скачать PDF'; } }
+  };
+  window.updateCert = updateCert;
   window.renderModules = renderModules; window.updateProgress = updateProgress;
-  window.refreshProgram = async function () { renderModules(); updateProgress(); await loadProgramLessons(); renderModules(); updateProgress(); };
+  window.refreshProgram = async function () { renderModules(); updateProgress(); updateCert(false); await loadProgramLessons(); renderModules(); updateProgress(); if (window.loadMyHomework) await window.loadMyHomework(); updateCert(); };
 </script>
 
 <style>
@@ -1040,6 +1106,14 @@
   /* Progress */
   .dash-progress-wrap { padding: 2rem 2.5rem; background: #03090f; border-bottom: 1px solid rgba(78,205,196,0.07); }
   .dash-progress-inner { max-width: 860px; margin: 0 auto; }
+  .cert-box { margin-top: 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border: 1px solid rgba(201,162,74,0.35); background: linear-gradient(135deg, rgba(255,215,110,0.06), rgba(78,205,196,0.05)); border-radius: 14px; padding: 14px 16px; }
+  .cert-box .cb-ico { font-size: 26px; }
+  .cert-box .cb-txt { flex: 1; min-width: 200px; }
+  .cert-box .cb-t { font-size: 14px; font-weight: 600; color: #f3e3b5; }
+  .cert-box .cb-s { font-size: 12px; color: rgba(255,255,255,0.55); margin-top: 3px; line-height: 1.5; }
+  .cert-box button, .cert-box a.cb-b { background: linear-gradient(135deg, #ffd76e, #5fe1e6); color: #000; border: 0; border-radius: 999px; padding: 9px 16px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; font-family: inherit; }
+  .cert-box a.cb-l { color: #5fe1e6; font-size: 12px; text-decoration: none; }
+  .cert-box button[disabled] { opacity: .6; cursor: wait; }
   .progress-header-fu { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
   .progress-label-fu { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(78,205,196,0.45); }
   .progress-pct { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; color: #73ecff; font-weight: 300; }
@@ -1405,6 +1479,7 @@
         <div class="progress-fill-fu" id="progressBar" style="width:0%"></div>
       </div>
       <div id="progressNote" style="font-size:12px;color:rgba(78,205,196,0.55);margin-top:10px">Пока ничего не просмотрено</div>
+      <div id="certBox" class="cert-box" style="display:none"></div>
         </div>
   </div>
 
@@ -1790,6 +1865,7 @@
 
   // Статусы уроков: ○ не начат, ▶ смотрит, ✓ просмотрен (90%), 📝 ДЗ сдано, ✅ ДЗ проверено
   window._hw = {};
+  window.loadMyHomework = () => loadMyHomework();
   async function loadMyHomework() {
     const u = window._currentUser, fb = window._fb; if (!u || u.preview) return;
     try { const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'homework'), fb.where('uid', '==', u.uid))); const m = {}; snap.forEach(d => { m[d.data().lessonId] = d.data(); }); window._hw = m; }
@@ -1899,6 +1975,7 @@
       await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), { viewedLessons: fb.arrayUnion(id) });
       u.data.viewedLessons = [...seen, id];
       refreshSidebar();
+      if (window.updateCert) updateCert();
     } catch(e) { console.warn('Просмотр не сохранён:', e.code || e.message); }
   }
   async function markStarted(id) {

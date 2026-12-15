@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Проверка сертификата — ALIEV AI LAB</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/og/icon.svg" type="image/svg+xml">
+<style>
+  @font-face{font-family:CertSans;font-weight:400;src:url(/fonts/03b0f1d72d.woff2) format('woff2')}
+  *{box-sizing:border-box}
+  body{margin:0;background:#000;color:#f5f5f7;font-family:CertSans,Inter,-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .logo{display:flex;align-items:center;gap:10px;color:#f5f5f7;text-decoration:none;font-size:13px;font-weight:600;letter-spacing:.14em}
+  .logo svg{width:20px;height:20px}
+  .muted{color:#a1a1a6;font-size:13px;line-height:1.6}
+  main{flex:1;display:flex;align-items:center;justify-content:center;padding:30px 18px}
+  .card{width:100%;max-width:560px;background:#05080d;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:28px 24px}
+  h1{font-size:24px;margin:0 0 6px;font-weight:600}
+  .ok h1{color:#5fe1e6} .bad h1{color:#ff7a8a}
+  .rows{margin-top:18px;display:grid;gap:10px}
+  .row{display:flex;justify-content:space-between;gap:14px;border-top:1px solid rgba(255,255,255,.07);padding-top:10px;font-size:15px}
+  .row span:first-child{color:#a1a1a6} .row span:last-child{text-align:right}
+  form{display:flex;gap:8px;margin-top:16px}
+  input{flex:1;background:#0b1118;border:1px solid rgba(255,255,255,.15);border-radius:10px;color:#fff;padding:11px 12px;font-size:15px;text-transform:uppercase}
+  button{background:linear-gradient(135deg,#ffd76e,#5fe1e6);border:0;border-radius:10px;padding:0 16px;font-weight:600;cursor:pointer;color:#000}
+</style>
+</head>
+<body>
+<div class="top"><a class="logo" href="/"><svg viewBox="0 0 32 32" fill="none"><polygon points="16,2 30,28 2,28" stroke="#f5f5f7" stroke-width="1.6"/><line x1="8" y1="21" x2="24" y2="21" stroke="#f5f5f7" stroke-width="1.2"/></svg>ALIEV AI LAB</a><span class="muted">Проверка сертификата</span></div>
+<main><div class="card" id="out"><div class="muted">Проверяем…</div></div></main>
+<script>
+(async function () {
+  var API = 'https://aliev-studio.aliev-ai-lab.workers.dev/public/cert?n=';
+  var out = document.getElementById('out');
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var no = (new URLSearchParams(location.search).get('n') || decodeURIComponent((location.pathname.split('/cert/')[1] || '').replace(/\/+$/, ''))).trim().toUpperCase();
+  var form = '<form onsubmit="event.preventDefault();var v=this.n.value.trim().toUpperCase();if(v)location.href=\'/cert/\'+encodeURIComponent(v)"><input name="n" placeholder="AAL-26-XXXXXX" autocomplete="off"><button>Проверить</button></form>';
+  if (!no) { out.innerHTML = '<h1>Проверка сертификата</h1><div class="muted">Введите номер с сертификата ALIEV AI LAB или отсканируйте QR-код на нём.</div>' + form; return; }
+  var j = null;
+  try { var r = await fetch(API + encodeURIComponent(no)); j = await r.json(); } catch (e) { out.innerHTML = '<h1>Не удалось проверить</h1><div class="muted">Нет связи с сервером. Обновите страницу через минуту.</div>'; return; }
+  if (!j || !j.found) { out.className = 'card bad'; out.innerHTML = '<h1>❌ Не найден</h1><div class="muted">Сертификата с номером <b>' + esc(no) + '</b> нет в базе ALIEV AI LAB. Проверьте номер.</div>' + form; return; }
+  var d = j.issuedAt ? new Date(j.issuedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Bishkek' }).replace(/\s*г\.?$/, '') : '—';
+  out.className = 'card ' + (j.valid ? 'ok' : 'bad');
+  out.innerHTML = '<h1>' + (j.valid ? '✅ Сертификат действителен' : '❌ Сертификат отозван') + '</h1>' +
+    '<div class="muted">' + (j.valid ? 'Сертификат выдан ALIEV AI LAB и подтверждён по базе учеников.' : 'Этот сертификат больше не действует.') + '</div>' +
+    '<div class="rows">' +
+      '<div class="row"><span>Имя</span><span>' + esc(j.name) + '</span></div>' +
+      '<div class="row"><span>Курс</span><span>' + esc(j.course) + '</span></div>' +
+      '<div class="row"><span>Тариф</span><span>' + esc(j.planName) + '</span></div>' +
+      '<div class="row"><span>Дата</span><span>' + esc(d) + '</span></div>' +
+      '<div class="row"><span>Номер</span><span>' + esc(j.no) + '</span></div>' +
+    '</div>';
+})();
+</script>
+</body>
+</html>
