@@ -890,6 +890,10 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   .bnav{background:rgba(6,13,20,.95)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:90!important;isolation:isolate}
   body.has-bnav{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
 }
+.usd{font-size:.72em;color:var(--muted,#8a8f98);font-weight:400;margin-left:.25em;white-space:nowrap}
+.home-hero .pfact,.pfact{font-size:14px!important;line-height:1.45;max-width:640px;margin-left:auto!important;margin-right:auto!important;color:var(--muted,#a1a1a6);margin:.2rem 0 .9rem}.pfact b{color:#f5f5f7;font-weight:600}
+.gonly{display:none}body.guest .gonly{display:block}body.guest .gno{display:none!important}
+#sPrice .usd{display:block;margin:0}
 </style>
 </head>
 <body>
@@ -987,6 +991,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
       <section class="hero home-hero">
         <div class="h-label" data-i="hero_l">Студия ИИ-видео</div>
         <h1 class="h-title" data-ih="hero_t">Ваша идея — <span class="ai">готовый ролик</span></h1>
+        <p class="pfact" id="pFact"></p>
         <p data-i="hero_s">Выберите шаблон, добавьте фото и имена — остальное студия сделает сама.</p>
         <div class="searchrow">
           <div class="search" id="searchWrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="text" autocomplete="off" data-ip="search_ph" placeholder="Поиск шаблонов: папа, ведьма, футбол…" oninput="S.q=this.value;renderTpls()"><button class="clr" onclick="$('q').value='';S.q='';renderTpls()">×</button></div>
@@ -1222,10 +1227,11 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
       <div class="bal-grid">
         <div>
           <div class="panel bal-card">
-            <div class="lbl" style="margin:0" data-i="bal_now">На балансе</div>
-            <div class="big"><span id="balBig">0</span><small data-i="cr">кр.</small></div>
-            <div class="eq" data-ih="bal_eq">1 кредит ≈ 1 сом ≈ 1 ₽. Без подписки — платите только за ролики.</div>
-            <div class="eq" style="margin-top:.8rem" id="balEnough"></div>
+            <div class="lbl gno" style="margin:0" data-i="bal_now">На балансе</div>
+            <div class="big gno"><span id="balBig">0</span><small data-i="cr">кр.</small></div>
+            <div class="eq" data-ih="bal_eq"><b>1 кредит = 1 сом.</b> Оплата в сомах через MBank, без подписки — платите только за ролики.</div>
+            <div class="eq gonly" data-i="guest_pay">Цены открыты всем. Войдите, чтобы пополнить баланс.</div>
+            <div class="eq gno" style="margin-top:.8rem" id="balEnough"></div>
             <div class="pay-ways"><span>MBank QR</span><span data-i="pay_req">Перевод по реквизитам</span></div>
             <div class="eq" style="margin-top:.6rem;font-size:11.5px" data-i="pay_cards_soon">Оплата картой Visa / Mastercard / Элкарт появится позже.</div>
           </div>
@@ -1233,8 +1239,8 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
         <div>
           <div class="sec-t" style="font-size:1.6rem" data-i="topup">Пополнить</div>
           <div class="packs" id="packs"></div>
-          <div class="sec-t" style="font-size:1.6rem" data-i="hist">История</div>
-          <div class="panel hist" id="hist"></div>
+          <div class="sec-t gno" style="font-size:1.6rem" data-i="hist">История</div>
+          <div class="panel hist gno" id="hist"></div>
         </div>
       </div>
     </div>
@@ -1314,13 +1320,13 @@ ru:{
   toast_play:'Прототип: здесь будет ваш настоящий ролик', toast_dl:'Прототип: скачивание появится после запуска', toast_regen:'Прототип: перегенерация сцены появится после запуска',
   toast_pay:'Прототип: оплата пока не подключена', toast_low:'Не хватает кредитов — пополните баланс', toast_cancel:'Генерация отменена, кредиты возвращены', toast_improve:'ИИ дописал детали к идее', toast_empty:'Опишите идею ролика',
   lib_t:'Ваша видеотека', f_all:'Все', f_ready:'Готовые', f_work:'В работе', s_ready:'Готово', s_work:'Создаётся…', s_err:'Ошибка · кредиты возвращены',
-  bal_t:'Кредиты', bal_now:'На балансе', bal_eq:'<b>1 кредит ≈ 1 сом ≈ 1 ₽.</b> Без подписки, оплата MBank — платите только за ролики.',
+  bal_t:'Кредиты', bal_now:'На балансе', bal_eq:'<b>1 кредит = 1 сом.</b> Оплата в сомах через MBank, без подписки — платите только за ролики.',
   enough:'Хватит примерно на {a} простых или {b} премиум-роликов по 15 сек.', topup:'Пополнить', hist:'История', pay_req:'Перевод по реквизитам', len_note:'20–30 сек — только Seedance 2.5', len_25:'20–30 сек умеет только Seedance 2.5 — модель переключена', len_clamped:'Эта модель делает до 15 сек — длина 15 сек', pay_cards_soon:'Оплата картой Visa / Mastercard / Элкарт появится позже.', pm_title:'Пополнить на {k} кр.', pm_sub:'К оплате {p} сом', pm_qr_ph:'QR MBank — пример, настоящий QR даст автор', pm_to:'Получатель', pm_acc:'Номер / счёт', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'Отсканируйте QR в приложении MBank или переведите по реквизитам, в комментарии укажите код. Потом нажмите «Я оплатил» — кредиты начислим после проверки (обычно в течение часа).', pm_done:'Я оплатил', pm_sent:'Заявка отправлена. Кредиты начислим после проверки оплаты.', fp_test_t:'Только для админа · тестовый режим FreedomPay', fp_test_b:'Тест: оплатить картой (Visa / Mastercard / Элкарт)', fp_off:'Тест картой заработает после запуска сервера оплаты с тестовыми ключами FreedomPay', h_pend:'Пополнение · ожидает проверки', pm_fill:'(укажет автор)',
   bonus:'+{n} кр. бонус', buy:'Пополнить за {p}', popular:'ВЫГОДНО', som:'сом',
   h_top:'Пополнение баланса', h_gift:'Подарок ученику курса', h_back:'Возврат: ошибка генерации', h_gen:'Ролик: {t}',
   c_all:'Все', c_kids:'Дети и семья', c_dad:'Папа и дочка', c_love:'Романтика', c_friends:'Дружба', c_greet:'Поздравления', c_travel:'Путешествия', c_fantasy:'Фэнтези и хоррор', c_fashion:'Fashion', c_biz:'Бизнес и соцреклама', c_trends:'Тренды', draft_b:'Черновик', draft_no:'Этот шаблон пока в разработке.', no_fields:'У шаблона нет полей — просто добавьте фото, если хотите.',
   only_m:'В этом шаблоне только {m}', cap_mini:'быстро и дёшево', cap_fast2:'быстро', cap_seed2:'мультфильмы', cap_seed25:'реализм, кино', cap_flash25:'лучшее цена/качество', cap_draft25:'черновик, дёшево', cap_kling30:'реальное фото, губы и речь', cap_kling30o:'ваше лицо в мультике', cap_kling26:'без речи, дёшево', cap_hailuo23f:'из фото, самый дешёвый', cap_ltx23f:'трейлеры, дёшево', l_q:'Качество', avail_on:'Доступно на {m}', rec_tpl:'рекомендуем', cmp_b:'Сравнить', cmp_lbl:'Сравнение моделей', cmp_t:'Один промпт — шесть моделей', cmp_page:'Открыть отдельной страницей', cmp_pick:'Выбрать эту модель', cmp_prompt:'Ролики по 5 сек, 720p, сделаны в студии по одному промпту:', save_hint:'Этот шаблон отлично получается на модели «{m}» — сэкономите <b>{n} кр.</b> Нажмите, чтобы выбрать.', len_max:'На этой модели: {l} сек', ar_photo:'Формат как у фото', est_4k:'Цена 4K примерная — уточним по первому ролику', needs_photo:'Hailuo делает видео из фото — добавьте фото', len_set:'Эта модель делает {l} сек — длина изменена', first_frame:'Фото станет первым кадром (лицо может немного отличаться)', soon_models:'Скоро', all_tpl:'Все шаблоны', custom_b:'Свой промпт', custom_t:'Свой промпт для продвинутых', custom_s:'Промпт собран автоматически из шаблона и ваших полей. Можно править текст и добавить свои референсы — студия отправит его в модель как есть.', refs:'Свои референсы', photos_roles:'Фото по ролям', required:'обязательно', proto_prompt:'Прототип: полный промпт автора будет загружаться с сервера.', ref_add:'Референс',
-  optional:'по желанию', stu_p:'ученик', hid_hide:'Скрыть шаблон', hid_show:'Показать шаблон', hid_ok:'Шаблон скрыт от клиентов', hid_off:'Шаблон снова виден клиентам', soon:'скоро', soon_b:'Скоро', real_photo:'Это похоже на реальное фото. Сейчас подходят только нарисованные персонажи — реальные фото скоро.', lim_day_limit:'На сегодня лимит роликов исчерпан. Продолжим завтра.', lim_day_cap:'Студия сегодня очень загружена — новые ролики завтра. Кредиты не списаны.', lim_paused:'Студия на коротком обслуживании. Кредиты не списаны, попробуйте позже.', lim_kling_low:'Ролики с реальным фото временно недоступны. Кредиты не списаны, попробуйте позже.', mdl_t:'Модели', mdl_s:'на чём снимать', trend_t:'В тренде', show_t:'Работы учеников', show_s:'сделано в нашей студии', b_new:'Новое', b_4k:'4K', b_trend:'В тренде', rep_b:'Повторить', st_views:'просмотров', st_uses:'повторов', m_from15:'от {p} кр. · 15 сек', promo_left:'До конца акции', show_on:'★ В витрину', show_off:'✓ В витрине', show_name:'Как подписать ролик в «Работах учеников»? (имя, можно только имя)', show_ok:'Ролик показан в «Работах учеников»', show_rm:'Ролик убран из витрины', cta_photo:'Загрузите своё фото и создайте по этому шаблону', cta_drawn:'Загрузите картинку героя и создайте по этому шаблону', cta_drawn_n:'Сейчас подходит только нарисованный персонаж. Реальные фото — скоро.', cta_soon:'Скоро', cta_soon_n:'Шаблоны с реальными лицами скоро откроются.', cta_go:'Создать по этому шаблону', m_on:'Модель', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
+  optional:'по желанию', stu_p:'ученик', hid_hide:'Скрыть шаблон', hid_show:'Показать шаблон', hid_ok:'Шаблон скрыт от клиентов', hid_off:'Шаблон снова виден клиентам', soon:'скоро', soon_b:'Скоро', real_photo:'Это похоже на реальное фото. Сейчас подходят только нарисованные персонажи — реальные фото скоро.', lim_day_limit:'На сегодня лимит роликов исчерпан. Продолжим завтра.', lim_day_cap:'Студия сегодня очень загружена — новые ролики завтра. Кредиты не списаны.', lim_paused:'Студия на коротком обслуживании. Кредиты не списаны, попробуйте позже.', lim_kling_low:'Ролики с реальным фото временно недоступны. Кредиты не списаны, попробуйте позже.', mdl_t:'Модели', mdl_s:'на чём снимать', trend_t:'В тренде', show_t:'Работы учеников', show_s:'сделано в нашей студии', b_new:'Новое', b_4k:'4K', b_trend:'В тренде', rep_b:'Повторить', st_views:'просмотров', st_uses:'повторов', m_from15:'от {p} сом · 15 сек · 720p', price_fact:'<b>От {p} сом за 15 сек видео</b> · 1 кредит = 1 сом · оплата в сомах через MBank · без подписки', guest_pay:'Цены открыты всем. Войдите, чтобы пополнить баланс.', promo_left:'До конца акции', show_on:'★ В витрину', show_off:'✓ В витрине', show_name:'Как подписать ролик в «Работах учеников»? (имя, можно только имя)', show_ok:'Ролик показан в «Работах учеников»', show_rm:'Ролик убран из витрины', cta_photo:'Загрузите своё фото и создайте по этому шаблону', cta_drawn:'Загрузите картинку героя и создайте по этому шаблону', cta_drawn_n:'Сейчас подходит только нарисованный персонаж. Реальные фото — скоро.', cta_soon:'Скоро', cta_soon_n:'Шаблоны с реальными лицами скоро откроются.', cta_go:'Создать по этому шаблону', m_on:'Модель', fast_note:'Дешёвые модели подключим позже. Сейчас доступен только Seedance (BytePlus).', tpl_lbl:'Шаблон', tpl_off:'Убрать', preview_soon:'Превью скоро', ph_photo:'Фото: {n}', fill:'Заполните поля шаблона',
   min_ago:'только что', today:'Сегодня', yest:'Вчера',
 },
 ky:{
@@ -1356,13 +1362,13 @@ ky:{
   toast_play:'Прототип: бул жерде сиздин чыныгы роликиңиз болот', toast_dl:'Прототип: жүктөп алуу ишке киргенде пайда болот', toast_regen:'Прототип: сахнаны кайра жасоо кийин пайда болот',
   toast_pay:'Прототип: төлөм азырынча туташкан эмес', toast_low:'Кредит жетпейт — балансты толуктаңыз', toast_cancel:'Генерация токтотулду, кредиттер кайтарылды', toast_improve:'ИИ идеяга деталдарды кошту', toast_empty:'Роликтин идеясын жазыңыз',
   lib_t:'Сиздин видеотекаңыз', f_all:'Баары', f_ready:'Даяр', f_work:'Жасалууда', s_ready:'Даяр', s_work:'Түзүлүүдө…', s_err:'Ката · кредиттер кайтарылды',
-  bal_t:'Кредиттер', bal_now:'Балансыңызда', bal_eq:'<b>1 кредит ≈ 1 сом ≈ 1 ₽.</b> Жазылуусуз, MBank менен төлөө — роликтер үчүн гана төлөйсүз.',
+  bal_t:'Кредиттер', bal_now:'Балансыңызда', bal_eq:'<b>1 кредит = 1 сом.</b> MBank аркылуу сом менен төлөө, жазылуусуз — роликтер үчүн гана төлөйсүз.',
   enough:'Болжол менен {a} жөнөкөй же {b} премиум 15 сек ролик жасоого жетет.', topup:'Толуктоо', hist:'Тарых', pay_req:'Реквизиттер боюнча которуу', len_note:'20–30 сек — Seedance 2.5 гана', len_25:'20–30 сек Seedance 2.5 гана жасайт — модель алмаштырылды', len_clamped:'Бул модель 15 секке чейин жасайт — узундугу 15 сек', pay_cards_soon:'Visa / Mastercard / Элкарт менен төлөө кийинчерээк кошулат.', pm_title:'{k} кр. толуктоо', pm_sub:'Төлөөгө {p} сом', pm_qr_ph:'MBank QR — үлгү, чыныгы QR автордон', pm_to:'Алуучу', pm_acc:'Номер / эсеп', pm_sum:'Сумма', pm_note:'Комментарий', pm_how:'MBank тиркемесинде QRды сканерлеңиз же реквизиттер боюнча которуңуз, комментарийге кодду жазыңыз. Андан кийин «Мен төлөдүм» баскычын басыңыз — текшерүүдөн кийин кредиттер кошулат (адатта бир сааттын ичинде).', pm_done:'Мен төлөдүм', pm_sent:'Өтүнмө жөнөтүлдү. Төлөм текшерилгенден кийин кредиттер кошулат.', fp_test_t:'Админ үчүн гана · FreedomPay сыноо режими', fp_test_b:'Сыноо: карта менен төлөө (Visa / Mastercard / Элкарт)', fp_off:'Карта менен сыноо FreedomPay сыноо ачкычтары менен төлөм сервери иштегенде жандырылат', h_pend:'Толуктоо · текшерүү күтүлүүдө', pm_fill:'(автор жазат)',
   bonus:'+{n} кр. бонус', buy:'{p} толуктоо', popular:'ПАЙДАЛУУ', som:'сом',
   h_top:'Балансты толуктоо', h_gift:'Курстун окуучусуна белек', h_back:'Кайтарым: генерация катасы', h_gen:'Ролик: {t}',
   c_all:'Баары', c_kids:'Балдар жана үй-бүлө', c_dad:'Ата жана кыз', c_love:'Романтика', c_friends:'Достук', c_greet:'Куттуктоолор', c_travel:'Саякаттар', c_fantasy:'Фэнтези жана хоррор', c_fashion:'Fashion', c_biz:'Бизнес жана социалдык жарнама', c_trends:'Трендер', draft_b:'Долбоор', draft_no:'Бул шаблон азырынча даярдалууда.', no_fields:'Шаблондо талаа жок — кааласаңыз сүрөт гана кошуңуз.',
   only_m:'Бул шаблондо {m} гана', cap_mini:'тез жана арзан', cap_fast2:'тез', cap_seed2:'мультфильмдер', cap_seed25:'реализм, кино', cap_flash25:'баа/сапат эң жакшы', cap_draft25:'черновик, арзан', cap_kling30:'чыныгы сүрөт, эрин жана сүйлөө', cap_kling30o:'сиздин жүзүңүз мультфильмде', cap_kling26:'сүйлөөсүз, арзан', cap_hailuo23f:'сүрөттөн, эң арзан', cap_ltx23f:'трейлерлер, арзан', l_q:'Сапаты', avail_on:'{m} моделинде бар', rec_tpl:'сунуштайбыз', cmp_b:'Салыштыруу', cmp_lbl:'Моделдерди салыштыруу', cmp_t:'Бир промпт — алты модель', cmp_page:'Өзүнчө баракта ачуу', cmp_pick:'Ушул моделди тандоо', cmp_prompt:'5 сек, 720p роликтер студияда бир промпт менен жасалды:', save_hint:'Бул шаблон «{m}» моделинде абдан жакшы чыгат — <b>{n} кр.</b> үнөмдөйсүз. Тандоо үчүн басыңыз.', len_max:'Бул моделде: {l} сек', ar_photo:'Формат сүрөттөй', est_4k:'4K баасы болжолдуу — биринчи ролик менен тактайбыз', needs_photo:'Hailuo сүрөттөн видео жасайт — сүрөт кошуңуз', len_set:'Бул модель {l} сек жасайт — узундугу өзгөрдү', first_frame:'Сүрөт биринчи кадр болот (жүз бир аз башкача болушу мүмкүн)', soon_models:'Жакында', all_tpl:'Бардык шаблондор', custom_b:'Өз промптуңуз', custom_t:'Тажрыйбалуулар үчүн өз промпт', custom_s:'Промпт шаблондон жана сиздин талаалардан автоматтык түрдө түзүлдү. Текстти оңдоп, өз референстериңизди кошсоңуз болот — студия аны моделге ошол бойдон жөнөтөт.', refs:'Өз референстериңиз', photos_roles:'Ролдор боюнча сүрөттөр', required:'милдеттүү', proto_prompt:'Прототип: автордун толук промпту серверден жүктөлөт.', ref_add:'Референс',
-  optional:'каалоо боюнча', hid_hide:'Шаблонду жашыруу', hid_show:'Шаблонду көрсөтүү', hid_ok:'Шаблон кардарлардан жашырылды', hid_off:'Шаблон кайра көрүнөт', soon:'жакында', soon_b:'Жакында', real_photo:'Бул чыныгы сүрөткө окшош. Азырынча тартылган каармандар гана туура келет — чыныгы сүрөттөр жакында.', lim_day_limit:'Бүгүнкү роликтердин чеги бүттү. Эртең улантабыз.', lim_day_cap:'Студия бүгүн абдан жүктөлгөн — жаңы роликтер эртең. Кредиттер алынган жок.', lim_paused:'Студия кыска тейлөөдө. Кредиттер алынган жок, кийинчерээк аракет кылыңыз.', lim_kling_low:'Чыныгы сүрөт менен роликтер убактылуу жеткиликсиз. Кредиттер алынган жок, кийинчерээк аракет кылыңыз.', mdl_t:'Моделдер', mdl_s:'эмне менен тартуу', trend_t:'Трендде', show_t:'Окуучулардын иштери', show_s:'биздин студияда жасалган', b_new:'Жаңы', b_4k:'4K', b_trend:'Трендде', rep_b:'Кайталоо', st_views:'көрүү', st_uses:'кайталоо', m_from15:'{p} кр. баштап · 15 сек', promo_left:'Акциянын аягына чейин', show_on:'★ Витринага', show_off:'✓ Витринада', show_name:'«Окуучулардын иштеринде» роликти кантип кол коюу керек? (атыңыз жетиштүү)', show_ok:'Ролик «Окуучулардын иштеринде» көрсөтүлдү', show_rm:'Ролик витринадан алынды', cta_photo:'Өз сүрөтүңүздү жүктөп, ушул шаблон менен түзүңүз', cta_drawn:'Каармандын сүрөтүн жүктөп, ушул шаблон менен түзүңүз', cta_drawn_n:'Азырынча тартылган каарман гана туура келет. Чыныгы сүрөттөр — жакында.', cta_soon:'Жакында', cta_soon_n:'Чыныгы жүздөр менен шаблондор жакында ачылат.', cta_go:'Ушул шаблон менен түзүү', m_on:'Модель', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
+  optional:'каалоо боюнча', hid_hide:'Шаблонду жашыруу', hid_show:'Шаблонду көрсөтүү', hid_ok:'Шаблон кардарлардан жашырылды', hid_off:'Шаблон кайра көрүнөт', soon:'жакында', soon_b:'Жакында', real_photo:'Бул чыныгы сүрөткө окшош. Азырынча тартылган каармандар гана туура келет — чыныгы сүрөттөр жакында.', lim_day_limit:'Бүгүнкү роликтердин чеги бүттү. Эртең улантабыз.', lim_day_cap:'Студия бүгүн абдан жүктөлгөн — жаңы роликтер эртең. Кредиттер алынган жок.', lim_paused:'Студия кыска тейлөөдө. Кредиттер алынган жок, кийинчерээк аракет кылыңыз.', lim_kling_low:'Чыныгы сүрөт менен роликтер убактылуу жеткиликсиз. Кредиттер алынган жок, кийинчерээк аракет кылыңыз.', mdl_t:'Моделдер', mdl_s:'эмне менен тартуу', trend_t:'Трендде', show_t:'Окуучулардын иштери', show_s:'биздин студияда жасалган', b_new:'Жаңы', b_4k:'4K', b_trend:'Трендде', rep_b:'Кайталоо', st_views:'көрүү', st_uses:'кайталоо', m_from15:'{p} сомдон · 15 сек · 720p', price_fact:'<b>15 сек видео {p} сомдон</b> · 1 кредит = 1 сом · MBank аркылуу сом менен төлөө · жазылуусуз', guest_pay:'Баалар баарына ачык. Балансты толуктоо үчүн кириңиз.', promo_left:'Акциянын аягына чейин', show_on:'★ Витринага', show_off:'✓ Витринада', show_name:'«Окуучулардын иштеринде» роликти кантип кол коюу керек? (атыңыз жетиштүү)', show_ok:'Ролик «Окуучулардын иштеринде» көрсөтүлдү', show_rm:'Ролик витринадан алынды', cta_photo:'Өз сүрөтүңүздү жүктөп, ушул шаблон менен түзүңүз', cta_drawn:'Каармандын сүрөтүн жүктөп, ушул шаблон менен түзүңүз', cta_drawn_n:'Азырынча тартылган каарман гана туура келет. Чыныгы сүрөттөр — жакында.', cta_soon:'Жакында', cta_soon_n:'Чыныгы жүздөр менен шаблондор жакында ачылат.', cta_go:'Ушул шаблон менен түзүү', m_on:'Модель', fast_note:'Арзан моделдер кийинчерээк кошулат. Азыр Seedance (BytePlus) гана жеткиликтүү.', tpl_lbl:'Шаблон', tpl_off:'Алып салуу', preview_soon:'Превью жакында', ph_photo:'Сүрөт: {n}', fill:'Шаблондун талааларын толтуруңуз',
   min_ago:'азыр эле', today:'Бүгүн', yest:'Кечээ',
 },
 en:{
@@ -1398,13 +1404,13 @@ en:{
   toast_play:'Prototype: your real video will play here', toast_dl:'Prototype: download will be available after launch', toast_regen:'Prototype: scene regeneration will be available after launch',
   toast_pay:'Prototype: payments are not connected yet', toast_low:'Not enough credits — top up your balance', toast_cancel:'Generation cancelled, credits refunded', toast_improve:'AI added details to your idea', toast_empty:'Describe your video idea',
   lib_t:'Your video library', f_all:'All', f_ready:'Ready', f_work:'In progress', s_ready:'Ready', s_work:'Creating…', s_err:'Error · credits refunded',
-  bal_t:'Credits', bal_now:'Balance', bal_eq:'<b>1 credit ≈ 1 KGS ≈ 1 RUB.</b> No subscription — pay only for videos.',
+  bal_t:'Credits', bal_now:'Balance', bal_eq:'<b>1 credit = 1 KGS.</b> Pay in KGS via MBank, no subscription — pay only for videos.',
   enough:'Enough for about {a} simple or {b} premium 15-sec videos.', topup:'Top up', hist:'History', pay_req:'Bank transfer', len_note:'20–30 sec — Seedance 2.5 only', len_25:'Only Seedance 2.5 makes 20–30 sec — model switched', len_clamped:'This model makes up to 15 sec — length set to 15 sec', pay_cards_soon:'Visa / Mastercard / Elcart card payments are coming later.', pm_title:'Top up {k} cr.', pm_sub:'To pay: {p} som', pm_qr_ph:'MBank QR — sample, the real QR comes from the author', pm_to:'Recipient', pm_acc:'Number / account', pm_sum:'Amount', pm_note:'Comment', pm_how:'Scan the QR in the MBank app or transfer by bank details, and put the code in the comment. Then press “I have paid” — credits are added after we check the payment (usually within an hour).', pm_done:'I have paid', pm_sent:'Request sent. Credits will be added once the payment is checked.', fp_test_t:'Admin only · FreedomPay test mode', fp_test_b:'Test: pay by card (Visa / Mastercard / Elcart)', fp_off:'Card test will work once the payment server runs with FreedomPay test keys', h_pend:'Top-up · awaiting check', pm_fill:'(set by the author)',
   bonus:'+{n} cr. bonus', buy:'Top up for {p}', popular:'BEST VALUE', som:'KGS',
   h_top:'Balance top-up', h_gift:'Gift for course students', h_back:'Refund: generation error', h_gen:'Video: {t}',
   c_all:'All', c_kids:'Kids & family', c_dad:'Dad & daughter', c_love:'Romance', c_friends:'Friendship', c_greet:'Greetings', c_travel:'Travel', c_fantasy:'Fantasy & horror', c_fashion:'Fashion', c_biz:'Business & social ads', c_trends:'Trends', draft_b:'Draft', draft_no:'This template is still in the works.', no_fields:'This template has no fields — just add photos if you like.',
   only_m:'This template works only with {m}', cap_mini:'fast & cheap', cap_fast2:'fast', cap_seed2:'cartoons', cap_seed25:'realism, cinema', cap_flash25:'best value', cap_draft25:'draft, cheap', cap_kling30:'real photo, lips & speech', cap_kling30o:'your face in a cartoon', cap_kling26:'no speech, cheap', cap_hailuo23f:'from a photo, cheapest', cap_ltx23f:'trailers, cheap', l_q:'Quality', avail_on:'Available on {m}', rec_tpl:'recommended', cmp_b:'Compare', cmp_lbl:'Model comparison', cmp_t:'One prompt — six models', cmp_page:'Open as a page', cmp_pick:'Choose this model', cmp_prompt:'5-sec 720p clips made in the studio from one prompt:', save_hint:'This template turns out great on «{m}» — you save <b>{n} cr.</b> Tap to switch.', len_max:'On this model: {l} sec', ar_photo:'Format follows the photo', est_4k:'4K price is an estimate — we will confirm with the first video', needs_photo:'Hailuo makes video from a photo — add a photo', len_set:'This model makes {l} sec — length changed', first_frame:'The photo becomes the first frame (the face may differ slightly)', soon_models:'Coming soon', all_tpl:'All templates', custom_b:'Custom prompt', custom_t:'Custom prompt for advanced users', custom_s:'The prompt is built automatically from the template and your fields. You can edit the text and add your own references — the studio sends it to the model as is.', refs:'Your references', photos_roles:'Photos by role', required:'required', proto_prompt:'Prototype: the author’s full prompt will be loaded from the server.', ref_add:'Reference',
-  optional:'optional', hid_hide:'Hide template', hid_show:'Show template', hid_ok:'Template hidden from clients', hid_off:'Template visible to clients again', soon:'soon', soon_b:'Soon', real_photo:'This looks like a real photo. Only drawn characters work for now — real photos are coming soon.', lim_day_limit:'Today’s video limit is reached. Continue tomorrow.', lim_day_cap:'The studio is very busy today — new videos tomorrow. No credits were charged.', lim_paused:'The studio is under short maintenance. No credits were charged, try later.', lim_kling_low:'Videos with a real photo are temporarily unavailable. No credits were charged, try later.', mdl_t:'Models', mdl_s:'what to shoot with', trend_t:'Trending', show_t:'Student works', show_s:'made in our studio', b_new:'New', b_4k:'4K', b_trend:'Trending', rep_b:'Recreate', st_views:'views', st_uses:'remakes', m_from15:'from {p} cr. · 15 sec', promo_left:'Offer ends in', show_on:'★ Showcase', show_off:'✓ In showcase', show_name:'How to sign the video in «Student works»? (first name is enough)', show_ok:'Video added to «Student works»', show_rm:'Video removed from the showcase', cta_photo:'Upload your photo and create with this template', cta_drawn:'Upload a picture of your hero and create with this template', cta_drawn_n:'Only a drawn character works for now. Real photos are coming soon.', cta_soon:'Coming soon', cta_soon_n:'Templates with real faces will open soon.', cta_go:'Create with this template', m_on:'Model', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
+  optional:'optional', hid_hide:'Hide template', hid_show:'Show template', hid_ok:'Template hidden from clients', hid_off:'Template visible to clients again', soon:'soon', soon_b:'Soon', real_photo:'This looks like a real photo. Only drawn characters work for now — real photos are coming soon.', lim_day_limit:'Today’s video limit is reached. Continue tomorrow.', lim_day_cap:'The studio is very busy today — new videos tomorrow. No credits were charged.', lim_paused:'The studio is under short maintenance. No credits were charged, try later.', lim_kling_low:'Videos with a real photo are temporarily unavailable. No credits were charged, try later.', mdl_t:'Models', mdl_s:'what to shoot with', trend_t:'Trending', show_t:'Student works', show_s:'made in our studio', b_new:'New', b_4k:'4K', b_trend:'Trending', rep_b:'Recreate', st_views:'views', st_uses:'remakes', m_from15:'from {p} KGS · 15 sec · 720p', price_fact:'<b>From {p} KGS per 15-sec video</b> · 1 credit = 1 KGS · pay in KGS via MBank · no subscription', guest_pay:'Prices are open to everyone. Sign in to top up.', promo_left:'Offer ends in', show_on:'★ Showcase', show_off:'✓ In showcase', show_name:'How to sign the video in «Student works»? (first name is enough)', show_ok:'Video added to «Student works»', show_rm:'Video removed from the showcase', cta_photo:'Upload your photo and create with this template', cta_drawn:'Upload a picture of your hero and create with this template', cta_drawn_n:'Only a drawn character works for now. Real photos are coming soon.', cta_soon:'Coming soon', cta_soon_n:'Templates with real faces will open soon.', cta_go:'Create with this template', m_on:'Model', fast_note:'Cheaper models will be added later. Only Seedance (BytePlus) is available now.', tpl_lbl:'Template', tpl_off:'Remove', preview_soon:'Preview soon', ph_photo:'Photo: {n}', fill:'Fill in the template fields',
   min_ago:'just now', today:'Today', yest:'Yesterday',
 }};
 
@@ -1806,6 +1812,11 @@ const S = { vo:'model', voLang:null, voVoice:'f1', voText:'', voEdited:false, vo
 
 /* ═════════ помощники ═════════ */
 const $ = id => document.getElementById(id);
+/* 15.12 решение автора: цены открыто, в сомах (1 кредит = 1 сом) + мелко в долларах (курс как в формуле цены) */
+const usd = n => '≈ $' + (Math.round(n / USD * 10) / 10).toLocaleString(S.lang === 'en' ? 'en-US' : 'ru-RU');
+const usdS = n => `<small class="usd">${usd(n)}</small>`;
+function minFrom15(){ const ps = Object.keys(CATALOG).filter(id => usable(id) && !CATALOG[id].hidden && model(id)).map(id => { try { return price(model(id), 15, '720p', '9:16'); } catch (e) { return 0; } }).filter(x => x > 0); return ps.length ? Math.min(...ps) : 0; }
+function renderPriceFact(){ const el = $('pFact'); if (!el) return; const p = minFrom15(); el.innerHTML = p ? t('price_fact', {p: num(p)}) : ''; }
 const t = (k, o) => { let s = (I[S.lang][k] ?? I.ru[k] ?? k); if (o) for (const x in o) s = s.replace('{'+x+'}', o[x]); return s; };
 const tr = o => o[S.lang] || o.ru;
 const num = n => Number(n).toLocaleString(S.lang==='en'?'en-US':'ru-RU').replace(/ /g,' ');
@@ -2211,7 +2222,7 @@ function modelCard(m){
     <span class="dot"></span>
     <div class="mi"><div class="mn">${m.nm?`${esc(tr(m.nm))}<small class="mx">${esc(m.n)}</small>`:esc(m.n)}</div>${m.soon?`<div class="md">${esc(tr(m.d))}</div>`:`<span class="mcap">${esc(t('cap_'+m.id))}</span>`}
       ${m.soon?'':`<div class="tags"><span class="tag">⏱ ${esc(tr(m.eta))}</span>${m.sound?`<span class="tag snd">♪ ${esc(t('sound'))}</span>`:''}${rec?`<span class="tag rec">★ ${esc(t('rec_tpl'))}</span>`:''}</div>`}</div>
-    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('cr'))} · ${esc(lenTxtFor(m))} · ${resLbl(resOf(m.id, S.res))}</span>`}</div></div>`;
+    <div class="mp">${m.soon?`<span class="soon-b">${esc(t('soon_b'))}</span>`:`<b>${num(cost(m))}</b><span>${esc(t('som'))} · ${esc(lenTxtFor(m))} · ${resLbl(resOf(m.id, S.res))} ${usdS(cost(m))}</span>`}</div></div>`;
 }
 /* ───── сравнение моделей: ролики самотеста (один промпт, 5 сек, 720p 16:9; черновик — 480p) ─────
    Сжатые копии — ../previews/compare/<model>.mp4 (скрипт enc-compare.sh на Mac); нет файла — берём оригинал с сервера студии. */
@@ -2234,7 +2245,7 @@ function renderCmp(host){
     return `<div class="cmp ${S.model===c.m?'on':''}">
       <div class="cv"><video muted playsinline loop preload="metadata" poster="../previews/compare/${c.m}.jpg" src="../previews/compare/${c.m}.mp4#t=0.1" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${CMP_SRV}${c.f}.mp4#t=0.1'}"></video></div>
       <div class="cb"><b>${esc(tr(m.nm))}</b><small>${esc(m.n)}${/480p/.test(m.n) ? "" : " · " + resLbl(r)}</small><div class="fit">${esc(tr(c.fit))}</div>
-        <div class="pp"><span>5 ${esc(t('sec'))} — ${num(price(m, 5, r, S.ratio))} ${esc(t('cr'))}</span><span>15 ${esc(t('sec'))} — ${num(price(m, 15, r, S.ratio))} ${esc(t('cr'))}</span></div>
+        <div class="pp"><span>5 ${esc(t('sec'))} — ${num(price(m, 5, r, S.ratio))} ${esc(t('som'))}</span><span>15 ${esc(t('sec'))} — ${num(price(m, 15, r, S.ratio))} ${esc(t('som'))}</span></div>
         <button class="btn btn-sm pick" onclick="pickModel('${c.m}');closeCmp();if(S.view==='compare')go('create')">${esc(t('cmp_pick'))}</button></div></div>`; }).join('');
   // без звука: на ПК — при наведении, на телефоне — когда ролик на экране
   const vids = el.querySelectorAll('video'), hover = matchMedia('(hover:hover)').matches;
@@ -2263,8 +2274,8 @@ function renderSummary(){
   $('sFmt').textContent = fmtName(S.fmt);
   $('sLen').textContent = lenTxt() + ' · ' + (CATALOG[m.id].ratios[0] === 'photo' ? t('ar_photo') : ratioOf(m.id, S.ratio)) + ' · ' + resLbl(resOf(m.id, S.res));
   $('sModel').textContent = mName(m);
-  $('sPrice').innerHTML = num(p) + `<small>${esc(t('cr'))}</small>`;
-  $('mPrice').innerHTML = num(p) + ` <small>${esc(t('cr'))}</small>`;
+  $('sPrice').innerHTML = num(p) + `<small>${esc(t('som'))}</small>` + usdS(p);
+  $('mPrice').innerHTML = num(p) + ` <small>${esc(t('som'))}</small>`;
   $('mSub').textContent = (m.nm ? tr(m.nm) : m.n) + ' · ' + lenTxt();
   const left = S.bal - p;
   $('sNote').textContent = left >= 0 ? t('note_ok',{n:num(left)}) : t('note_low',{n:num(-left)});
@@ -2297,7 +2308,7 @@ function tplCta(x){
   const m = tplShowModel(x), soon = tplSoonP(x.id), photo = x.photos && x.photos.length, drawn = tplDrawnP(x.id);
   const lbl = soon ? t('cta_soon') : !photo ? t('cta_go') : drawn ? t('cta_drawn') : t('cta_photo');
   const note = soon ? t('cta_soon_n') : drawn && photo ? t('cta_drawn_n') : '';
-  return `<div class="tplcta"><div class="mline">${esc(t('m_on'))}: <b>${esc(cardMdl(m))}</b> · <span class="nw">${t('from')?esc(t('from'))+' ':''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('cr'))}</span></div>
+  return `<div class="tplcta"><div class="mline">${esc(t('m_on'))}: <b>${esc(cardMdl(m))}</b> · <span class="nw">${t('from')?esc(t('from'))+' ':''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('som'))}</span> ${usdS(fromPrice(x))}</div>
     <button class="btn btn-gold" ${soon?'disabled':''} onclick="tplCtaGo()">${soon?'🔒 ':''}${esc(lbl)}</button>${note?`<small>${esc(note)}</small>`:''}${liveMe() && LIVE.me.admin ? `<button class="btn btn-ghost" style="margin-top:.5rem;font-size:12px" onclick="tplHideToggle('${x.id}')">${tplHid(x.id) ? '👁 ' + esc(t('hid_show')) : '🙈 ' + esc(t('hid_hide'))}</button>` : ''}</div>`;
 }
 function tplCtaGo(){
@@ -2309,7 +2320,7 @@ function vCard(x){
   return `<div class="vt rv${paR(x.pa) < 1 ? ' wd' : ''}" style="aspect-ratio:${x.pa || '9/16'}" onclick="useTpl('${x.id}')">
     <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1&&!x.gridOne?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
     <div class="bdg">${x.draft?`<span class="drf">${esc(t('draft_b'))}</span>`:''}${tplHid(x.id)?`<span class="drf">🙈</span>`:``}${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
-    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('cr'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplShowModel(x)))}</span></div></div>`;
+    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('som'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplShowModel(x)))}</span></div></div>`;
 }
 function tplMatch(x, q){
   if (!q) return true;
@@ -2401,6 +2412,7 @@ function mcardBg(id){ const b = '../previews/models-ar/' + id;
   return MCARD_LITE ? `<img class="mbg" src="${b}.jpg" alt="" loading="lazy" decoding="async">`
     : `<video class="mbg" src="${b}.mp4" poster="${b}.jpg" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>`; }
 function renderModelsHome(){
+  renderPriceFact();
   const el = $('mdlCards'); if (!el) return;
   const items = HOME_M.map(id => { const m = model(id); if (!m) return null; const ok = usable(id), b = ok ? MBADGE[id] : 'soon';
     const nm = m.nm ? tr(m.nm) : MNAME[id] ? tr(MNAME[id]) : m.n, ver = CATALOG[id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : m.n;
@@ -2449,7 +2461,7 @@ function renderFeat(){
   el.dataset.lang = S.lang;
   el.innerHTML = `<div class="feat rv${x.ar==='h'?' wide':''}"${x.ar==='h'?' style="--far:16/9"':''} onclick="useTpl('${x.id}')">${x.video?`<video class="fbg" src="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" muted loop autoplay playsinline aria-hidden="true"></video>`:''}
     <div class="ftx"><small>${esc(t('trend_t'))}</small><b>${esc(tr(x.n))}</b><p>${esc(tr(x.idea))}</p>
-      <span class="fm">${esc(cardMdl(tplModel(x)))} · ${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('cr'))}</span>
+      <span class="fm">${esc(cardMdl(tplModel(x)))} · ${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('som'))}</span>
       <button class="frep" onclick="event.stopPropagation();useTpl('${x.id}')">↻ ${esc(t('rep_b'))}</button></div>
     <div class="fv">${x.video?`<video src="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" ${x.poster?`poster="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.jpg':x.poster}"`:''} muted loop autoplay playsinline preload="auto"></video>`:art(x.id)}</div></div>`;
   el.querySelectorAll('video').forEach(v => { v.muted = true; v.play().catch(()=>{}); });
@@ -2496,7 +2508,7 @@ function renderBalance(){
   $('balEnough').textContent = t('enough',{a:Math.floor(S.bal/price(model('mini'),15,'720p','9:16')), b:Math.floor(S.bal/price(model('flash25'),15,'720p','9:16'))});
   $('packs').innerHTML = PACKS.map(p => `<div class="pack ${p.best?'best':''}">${p.best?`<span class="badge">${esc(t('popular'))}</span>`:''}
     <div class="k">${num(p.k)}<small>${esc(t('cr'))}</small></div><div class="bonus">${p.b?esc(t('bonus',{n:num(p.b)})):''}</div>
-    <div class="pr">${num(p.p)} ${esc(t('som'))} · ≈ ${num(Math.round(p.p/1.05))} ₽</div>
+    <div class="pr">${num(p.p)} ${esc(t('som'))} · ${usd(p.p)}</div>
     <button class="btn ${p.best?'btn-gold':''} btn-sm" onclick="openPay(${PACKS.indexOf(p)})">${esc(t('buy',{p:num(p.p)+' '+t('som')}))}</button></div>`).join('');
   $('hist').innerHTML = S.hist.map(h => {
     const cls = h.k==='h_gen'?'minus':h.k==='h_back'?'back':'plus', ic = h.k==='h_gen'?'▶':h.k==='h_back'?'↺':'+';
@@ -2529,7 +2541,7 @@ function mbIdea(){ let v = null; try { v = sessionStorage.getItem('mb_idea'); se
 window.addEventListener('popstate', route);
 window.addEventListener('hashchange', () => { if (location.hash !== hashFor(S.view)) route(); });
 function go(v, anchor){
-  if (GUEST && (['library','balance','profile','gen','result'].includes(v) || (v === 'create' && !S.tpl))) { askLogin(v); if (!S.view || $('v-'+S.view)?.classList.contains('hidden') || routing) v = 'home'; else return; }
+  if (GUEST && (['library','profile','gen','result'].includes(v) || (v === 'create' && !S.tpl))) { askLogin(v); if (!S.view || $('v-'+S.view)?.classList.contains('hidden') || routing) v = 'home'; else return; }
   if (S.view === 'home' && v !== 'home') S.homeY = scrollY;   // вернёмся к тому же месту ленты
   const back = routing && v === 'home';
   S.view = v;
@@ -2717,6 +2729,7 @@ function qrSvg(seed){ // декоративный QR-образец (не нас
 }
 function payCode(){ return 'ST-' + (window.myUid ? window.myUid().slice(0,6) : 'ADM1N2').toUpperCase(); }
 function openPay(i){
+  if (GUEST) { askLogin('balance'); return; }   // 15.12: пакеты видны всем, оплата — после входа
   const p = PACKS[i]; payPack = i;
   $('pmTitle').textContent = t('pm_title', {k: num(p.k + p.b)});
   $('pmSub').textContent = t('pm_sub', {p: num(p.p)});
