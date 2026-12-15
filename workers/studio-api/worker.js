@@ -43,7 +43,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.76';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.77';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -1846,10 +1846,10 @@ export default {
     if (req.method === 'GET' && path === '/selftest/frames') {
       const u = new URL(req.url), k = String(u.searchParams.get('k') || ''), pv = String(u.searchParams.get('p') || '');
       if (k && !/^(v\/e2e-[\w-]+|selftest)\/[\w.-]+\.mp4$/.test(k)) return json(400, { error: 'bad_key' }, origin);
-      if (pv && !/^[\w-]+\.mp4$/.test(pv)) return json(400, { error: 'bad_preview' }, origin);
+      if (pv && !/^((previews|studio\/tpl)\/)?[\w-]+\.mp4$/.test(pv)) return json(400, { error: 'bad_preview' }, origin);
       const ts = [0.5, 2, 3.5, 5, 6.5, 8, 9.5, 11, 12.5, 14.5];
       const row = (src, title) => `<h3>${title}</h3><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">${ts.map((t) => `<div><video src="${src}#t=${t}" preload="auto" muted playsinline style="width:100%"></video><small>${t} с</small></div>`).join('')}</div>`;
-      const html = `<!doctype html><meta charset="utf-8"><title>frames</title><body style="background:#111;color:#eee;font:13px sans-serif">${k ? row(`/m/${k}`, 'Ролик проверки: ' + k) : ''}${pv ? row(`https://alievai.com/studio/tpl/${pv}`, 'Превью на сайте: ' + pv) : ''}</body>`;
+      const html = `<!doctype html><meta charset="utf-8"><title>frames</title><body style="background:#111;color:#eee;font:13px sans-serif">${k ? row(`/m/${k}`, 'Ролик проверки: ' + k) : ''}${pv ? row(`https://alievai.com/${pv.includes('/') ? pv : 'studio/tpl/' + pv}`, 'Превью на сайте: ' + pv) : ''}</body>`;
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
     }
     if (req.method === 'GET' && path === '/selftest') {
