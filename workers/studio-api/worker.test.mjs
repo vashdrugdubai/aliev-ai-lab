@@ -646,33 +646,56 @@ await t('Telegram: без TG_CHAT_ID чат находится сам по /star
   eq((await (await W.fetch(new Request('https://x/health'), env)).json()).tg, 'ok');
 });
 
-await t('один вход: 1-е устройство ок, sessionId и устройство записаны, город из cf', async () => {
+await t('устройства: 1-е ок, sessionId, место и история записаны, город из cf', async () => {
   reset({ OPEN: '0' }); put('students/s1', { status: 'active', name: 'Айгерим' });
   const rq = req('/auth/login', { sid: 'A1', k: 'kIPHONE', os: 'iPhone', br: 'Safari' }, 'stu'); Object.defineProperty(rq, 'cf', { value: { city: 'Bishkek', country: 'KG' } });
-  const j = await (await W.fetch(rq, env)).json(); eq([j.ok, j.warn, j.n], [true, false, 1]);
-  const d = store['students/s1'].data; eq(d.sessionId, 'A1'); eq(d.devices[0].k, 'kIPHONE'); eq(d.lastLogin.city, 'Bishkek'); eq(d.status, 'active');
+  const j = await (await W.fetch(rq, env)).json(); eq([j.ok, j.warn, j.n, j.max], [true, false, 1, 2]);
+  const d = store['students/s1'].data; eq(d.sessionId, 'A1'); eq(d.sessionDev, 'kIPHONE'); eq(d.slots.length, 1); eq(d.slots[0].t, 'phone'); eq(d.devices[0].k, 'kIPHONE'); eq(d.lastLogin.city, 'Bishkek'); eq(d.status, 'active');
 });
-await t('один вход: тот же телефон (другой браузер/приватный режим = тот же ключ) не считается новым', async () => {
+await t('устройства: тот же телефон (другой браузер/приватный режим = тот же ключ) — одно место', async () => {
   reset({ OPEN: '0' }); put('students/s1', { status: 'active' });
   for (const sid of ['A1', 'A2', 'A3', 'A4']) { const j = await (await W.fetch(req('/auth/login', { sid, k: 'kIPHONE', os: 'iPhone', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, false]); }
-  eq(store['students/s1'].data.sessionId, 'A4'); eq(store['students/s1'].data.devices.length, 1); eq(store['students/s1'].data.devices[0].n, 4);
-  eq(mod.loginStep({ loginLog: [{ k: 'a', at: new Date().toISOString() }] }, { k: 'b' }).log[0].at instanceof Date, true, 'даты остаются датами');
-  eq(mod.mergeDevices([{ k: 'a', first: new Date().toISOString(), last: new Date().toISOString() }], { k: 'b' }, {})[1].last instanceof Date, true);
+  eq(store['students/s1'].data.sessionId, 'A4'); eq(store['students/s1'].data.slots.length, 1); eq(store['students/s1'].data.devices[0].n, 4);
+  eq(mod.mergeDevices([{ k: 'a', first: new Date().toISOString(), last: new Date().toISOString() }], { k: 'b' }, {})[1].last instanceof Date, true, 'даты остаются датами');
+  eq(mod.slotStep([{ k: 'a', first: new Date().toISOString(), last: new Date().toISOString() }], { k: 'b' }, {}).slots[0].first instanceof Date, true);
+  eq([mod.devType('', 'Android'), mod.devType('', 'iPad'), mod.devType('', 'Mac'), mod.devType('pc', 'iPhone')], ['phone', 'tablet', 'pc', 'pc']);
 });
-await t('один вход: 2-е устройство за сутки → warn; 3-е → блок + Telegram', async () => {
+await t('устройства: 2-е → warn (последнее место); 3-е → limit без блока + Telegram раз в 30 мин; свои 2 входят дальше', async () => {
   reset({ OPEN: '0' }); put('students/s1', { status: 'active', name: 'Айгерим' });
   await W.fetch(req('/auth/login', { sid: 'A', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env);
-  let j = await (await W.fetch(req('/auth/login', { sid: 'B', k: 'k2', os: 'Windows', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, true]);
-  j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'Android', br: 'Chrome' }, 'stu'), env)).json(); eq([j.blocked, j.auto], [true, true]);
-  const d = store['students/s1'].data; eq([d.status, d.blockAuto, d.sessionId], ['blocked', true, 'blocked']);
-  eq(tg.length, 1); eq(/Айгерим/.test(tg[0]) && /aigerim@alievacademy.com/.test(tg[0]) && /3 разных устройств/.test(tg[0]), true);
-  j = await (await W.fetch(req('/auth/login', { sid: 'A', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env)).json(); eq(j.blocked, true, 'заблокирован и на своём телефоне');
-  eq(tg.length, 1, 'повторно не шлём');
+  let j = await (await W.fetch(req('/auth/login', { sid: 'B', k: 'k2', os: 'Windows', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn, j.n], [true, true, 2]);
+  const rq = req('/auth/login', { sid: 'C', k: 'k3', os: 'Android', br: 'Chrome' }, 'stu'); Object.defineProperty(rq, 'cf', { value: { city: 'Osh', country: 'KG' } });
+  j = await (await W.fetch(rq, env)).json(); eq([j.limit, j.max, j.devices.length], [true, 2, 2]); eq(j.devices.map((x) => x.t), ['phone', 'pc']);
+  let d = store['students/s1'].data; eq([d.status, d.sessionId, d.blockAuto, d.slots.length], ['active', 'B', undefined, 2], 'не блок, сессия на ноутбуке цела');
+  eq(d.limitLog[0].k, 'k3'); eq(d.limitLog[0].city, 'Osh');
+  eq(tg.length, 1); eq(/Айгерим/.test(tg[0]) && /aigerim@alievacademy.com/.test(tg[0]) && /3-го устройства/.test(tg[0]) && /Android · Chrome \(Osh\)/.test(tg[0]) && /iPhone · Safari/.test(tg[0]) && /передача аккаунта/.test(tg[0]), true);
+  j = await (await W.fetch(req('/auth/login', { sid: 'D', k: 'k4', os: 'Linux', br: 'Firefox' }, 'stu'), env)).json(); eq(j.limit, true);
+  eq(tg.length, 1, 'вторую попытку в течение 30 мин в Telegram не шлём'); eq(store['students/s1'].data.limitLog.length, 2);
+  store['students/s1'].data.limitTgAt = new Date(Date.now() - 31 * 60e3).toISOString();
+  await W.fetch(req('/auth/login', { sid: 'E', k: 'k3', os: 'Android', br: 'Chrome' }, 'stu'), env); eq(tg.length, 2, 'через 30 мин — снова');
+  j = await (await W.fetch(req('/auth/login', { sid: 'F', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, false], 'свой телефон входит');
 });
-await t('один вход: входы старше суток не считаются; после разблокировки (loginLog пуст) снова можно', async () => {
-  reset({ OPEN: '0' }); const old = new Date(Date.now() - 25 * 3600e3).toISOString();
-  put('students/s1', { status: 'active', loginLog: [{ k: 'k1', at: old }, { k: 'k2', at: old }] });
-  const j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'Mac', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.warn, j.n], [true, false, 1]);
+await t('устройства: «Выйти на этом устройстве» — освобождает место; только из активной сессии; своё → sessionId out', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active' });
+  await W.fetch(req('/auth/login', { sid: 'A', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env);
+  await W.fetch(req('/auth/login', { sid: 'B', k: 'k2', os: 'Mac', br: 'Chrome' }, 'stu'), env);
+  eq((await W.fetch(req('/auth/release', { sid: 'A', k: 'k2' }, 'stu'), env)).status, 409, 'старая сессия не может');
+  let j = await (await W.fetch(req('/auth/release', { sid: 'B', k: 'k1' }, 'stu'), env)).json(); eq([j.ok, j.self, j.devices.length], [true, false, 1]);
+  let d = store['students/s1'].data; eq([d.slots.length, d.sessionId, d.releaseLog[0].k], [1, 'B', 'k1']);
+  j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'Android', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, true], 'место освободилось — новый телефон входит');
+  j = await (await W.fetch(req('/auth/release', { sid: 'C', k: 'k3' }, 'stu'), env)).json(); eq([j.ok, j.self], [true, true]);
+  d = store['students/s1'].data; eq([d.sessionId, d.slots.length], ['out', 1]);
+  eq((await (await W.fetch(req('/auth/check?sid=C', null, 'stu'), env)).json()).out, true);
+  eq((await W.fetch(req('/auth/release', { sid: '', k: '' }, 'stu'), env)).status, 400);
+  eq((await W.fetch(req('/auth/release', { sid: 'X', k: 'k1' }, 'user'), env)).status, 404);
+});
+await t('устройства: сброс админом (slots пуст) — снова 2 места; заблокированный не входит', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active', slots: [{ k: 'k1', os: 'iPhone' }, { k: 'k2', os: 'Mac' }] });
+  eq((await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'Mac', br: 'Safari' }, 'stu'), env)).json()).limit, true);
+  delete store['students/s1'].data.slots;
+  const j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'Mac', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.n], [true, 1]);
+  put('students/s1', { status: 'blocked', blockReason: 'x' });
+  eq((await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3' }, 'stu'), env)).json()).blocked, true);
 });
 await t('один вход: /auth/check — kicked при чужом sessionId; админ и клиент без кабинета не считаются', async () => {
   reset({ OPEN: '0' }); put('students/s1', { status: 'active', sessionId: 'NEW' });
