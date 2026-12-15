@@ -2467,7 +2467,7 @@ function route(){
   routing = true;
   try {
     if (sec === 'template' && (BYSLUG[arg] || TEMPLATES.some(x => x.id === arg))) { const id = BYSLUG[arg] || arg; if (S.tpl !== id) useTpl(id); else go('create'); }
-    else if (sec === 'create') { if (S.tpl) clearTpl(); go('create'); }
+    else if (sec === 'create') { if (S.tpl) clearTpl(); go('create'); mbIdea(); }
     else if (sec === 'library' || sec === 'balance' || sec === 'compare' || sec === 'profile') go(sec);
     else if (sec === 'cv') { go('cv'); if (arg === 'photo') cvTab('photo'); }
     else if (sec === 'generating' && S.timer) go('gen');
@@ -2475,6 +2475,8 @@ function route(){
     else go('home');
   } finally { routing = false; }
 }
+// 15.12 мудборд: «Сделать похожее в студии» кладёт промпт кадра в sessionStorage → подставляем его в «Опишите идею» один раз
+function mbIdea(){ let v = null; try { v = sessionStorage.getItem('mb_idea'); sessionStorage.removeItem('mb_idea'); } catch (e) {} const el = $('idea'); if (v && el) { el.value = v.slice(0, Number(el.maxLength) > 0 ? el.maxLength : 600); el.dispatchEvent(new Event('input', { bubbles: true })); } }
 window.addEventListener('popstate', route);
 window.addEventListener('hashchange', () => { if (location.hash !== hashFor(S.view)) route(); });
 function go(v, anchor){

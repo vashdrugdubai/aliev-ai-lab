@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+
+<script>/* красивый адрес без .html */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/(index)?\.html$/,"")+location.search+location.hash)</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мудборд — ALIEV AI LAB</title>
+<meta name="description" content="Мудборд ALIEV AI LAB: 100 кадров из Midjourney с промптами. Нажмите на кадр — увидите промпт и сможете его скопировать.">
+<meta property="og:title" content="Мудборд ALIEV AI LAB — 100 кадров с промптами">
+<meta property="og:image" content="https://alievai.com/moodboard/img/017.webp">
+<link href="/fonts/inter.css?v=1512" rel="stylesheet">
+<style>
+:root{--bg:#000;--bg2:#05080d;--bg3:#0b1118;--ink:#f5f5f7;--dim:#a1a1a6;--mute:#6e6e73;--line:rgba(255,255,255,.10);--acc:#5fe1e6;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:12px 20px;background:rgba(0,0,0,.72);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;letter-spacing:.08em;text-decoration:none}
+.logo svg{width:20px;height:20px}
+.langs{margin-left:auto;display:flex;gap:4px}
+.langs button{font-size:12px;font-weight:600;color:var(--mute);padding:5px 8px;border-radius:8px}
+.langs button.on{color:var(--ink);background:rgba(255,255,255,.08)}
+.hero{max-width:1080px;margin:0 auto;padding:64px 20px 28px;text-align:center}
+.eyebrow{font-size:14px;font-weight:600;color:var(--acc);margin-bottom:12px}
+h1{font-size:clamp(40px,8vw,84px);font-weight:700;letter-spacing:-.035em;line-height:1.02}
+.lead{max-width:640px;margin:16px auto 0;color:var(--dim);font-size:clamp(16px,2vw,19px)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:28px auto 0;max-width:900px}
+.chip{font-size:14px;font-weight:500;padding:8px 15px;border-radius:999px;border:1px solid var(--line);color:#d2d2d7;transition:.2s var(--ease)}
+.chip:hover{border-color:rgba(255,255,255,.3)}
+.chip.on{background:var(--ink);color:#000;border-color:var(--ink)}
+.chip small{opacity:.55;margin-left:5px;font-size:12px}
+.grid{columns:4 260px;column-gap:10px;padding:10px 14px 80px;max-width:1600px;margin:0 auto}
+.card{break-inside:avoid;margin:0 0 10px;position:relative;border-radius:14px;overflow:hidden;background:var(--bg3);cursor:zoom-in;display:block;width:100%;opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.card.in{opacity:1;transform:none}
+.card img{display:block;width:100%;height:auto;transition:transform .6s var(--ease),filter .4s}
+.card:hover img{transform:scale(1.03);filter:brightness(.75)}
+.card .cap{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 10px;font-size:12.5px;line-height:1.35;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.85));opacity:0;transition:.3s;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card:hover .cap,.card:focus-visible .cap{opacity:1}
+@media (hover:none){.card .cap{display:none}}
+/* лайтбокс */
+.lb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.94);display:none;grid-template-columns:1fr 380px}
+.lb.open{display:grid}
+.lb .stage{position:relative;display:flex;align-items:center;justify-content:center;padding:24px;min-height:0}
+.lb .stage img{max-width:100%;max-height:calc(100vh - 48px);object-fit:contain;border-radius:10px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.lb aside{background:var(--bg2);border-left:1px solid var(--line);padding:26px 24px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.lb .num{font-size:13px;color:var(--mute);font-weight:600}
+.lb .tag{display:inline-block;font-size:12px;font-weight:600;color:var(--acc);border:1px solid rgba(95,225,230,.35);border-radius:999px;padding:3px 10px;margin-left:8px}
+.lb .lbl{font-size:12px;letter-spacing:.12em;font-weight:700;color:var(--mute)}
+.lb .prompt{font-size:15px;line-height:1.55;color:#e8e8ed;white-space:pre-wrap;word-break:break-word}
+.lb .params{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)}
+.copy{margin-top:4px;padding:14px;border-radius:14px;background:var(--acc);color:#001417;font-weight:700;font-size:15px}
+.copy.done{background:#78dc96}
+.note{font-size:12.5px;color:var(--mute)}
+.ic{position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;transition:.2s}
+.ic:hover{background:rgba(255,255,255,.18)}
+.x{top:16px;right:16px;z-index:2}
+.prev{left:16px;top:50%;transform:translateY(-50%)}
+.next{right:16px;top:50%;transform:translateY(-50%)}
+@media (max-width:860px){
+ .lb{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ .lb .stage{padding:56px 10px 10px}
+ .lb .stage img{max-height:calc(62vh - 60px)}
+ .lb aside{border-left:0;border-top:1px solid var(--line);max-height:38vh;padding:16px 18px 22px}
+ .prev,.next{top:auto;bottom:12px;transform:none}
+ .grid{columns:2 150px;column-gap:6px;padding:6px 6px 60px}.card{margin-bottom:6px;border-radius:10px}
+}
+[hidden]{display:none!important}
+#lbOpen{display:flex;flex-direction:column;gap:12px}
+.logo{white-space:nowrap}
+@media (max-width:600px){.me{display:none}.top{gap:8px;padding:10px 14px}.langs button{padding:5px 6px}}
+.lock{border:1px dashed rgba(255,255,255,.18);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.02)}
+.lock p{font-size:14px;color:var(--dim)}
+.btn2{padding:13px;border-radius:14px;font-weight:600;font-size:15px;border:1px solid rgba(255,255,255,.18);color:var(--ink);text-align:center;text-decoration:none;display:block}
+.btn2:hover{border-color:rgba(255,255,255,.4)}
+.btn2.studio{border-color:rgba(95,225,230,.45);color:var(--acc)}
+.btn2[disabled]{opacity:.5;cursor:wait}
+.me{font-size:12.5px;color:var(--mute);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.login-top{font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;background:var(--ink);color:#000}
+/* окно входа */
+.au{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px}
+.au.open{display:flex}
+.au .box{width:100%;max-width:380px;background:var(--bg3);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;position:relative}
+.au h3{font-size:20px;font-weight:700}
+.au .sub{font-size:13.5px;color:var(--dim);margin-top:-4px}
+.au input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#05080d;color:var(--ink);font:inherit;font-size:15px}
+.au input:focus{outline:none;border-color:rgba(95,225,230,.6)}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;padding:13px;border-radius:12px;background:#fff;color:#111;font-weight:600}
+.or{text-align:center;font-size:12px;color:var(--mute)}
+.err{font-size:13px;color:#ff8c78;min-height:0}
+.au .x2{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;color:var(--dim)}
+.au .reg{font-size:13px;color:var(--dim);text-align:center}.au .reg a{color:var(--acc)}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:0 20px 50px}
+footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="logo" href="/"><svg viewBox="0 0 32 32" fill="none"><polygon points="16,2 30,28 2,28" stroke="#f5f5f7" stroke-width="1.6"/><line x1="8" y1="21" x2="24" y2="21" stroke="#f5f5f7" stroke-width="1.2"/></svg>ALIEV AI LAB</a>
+ <div class="langs"><button data-l="ru">RU</button><button data-l="ky">KY</button><button data-l="en">EN</button></div>
+ <button class="login-top" id="topLogin" data-t="login" hidden>Войти</button><span class="me" id="topMe" hidden></span>
+</header>
+<section class="hero">
+ <div class="eyebrow" data-t="eyebrow">Midjourney · 100 кадров</div>
+ <h1 data-t="title">Мудборд</h1>
+ <p class="lead" data-t="lead">Кадры, которые я сделал в Midjourney. Нажмите на любой — увидите промпт целиком и сможете скопировать его для своего ролика.</p>
+ <div class="chips" id="chips"></div>
+</section>
+<main class="grid" id="grid"></main>
+<footer><span data-t="foot">Картинки созданы в Midjourney автором курса.</span> <a href="/" data-t="back">← На главную</a></footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true">
+ <div class="stage">
+  <img id="lbImg" alt="">
+  <button class="ic x" id="lbX" aria-label="Закрыть">✕</button>
+  <button class="ic prev" id="lbPrev" aria-label="Назад">‹</button>
+  <button class="ic next" id="lbNext" aria-label="Дальше">›</button>
+ </div>
+ <aside>
+  <div><span class="num" id="lbNum"></span><span class="tag" id="lbTag"></span></div>
+  <a class="btn2 studio" id="lbStudio" href="/studio/#/create" data-t="studio">✦ Сделать похожее в студии</a>
+  <div id="lbOpen" hidden>
+   <div class="lbl" data-t="prompt">ПРОМПТ</div>
+   <div class="prompt" id="lbPrompt"></div>
+   <div class="params" id="lbParams"></div>
+   <button class="copy" id="lbCopy" data-t="copy">Скопировать промпт</button>
+   <button class="btn2" id="lbFull" data-t="full">Скачать в полном качестве</button>
+   <div class="note" data-t="note">Вставьте промпт в Midjourney или в студию и поменяйте детали под свою историю.</div>
+  </div>
+  <div class="lock" id="lbLock" hidden>
+   <p data-t="lockTxt">Промпт, копирование и картинка в полном качестве — для учеников курса и клиентов студии.</p>
+   <button class="copy" id="lbLogin" data-t="lockBtn">Войдите, чтобы получить промпт</button>
+  </div>
+ </aside>
+</div>
+
+<div class="au" id="au" role="dialog" aria-modal="true">
+ <div class="box">
+  <button class="x2" id="auX" aria-label="Закрыть">✕</button>
+  <h3 data-t="auT">Вход</h3>
+  <div class="sub" data-t="auS">Логин ученика курса или аккаунт студии</div>
+  <button class="gbtn" id="auG"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-t="auGoogle">Войти через Google</span></button>
+  <div class="or" data-t="auOr">или</div>
+  <input id="auEmail" type="text" autocomplete="username" autocapitalize="off" data-tp="auEmailPh" placeholder="Логин или email">
+  <input id="auPass" type="password" autocomplete="current-password" data-tp="auPassPh" placeholder="Пароль">
+  <div class="err" id="auErr"></div>
+  <button class="copy" id="auGo" data-t="auGo">Войти</button>
+  <div class="reg"><span data-t="auNo">Нет аккаунта?</span> <a href="/studio/" data-t="auReg">Создать в студии</a></div>
+ </div>
+</div>
+
+<script>
+const API='https://aliev-studio.aliev-ai-lab.workers.dev';
+const I18N={
+ ru:{eyebrow:'Midjourney · 100 кадров',title:'Мудборд',lead:'Кадры, которые я сделал в Midjourney. Смотреть может каждый, а промпт, копирование и картинку в полном качестве получают ученики курса и клиенты студии.',prompt:'ПРОМПТ',copy:'Скопировать промпт',copied:'Скопировано ✓',full:'Скачать в полном качестве',fullWait:'Готовлю файл…',fullErr:'Не получилось скачать, попробуйте ещё раз',note:'Вставьте промпт в Midjourney или в студию и поменяйте детали под свою историю.',foot:'Картинки созданы в Midjourney автором курса.',back:'← На главную',
+  studio:'✦ Сделать похожее в студии',login:'Войти',lockTxt:'Промпт, копирование и картинка в полном качестве — для учеников курса и клиентов студии.',lockBtn:'Войдите, чтобы получить промпт',loading:'Загружаю промпт…',
+  auT:'Вход',auS:'Логин ученика курса или аккаунт студии',auGoogle:'Войти через Google',auOr:'или',auEmailPh:'Логин или email',auPassPh:'Пароль',auGo:'Войти',auNo:'Нет аккаунта?',auReg:'Создать в студии',errEmpty:'Введите логин и пароль',errCred:'Неверный логин или пароль',errPopup:'Окно Google закрыто',errNet:'Нет связи с сервером, попробуйте позже',
+  cats:{all:'Все',epic:'Кыргызский эпос',portrait:'Портреты',cinema:'Кино и сцены',fashion:'Мода',objects:'Предметы и эмблемы',anim:'Анимация'}},
+ ky:{eyebrow:'Midjourney · 100 кадр',title:'Мудборд',lead:'Мен Midjourney’де жасаган кадрлар. Көрүү баарына ачык, ал эми промпт, көчүрүү жана толук сапаттагы сүрөт курстун окуучуларына жана студиянын кардарларына.',prompt:'ПРОМПТ',copy:'Промптту көчүрүү',copied:'Көчүрүлдү ✓',full:'Толук сапатта жүктөп алуу',fullWait:'Файл даярдалууда…',fullErr:'Жүктөлбөй калды, кайра аракет кылыңыз',note:'Промптту Midjourney’ге же студияга коюп, деталдарын өз окуяңызга ылайыктаңыз.',foot:'Сүрөттөр курстун автору тарабынан Midjourney’де жасалган.',back:'← Башкы бетке',
+  studio:'✦ Студияда ушундайды жасоо',login:'Кирүү',lockTxt:'Промпт, көчүрүү жана толук сапаттагы сүрөт — курстун окуучуларына жана студиянын кардарларына.',lockBtn:'Промптту алуу үчүн кириңиз',loading:'Промпт жүктөлүүдө…',
+  auT:'Кирүү',auS:'Курстун логини же студиянын аккаунту',auGoogle:'Google аркылуу кирүү',auOr:'же',auEmailPh:'Логин же email',auPassPh:'Сырсөз',auGo:'Кирүү',auNo:'Аккаунтуңуз жокпу?',auReg:'Студияда түзүү',errEmpty:'Логин жана сырсөздү жазыңыз',errCred:'Логин же сырсөз туура эмес',errPopup:'Google терезеси жабылды',errNet:'Сервер менен байланыш жок, кийинчерээк аракет кылыңыз',
+  cats:{all:'Баары',epic:'Кыргыз эпосу',portrait:'Портреттер',cinema:'Кино жана сахналар',fashion:'Мода',objects:'Буюмдар жана эмблемалар',anim:'Анимация'}},
+ en:{eyebrow:'Midjourney · 100 frames',title:'Moodboard',lead:'Frames I made in Midjourney. Anyone can look; the prompt, copying and the full-quality image are for course students and studio clients.',prompt:'PROMPT',copy:'Copy prompt',copied:'Copied ✓',full:'Download full quality',fullWait:'Preparing the file…',fullErr:'Download failed, please try again',note:'Paste the prompt into Midjourney or the studio and change the details to fit your story.',foot:'Images made in Midjourney by the course author.',back:'← Home',
+  studio:'✦ Make something similar in the studio',login:'Sign in',lockTxt:'The prompt, copying and the full-quality image are for course students and studio clients.',lockBtn:'Sign in to get the prompt',loading:'Loading the prompt…',
+  auT:'Sign in',auS:'Course login or studio account',auGoogle:'Sign in with Google',auOr:'or',auEmailPh:'Login or email',auPassPh:'Password',auGo:'Sign in',auNo:'No account?',auReg:'Create one in the studio',errEmpty:'Enter your login and password',errCred:'Wrong login or password',errPopup:'The Google window was closed',errNet:'No connection to the server, try again later',
+  cats:{all:'All',epic:'Kyrgyz epic',portrait:'Portraits',cinema:'Cinema & scenes',fashion:'Fashion',objects:'Objects & emblems',anim:'Animation'}}
+};
+const ORDER=['all','epic','portrait','cinema','fashion','objects','anim'];
+let lang=(()=>{try{return localStorage.getItem('lang')||'ru'}catch(e){return'ru'}})(); if(!I18N[lang])lang='ru';
+let DATA=[],cat='all',view=[],cur=-1;
+const AUTH={user:null,ready:false,prompts:null,loading:null};   // промпты приходят с сервера только вошедшим
+const $=id=>document.getElementById(id);
+const t=k=>I18N[lang][k];
+
+function applyLang(){
+ document.documentElement.lang=lang;
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+ document.querySelectorAll('.langs button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
+ document.title=t('title')+' — ALIEV AI LAB';
+ renderChips(); if(cur>=0) show(cur);
+}
+function renderChips(){
+ const c=$('chips'); c.innerHTML='';
+ ORDER.forEach(k=>{const n=k==='all'?DATA.length:DATA.filter(d=>d.c===k).length; if(!n)return;
+  const b=document.createElement('button'); b.className='chip'+(k===cat?' on':''); b.innerHTML=`${t('cats')[k]}<small>${n}</small>`;
+  b.onclick=()=>{cat=k;renderChips();renderGrid()}; c.appendChild(b);});
+}
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -40px'}):null;
+function renderGrid(){
+ const g=$('grid'); g.innerHTML='';
+ view=DATA.filter(d=>cat==='all'||d.c===cat);
+ view.forEach((d,i)=>{const b=document.createElement('button'); b.className='card'; b.setAttribute('aria-label',t('cats')[d.c]+' '+d.n);
+  b.innerHTML=`<img src="img/${d.n}-s.webp" width="${d.w}" height="${d.h}" loading="lazy" decoding="async" alt="" draggable="false">`;
+  b.onclick=()=>open(i); g.appendChild(b); io?io.observe(b):b.classList.add('in');});
+}
+const promptOf=d=>AUTH.prompts&&AUTH.prompts[d.n];
+function renderSide(){
+ if(cur<0)return; const d=view[cur], pr=promptOf(d);
+ $('lbLock').hidden=!!AUTH.user; $('lbOpen').hidden=!AUTH.user;
+ if(AUTH.user){
+  $('lbPrompt').textContent=pr?pr.p:(AUTH.prompts?'—':t('loading')); $('lbParams').textContent=pr&&pr.a||'';
+  $('lbCopy').disabled=!pr; $('lbFull').disabled=false; $('lbFull').textContent=t('full');
+ }
+ const c=$('lbCopy'); c.classList.remove('done'); c.textContent=t('copy');
+}
+function show(i){
+ cur=(i+view.length)%view.length; const d=view[cur];
+ $('lbImg').src=`img/${d.n}.webp`; $('lbNum').textContent=`№ ${d.n} · ${cur+1} / ${view.length}`;
+ $('lbTag').textContent=t('cats')[d.c]; renderSide();
+ [cur-1,cur+1].forEach(k=>{const n=view[(k+view.length)%view.length]; if(n)(new Image()).src=`img/${n.n}.webp`;});
+}
+function open(i){show(i);$('lb').classList.add('open');document.body.style.overflow='hidden';$('lbX').focus(); if(AUTH.user)loadPrompts();}
+function close(){$('lb').classList.remove('open');document.body.style.overflow='';cur=-1;}
+$('lbX').onclick=close; $('lbPrev').onclick=()=>show(cur-1); $('lbNext').onclick=()=>show(cur+1);
+$('lb').addEventListener('click',e=>{if(e.target.classList.contains('stage'))close()});
+$('lbImg').addEventListener('contextmenu',e=>{if(!AUTH.user)e.preventDefault()});
+document.addEventListener('keydown',e=>{ if($('au').classList.contains('open')){ if(e.key==='Escape')auClose(); return; } if(cur<0)return; if(e.key==='Escape')close(); if(e.key==='ArrowLeft')show(cur-1); if(e.key==='ArrowRight')show(cur+1);});
+let sx=null; $('lb').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+$('lb').addEventListener('touchend',e=>{if(sx==null)return; const dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>50)show(cur+(dx<0?1:-1)); sx=null;});
+$('lbCopy').onclick=async()=>{const pr=promptOf(view[cur]); if(!pr)return; const s=pr.p+(pr.a?' '+pr.a:'');
+ try{await navigator.clipboard.writeText(s)}catch(e){const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
+ const c=$('lbCopy'); c.classList.add('done'); c.textContent=t('copied');};
+// «Сделать похожее в студии»: вошедшему — студия откроется с этим промптом в поле идеи; гостю — просто «Своя идея»
+$('lbStudio').onclick=()=>{const pr=cur>=0&&promptOf(view[cur]); try{ if(pr) sessionStorage.setItem('mb_idea',pr.p.slice(0,600)); else sessionStorage.removeItem('mb_idea'); }catch(e){}};
+$('lbFull').onclick=async()=>{ const d=view[cur], b=$('lbFull'); if(!AUTH.user)return auOpen();
+ b.disabled=true; b.textContent=t('fullWait');
+ try{ const tok=await AUTH.user.getIdToken(); const r=await fetch(`${API}/moodboard/full/${d.n}`,{headers:{Authorization:'Bearer '+tok}}); if(!r.ok)throw r.status;
+  const url=URL.createObjectURL(await r.blob()); const a=document.createElement('a'); a.href=url; a.download=`aliev-ai-moodboard-${d.n}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
+  b.textContent=t('full'); }
+ catch(e){ b.textContent=t('fullErr'); }
+ b.disabled=false; };
+async function loadPrompts(){
+ if(AUTH.prompts||AUTH.loading||!AUTH.user)return AUTH.loading;
+ AUTH.loading=(async()=>{ try{ const tok=await AUTH.user.getIdToken(); const r=await fetch(`${API}/moodboard/data`,{headers:{Authorization:'Bearer '+tok}}); if(!r.ok)throw r.status;
+   const j=await r.json(); AUTH.prompts=Object.fromEntries(j.list.map(x=>[x.n,x])); }catch(e){ AUTH.prompts=null; if(cur>=0){$('lbPrompt').textContent=t('errNet');} } finally{ AUTH.loading=null; renderSide(); } })();
+ return AUTH.loading;
+}
+function setUser(u){ AUTH.user=u; AUTH.prompts=null; $('topLogin').hidden=!!u||!AUTH.ready; $('topMe').hidden=!u; $('topMe').textContent=u?(u.email||'').replace(/@(alievai|alievacademy)\.com$/,''):''; if(u&&cur>=0)loadPrompts(); renderSide(); }
+// окно входа
+function auOpen(){ $('auErr').textContent=''; $('au').classList.add('open'); setTimeout(()=>$('auEmail').focus(),50); }
+function auClose(){ $('au').classList.remove('open'); }
+$('auX').onclick=auClose; $('au').addEventListener('click',e=>{if(e.target.id==='au')auClose()});
+$('lbLogin').onclick=auOpen; $('topLogin').onclick=auOpen;
+document.querySelectorAll('.langs button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('lang',lang)}catch(e){};applyLang();});
+fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;applyLang();renderGrid();});
+</script>
+<script type="module">
+// Вход — тот же проект Firebase и тот же сохранённый вход, что в студии и кабинете (вошли там — здесь уже вошли)
+const $=id=>document.getElementById(id), t=k=>I18N[lang][k];
+try{
+ const [{initializeApp},A]=await Promise.all([import('/studio/fb/firebase-app.js'),import('/studio/fb/firebase-auth.js')]);
+ const app=initializeApp({apiKey:"AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs",authDomain:"alievai.com",projectId:"aliev-ai-lab"});
+ const auth=A.initializeAuth(app,{persistence:[A.browserLocalPersistence,A.indexedDBLocalPersistence,A.inMemoryPersistence]});
+ A.onAuthStateChanged(auth,u=>{ AUTH.ready=true; setUser(u||null); if(u)auClose(); });
+ const err=e=>{const c=String(e&&e.code||''); $('auErr').textContent=/popup-closed|cancelled-popup/.test(c)?t('errPopup'):/network/.test(c)?t('errNet'):t('errCred');};
+ $('auGo').onclick=async()=>{ const em=$('auEmail').value.trim(), pw=$('auPass').value; $('auErr').textContent='';
+  if(!em||!pw){$('auErr').textContent=t('errEmpty');return;}
+  try{ if(em.includes('@')) await A.signInWithEmailAndPassword(auth,em,pw);
+   else { // ученики входят логином без домена: имя@alievai.com, потом старый имя@alievacademy.com
+    const doms=['alievai.com','alievacademy.com'];
+    for(let i=0;i<doms.length;i++){ try{ await A.signInWithEmailAndPassword(auth,em.toLowerCase()+'@'+doms[i],pw); break; } catch(e){ if(i===doms.length-1||!/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code||''))throw e; } } }
+  }catch(e){err(e);} };
+ $('auPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('auGo').click()});
+ $('auG').onclick=async()=>{ $('auErr').textContent='';
+  try{ const pr=new A.GoogleAuthProvider(); pr.setCustomParameters({prompt:'select_account'}); await A.signInWithPopup(auth,pr,A.browserPopupRedirectResolver); }catch(e){err(e);} };
+ // во встроенных браузерах Instagram/TikTok Google не пускает
+ if(/Instagram|FBAN|FBAV|TikTok|musical_ly|Line\//i.test(navigator.userAgent)) $('auG').hidden=true;
+}catch(e){ AUTH.ready=true; setUser(null); }
+</script>
+</body>
+</html>
