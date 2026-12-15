@@ -1,6 +1,8 @@
 import { REAL_FACE } from './realface.enc.js';
 import { MB_ENC } from './moodboard.enc.js';   // мудборд (15.12): промпты и адреса полных картинок — только зашифрованные
-import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых шаблонов (14.12) — только зашифрованные, ключ на сервере   // проба Kling на реальном фото автора (зашифровано, ключ только на сервере)
+import { TPL_ENC } from './tplprompts.enc.js';
+import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный промпт «Одно фото» (onephoto-v2)
+   // промпты 16 новых шаблонов (14.12) — только зашифрованные, ключ на сервере   // проба Kling на реальном фото автора (зашифровано, ключ только на сервере)
 // Cloudflare Worker «aliev-studio»: генерация видео (BytePlus ModelArk / Seedance) и голоса (ElevenLabs) для студии.
 //
 // Ключи — только в секретах Worker (wrangler secret put), в коде и git их нет:
@@ -1312,9 +1314,9 @@ export async function tplKey(D) {
 // 14.12 решение автора: «Братья. Легенда» скрыт (свой образец не делаем) — всегда в списке скрытых
 export const TPL_HIDDEN_ALWAYS = ['brothers'];
 export async function tplHiddenList(D) { let ids = []; try { ids = ((await D.get('studio_meta/tplhidden'))?.data.ids || []).map(String); } catch (e) {} return [...new Set([...ids, ...TPL_HIDDEN_ALWAYS])]; }
-export async function newTplSeedTick(env, D, enc) {
+export async function newTplSeedTick(env, D, enc, doc = 'studio_meta/newtplseed') {
   if (!enc || !enc.ct) return;
-  const s = (await D.get('studio_meta/newtplseed'))?.data || {};
+  const s = (await D.get(doc))?.data || {};
   if (s.iv === enc.iv) return;   // эта версия уже записана
   const k = await D.get('studio_meta/tplkey'); if (!k?.data.priv) return;
   const pk = await crypto.subtle.importKey('jwk', JSON.parse(k.data.priv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
@@ -1328,13 +1330,13 @@ export async function newTplSeedTick(env, D, enc) {
     await env.MEDIA.put(to, await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(f.iv) }, ak, b64u8(f.ct)), { httpMetadata: { contentType: 'video/mp4' } });
   }
   await D.commit([...ids.map((id) => upd(`studio_prompts/${id}`, { prompt: String(all[id].prompt), byCount: all[id].byCount || {}, at: new Date() })),
-    upd('studio_meta/newtplseed', { iv: enc.iv, n: ids.length, ids, at: new Date() })]);
+    upd(doc, { iv: enc.iv, n: ids.length, ids, at: new Date() })]);
 }
 /* ── проверка шаблона с лицами через настоящий путь заказа (14.12, просьба автора «проверь на 1 шаблоне»):
    cron один раз отправляет POST /jobs от тестового клиента e2e-kling (не админ, обычная цена ×1,5, свои кредиты),
    шаблон «Бокс», фото — ИИ-лицо из превью шаблона, галочка согласия. Токен разовый, лежит только в Firestore. */
 async function e2eMe(D, tok) {
-  if (tok.startsWith('e2e1:')) { const o = await D.get(OPE2E);   // 15.12: проверка «Одно фото» через заказ клиента
+  if (/^e2e[12]:/.test(tok)) { const o = await D.get(tok.startsWith('e2e2:') ? OPE2E_V2 : OPE2E);   // 15.12: проверка «Одно фото» через заказ клиента (v2 — усиленный промпт)
     return o?.data.token && o.data.token === tok && !o.data.used ? { uid: 'e2e-onephoto', email: 'e2e-onephoto@studio.test', admin: false, e2e: true } : null; }
   const d = await D.get('studio_meta/klinge2e');
   return d?.data.token && d.data.token === tok && !d.data.used ? { uid: 'e2e-kling', email: 'e2e-kling@studio.test', admin: false, e2e: true } : null;
@@ -1362,27 +1364,36 @@ export async function klingE2ETick(env, D, self) {
    Один раз (E2E_ONEPHOTO=1): тестовый клиент (не админ, не ученик → цена ×1,5), 300 кредитов, фотореалистичное ИИ-лицо (previews/boxing.jpg —
    то самое, что BytePlus отклонял как «real person»), галочка согласия. Итог — studio_meta/e2e-onephoto, раздел на /selftest и Telegram. */
 export const ONEPHOTO_E2E_CREDITS = 300;
-const OPE2E = 'studio_meta/e2e-onephoto-2';   // -2: первая попытка 15.12 ушла с 401 (токен e2e1: не узнавал вход), units не тратились
+const OPE2E = 'studio_meta/e2e-onephoto-2', OPE2E_V2 = 'studio_meta/e2e-onephoto-v2';   // v2: проба усиленного промпта (studio_prompts/onephoto-v2), автор разрешил одну 15.12   // -2: первая попытка 15.12 ушла с 401 (токен e2e1: не узнавал вход), units не тратились
 export async function onephotoE2ETick(env, D, self) {
-  if (env.E2E_ONEPHOTO !== '1' || !env.KLING_API_KEY) return;
-  const d = await D.get(OPE2E);
+  if (!['1', 'v2'].includes(env.E2E_ONEPHOTO) || !env.KLING_API_KEY) return;
+  const v2 = env.E2E_ONEPHOTO === 'v2', OPE2E_ = v2 ? OPE2E_V2 : OPE2E;
+  if (v2 && !(await D.get('studio_prompts/onephoto-v2'))?.data?.prompt) return;   // ждём, пока cron запишет усиленный промпт
+  const d = await D.get(OPE2E_);
   if (d) {
     if (d.data.job && !d.data.done) { const j = await D.get(`studio_users/e2e-onephoto/jobs/${d.data.job}`);
       if (j && ['succeeded', 'failed', 'refunded'].includes(j.data.status)) { const u = await D.get('studio_users/e2e-onephoto');
-        await D.commit([upd(OPE2E, { done: true, status: j.data.status, videoKey: j.data.videoKey || null, error: j.data.errorText || null, creditsAfter: Number(u?.data.credits || 0), doneAt: new Date() }, { merge: true })]);
-        await notify(env, `проверка «Одно фото — 10 образов» (тестовый клиент, Kling 3.0 Omni): ${j.data.status}. /selftest`); } }
+        await D.commit([upd(OPE2E_, { done: true, status: j.data.status, videoKey: j.data.videoKey || null, error: j.data.errorText || null, creditsAfter: Number(u?.data.credits || 0), doneAt: new Date() }, { merge: true })]);
+        await notify(env, `проверка «Одно фото» ${v2 ? '(усиленный промпт v2) ' : ''}(тестовый клиент, Kling 3.0 Omni): ${j.data.status}. /selftest`); } }
     return;
   }
-  const token = 'e2e1:' + rand(24);
-  await D.commit([upd(OPE2E, { token, at: new Date() }), upd('studio_users/e2e-onephoto', { credits: ONEPHOTO_E2E_CREDITS }, { merge: true })]);
+  const token = (v2 ? 'e2e2:' : 'e2e1:') + rand(24);
+  await D.commit([upd(OPE2E_, { token, at: new Date() }), upd('studio_users/e2e-onephoto', { credits: ONEPHOTO_E2E_CREDITS }, { merge: true })]);
   const img = await fetch('https://alievai.com/previews/boxing.jpg'); const buf = new Uint8Array(await img.arrayBuffer());
   let bin = ''; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
   // как шлёт страница: модель шаблона по умолчанию (страница сама ставит kling30o; шлём seed25, чтобы проверить, что сервер не пустит на Seedance)
-  const body = { model: 'seed25', res: '720p', duration: 15, ratio: '16:9', parts: 1, tpl: 'onephoto', vals: {}, prompt: 'One photo template test', title: 'Проверка: Одно фото — 10 образов', images: ['data:image/jpeg;base64,' + btoa(bin)], consent: true, audio: true };
+  const body = { model: 'seed25', res: '720p', duration: 15, ratio: '16:9', parts: 1, tpl: 'onephoto', ...(v2 ? { promptTpl: 'onephoto-v2' } : {}), vals: {}, prompt: 'One photo template test', title: 'Проверка: Одно фото — 10 образов', images: ['data:image/jpeg;base64,' + btoa(bin)], consent: true, audio: true };
   const r = await self.fetch(new Request(`${env.SELF_URL || SELF_URL}/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, Origin: 'https://alievai.com' }, body: JSON.stringify(body) }), env, { waitUntil: () => {} });
   const out = await r.json().catch(() => ({}));
-  await D.commit([upd(OPE2E, { used: true, httpStatus: r.status, resp: JSON.stringify(out).slice(0, 500), job: out.jobs?.[0]?.id || null, model: out.jobs?.[0]?.model || null, charged: out.charged ?? null, creditsStart: ONEPHOTO_E2E_CREDITS, expect: videoPrice('kling30o', 15, false, '720p', '16:9', true, 1), done: !out.jobs }, { merge: true })]);
+  await D.commit([upd(OPE2E_, { used: true, httpStatus: r.status, resp: JSON.stringify(out).slice(0, 500), job: out.jobs?.[0]?.id || null, model: out.jobs?.[0]?.model || null, charged: out.charged ?? null, creditsStart: ONEPHOTO_E2E_CREDITS, expect: videoPrice('kling30o', 15, false, '720p', '16:9', true, 1), done: !out.jobs }, { merge: true })]);
   if (!out.jobs) await notify(env, `проверка «Одно фото»: заказ не принят — ${r.status} ${JSON.stringify(out).slice(0, 200)}`);
+}
+// 15.12: ONEPHOTO_APPLY="v2" — один раз заменить промпт шаблона на усиленный (старый сохраняется в studio_prompts/onephoto-v1)
+export async function onephotoApplyTick(env, D) {
+  if (env.ONEPHOTO_APPLY !== 'v2' || (await D.get('studio_meta/onephotoapply'))?.data?.done) return;
+  const cur = await D.get('studio_prompts/onephoto'), nv = await D.get('studio_prompts/onephoto-v2'); if (!nv?.data?.prompt) return;
+  await D.commit([...(cur?.data?.prompt ? [upd('studio_prompts/onephoto-v1', { prompt: cur.data.prompt, byCount: cur.data.byCount || {}, at: new Date() })] : []),
+    upd('studio_prompts/onephoto', { prompt: nv.data.prompt, byCount: {}, at: new Date() }), upd('studio_meta/onephotoapply', { done: true, at: new Date() })]);
 }
 function onephotoE2EHtml(e, base, esc) {
   if (!e) return '';
@@ -1703,12 +1714,12 @@ function faceHtml(ft, base, esc) {
   return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
 <table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
 }
-function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe) {
+function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-${omniProbeHtml(op, base, esc)}${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${onephotoE2EHtml(oe, base, esc)}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${omniProbeHtml(op, base, esc)}${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${onephotoE2EHtml(oe, base, esc)}${oe2 ? onephotoE2EHtml(oe2, base, esc).replace('<h3>', '<h3>v2, усиленный промпт: ') : ''}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -1856,6 +1867,8 @@ export default {
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC' in env ? env.__TPL_ENC : TPL_ENC); } catch (e) { console.log('tplseed', e.message); }
+    try { await newTplSeedTick(env, D, '__TPL_ENC2' in env ? env.__TPL_ENC2 : TPL_ENC2, 'studio_meta/newtplseed2'); } catch (e) { console.log('tplseed2b', e.message); }
+    try { await onephotoApplyTick(env, D); } catch (e) { console.log('onephotoapply', e.message); }
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
     try { if (!env.__NO_DOLL) await brothersKlingTick(env, D); } catch (e) { console.log('brotherskling', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
@@ -1915,9 +1928,9 @@ export default {
       let kt = null; try { kt = (await (await getDb()).get('studio_meta/klingtest'))?.data; } catch (e) {}
       let ct = null; try { ct = (await (await getDb()).get('studio_meta/cartoontest'))?.data; } catch (e) {}
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
-      const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null, oe = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; oe = (await (await getDb()).get(OPE2E))?.data; } catch (e) {}
+      const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null, oe = null, oe2 = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; oe = (await (await getDb()).get(OPE2E))?.data; oe2 = (await (await getDb()).get(OPE2E_V2))?.data; } catch (e) {}
       let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
-      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
@@ -1964,7 +1977,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-    let me; try { me = /^e2e1?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
+    let me; try { me = /^e2e[12]?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
     try { await getDb(); } catch (e) { return json(500, { error: 'no_service_account' }, origin); }
     // мудборд: промпты и полные картинки — любому вошедшему (ученик или клиент студии)
@@ -2091,7 +2104,7 @@ export default {
         let prompt = String(b.prompt || '').trim().slice(0, 2500);
         // настоящий промпт шаблона — из закрытой базы (в публичном коде его нет)
         let modText = prompt, partPrompts = null;   // что проверяет Haiku: свой текст клиента целиком; у шаблона автора — только поля клиента и фото
-        if (b.tpl) { try { const tp = await D.get(`studio_prompts/${String(b.tpl).replace(/[^a-z0-9_-]/gi, '')}`);
+        if (b.tpl) { try { const tp = await D.get(`studio_prompts/${String(me.e2e && /^[a-z0-9]+-v\d$/.test(String(b.promptTpl || '')) && String(b.promptTpl).startsWith(String(b.tpl) + '-') ? b.promptTpl : b.tpl).replace(/[^a-z0-9_-]/gi, '')}`);   // 15.12: тестовый клиент может проверить новую версию промпта
           if (tp?.data.prompt) modText = 'Template fields filled in by the customer: ' + Object.entries(b.vals || {}).map(([k, v]) => `${k}=${String(v).slice(0, 80)}`).join('; ');
           if (tp?.data.prompt) prompt = tplPromptFor(tp.data, Math.min(nPhoto, 4)).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80));
           if (Array.isArray(tp?.data.parts)) partPrompts = tp.data.parts.map((x) => String(x).replace(/\{(\w+)\}/g, (_, k) => String((b.vals || {})[k] ?? '').replace(/[{}<>]/g, '').slice(0, 80))); } catch (e) {} }

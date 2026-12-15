@@ -444,6 +444,20 @@ await t('15.12 проверка «Одно фото» через заказ те
   const n = (calls.prov || []).filter((c) => c.method === 'POST' && /omni-video/.test(c.url)).length; await W.scheduled({}, env, {});
   eq((calls.prov || []).filter((c) => c.method === 'POST' && /omni-video/.test(c.url)).length, n, 'один раз');
 });
+await t('15.12 «Одно фото» v2: тестовый клиент берёт studio_prompts/onephoto-v2; ONEPHOTO_APPLY=v2 меняет промпт, старый — в onephoto-v1', async () => {
+  reset({ OPEN: '1', KLING_API_KEY: 'k', KLING_FACES: 'on', E2E_ONEPHOTO: 'v2' }); put('studio_meta/kling', { left: 60, syncAt: new Date().toISOString() });
+  put('studio_prompts/onephoto', { prompt: 'OLD prompt of the template, person from Image 1' });
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'ko2' } }) : Response.json({ data: [{ status: 'running' }] });
+  await W.scheduled({}, env, {}); eq(Object.keys(store).some((k) => /e2e-onephoto-v2/.test(k)), false, 'без промпта v2 не запускаем');
+  put('studio_prompts/onephoto-v2', { prompt: 'NEW v2 prompt: the person from @image_1 morphs every 2 seconds' });
+  await W.scheduled({}, env, {});
+  const d = Object.entries(store).find(([k]) => /e2e-onephoto-v2/.test(k))[1].data; eq([d.httpStatus, d.model, d.charged], [200, 'kling30o', 169]);
+  const post = calls.prov.filter((c) => c.method === 'POST' && /omni-video/.test(c.url)).pop(); eq(/NEW v2 prompt/.test(post.body.contents[0].text), true);
+  put('studio_users/u1', { credits: 2000 }); const r = await W.fetch(req('/jobs', { ...JOB, model: 'kling30o', duration: 15, ratio: '16:9', tpl: 'onephoto', promptTpl: 'onephoto-v2' }, 'user'), env); eq(r.status, 200);
+  const post2 = calls.prov.filter((c) => c.method === 'POST' && /omni-video/.test(c.url)).pop(); eq(/OLD prompt/.test(post2.body.contents[0].text), true, 'обычный клиент v2 не выберет');
+  env.ONEPHOTO_APPLY = 'v2'; await W.scheduled({}, env, {});
+  eq([store['studio_prompts/onephoto'].data.prompt.startsWith('NEW'), store['studio_prompts/onephoto-v1'].data.prompt.startsWith('OLD')], [true, true]);
+});
 await t('Kling: мало units → 503 kling_low, кредиты не списаны, Telegram «Kling: мало units» (раз в час); < 30 — оповещение один раз', async () => {
   reset({ KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('studio_users/u1', { credits: 2000 }); put('studio_meta/kling', { left: 10, syncAt: new Date().toISOString() });
   provReply = () => Response.json({ code: 0, data: { id: 'kt1' } });
