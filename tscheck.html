@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Проверка «я не робот» — ALIEV AI</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#05060a;color:#eef;font:17px/1.5 -apple-system,system-ui,sans-serif;text-align:center;padding:24px}
+.box{max-width:420px}button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:14px 28px;background:#f3f4f6;color:#111;cursor:pointer}button:disabled{opacity:.5}
+#r{margin-top:22px;font-size:22px;font-weight:700}.ok{color:#4ade80}.bad{color:#f87171}small{display:block;margin-top:10px;color:#889;font-size:13px}</style></head>
+<body><div class="box"><h2>Проверка «я не робот»</h2><p>Нажмите кнопку. Ничего не покупается и не создаётся — сервер только проверяет, что защита пропускает живого человека.</p>
+<button id="go">Проверить</button><div id="r"></div><small id="d"></small></div>
+<script src="/guard.js?v=2"></script>
+<script>
+document.getElementById('go').onclick=function(){var b=this,r=document.getElementById('r'),d=document.getElementById('d');b.disabled=true;r.className='';r.textContent='Проверяем…';d.textContent='';
+ AALGuard.token('check').then(function(ts){return fetch('https://aliev-studio.aliev-ai-lab.workers.dev/public/tscheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ts:ts})}).then(function(x){return x.json()}).then(function(j){
+  if(j.ok&&!j.off){r.className='ok';r.textContent='✅ Проверка пройдена';}else if(j.off){r.textContent='Проверка выключена на сервере';}else{r.className='bad';r.textContent='❌ Не прошла';}
+  d.textContent=(j.code?'код: '+j.code+' · ':'')+(ts?'токен получен':'токена нет');b.disabled=false;});
+ }).catch(function(e){r.className='bad';r.textContent='Нет связи с сервером';d.textContent=String(e);b.disabled=false;});};
+</script></body></html>
