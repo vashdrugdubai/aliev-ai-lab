@@ -710,7 +710,7 @@ async function tgPhoto(env, dataUrl, caption) {
 }
 /* ───────── сертификат (15.12) ───────── */
 // Условия автора: «Базовый» — все уроки тарифа просмотрены; «Мини-группа»/«С наставником» — плюс все ДЗ на разбор приняты (homework.status 'checked').
-// Уроки тарифа = открытые модули (module <= unlockedModules), не скрытые, без интро (intro:true или модуль 1, номер 0).
+// Уроки тарифа = открытые модули (module <= unlockedModules), не скрытые, без интро (intro:true или номер 0 — как в кабинете).
 export const CERT_COURSE = 'ALIEV AI LAB: мультфильмы и фильмы с помощью ИИ';
 export const CERT_RE = /^AAL-\d{2}-[A-HJ-NP-Z2-9]{6}$/;
 export function certNewNo(year = new Date().getUTCFullYear()) {
@@ -719,7 +719,7 @@ export function certNewNo(year = new Date().getUTCFullYear()) {
 }
 export function certLeft(st, lessons, hw) {
   const unl = Number(st.unlockedModules) || 0, seen = new Set(st.viewedLessons || []);
-  const mine = lessons.filter((l) => l.hidden !== true && Number(l.module) >= 1 && Number(l.module) <= unl && !(l.intro === true || (Number(l.module) === 1 && Number(l.num) === 0)));
+  const mine = lessons.filter((l) => l.hidden !== true && Number(l.module) >= 1 && Number(l.module) <= unl && !(l.intro === true || Number(l.num) === 0));
   const lessonsLeft = mine.filter((l) => !seen.has(l.id)).map((l) => l.id);
   const review = st.plan === 'mentor' || st.plan === 'group';
   const hwLeft = review ? mine.filter((l) => (l.hwReview ?? (l.review ?? HW_REVIEW.includes(l.id))) === true && hw[l.id]?.status !== 'checked').map((l) => l.id) : [];
