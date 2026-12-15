@@ -132,7 +132,7 @@
   var img = root.querySelector('img'), bub = root.querySelector('.bub'), who = root.querySelector('.who');
   var ms = chat.querySelector('.ms'), chips = chat.querySelector('.ch'), form = chat.querySelector('form'), inp = chat.querySelector('input');
   var isTouch = matchMedia('(hover: none)').matches; if (isTouch) root.classList.add('touch');
-  var open = false, busy = false, hist = [], hidden = false, x = 0, w = 120, act = 'idle', tmr = [], ivs = [], lastUser = Date.now(), tongued = false, busyHover = false;
+  var open = false, busy = false, hist = [], hidden = false, x = 0, y = 0, perchEl = null, w = 120, act = 'idle', tmr = [], ivs = [], lastUser = Date.now(), tongued = false, busyHover = false;
   var MODES = ['wave', 'walk', 'breathe', 'pop', 'peek', 'sleep', 'yawn', 'beard', 'dance', 'trip', 'nod', 'tongue', 'big'];
 
   function later(f, ms) { tmr.push(setTimeout(f, ms)); }
@@ -143,13 +143,13 @@
   function face(left) { root.classList.toggle('flip', !!left); }
   function width() { var r = who.getBoundingClientRect().width; if (r) w = r; return w; }
   function home() { return innerWidth - width() - (innerWidth < 640 ? 6 : 14); }
-  function place(px, dur) { x = Math.max(0, Math.min(px, innerWidth - width())); root.style.transition = dur ? 'transform ' + dur + 'ms linear' : 'none'; root.style.transform = 'translateX(' + x + 'px)'; root.classList.toggle('bubR', x < innerWidth / 2); }
+  function place(px, dur, ease) { x = Math.max(0, Math.min(px, innerWidth - width())); root.style.transition = dur ? 'transform ' + dur + 'ms ' + (ease || 'linear') : 'none'; root.style.transform = 'translate(' + x + 'px,' + (-y) + 'px)'; root.classList.toggle('bubR', x < innerWidth / 2); }
   function say(txt, ms) { bub.textContent = txt; bub.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(function () { bub.classList.remove('on'); }, ms || 3000); }
 
   // не закрывать кнопки и тексты
   var BUSY_SEL = 'a,button,input,select,textarea,label,summary,[role=button],h1,h2,h3,h4,p,li,img,video,iframe,canvas';
   // нижняя панель страницы (position:fixed у низа экрана) — Домовой стоит над ней
-  var floorPx = 0;
+  var floorPx = 0, skipEl = null;
   function own(e) { return root.contains(e) || chat.contains(e) || e === tab; }
   function fixedOf(e) { for (; e && e !== document.body && e !== document.documentElement; e = e.parentElement) { var p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return e; } return null; }
   function measureFloor() {
@@ -172,21 +172,21 @@
     var fl = measureFloor(); if (fl !== floorPx) { floorPx = fl; document.documentElement.style.setProperty('--dmvb', fl + 'px'); }
     var c = !open && covered(); root.classList.toggle('cov', c); tab.classList.toggle('cov', c);
   }
-  function freeAt(px) {
-    var h = root.getBoundingClientRect().height || 150, y0 = innerHeight - floorPx - h - 6, ww = width();
+  function freeAt(px, bottomY) {
+    var h = root.getBoundingClientRect().height || 150, y0 = (bottomY != null ? bottomY : innerHeight - floorPx - 6) - h, ww = width();
     for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
       var els = document.elementsFromPoint(px + ww * (0.2 + 0.3 * i), y0 + h * (0.15 + 0.35 * j));
       for (var k = 0; k < els.length; k++) {
         var e = els[k]; if (own(e)) continue;
         if (e === document.body || e === document.documentElement) break;
         var c = e.closest && e.closest(BUSY_SEL);
-        if (c) { var r = c.getBoundingClientRect(); if (r.height < innerHeight * 0.8 && r.width < innerWidth * 0.95) return false; }
+        if (c && c !== skipEl && !(skipEl && skipEl.contains(c))) { var r = c.getBoundingClientRect(); if (r.height < innerHeight * 0.8 && r.width < innerWidth * 0.95) return false; }
       }
     }
     return true;
   }
   function freeSpots() { var out = [], ww = width(), step = Math.max(40, ww * 0.6); for (var px = 0; px <= innerWidth - ww; px += step) if (freeAt(px)) out.push(px); if (freeAt(home())) out.push(home()); return out; }
-  function speed() { return innerWidth < 640 ? 55 : 85; }
+  function speed() { return innerWidth < 640 ? 60 : 110; }
 
   function walkTo(px, then, fast) {
     px = Math.max(0, Math.min(px, innerWidth - width()));
@@ -195,7 +195,7 @@
     var dur = fast ? Math.min(1100, d / speed() * 300) : d / speed() * 1000; place(px, dur);
     later(function () { root.classList.remove('moving'); then ? then() : idle(); }, dur + 30);
   }
-  function idle() { act = 'idle'; root.classList.remove('moving', 'lying'); if (open) { pose('point'); face(true); mode(['pop']); } else { pose('stand'); face(false); mode(['breathe']); } }
+  function idle() { if (perchEl && act !== 'perch') unperch(true); act = 'idle'; root.classList.remove('moving', 'lying'); if (open) { pose('point'); face(true); mode(['pop']); } else { pose('stand'); face(false); mode(['breathe']); } }
 
   var B = {
     walk: function () { var s = freeSpots().filter(function (p) { return Math.abs(p - x) > 60; }); if (!s.length) return idle(); walkTo(s[Math.floor(Math.random() * s.length)], function () { Math.random() < .5 ? B.stand() : idle(); }); },
@@ -213,25 +213,93 @@
     dance: function () { act = 'dance'; face(false); pose('dance', 1); mode(['dance']); say(T[lang()].dance, 2000); later(idle, 2100); },
     trip: function () { var s = freeSpots().filter(function (p) { return Math.abs(p - x) > 160; }); if (!s.length) return B.walk(); var t = s[Math.floor(Math.random() * s.length)];
       walkTo((x + t) / 2, function () { act = 'trip'; pose('stumble'); face(t < x); mode(['trip']); later(function () { say(T[lang()].oops, 1500); face(false); pose('shy', 1); mode([]); later(function () { walkTo(t); }, 1350); }, 1100); }); },
+    wave: function () { act = 'wave'; face(false); pose('wave', 1); mode(['wave']); later(idle, 2600); },
+    perch: function () { var c = perchCand(); if (!c) return B.sit(); walkTo(c.px, function () { jumpUp(c.el); }); },
     tongue: function () { act = 'tongue'; face(false); pose('tongue', 1); mode([]); say(T[lang()].tongue, 3000); later(function () { pose('stand'); }, 1750); later(function () { act = 'idle'; B.walk(); }, 3000); }
   };
-  var PLAN = [['walk', 30], ['sit', 10], ['sleep', 7], ['yawn', 4], ['beard', 8], ['dance', 8], ['trip', 5], ['look', 12], ['turn', 4], ['hat', 6], ['hop', 4], ['joy', 4]];
+  // между прогулками — мелочи на месте
+  var PLAN = [['look', 22], ['beard', 14], ['yawn', 10], ['turn', 10], ['hat', 8], ['hop', 8], ['joy', 8], ['dance', 10], ['trip', 6], ['wave', 4]];
+  // где остановиться после прогулки
+  var STOPS = [['sit', 24], ['wave', 18], ['sleep', 14], ['perch', 22], ['ball', 8], ['dance', 8], ['yawn', 6]];
+  function pickFrom(L) { var t = 0, i; for (i = 0; i < L.length; i++) t += L[i][1]; var r = Math.random() * t; for (i = 0; i < L.length; i++) { r -= L[i][1]; if (r < 0) return L[i][0]; } return L[0][0]; }
+  var phone = function () { return innerWidth < 640; };
+  var nextStroll = Date.now() + rnd(10000, 20000);
+  function stroll() {
+    act = 'stroll'; var ww = width(), maxX = innerWidth - ww, s = freeSpots();
+    // цель — у противоположного края; если там всё занято, самое дальнее свободное место
+    var far = s.filter(function (p) { return x > maxX / 2 ? p < maxX * 0.3 : p > maxX * 0.7; });
+    var pool = far.length ? far : s.filter(function (p) { return Math.abs(p - x) > maxX * 0.35; });
+    var stop = pickFrom(STOPS);
+    if (stop === 'perch') { var c = perchCand(); if (c) return walkTo(c.px, function () { jumpUp(c.el); }); stop = 'sit'; }
+    if (!pool.length) { act = 'idle'; return B[stop === 'ball' ? 'wave' : stop](); }
+    var t = pool[Math.floor(Math.random() * pool.length)];
+    // иногда по пути останавливается посередине и оглядывается
+    var mid = (x + t) / 2;
+    if (Math.random() < 0.35 && freeAt(mid)) walkTo(mid, function () { act = 'stroll'; pose('look', 1); face(false); mode([]); later(function () { walkTo(t, function () { act = 'idle'; B[stop](); }); }, 2000); });
+    else walkTo(t, function () { act = 'idle'; if (stop === 'ball') lastBall = Date.now(); B[stop](); });
+  }
+
+  // --- «запрыгнул на край блока»: картинка/карточка в середине экрана, над её краем нет текста и кнопок
+  var PERCH_SEL = 'img,video,canvas,figure,picture,div,section,article,aside,details,li,a';
+  // у блока должен быть видимый край: картинка/видео, фон, рамка или тень
+  function hasEdge(e) {
+    if (/^(IMG|VIDEO|CANVAS|PICTURE)$/.test(e.tagName)) return true;
+    var cs = getComputedStyle(e), bg = cs.backgroundColor.match(/[\d.]+/g);
+    return (bg && (bg.length < 4 || +bg[3] > 0.06) && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') || cs.backgroundImage !== 'none' || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none';
+  }
+  function perchCand() {
+    if (phone() && Math.random() < 0.5) return null;
+    var hpx = root.getBoundingClientRect().height || 150, ww = width(), out = [];
+    var els = document.querySelectorAll(PERCH_SEL);
+    for (var i = 0; i < els.length && out.length < 12; i++) {
+      var e = els[i]; if (own(e) || fixedOf(e)) continue;
+      var r = e.getBoundingClientRect();
+      if (r.width < ww * 1.4 || r.width > innerWidth * 0.9 || r.height < 70 || r.top < hpx + 70 || r.top > innerHeight - floorPx - 60 || r.left < 0 || r.right > innerWidth || !hasEdge(e)) continue;
+      var px = r.left + rnd(0.05, 0.75) * (r.width - ww);
+      skipEl = e; var ok = freeAt(px, r.top); skipEl = null;
+      if (ok) out.push({ el: e, px: px });
+    }
+    return out.length ? out[Math.floor(Math.random() * out.length)] : null;
+  }
+  function edgeY(el) { var r = el.getBoundingClientRect(); return innerHeight - floorPx - 6 - r.top + 3; }
+  function jumpUp(el) {
+    if (!el || !document.contains(el)) return idle();
+    var ty = edgeY(el); if (ty < 40) return idle();
+    act = 'perch'; perchEl = el; face(false); mode([]); pose('hop', 1);
+    later(function () { y = edgeY(el); place(x, 420, 'cubic-bezier(.3,1.4,.5,1)'); }, 250);
+    later(function () { if (perchEl !== el) return; pose('sit'); say(T[lang()].hmm, 1500); }, 750);
+    later(function () { if (perchEl === el) jumpDown(); }, rnd(9000, 16000));
+  }
+  function jumpDown() { if (!perchEl) return; perchEl = null; act = 'stroll'; pose('hop', 1); y = 0; place(x, 420, 'cubic-bezier(.5,0,.7,.4)'); later(function () { act = 'idle'; idle(); }, 600); }
+  function unperch(now) { perchEl = null; y = 0; if (now) place(x); }
+  // при прокрутке сидит на том же блоке; блок уехал — спрыгивает
+  function followPerch() {
+    if (!perchEl || act !== 'perch') return;
+    var hpx = root.getBoundingClientRect().height || 150, r = perchEl.getBoundingClientRect();
+    if (!document.contains(perchEl) || r.top < hpx * 0.6 || r.top > innerHeight - floorPx - 30) { clear(); return jumpDown(); }
+    y = edgeY(perchEl); root.style.transition = 'none'; root.style.transform = 'translate(' + x + 'px,' + (-y) + 'px)';
+  }
+  addEventListener('scroll', function () { if (perchEl) requestAnimationFrame(followPerch); }, { passive: true });
+  addEventListener('resize', function () { if (perchEl) { clear(); jumpDown(); } });
   var lastBall = Date.now();
-  setInterval(function () { if (!hidden && !open && !busyHover && !document.hidden && !reduce && act === 'idle' && Date.now() - lastBall > rnd(100000, 160000)) { clear(); B.ball(); } }, 15000);
-  function pick() { var r = Math.random() * 100, s = 0; for (var i = 0; i < PLAN.length; i++) { s += PLAN[i][1]; if (r < s) return PLAN[i][0]; } return 'walk'; }
+  setInterval(function () { if (!hidden && !open && !busyHover && !document.hidden && !reduce && act === 'idle' && Date.now() - lastBall > rnd(150000, 240000)) { clear(); B.ball(); } }, 15000);
+  var lastSmall = Date.now();
   function tick() {
     if (hidden || open || busyHover || document.hidden || reduce) return;
     if (!tongued && Date.now() - lastUser > IDLE_TONGUE && act === 'idle') { tongued = true; clear(); return B.tongue(); }
-    if (act !== 'idle') return;
-    var a = pick(); if (innerWidth < 640 && a === 'dance' && Math.random() < .5) a = 'sit';
+    var now = Date.now();
+    if (now >= nextStroll && (act === 'idle' || act === 'sit' || act === 'sleep')) { nextStroll = now + (phone() ? rnd(45000, 90000) : rnd(30000, 60000)); clear(); root.classList.remove('lying'); return stroll(); }
+    if (act !== 'idle' || now - lastSmall < (phone() ? 16000 : 9000)) return;
+    lastSmall = now; if (Math.random() < 0.35) return;   // иногда просто стоит и дышит
+    var a = pickFrom(PLAN); if (phone() && a === 'dance') a = 'look';
     B[a]();
   }
-  setInterval(tick, 7000);
+  setInterval(tick, 1000);
   // встал на кнопку/текст (прокрутили страницу) — отходит
-  setInterval(function () { layout(); if (hidden || open || act !== 'idle' || freeAt(x)) return; var s = freeSpots(); if (!s.length) return; s.sort(function (a, b) { return Math.abs(a - x) - Math.abs(b - x); }); clear(); walkTo(s[0]); }, 1500);
+  setInterval(function () { layout(); if (hidden || open || perchEl || act !== 'idle' || freeAt(x)) return; var s = freeSpots(); if (!s.length) return; s.sort(function (a, b) { return Math.abs(a - x) - Math.abs(b - x); }); clear(); walkTo(s[0]); }, 1500);
   ['mousemove', 'scroll', 'keydown', 'touchstart', 'click'].forEach(function (e) { addEventListener(e, function () { lastUser = Date.now(); tongued = false; }, { passive: true }); });
 
-  root.addEventListener('mouseenter', function () { busyHover = true; if (!open && /idle|sit|sleep|stand|look/.test(act)) { clear(); act = 'idle'; root.classList.remove('lying'); pose('wave'); face(false); mode(['wave']); } });
+  root.addEventListener('mouseenter', function () { busyHover = true; if (!open && /idle|sit|sleep|stand|look/.test(act) && !perchEl) { clear(); act = 'idle'; root.classList.remove('lying'); pose('wave'); face(false); mode(['wave']); } });
   root.addEventListener('mouseleave', function () { busyHover = false; if (!open && act === 'idle') idle(); });
 
   function day() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -262,7 +330,7 @@
     if (left() <= 0) { msg(t.limit, 'b', 'limit'); return; }
     busy = true; var th = msg(t.think, 'b t');
     var done = function (r) {
-      busy = false; th.remove(); if (r.left != null) serverLeft = r.left; else setUsed(used() + 1);
+      busy = false; th.remove(); if (r.left != null) serverLeft = r.left; else if (r.a && !r.wa) setUsed(used() + 1);
       chat.querySelector('.lf').textContent = t.left.replace('{n}', left());
       if (r.limit) { msg(t.limit, 'b', 'limit'); return; }
       msg(r.a || t.err, 'b', r.wa ? 'wa' : null); if (r.a && !r.off) { hist.push({ q: q, a: r.a }); if (hist.length > 3) hist.shift(); }
@@ -281,7 +349,7 @@
   // нажатие: увеличивается, кивает «Что тебе?», бежит в угол, открывает чат
   function click() {
     if (open) return closeChat();
-    clear(); act = 'what'; root.classList.remove('moving');
+    clear(); act = 'what'; root.classList.remove('moving'); unperch();
     place(x); pose('what', 1); face(false); mode(['big', 'nod']); say(T[lang()].what, 1400);
     later(function () { mode([]); walkTo(home(), openChat, true); }, 1350);
   }
@@ -291,17 +359,17 @@
     chips.querySelectorAll('button').forEach(function (b, i) { setTimeout(function () { b.classList.add('hl'); setTimeout(function () { b.classList.remove('hl'); }, 380); }, 300 + i * 160); });
     if (!isTouch) setTimeout(function () { inp.focus(); }, 50);
   }
-  function closeChat() { open = false; chat.classList.remove('on'); clear(); idle(); }
+  function closeChat() { open = false; chat.classList.remove('on'); clear(); idle(); nextStroll = Date.now() + rnd(10000, 20000); }
   who.addEventListener('click', function (e) { e.preventDefault(); click(); });
   who.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(); } });
   chat.querySelector('.cl').onclick = closeChat;
   form.onsubmit = function (e) { e.preventDefault(); var q = inp.value.trim(); if (!q) return; inp.value = ''; ask(q); };
 
-  function hide() { closeChat(); clear(); hidden = true; root.style.display = 'none'; tab.style.display = 'block'; try { localStorage.setItem('dmv_hidden', '1'); } catch (e) {} }
+  function hide() { closeChat(); clear(); unperch(); hidden = true; root.style.display = 'none'; tab.style.display = 'block'; try { localStorage.setItem('dmv_hidden', '1'); } catch (e) {} }
   function unhide() { hidden = false; tab.style.display = 'none'; root.style.display = ''; try { localStorage.removeItem('dmv_hidden'); } catch (e) {} place(home()); idle(); }
   root.querySelector('.x').onclick = function (e) { e.stopPropagation(); hide(); };
   tab.onclick = unhide;
-  window.DOMOVOY = { run: function (a) { clear(); if (open) closeChat(); B[a](); }, B: B, walkTo: walkTo, idle: idle, click: click, home: home, show: unhide };
+  window.DOMOVOY = { run: function (a) { clear(); if (open) closeChat(); if (perchEl) unperch(true); act = 'idle'; a === 'stroll' ? stroll() : B[a](); }, stroll: stroll, perchCand: perchCand, B: B, walkTo: walkTo, idle: idle, click: click, home: home, show: unhide };
 
   // старт: выглядывает из-за правого края
   texts(); layout();
