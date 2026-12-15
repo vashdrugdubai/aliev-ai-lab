@@ -85,7 +85,7 @@ let env;
 function reset(extra = {}) {
   store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; tgUpdates = []; arkReply = okArk; provReply = () => new Response('?', { status: 500 }); claudeReply = PASS; r2 = R2();
   arkTask = () => ({ status: 'running' });
-  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, __TPL_ENC: null, __NO_DOLL: '1', ...extra };
+  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, __TPL_ENC: null, __MB_ENC: null, __NO_DOLL: '1', ...extra };
 }
 const put = (k, data) => { store[k] = { data, updateTime: 't' + (++tick) }; };
 const cr = (uid) => store[`studio_users/${uid}`]?.data.credits;
@@ -808,6 +808,34 @@ await t('ДЗ: /course/homework-notify — только mentor/group, тольк
   put('homework/u1_m2-l1', { status: 'draft' }); eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm2-l1' }, 'user'), env)).status, 409);
   put('lessons/m1-l4', { hwReview: true }); put('homework/u1_m1-l4', { status: 'submitted', link: 'y' }); delete store['hw_notify/u1'];
   eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l4' }, 'user'), env)).status, 200, 'флаг review главнее списка');
+});
+
+await t('мудборд: промпты и полные картинки только вошедшим, cron переносит PNG с CDN в private/, /m/ их не отдаёт', async () => {
+  reset();
+  const jwk = (await (await W.fetch(req('/tplkey', null, null), env)).json()).jwk;
+  const pub = await crypto.subtle.importKey('jwk', jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+  const ak = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12)), b64 = (u) => Buffer.from(u).toString('base64');
+  const J = '11111111-2222-3333-4444-555555555555';
+  const list = [1, 2, 3, 4, 5].map((k) => ({ n: '00' + k, p: 'prompt ' + k, a: '--v 7', j: J, i: k % 4 })).concat([{ n: 'bad', p: 'x', a: '', j: J, i: 0 }]);
+  env.__MB_ENC = { k: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', ak)))), iv: b64(iv),
+    ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, new TextEncoder().encode(JSON.stringify({ list }))))) };
+  const prev = globalThis.fetch, cdn = [];
+  globalThis.fetch = async (url, opt) => { if (String(url).startsWith('https://cdn.midjourney.com/')) { cdn.push(String(url)); return new Response(new Uint8Array(2000).fill(7), { headers: { 'Content-Type': 'image/png' } }); } return prev(url, opt); };
+  try {
+    eq((await W.fetch(req('/moodboard/data', null, 'user'), env)).status, 503, 'до cron — не готово');
+    await W.scheduled({}, env, {});
+    eq([store['studio_meta/moodboard'].data.total, store['studio_meta/moodboard'].data.full, cdn.length], [5, 4, 4], 'по 4 за минуту');
+    await W.scheduled({}, env, {}); eq([store['studio_meta/moodboard'].data.full, cdn.length], [5, 5]);
+    await W.scheduled({}, env, {}); eq(cdn.length, 5, 'всё перенесено — CDN больше не трогаем');
+    eq((await W.fetch(req('/moodboard/data', null, null), env)).status, 401, 'без входа промптов нет');
+    eq((await W.fetch(req('/moodboard/full/001', null, null), env)).status, 401, 'без входа картинки нет');
+    const d = await (await W.fetch(req('/moodboard/data', null, 'stu'), env)).json();
+    eq([d.list.length, d.list[0], 'j' in d.list[0]], [5, { n: '001', p: 'prompt 1', a: '--v 7' }, false], 'ученик видит промпт, адрес CDN не отдаём');
+    const f = await W.fetch(req('/moodboard/full/002', null, 'user'), env); eq([f.status, f.headers.get('Content-Type'), (await f.arrayBuffer()).byteLength], [200, 'image/png', 2000], 'клиент студии скачивает');
+    eq((await W.fetch(req('/moodboard/full/099', null, 'user'), env)).status, 404);
+    eq((await W.fetch(req('/m/private/moodboard/full/001.png', null, null), env)).status, 404, '/m/ не отдаёт private');
+    eq((await (await W.fetch(req('/moodboard/status', null, null), env)).json()), { total: 5, full: 5, err: null });
+  } finally { globalThis.fetch = prev; }
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);
