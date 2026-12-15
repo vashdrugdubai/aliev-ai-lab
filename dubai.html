@@ -965,7 +965,7 @@ window.openStudentDetail = function(id) {
     ? `<span style="font-family:ui-monospace,Menlo,monospace;user-select:all">${esc(pw)}</span> <button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(pw))}, this)">Скопировать</button>`
     : '<span style="color:var(--muted)">не задан в админке — нажмите «Сменить пароль»</span>';
   // Один активный вход (14.12): последний вход и устройства пишет сервер студии; 3+ устройства за сутки — автоблок
-  const place = (x) => [x?.city, x?.country].filter(Boolean).map(esc).join(', ');
+  const place = (x) => [[x?.city, x?.country].filter(Boolean).join(', '), x?.isp].filter(Boolean).map(esc).join(' · ');
   const ll = u.lastLogin;
   const lastHtml = ll && ll.at
     ? `${fmtDate(ll.at)} <span style="color:var(--muted)">· ${esc([ll.os, ll.br].filter(Boolean).join(' · ') || 'устройство')}${place(ll) ? ' · ' + place(ll) : ''}</span>`
@@ -1005,11 +1005,27 @@ window.openStudentDetail = function(id) {
 };
 
 // «Скачать согласие (PDF)»: печатная страница (текст правил, ФИО, подпись, дата, IP, город) → «Сохранить как PDF» в окне печати
+// Город/страна по IP — данные Cloudflare (приблизительно) + провайдер (ISP/ASN) + IP. «Страна в профиле»: поле country → код телефона → часовой пояс устройства
+const PHONE_CC = [['996','KG'],['998','UZ'],['992','TJ'],['993','TM'],['994','AZ'],['995','GE'],['971','AE'],['966','SA'],['974','QA'],['374','AM'],['375','BY'],['380','UA'],['90','TR'],['76','KZ'],['77','KZ'],['7','RU'],['82','KR'],['49','DE'],['44','GB'],['1','US']];
+const TZ_CC = { 'Asia/Bishkek':'KG','Asia/Frunze':'KG','Asia/Almaty':'KZ','Asia/Astana':'KZ','Asia/Qostanay':'KZ','Asia/Aqtobe':'KZ','Asia/Aqtau':'KZ','Asia/Oral':'KZ','Asia/Atyrau':'KZ','Asia/Qyzylorda':'KZ','Asia/Tashkent':'UZ','Asia/Samarkand':'UZ','Asia/Dushanbe':'TJ','Asia/Dubai':'AE','Europe/Moscow':'RU','Europe/Istanbul':'TR','Asia/Seoul':'KR' };
+function homeCountry(st, device) {
+  const own = String(st?.country || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(own)) return { cc: own, src: 'в профиле' };
+  const p = normPhone(st?.phone); if (p) for (const [c, cc] of PHONE_CC) if (p.startsWith(c)) return { cc, src: 'по телефону' };
+  const tz = (String(device || '').match(/\|\s*([A-Za-z_]+\/[A-Za-z_\/+-]+)\s*$/) || [])[1]; if (tz && TZ_CC[tz]) return { cc: TZ_CC[tz], src: 'по часовому поясу телефона' };
+  return null;
+}
+function consentGeo(c, st) {
+  const place = [c.city, c.country].filter(Boolean).join(', ');
+  const isp = c.isp || c.asn ? `${c.isp || '—'}${c.asn ? ' (AS' + c.asn + ')' : ''}` : '';
+  const home = c.homeCountry ? { cc: c.homeCountry, src: 'в профиле' } : homeCountry(st, c.device);
+  const other = !!(home && c.country && home.cc !== String(c.country).toUpperCase());
+  return { place, isp, home, other, warn: other ? `⚠️ IP из другой страны (страна ученика ${home.cc} — ${home.src}) — VPN, роуминг или Private Relay, не ошибка` : '' };
+}
 const CONSENTS = {};
 window.consentPdf = function(id) {
   const c = CONSENTS[id]; if (!c) return;
-  const ok = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.sig || ''), geo = [c.city, c.country].filter(Boolean).join(', ');
-  const st = (S.students || []).find(x => x.id === id) || {};
+  const ok = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.sig || '');
+  const st = (S.students || []).find(x => x.id === id) || {}, G = consentGeo(c, st), geo = G.place;
   const ms = toMs(c.at), dubai = ms ? new Date(ms).toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' (Дубай, GMT+4)' : '—';
   const w = window.open('', '_blank'); if (!w) { alert('Разрешите всплывающие окна для этого сайта'); return; }
   w.document.write(`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Согласие с правилами — ${esc(c.name || '')}</title>
@@ -1026,7 +1042,8 @@ table{border-collapse:collapse;width:100%}td{padding:6px 8px;border-bottom:1px s
 <tr><td>Согласие</td><td>Я прочитал(а) правила и согласен(на)</td></tr>
 <tr><td>Дата и время</td><td>${dubai}</td></tr>
 <tr><td>IP-адрес</td><td>${esc(c.ip || '—')}</td></tr>
-<tr><td>Город, страна</td><td>${esc(geo || '—')}</td></tr>
+<tr><td>Город, страна (по IP, приблизительно)</td><td>${esc(geo || '—')}${G.warn ? '<br><span style="color:#b26b00">' + esc(G.warn) + '</span>' : ''}</td></tr>
+<tr><td>Провайдер (ISP/ASN)</td><td>${esc(G.isp || '—')}</td></tr>
 <tr><td>Устройство</td><td style="font-size:12px;word-break:break-all">${esc(c.device || '—')}</td></tr>
 <tr><td>Версия правил</td><td>${esc(c.v || '—')}</td></tr>
 <tr><td>Подпись</td><td>${ok ? `<img class="sig" src="${c.sig}" alt="Подпись">` : '—'}</td></tr></table>
@@ -1041,11 +1058,13 @@ async function loadConsent(id) {
     if (!s.exists()) { box.textContent = 'нет записи'; return; }
     const c = s.data(); CONSENTS[id] = c;
     const ok = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.sig || '');
-    const geo = [c.city, c.country].filter(Boolean).join(', ');
+    const G = consentGeo(c, (S.students || []).find(x => x.id === id) || {});
     box.innerHTML = `<div style="font-size:13px;line-height:1.6">
       <b>${esc(c.name || '—')}</b> · подписано ${fmtDate(c.at)}<br>
       ${c.nameMismatch ? `<span style="color:var(--orange,#f6a609);font-size:12px">⚠ ФИО не совпадает (в карточке: ${esc(c.cardName || '—')})</span><br>` : ''}
-      <span style="color:var(--muted);font-size:12px">Версия правил: ${esc(c.v || '—')} · IP: ${esc(c.ip || '—')}${geo ? ' (' + esc(geo) + ')' : ''}</span><br>
+      <span style="color:var(--muted);font-size:12px">Версия правил: ${esc(c.v || '—')}</span><br>
+      <span style="font-size:12px">📍 По IP (приблизительно): <b>${esc(G.place || '—')}</b> · провайдер: ${esc(G.isp || '—')} · IP: <span style="user-select:all">${esc(c.ip || '—')}</span></span><br>
+      ${G.warn ? `<span style="color:var(--orange,#f6a609);font-size:12px">${esc(G.warn)}</span><br>` : ''}
       <span style="color:var(--muted);font-size:11px;word-break:break-all">Устройство: ${esc(c.device || '—')}</span></div>
       ${ok ? `<img src="${c.sig}" alt="Подпись" style="display:block;margin-top:6px;width:100%;max-width:320px;background:#f4f7f8;border-radius:8px">` : ''}
       <button class="btn" type="button" style="margin-top:8px" onclick="consentPdf('${esc(id)}')">Скачать согласие (PDF)</button>
