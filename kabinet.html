@@ -13,7 +13,7 @@
 <script src="js/qrcode.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, setDoc, serverTimestamp, onSnapshot }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -36,7 +36,7 @@
   const auth = getAuth(app);
   const db   = getFirestore(app);
   // Доступ к Firestore для обычных (не module) скриптов ниже: уроки и прогресс
-  window._fb = { db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, arrayUnion, serverTimestamp, auth };
+  window._fb = { db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, arrayUnion, serverTimestamp, auth, updatePassword, reauthenticateWithCredential, EmailAuthProvider };
 
   // ── Предпросмотр урока админом: student.html?preview=<id урока>&plan=<basic|mentor|group> ──
   const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];
@@ -305,7 +305,9 @@
     refreshProgram();
     window._freshLogin = false;
     showPage('dashboardPage');
-    if (window.needConsent && needConsent()) openConsent();   // правила с подписью — при первом входе
+    // 15.12: при первом входе — предложить сменить пароль (один раз), потом правила с подписью
+    if (window.needPw && needPw()) openPw();
+    else if (window.needConsent && needConsent()) openConsent();   // правила с подписью — при первом входе
   }
 
   // ── Программа курса — реальная структура (15.12): интро, Модуль 1, Модуль 2, Бонус ──
@@ -1180,6 +1182,22 @@
   </div>
 </div>
 
+<!-- ═══ СМЕНА ПАРОЛЯ ПРИ ПЕРВОМ ВХОДЕ (15.12): предлагаем один раз, можно оставить ═══ -->
+<div id="pwOverlay" class="cs-ov">
+  <div class="cs-box" style="max-width:440px">
+    <div class="cs-h">Добро пожаловать! 🎬</div>
+    <div style="margin-bottom:12px">Вы вошли с паролем, который вам прислали. Хотите поставить свой? Так надёжнее: новый пароль будете знать только вы.</div>
+    <label class="cs-lbl" for="pwNew">Новый пароль (от 8 символов, буквы и цифры)</label>
+    <input id="pwNew" class="cs-in" type="password" autocomplete="new-password">
+    <label class="cs-lbl" for="pwNew2">Повторите новый пароль</label>
+    <input id="pwNew2" class="cs-in" type="password" autocomplete="new-password">
+    <div id="pwOldWrap" style="display:none"><label class="cs-lbl" for="pwOld">Текущий пароль</label><input id="pwOld" class="cs-in" type="password" autocomplete="current-password"></div>
+    <div id="pwErr" style="color:#ff4d6a;font-size:12px;margin:8px 0"></div>
+    <button id="pwBtn" class="cs-btn" onclick="pwSave()">Сменить пароль</button>
+    <div style="text-align:center;margin-top:12px"><a href="#" onclick="pwKeep();return false;" style="color:#8b98a5;font-size:13px">Оставить как есть</a></div>
+  </div>
+</div>
+
 <!-- ═══ ПРАВИЛА С ПОДПИСЬЮ (15.12): без принятия уроки не открываются ═══ -->
 <div id="consentOverlay" class="cs-ov">
   <div class="cs-box">
@@ -1561,6 +1579,47 @@
       err.textContent = 'Не удалось сохранить, попробуйте ещё раз. (' + (e.code || e.message) + ')';
     }
     btn.textContent = 'Принимаю'; csCheck();
+  };
+
+  // ── Смена пароля при первом входе (15.12): предлагаем один раз; новый пароль знает только ученик ──
+  const PW_API = 'https://aliev-studio.aliev-ai-lab.workers.dev/auth/pw';
+  const pwKey = () => '_pwAsked_' + (window._currentUser?.uid || '');
+  const needPw = () => { const u = window._currentUser; if (!u || u.preview || !u.data || u.data.pwAsked || u.data.pwChangedAt) return false; try { return !localStorage.getItem(pwKey()); } catch (e) { return true; } };
+  window.needPw = needPw;
+  async function pwMark(changed) {
+    try { localStorage.setItem(pwKey(), changed ? 'changed' : 'keep'); } catch (e) {}
+    const u = window._currentUser; if (u?.data) u.data.pwAsked = true;
+    try { const tk = await window._fb.auth.currentUser.getIdToken(); await fetch(PW_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ changed }) }); } catch (e) {}
+  }
+  window.openPw = function () {
+    ['pwNew', 'pwNew2', 'pwOld'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    document.getElementById('pwOldWrap').style.display = 'none'; document.getElementById('pwErr').textContent = '';
+    document.getElementById('pwOverlay').style.display = 'flex';
+  };
+  function pwDone() { document.getElementById('pwOverlay').style.display = 'none'; if (needConsent()) openConsent(); }
+  window.pwKeep = function () { pwMark(false); pwDone(); };
+  window.pwSave = async function () {
+    const fb = window._fb, a = document.getElementById('pwNew').value, b = document.getElementById('pwNew2').value, err = document.getElementById('pwErr'), btn = document.getElementById('pwBtn');
+    err.textContent = '';
+    if (a.length < 8) { err.textContent = 'Пароль — минимум 8 символов.'; return; }
+    if (!/[A-Za-zА-Яа-я]/.test(a) || !/[0-9]/.test(a)) { err.textContent = 'Добавьте в пароль и буквы, и цифры.'; return; }
+    if (a !== b) { err.textContent = 'Пароли не совпадают.'; return; }
+    btn.disabled = true; btn.textContent = 'Сохраняю…';
+    try {
+      const cu = fb.auth.currentUser, old = document.getElementById('pwOld').value;
+      if (old) await fb.reauthenticateWithCredential(cu, fb.EmailAuthProvider.credential(cu.email, old));
+      await fb.updatePassword(cu, a);
+      await pwMark(true);
+      document.getElementById('pwOverlay').style.display = 'none';
+      alert('Пароль изменён ✓ Запомните его: в следующий раз входите с новым паролем.');
+      pwDone();
+    } catch (e) {
+      if (e.code === 'auth/requires-recent-login') { document.getElementById('pwOldWrap').style.display = ''; err.textContent = 'Для смены введите ещё и текущий пароль (из сообщения в WhatsApp).'; }
+      else if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') err.textContent = 'Текущий пароль неверный.';
+      else if (e.code === 'auth/weak-password') err.textContent = 'Слишком простой пароль.';
+      else err.textContent = 'Не получилось, попробуйте ещё раз. (' + (e.code || e.message) + ')';
+    }
+    btn.disabled = false; btn.textContent = 'Сменить пароль';
   };
 
   async function openCourse(mod, intro, atIdx) {
