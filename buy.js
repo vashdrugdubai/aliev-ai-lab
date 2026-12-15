@@ -102,7 +102,7 @@
         + (mb.qr !== false ? '<img class="qr" id="bQr" alt="MBank QR" src="' + API + '/course/qr">' : '') + '<div class="err" id="bQrErr" style="display:none">' + t('noQr') + '</div>'
         + '<div class="step">' + t('s1') + '</div>'
         + '<div class="row"><span>' + t('s2') + '</span><b>' + money(o.amount) + ' ' + t('cur') + '</b></div>'
-        + '<div class="row"><span>' + t('to') + '</span><span><b>' + esc(mb.to || RECIPIENT) + '</b>' + (mb.acc ? '<br><small style="color:#a1a1a6">' + esc(mb.acc) + '</small>' : '') + '</span></div>'
+        + '<div class="row"><span>' + t('to') + '</span><span><b>' + esc(RECIPIENT[lang()] || mb.to) + '</b>' + (mb.acc ? '<br><small style="color:#a1a1a6">' + esc(mb.acc) + '</small>' : '') + '</span></div>'
         + '<div class="step" style="font-size:12px;color:#a1a1a6;margin-top:4px">' + t('toHint') + '</div>'
         + '<div class="step" style="margin-top:12px">' + t('s3') + '</div><div class="code">' + esc(o.code) + '</div>'
         + '<div class="step" style="font-size:13px">🧾 ' + t('rcpNote') + '</div>'
@@ -137,7 +137,8 @@
     }).catch(function () {});
   }
   // шаг 4: доступ
-  var RECIPIENT = 'Akmaral A';   // получатель в MBank (автор 15.12); если в базе studio_meta/mbank.to задан — берём оттуда
+  // получатель в MBank (автор 15.12): RU/KY «Акмарал А.», EN «Akmaral A.»; имя по языку главнее, чем studio_meta/mbank.to
+  var RECIPIENT = { ru: 'Акмарал А.', ky: 'Акмарал А.', en: 'Akmaral A.' };
   function rcpData(o, a) { return { code: o.code, amount: o.amount, date: o.paidAt || Date.now(), plan: o.plan, name: o.name || '', login: (a && a.login) || o.login || '', lang: lang() }; }
   function rcpDate(o) { return window.AALReceipt ? window.AALReceipt.fmtDate(o.paidAt || Date.now(), lang()) : new Date(o.paidAt || Date.now()).toLocaleString('ru-RU'); }
   function done(o, a) {

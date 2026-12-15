@@ -567,7 +567,7 @@
     if (u?.preview || !d.paidAmount || !window.AALReceipt) { sec.style.display = 'none'; return; }
     const R = window.AALReceipt, code = R.codeOf(d.courseOrder);
     const rd = { code, amount: d.paidAmount, date: d.paidAt, plan: d.plan, name: d.name || '', login: u.email, lang: 'ru' };
-    document.getElementById('payRcpInfo').textContent = 'Оплачено ' + Number(d.paidAmount).toLocaleString('ru-RU') + ' сом · ' + R.fmtDate(d.paidAt, 'ru') + (code ? ' · код ' + code : '') + '. Получатель платежа в MBank: ' + R.RECIPIENT + '.';
+    document.getElementById('payRcpInfo').textContent = 'Оплачено ' + Number(d.paidAmount).toLocaleString('ru-RU') + ' сом · ' + R.fmtDate(d.paidAt, 'ru') + (code ? ' · код ' + code : '') + '. Получатель платежа в MBank: ' + R.RECIPIENT;
     document.getElementById('payRcpBtn').onclick = () => R.download(rd);
     sec.style.display = '';
   }
@@ -2484,7 +2484,7 @@
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
-<script src="/js/receipt.js?v=1" defer></script>
+<script src="/js/receipt.js?v=2" defer></script>
 <script src="/domovoy/domovoy.js?v=5" defer></script>
 </body>
 </html>

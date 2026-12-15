@@ -4,7 +4,8 @@
    AALReceipt.download(data) / AALReceipt.blob(data) / AALReceipt.text(data)
    data: { code, amount, date (Date|строка|мс), plan ('basic'|'mentor'|'group') или planName, name, login, lang } */
 (function () {
-  var RECIPIENT = 'Akmaral A';          // получатель платежа — имя как в MBank (автор 15.12)
+  // получатель платежа — имя как в MBank (автор 15.12): по-русски и по-кыргызски кириллицей, на английском латиницей
+  var RECIPIENTS = { ru: 'Акмарал А.', ky: 'Акмарал А.', en: 'Akmaral A.' }, RECIPIENT = RECIPIENTS.ru;
   var CONTRACTOR = { ru: 'Алиев Айбек', ky: 'Алиев Айбек', en: 'Aibek Aliev' };
   var PLANS = { basic: { ru: 'Базовый', ky: 'Базалык', en: 'Basic' }, mentor: { ru: 'Мини-группа', ky: 'Мини-топ', en: 'Mini-group' }, group: { ru: 'С наставником', ky: 'Устат менен', en: 'With mentor' } };
   var L = {
@@ -30,7 +31,7 @@
     var r = [[t.code, d.code || '—'], [t.date, fmtDate(d.date, l)], [t.sum, money(d.amount) + ' ' + t.cur], [t.plan, plan]];
     if (d.name) r.push([t.buyer, d.name]);
     if (login) r.push([t.login, login]);
-    r.push([t.method, t.methodV], [t.to, d.to || RECIPIENT], [t.who, CONTRACTOR[l]], [t.status, t.statusV]);
+    r.push([t.method, t.methodV], [t.to, d.to || RECIPIENTS[l]], [t.who, CONTRACTOR[l]], [t.status, t.statusV]);
     return r;
   }
   function draw(d) {
@@ -106,5 +107,5 @@
     var l = lg(d), t = L[l];
     return '🧾 ' + t.title + ' — ALIEV AI LAB\n' + rows(d).map(function (r) { return r[0] + ': ' + r[1]; }).join('\n');
   }
-  window.AALReceipt = { blob: blob, download: download, text: text, fmtDate: fmtDate, RECIPIENT: RECIPIENT, codeOf: function (order) { return order ? 'AAL-' + String(order).slice(-5).toUpperCase() : ''; } };
+  window.AALReceipt = { blob: blob, download: download, text: text, fmtDate: fmtDate, RECIPIENT: RECIPIENT, recipient: function (l) { return RECIPIENTS[l] || RECIPIENT; }, codeOf: function (order) { return order ? 'AAL-' + String(order).slice(-5).toUpperCase() : ''; } };
 })();
