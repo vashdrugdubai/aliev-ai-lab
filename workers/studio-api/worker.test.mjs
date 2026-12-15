@@ -848,5 +848,31 @@ await t('мудборд: промпты и полные картинки тол�
   eq([store['studio_meta/moodboard'].data.full, (await r2Bytes('private/moodboard/full/002.png')).length, (await r2Bytes('private/moodboard/full/001.png')).length], [2, 3000, 3000], '002 из probe-media, 001 не перезаписан');
 });
 
+await t('Домовой: Haiku по базе знаний, лимит 20 в сутки, потолок $3, вопросы без ответа — в админку', async () => {
+  reset(); put('plans/basic', { name: { ru: 'Базовый' }, price: 4999, features: { ru: ['14 уроков'] } });
+  const ask = (q, dev = 'd1', extra = {}) => W.fetch(new Request('https://studio.example/assistant', { method: 'POST', headers: { Origin: 'https://alievai.com', 'Content-Type': 'application/json', 'CF-Connecting-IP': '1.2.3.4' }, body: JSON.stringify({ q, lang: 'ru', page: '/', dev, ...extra }) }), env);
+  claudeReply = verdict({ answer: 'Базовый стоит 4 999 сом.', known: true, off_topic: false }, { input_tokens: 4000, output_tokens: 100 });
+  let r = await ask('Сколько стоит базовый?', 'd1', { hist: [{ q: 'Привет', a: 'Привет!' }] }); let j = await r.json();
+  eq([r.status, j.a, j.left], [200, 'Базовый стоит 4 999 сом.', 19]);
+  const c = calls.claude[0].body; eq([c.model, c.output_config.format.type, c.messages.length, c.messages[2].content], ['claude-haiku-5-5', 'json_schema', 3, 'Сколько стоит базовый?']);
+  eq([c.system[0].text.includes('4 999 сом'), c.system[0].text.includes('MBank')], [true, true], 'тарифы из plans + база знаний');
+  claudeReply = verdict({ answer: '', known: true, off_topic: true });
+  j = await (await ask('Кто выиграл чемпионат мира?')).json(); eq(j.a, 'Я помогаю только по курсу и студии.');
+  claudeReply = verdict({ answer: 'Не уверен, напишите Айбеку.', known: false, off_topic: false });
+  j = await (await ask('Будет ли курс по монтажу в Premiere?')).json(); eq(j.wa, 1);
+  const un = Object.keys(store).filter((k) => k.startsWith('dmv_unanswered/')); eq(un.length, 1); eq(store[un[0]].data.q, 'Будет ли курс по монтажу в Premiere?');
+  const ad = await (await W.fetch(req('/admin/domovoy', null, 'admin'), env)).json(); eq([ad.list.length, ad.today.n, ad.perUser, ad.capUsd], [1, 3, 20, 3]);
+  eq((await W.fetch(req('/admin/domovoy', null, 'user'), env)).status, 403, 'список — только админу');
+  await W.fetch(req('/admin/domovoy/del', { ids: [ad.list[0].id] }, 'admin'), env); eq(Object.keys(store).filter((k) => k.startsWith('dmv_unanswered/')).length, 0);
+  // 20 в сутки на человека
+  const rl = Object.keys(store).find((k) => k.startsWith('dmv_rl/')); store[rl].data.n = 20; const before = calls.claude.length;
+  j = await (await ask('ещё вопрос')).json(); eq([j.limit, j.left, calls.claude.length], [true, 0, before], 'лимит — без вызова Haiku');
+  j = await (await ask('другой браузер', 'd2')).json(); eq(j.left, 19, 'другой id браузера — свой счёт');
+  // общий потолок $3
+  store[Object.keys(store).find((k) => k.startsWith('studio_meta/dmv-'))].data.usd = 3.01;
+  j = await (await ask('вопрос', 'd3')).json(); eq([j.limit, j.cap], [true, true]);
+  eq((await W.fetch(new Request('https://studio.example/assistant', { method: 'POST', headers: { Origin: 'https://evil.example' }, body: '{"q":"hi"}' }), env)).status, 403, 'чужой сайт');
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
