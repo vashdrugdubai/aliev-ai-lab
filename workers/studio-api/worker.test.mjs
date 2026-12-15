@@ -12,6 +12,7 @@ const TOKENS = {
   user: { localId: 'u1', email: 'client@example.com', emailVerified: true },
   stu: { localId: 's1', email: 'aigerim@alievacademy.com', emailVerified: false },
   fresh: { localId: 'n1', email: 'new@example.com', emailVerified: false, createdAt: String(Date.now()) },
+  freeu: { localId: 'f1', email: 'dana@gmail.com', emailVerified: false },
 };
 
 /* ── поддельный Firestore ── */
@@ -69,6 +70,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url.startsWith('https://cdn.example/')) return new Response(new Uint8Array([0, 0, 0, 1, 2, 3]));
   if (url === 'https://alievai.com/previews/boxing.jpg') return new Response(new Uint8Array([255, 216, 255]), { headers: { 'content-type': 'image/jpeg' } });
   if (url === 'https://ark.ap-southeast.bytepluses.com/api/v3/images/generations') { (calls.seedream ||= []).push(JSON.parse(opt.body)); return Response.json({ data: [{ url: 'https://cdn.example/toon.jpg' }] }); }
+  if (url === 'https://api.resend.com/emails') { (calls.mail ||= []).push({ auth: opt.headers.Authorization, body: JSON.parse(opt.body) }); return Response.json({ id: 'm1' }); }
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
   if (url.startsWith('https://api.telegram.org/') && url.includes('/getUpdates')) { calls.tgUpd = (calls.tgUpd || 0) + 1; return Response.json({ ok: true, result: tgUpdates }); }
   if (url.startsWith('https://api.telegram.org/') && url.includes('/sendPhoto')) { tg.push('PHOTO ' + opt.body.get('caption')); return Response.json({ ok: true }); }
@@ -95,6 +97,7 @@ const cr = (uid) => store[`studio_users/${uid}`]?.data.credits;
 const IMG = 'data:image/jpeg;base64,' + Buffer.from('fakejpeg').toString('base64');
 const JOB = { model: 'mini', duration: 15, ratio: '9:16', prompt: 'A grandmother and a girl fly a kite in the mountains', images: [IMG], consent: true };
 
+const mkD = async () => mod.__testDb('AT');
 let pass = 0, fail = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '—', e.message); } };
 const eq = (a, b, m = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m} ждали ${JSON.stringify(b)}, получили ${JSON.stringify(a)}`); };
@@ -1066,6 +1069,70 @@ await t('15.12 сертификат: условия тарифа, номер, Te
   reset(); put('students/s1', { plan: 'basic', unlockedModules: 1, status: 'blocked' }); eq((await issue()).st, 403);
 });
 
+
+await t('15.12 бесплатный урок: регистрация → students free + Telegram; повтор не дублирует; ученик/админ — отказ; цены студии обычные', async () => {
+  reset();
+  eq((await W.fetch(req('/free/register', { name: 'Д', phone: '+996555123456' }, 'freeu'), env)).status, 400, 'короткое имя');
+  eq((await W.fetch(req('/free/register', { name: 'Дана Т.', phone: '0555' }, 'freeu'), env)).status, 400, 'короткий номер');
+  eq((await W.fetch(req('/free/register', { name: 'Дана Т.', phone: '+996555123456' }, null), env)).status, 401, 'без входа');
+  const r = await W.fetch(req('/free/register', { name: 'Дана Т.', phone: '+996 555 123 456' }, 'freeu'), env); eq(r.status, 200);
+  const st = store['students/f1'].data;
+  eq([st.plan, st.unlockedModules, st.status, st.email, st.phone, st.payType, st.pwAsked], ['free', 0, 'active', 'dana@gmail.com', '+996555123456', 'free', true]);
+  eq(tg.length, 1); eq(tg[0].startsWith('🆓 Бесплатная регистрация: Дана Т., WhatsApp +996555123456'), true, tg[0]);
+  eq((await (await W.fetch(req('/free/register', { name: 'Дана Т.', phone: '+996555123456' }, 'freeu'), env)).json()).already, true); eq(tg.length, 1, 'второй раз не пишем');
+  put('students/s1', { plan: 'basic', status: 'active' });
+  eq((await W.fetch(req('/free/register', { name: 'Айгерим', phone: '+996555123456' }, 'stu'), env)).status, 409, 'уже ученик');
+  eq((await W.fetch(req('/free/register', { name: 'Админ', phone: '+996555123456' }, 'admin'), env)).status, 409, 'админ');
+  put('studio_users/f1', { credits: 1000 });
+  eq((await (await W.fetch(req('/jobs', { ...JOB, model: 'seed2' }, 'freeu'), env)).json()).charged, 299, 'бесплатный урок — цена клиента, не ×1,3');
+});
+await t('15.12 бесплатный урок: лимит 5 регистраций в сутки с IP; Turnstile при секрете', async () => {
+  reset();
+  for (let i = 0; i < 5; i++) { TOKENS['fx' + i] = { localId: 'fx' + i, email: `fx${i}@gmail.com` }; eq((await W.fetch(req('/free/register', { name: 'Гость ' + i, phone: '+996555000111' }, 'fx' + i), env)).status, 200); }
+  TOKENS.fx9 = { localId: 'fx9', email: 'fx9@gmail.com' };
+  eq((await W.fetch(req('/free/register', { name: 'Гость 9', phone: '+996555000111' }, 'fx9'), env)).status, 429);
+  reset({ TURNSTILE_SECRET: 's' });
+  eq((await W.fetch(req('/free/register', { name: 'Дана', phone: '+996555123456' }, 'freeu'), env)).status, 403, 'без токена');
+  eq((await W.fetch(req('/free/register', { name: 'Дана', phone: '+996555123456', ts: 'good' }, 'freeu'), env)).status, 200, 'с токеном');
+});
+await t('15.12 бесплатный урок: просмотр → через 24 ч письмо (раз), без ключа — только отметка; купивших не трогаем', async () => {
+  reset({ RESEND_API_KEY: 'rk', MAIL_FROM: 'ALIEV AI LAB <hello@alievai.com>' });
+  await W.fetch(req('/free/register', { name: 'Дана Т.', phone: '+996555123456' }, 'freeu'), env);
+  const v = await (await W.fetch(req('/free/viewed', {}, 'freeu'), env)).json(); eq(!!v.viewedAt, true);
+  const at = Date.parse(store['students/f1'].data.freeViewedAt);
+  const v2 = await (await W.fetch(req('/free/viewed', {}, 'freeu'), env)).json(); eq(Date.parse(v2.viewedAt), at, 'время не сдвигается');
+  const ten = (ms) => Math.ceil(ms / 600e3) * 600e3;
+  eq(await mod.freeRemindTick(env, await mkD(), ten(at + 23 * 3600e3)), 0, 'рано');
+  const runAt = ten(at + 24 * 3600e3 + 60e3);
+  eq(await mod.freeRemindTick(env, await mkD(), runAt), 1);
+  eq(calls.mail.length, 1); eq(calls.mail[0].body.to, ['dana@gmail.com']); eq(calls.mail[0].body.subject, 'Продолжим? Следующий шаг — твой герой');
+  eq(store['students/f1'].data.freeRemindMail, 'sent');
+  eq(await mod.freeRemindTick(env, await mkD(), runAt + 600e3), 0, 'второй раз не шлём'); eq(calls.mail.length, 1);
+  // без ключа и с логином @alievai.com — письмо не уходит
+  reset(); TOKENS.fa = { localId: 'fa', email: 'x@alievai.com' };
+  await W.fetch(req('/free/register', { name: 'Логин', phone: '+996555123456' }, 'fa'), env); await W.fetch(req('/free/viewed', {}, 'fa'), env);
+  const at2 = Date.parse(store['students/fa'].data.freeViewedAt);
+  eq(await mod.freeRemindTick(env, await mkD(), ten(at2 + 25 * 3600e3)), 1); eq(store['students/fa'].data.freeRemindMail, 'no_mail'); eq(calls.mail, undefined);
+});
+await t('15.12 бесплатный урок: разово ставим free уроку 1 модуля 1 (не интро), второй раз не трогаем', async () => {
+  reset(); put('lessons/m1-l0', { module: 1, num: 0, intro: true }); put('lessons/m1-l1', { module: 1, num: 1 }); put('lessons/m1-l2', { module: 1, num: 2 }); put('lessons/m2-l1', { module: 2, num: 1 });
+  eq(await mod.freeSeedTick(await mkD()), 'm1-l1'); eq(store['lessons/m1-l1'].data.free, true); eq(store['lessons/m2-l1'].data.free, undefined);
+  store['lessons/m1-l1'].data.free = false; eq(await mod.freeSeedTick(await mkD()), null); eq(store['lessons/m1-l1'].data.free, false, 'админ снял — не возвращаем');
+});
+await t('15.12 бесплатный урок → покупка из кабинета: в заявке uid, подтверждение — тот же ученик, Telegram с пометкой', async () => {
+  reset(); put('plans/basic', { price: 4999 });
+  await W.fetch(req('/free/register', { name: 'Дана Т.', phone: '+996555123456' }, 'freeu'), env);
+  const o = await (await W.fetch(req('/course/order', { plan: 'basic', name: 'Дана Т.', phone: '+996555123456' }, 'freeu'), env)).json();
+  const od = store['course_orders/' + o.order].data; eq([od.uid, od.email, od.fromFree], ['f1', 'dana@gmail.com', true]);
+  const o2 = await (await W.fetch(req('/course/order', { plan: 'basic', name: 'Аноним', phone: '+996555123456' }, null), env)).json();
+  eq(store['course_orders/' + o2.order].data.uid, undefined, 'без входа — без uid');
+  const L = await (await W.fetch(req('/admin/course-orders?status=all', null, 'admin'), env)).json(); eq(L.list.find((x) => x.order === o.order).uid, 'f1');
+  store['students/f1'].data.plan = 'basic'; store['students/f1'].data.unlockedModules = 1;   // админка подняла тариф
+  tg.length = 0;
+  eq((await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 'f1', login: 'dana@gmail.com', password: '' }, 'admin'), env)).status, 200);
+  eq(store['free_leads/f1'].data.converted, true); eq(tg.some((x) => x.includes('🆓 Пришёл с бесплатного урока 1')), true, tg.join('|'));
+  const s = await (await W.fetch(req(`/course/status?order=${o.order}&key=${o.key}`, null, null), env)).json(); eq([s.status, s.own, s.access.login], ['paid', true, 'dana@gmail.com']);
+});
 await t('15.12 автопроверка кабинета: вход только по OIDC GitHub этого workflow из main; карточка тестового ученика; кто входил в окно', async () => {
   const { privateKey: gk, publicKey: gp } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = { ...gp.export({ format: 'jwk' }), kid: 'k1' }, keys = async () => ({ keys: [jwk] });

@@ -45,7 +45,7 @@ import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.94';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.95';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -196,6 +196,7 @@ function db(token) {
     },
   };
 }
+export const __testDb = db;   // для тестов (cron с поддельным Firestore)
 const upd = (path, fields, opts = {}) => ({ update: { name: docName(path), fields: toFields(fields) },
   ...(opts.merge ? { updateMask: { fieldPaths: Object.keys(fields) } } : {}),
   ...(opts.updateTime ? { currentDocument: { updateTime: opts.updateTime } } : {}),
@@ -256,9 +257,9 @@ async function creditOrder(D, id, o, by) {
     upd(`studio_users/${o.data.uid}/history/${id}`, { kind: 'topup', credits: o.data.credits, amount: o.data.amount, method: 'mbank', at: new Date() })]);
 }
 
-// Ученик курса = есть в базе кабинета (students/{uid}) и не заблокирован → наценка ×1.3
+// Ученик курса = есть в базе кабинета (students/{uid}), не «бесплатный урок» (15.12) и не заблокирован → наценка ×1.3
 async function isStudent(D, uid) {
-  try { const s = await D.get(`students/${uid}`); return !!s && s.data.status !== 'blocked' && !s.data.blockReason; } catch (e) { return false; }
+  try { const s = await D.get(`students/${uid}`); return !!s && s.data.plan !== 'free' && s.data.status !== 'blocked' && !s.data.blockReason; } catch (e) { return false; }
 }
 
 /* ───────── устройства ученика (кабинет + студия) ─────────
@@ -597,7 +598,10 @@ async function courseRoutes(req, env, D, path, url, origin, ctx) {
     if ((await rlHit(D, 'order', clientIp(req))).over) { await botAlert(env, D, 'orderlim', req, `больше ${RL.order[0]} заявок на курс за час`); return json(429, { error: 'too_many' }, origin); }
     await botCount(env, D, 'order', req, (n) => `${n} заявок на курс с одного IP за час (последняя: ${name}, ${phone})`);
     const id = 'co' + Date.now().toString(36) + rand(3), key = rand(16), code = courseCode(id);
-    await D.commit([upd(`course_orders/${id}`, { plan, planName: COURSE_PLANS[plan].name, amount: price, currency: 'KGS', name, phone, code, key, status: 'new', createdAt: new Date() }, { mustNotExist: true }),
+    // 15.12: покупка из кабинета после бесплатного урока — запоминаем аккаунт, админка поднимет тариф ему же (без нового логина)
+    let freeAcc = {}; try { const tk = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); const fm = tk && await whoAmI(tk);
+      const fs = fm && (await D.get(`students/${fm.uid}`))?.data; if (fs && fs.plan === 'free' && fs.status !== 'deleted') freeAcc = { uid: fm.uid, email: fm.email, fromFree: true }; } catch (e) {}
+    await D.commit([upd(`course_orders/${id}`, { plan, planName: COURSE_PLANS[plan].name, amount: price, currency: 'KGS', name, phone, code, key, status: 'new', createdAt: new Date(), ...freeAcc }, { mustNotExist: true }),
       upd(rl, { n: Number(r0?.data.n || 0) + 1, at: new Date() })]);
     return json(200, { order: id, key, code, amount: price }, origin);
   }
@@ -617,10 +621,100 @@ async function courseRoutes(req, env, D, path, url, origin, ctx) {
     const out = { status: o.data.status, plan: o.data.plan, planName: o.data.planName, amount: o.data.amount, code: o.data.code };
     if (o.data.status === 'paid' && o.data.doneAt) out.paidAt = o.data.doneAt;   // 15.12: дата для электронного подтверждения оплаты
     if (o.data.status === 'paid' && o.data.access) out.access = o.data.access;
+    if (o.data.fromFree) out.own = true;   // логин и пароль прежние (бесплатный аккаунт), нового пароля нет
     if (o.data.status === 'declined') out.note = o.data.note || '';
     return json(200, out, origin);
   }
   return null;
+}
+/* ───────── бесплатный урок 1 (решение автора 15.12) ─────────
+   Главная → «Смотреть первый урок бесплатно» → имя, WhatsApp, почта, пароль (аккаунт Firebase создаёт сам сайт) →
+   POST /free/register: сервер создаёт students/{uid} с тарифом 'free' (модулей 0, открыт только урок с флагом lessons.free) →
+   автору в Telegram «🆓 Бесплатная регистрация». Кабинет после просмотра урока 1 зовёт POST /free/viewed;
+   через 24 ч cron пишет ученику письмо «Продолжим? Следующий шаг — твой герой» (если есть RESEND_API_KEY), в кабинете — плашка.
+   Купил курс → в заявке uid бесплатного аккаунта, админка поднимает тариф этому же ученику (новый логин не нужен). */
+export const FREE_REMIND_MS = 24 * 3600e3;
+export const FREE_REG_IP_DAY = 5;           // бесплатных регистраций в сутки с одного IP
+const realMail = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && !/@(alievai|alievacademy)\.com$/i.test(e);
+export const freeRegText = (name, phone, email) => `🆓 Бесплатная регистрация: ${name}, WhatsApp ${phone}` + (email ? `\nПочта: ${email}` : '');
+async function freeRoutes(req, env, D, me, path, origin, ctx) {
+  const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  if (path === '/free/register') {
+    if (me.admin) return json(409, { error: 'admin' }, origin);
+    const s = await D.get(`students/${me.uid}`);
+    if (s) return s.data.plan === 'free' ? json(200, { ok: true, already: true }, origin) : json(409, { error: 'student', plan: s.data.plan || '' }, origin);
+    const name = cleanName(b.name), phone = cleanPhone(b.phone);
+    if (name.length < 2) return json(400, { error: 'bad_name' }, origin);
+    if (phone.replace(/\D/g, '').length < 9) return json(400, { error: 'bad_phone' }, origin);
+    if (!me.email) return json(400, { error: 'no_email' }, origin);
+    const bad = await tsGuard(env, D, req, b.ts, 'бесплатный урок', origin); if (bad) return bad;
+    if ((await rlHit(D, 'freereg', clientIp(req), [FREE_REG_IP_DAY, 86400])).over) {
+      await botAlert(env, D, 'freereg', req, `больше ${FREE_REG_IP_DAY} бесплатных регистраций за сутки (${name}, ${phone})`); return json(429, { error: 'too_many' }, origin); }
+    const now = new Date();
+    try {
+      await D.commit([upd(`students/${me.uid}`, { name, email: me.email, phone, plan: 'free', status: 'active', unlockedModules: 0, payType: 'free', freeAt: now, createdAt: now, pwAsked: true, source: 'free' }, { mustNotExist: true }),
+        upd(`free_leads/${me.uid}`, { uid: me.uid, name, phone, email: me.email, at: now, viewedAt: null, remindAt: null, converted: false })]);
+    } catch (e) { if (e.status === 400 || e.status === 409) return json(200, { ok: true, already: true }, origin); throw e; }
+    await tgCourse(env, D, freeRegText(name, phone, me.email), ctx);
+    return json(200, { ok: true }, origin);
+  }
+  if (path === '/free/viewed') {
+    const s = await D.get(`students/${me.uid}`); if (!s || s.data.plan !== 'free') return json(200, { ok: true, skip: true }, origin);
+    if (s.data.freeViewedAt) return json(200, { ok: true, viewedAt: s.data.freeViewedAt }, origin);
+    const now = new Date();
+    await D.commit([upd(`students/${me.uid}`, { freeViewedAt: now }, { merge: true }), upd(`free_leads/${me.uid}`, { viewedAt: now }, { merge: true })]);
+    return json(200, { ok: true, viewedAt: now.toISOString() }, origin);
+  }
+  if (path === '/free/remind-seen') {   // ученик закрыл плашку «Продолжим?» в кабинете
+    const s = await D.get(`students/${me.uid}`); if (!s || s.data.plan !== 'free') return json(200, { ok: true, skip: true }, origin);
+    await D.commit([upd(`students/${me.uid}`, { freeRemindSeenAt: new Date() }, { merge: true })]);
+    return json(200, { ok: true }, origin);
+  }
+  return json(404, { error: 'not_found' }, origin);
+}
+// разово после деплоя: флаг free у урока 1 модуля 1 (не интро). Дальше флаг ставит/снимает админ в /dubai → «Уроки»
+export async function freeSeedTick(D) {
+  if ((await D.get('studio_meta/freeseed'))) return null;
+  const L = (await D.list('lessons', '?pageSize=300')).filter((l) => Number(l.data.module) === 1 && Number(l.data.num) === 1 && l.data.intro !== true);
+  if (L.length !== 1) { await D.commit([upd('studio_meta/freeseed', { done: false, found: L.map((l) => l.id), at: new Date() })]); return null; }
+  await D.commit([upd(`lessons/${L[0].id}`, { free: true }, { merge: true }), upd('studio_meta/freeseed', { done: true, lesson: L[0].id, at: new Date() })]);
+  return L[0].id;
+}
+export function freeMail(name) {
+  const n = String(name || '').split(' ')[0] || '';
+  const subject = 'Продолжим? Следующий шаг — твой герой';
+  const url = 'https://alievai.com/kabinet?utm_source=email&utm_medium=free24&utm_campaign=urok1';
+  const text = `${n ? n + ', привет' : 'Привет'}!\n\nВчера ты посмотрел(а) первый урок ALIEV AI LAB. Следующий шаг — твой герой: в уроке 5 он оживает в студии за пару минут.\n\nПродолжить курс: ${url}\n\nАйбек Алиев, ALIEV AI LAB\nWhatsApp: +971 589 300 286`;
+  const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#07070c;color:#f5f5f7;padding:28px"><div style="max-width:520px;margin:0 auto;background:#111113;border:1px solid #2a2a2e;border-radius:18px;padding:26px">`
+    + `<div style="color:#2dd4bf;font-size:12px;letter-spacing:.18em;text-transform:uppercase">ALIEV AI LAB</div><h1 style="font-size:24px;margin:10px 0 12px">Продолжим? Следующий шаг — твой герой</h1>`
+    + `<p style="color:#d2d2d7;line-height:1.55">${n ? escHtml(n) + ', ты' : 'Ты'} посмотрел(а) первый урок. Дальше — свой герой: в уроке 5 он оживает в студии за пару минут.</p>`
+    + `<p style="margin:22px 0"><a href="${url}" style="display:inline-block;background:#f5f5f7;color:#000;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:999px">Продолжить курс</a></p>`
+    + `<p style="color:#8e8e93;font-size:13px">Айбек Алиев · WhatsApp +971 589 300 286</p></div></div>`;
+  return { subject, text, html };
+}
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// письмо через Resend (секрет RESEND_API_KEY, отправитель MAIL_FROM — домен alievai.com подтверждён в Resend). Нет ключа → только плашка в кабинете
+async function sendMail(env, to, m) {
+  if (!env.RESEND_API_KEY) return 'no_key';
+  try {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.MAIL_FROM || 'ALIEV AI LAB <hello@alievai.com>', to: [to], subject: m.subject, text: m.text, html: m.html, reply_to: 'aybek.alliev@gmail.com' }) });
+    return r.ok ? 'sent' : 'fail ' + r.status;
+  } catch (e) { return 'fail'; }
+}
+// cron раз в 10 мин: через 24 ч после просмотра урока 1 — письмо (один раз). Купившие и удалённые — пропускаем
+export async function freeRemindTick(env, D, now = Date.now()) {
+  if (new Date(now).getUTCMinutes() % 10 !== 0) return 0;
+  let n = 0;
+  for (const l of await D.list('free_leads', '?pageSize=300')) {
+    const d = l.data; if (d.converted || d.remindAt || !d.viewedAt || now - Date.parse(d.viewedAt) < FREE_REMIND_MS) continue;
+    const s = (await D.get(`students/${l.id}`))?.data;
+    if (!s || s.plan !== 'free' || s.status === 'deleted' || s.status === 'blocked') { await D.commit([upd(`free_leads/${l.id}`, { converted: !!s && s.plan !== 'free', remindAt: new Date(now), mail: 'skip' }, { merge: true })]); continue; }
+    const mail = realMail(d.email || s.email || '') ? await sendMail(env, d.email || s.email, freeMail(s.name || d.name)) : 'no_mail';
+    await D.commit([upd(`free_leads/${l.id}`, { remindAt: new Date(now), mail }, { merge: true }), upd(`students/${l.id}`, { freeRemindAt: new Date(now), freeRemindMail: mail }, { merge: true })]);
+    n++; if (n >= 20) break;
+  }
+  return n;
 }
 async function courseAdmin(req, env, D, me, path, url, origin) {
   if (req.method === 'GET' && path === '/admin/course-orders') {
@@ -645,14 +739,15 @@ async function courseAdmin(req, env, D, me, path, url, origin) {
     if (!st) return json(404, { error: 'no_student' }, origin);
     const login = String(b.login || st.data.email || '').slice(0, 80), password = String(b.password || '').slice(0, 64);
     await D.commit([upd(`course_orders/${id}`, { status: 'paid', uid, access: { login, password }, doneBy: me.email, doneAt: new Date() }, { merge: true, updateTime: o.updateTime }),
-      upd(`students/${uid}`, { courseOrder: id, paidAmount: o.data.amount, paidAt: new Date(), phone: o.data.phone }, { merge: true })]);
+      upd(`students/${uid}`, { courseOrder: id, paidAmount: o.data.amount, paidAt: new Date(), phone: o.data.phone }, { merge: true }),
+      ...(o.data.fromFree && o.data.uid === uid ? [upd(`free_leads/${uid}`, { converted: true, convertedAt: new Date(), order: id }, { merge: true })] : [])]);
     let credits = Number(COURSE_CREDITS[o.data.plan] || 0);
     if (credits) { try { await adminCredit(D, uid, credits, me.email, `Курс, тариф «${o.data.planName}»: кредиты студии`); } catch (e) { credits = 0; console.log('course credits', e.message); } }
     if (o.data.plan === 'group') {
       try { const pg = await D.get('plans/group'); const sl = pg?.data.seatsLeft;
         if (typeof sl === 'number' && sl > 0) await D.commit([upd('plans/group', { seatsLeft: sl - 1 }, { merge: true, updateTime: pg.updateTime })]); } catch (e) {}
     }
-    await tgCourse(env, D, `✅ Оплата курса подтверждена\n${o.data.name || st.data.name || '—'} · ${login}\nТариф: ${PLAN_RU[o.data.plan] || o.data.planName || o.data.plan} · ${o.data.amount} сом · код ${o.data.code || '—'}` + (credits ? `\nКредиты студии: +${credits}` : '') + (o.data.phone ? `\nWhatsApp: ${o.data.phone}` : ''));
+    await tgCourse(env, D, `✅ Оплата курса подтверждена\n${o.data.name || st.data.name || '—'} · ${login}\nТариф: ${PLAN_RU[o.data.plan] || o.data.planName || o.data.plan} · ${o.data.amount} сом · код ${o.data.code || '—'}` + (credits ? `\nКредиты студии: +${credits}` : '') + (o.data.phone ? `\nWhatsApp: ${o.data.phone}` : '') + (o.data.fromFree ? '\n🆓 Пришёл с бесплатного урока 1' : ''));
     return json(200, { ok: true, status: 'paid', credits }, origin);
   }
   return json(404, { error: 'not_found' }, origin);
@@ -852,7 +947,7 @@ async function certIssue(env, D, me, ctx) {
   return { status: 409, body: { error: 'busy' } };
 }
 // Названия тарифов (14.12 поменяли местами: mentor = «Мини-группа», group = «С наставником»)
-export const PLAN_RU = { basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником' };
+export const PLAN_RU = { basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником', free: 'Бесплатный урок' };
 // Курс → автору в Telegram без приставки «ALIEV Studio» (новый ученик, оплата подтверждена)
 async function tgCourse(env, D, text, ctx) {
   console.log('NOTIFY', text);
@@ -2205,6 +2300,8 @@ export default {
     try { if (!env.__NO_DOLL) await brothersKlingTick(env, D); } catch (e) { console.log('brotherskling', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
     try { await rlCleanTick(D); } catch (e) { console.log('rlclean', e.message); }
+    try { await freeRemindTick(env, D); } catch (e) { console.log('freeremind', e.message); }
+    try { await freeSeedTick(D); } catch (e) { console.log('freeseed', e.message); }
   },
 
   async fetch(req, env, ctx) {
@@ -2362,6 +2459,9 @@ export default {
       return json(200, { ok: true, deleted: ids.length }, origin);
     }
     // один активный вход: кабинет и студия зовут при входе (/auth/login) и проверяют сессию (/auth/check) — до проверки «студия закрыта»
+    if (req.method === 'POST' && path.startsWith('/free/')) {
+      try { return await freeRoutes(req, env, D, me, path, origin, ctx); } catch (e) { console.log('free', e.message); return json(500, { error: 'server' }, origin); }
+    }
     if (req.method === 'POST' && path === '/auth/login') {
       try { const r = await authLogin(env, D, me, await req.json().catch(() => ({})), req.cf, ctx); return json(r.status, r.body, origin); }
       catch (e) { console.log('auth', e.message); return json(500, { error: 'server' }, origin); }
