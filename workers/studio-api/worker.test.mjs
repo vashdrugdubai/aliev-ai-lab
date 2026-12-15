@@ -810,26 +810,28 @@ await t('ДЗ: /course/homework-notify — только mentor/group, тольк
   eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l4' }, 'user'), env)).status, 200, 'флаг review главнее списка');
 });
 
-await t('мудборд: промпты и полные картинки только вошедшим, заливка PNG только с ключом и один раз, /m/ private не отдаёт', async () => {
+await t('мудборд: промпты и полные картинки только вошедшим, заливка PNG только админ и один раз, /m/ private не отдаёт', async () => {
   reset();
   const jwk = (await (await W.fetch(req('/tplkey', null, null), env)).json()).jwk;
   const pub = await crypto.subtle.importKey('jwk', jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
   const ak = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12)), b64 = (u) => Buffer.from(u).toString('base64');
-  const UP = 'ab'.repeat(16), list = [1, 2, 3].map((k) => ({ n: '00' + k, p: 'prompt ' + k, a: '--v 7' })).concat([{ n: 'bad', p: 'x' }]);
+  const J = '11111111-2222-3333-4444-555555555555', list = [1, 2, 3].map((k) => ({ n: '00' + k, p: 'prompt ' + k, a: '--v 7', j: J, i: k })).concat([{ n: 'bad', p: 'x', j: J, i: 0 }]);
   env.__MB_ENC = { k: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', ak)))), iv: b64(iv),
-    ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, new TextEncoder().encode(JSON.stringify({ list, up: UP }))))) };
+    ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, new TextEncoder().encode(JSON.stringify({ list }))))) };
   eq((await W.fetch(req('/moodboard/data', null, 'user'), env)).status, 503, 'до cron — не готово');
   await W.scheduled({}, env, {}); eq([store['studio_meta/moodboard'].data.total, store['studio_meta/moodboard'].data.full], [3, 0]);
   const png = new Uint8Array(3000); png.set([0x89, 0x50, 0x4e, 0x47]);
-  const upl = (n, key, body = png) => W.fetch(new Request('https://studio.example/moodboard/upload/' + n, { method: 'POST', headers: { Origin: O, 'Content-Type': 'image/png', ...(key ? { Authorization: 'MB ' + key } : {}) }, body }), env);
-  eq((await upl('001', null)).status, 403, 'без ключа'); eq((await upl('001', 'cd'.repeat(16))).status, 403, 'чужой ключ');
-  eq((await upl('001', UP, new Uint8Array(3000))).status, 400, 'не PNG'); eq((await upl('009', UP)).status, 404);
-  eq((await upl('001', UP)).status, 200); eq((await upl('001', UP)).status, 409, 'второй раз не перезаписать');
-  eq(store['studio_meta/moodboard'].data.full, 1);
+  const upl = (n, tok, body = png) => W.fetch(new Request('https://studio.example/moodboard/upload/' + n, { method: 'POST', headers: { Origin: O, 'Content-Type': 'image/png', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body }), env);
+  eq((await upl('001', null)).status, 401, 'без входа'); eq((await upl('001', 'user')).status, 403, 'не админ');
+  eq((await W.fetch(req('/moodboard/src', null, 'user'), env)).status, 403, 'адреса CDN — только админу');
+  const src = await (await W.fetch(req('/moodboard/src', null, 'admin'), env)).json(); eq([src.total, src.need.length, src.need[0].url], [3, 3, `https://cdn.midjourney.com/${J}/0_1.png`]);
+  eq((await upl('001', 'admin', new Uint8Array(3000))).status, 400, 'не PNG'); eq((await upl('009', 'admin')).status, 404);
+  eq((await upl('001', 'admin')).status, 200); eq((await upl('001', 'admin')).status, 409, 'второй раз не перезаписать');
+  eq([store['studio_meta/moodboard'].data.full, (await (await W.fetch(req('/moodboard/src', null, 'admin'), env)).json()).need.length], [1, 2]);
   eq((await W.fetch(req('/moodboard/data', null, null), env)).status, 401, 'без входа промптов нет');
   eq((await W.fetch(req('/moodboard/full/001', null, null), env)).status, 401, 'без входа картинки нет');
   const d = await (await W.fetch(req('/moodboard/data', null, 'stu'), env)).json();
-  eq([d.list.length, d.list[0], JSON.stringify(d).includes(UP)], [3, { n: '001', p: 'prompt 1', a: '--v 7' }, false], 'ученик видит промпт, ключ заливки не отдаём');
+  eq([d.list.length, d.list[0], JSON.stringify(d).includes(J)], [3, { n: '001', p: 'prompt 1', a: '--v 7' }, false], 'ученик видит промпт, адрес CDN не отдаём');
   const f = await W.fetch(req('/moodboard/full/001', null, 'user'), env); eq([f.status, f.headers.get('Content-Type'), (await f.arrayBuffer()).byteLength], [200, 'image/png', 3000], 'клиент студии скачивает');
   eq((await W.fetch(req('/moodboard/full/002', null, 'user'), env)).status, 404, 'ещё не залита');
   eq((await W.fetch(req('/m/private/moodboard/full/001.png', null, null), env)).status, 404, '/m/ не отдаёт private');
