@@ -418,8 +418,7 @@ await t('шаблон с лицами: с реальным фото → Kling 3.
   eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).tplSoon.includes('boxing'), true, 'до KLING_FACES=on клиентам ещё «Скоро»');
   eq((await (await W.fetch(req('/me', null), env)).json()).tplSoon.length, 0, 'админу открыто');
   reset({ OPEN: 'students', KLING_API_KEY: 'k', KLING_FACES: 'on' }); put('students/u1', { status: 'active' }); put('studio_users/u1', { credits: 2000 });
-  const me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq([me.tplSoon, me.tplPhoto.boxing], [['onephoto'], 'kling30'], 'клиенту «Скоро» только «Одно фото — 10 образов»');
-  eq((await W.fetch(req('/jobs', { ...JOB, model: 'seed25', duration: 15, tpl: 'onephoto' }, 'user'), env)).status, 409);
+  const me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq([me.tplSoon, me.tplPhoto.boxing, me.tplModel.onephoto, me.stuMk], [[], 'kling30', 'kling30o', 1.3], '15.12: «Одно фото» открыт на Kling 3.0 Omni');
   provReply = (url, opt) => /billing/.test(url) ? Response.json({ code: 0, data: { result: { detail: [{ task_id: 'x', deduction_time: 1, deduction_amount: 4.5, unit_before_deduction: 88, unit_after_deduction: 83.5 }] } } })
     : /costs/.test(url) ? Response.json({ data: {} }) : opt.method === 'POST' ? Response.json({ code: 0, data: { id: 'kt1' } }) : Response.json({ data: [{ status: 'running' }] });
   const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', res: '1080p', duration: 15, tpl: 'boxing' }, 'user'), env)).json();
@@ -427,6 +426,12 @@ await t('шаблон с лицами: с реальным фото → Kling 3.
   eq(calls.prov.some((c) => /image-to-video\/kling-3\.0/.test(c.url)), true); eq(store['studio_meta/kling'].data.left, 70);
   const n = calls.prov.length, j2 = await (await W.fetch(req('/jobs', { ...JOB, model: 'flash25', duration: 15, tpl: 'boxing', images: [] }, 'user'), env)).json();
   eq(j2.jobs[0].model, 'flash25'); eq(calls.prov.length, n, 'без фото Kling не вызываем');
+  // 15.12 «Одно фото — 10 образов»: страница шлёт что угодно (даже Seedance) → сервер ставит Kling 3.0 Omni 720p 16:9, ученик ×1,3
+  const c0 = calls.prov.length, j3 = await (await W.fetch(req('/jobs', { ...JOB, model: 'seed25', res: '1080p', duration: 15, ratio: '16:9', tpl: 'onephoto' }, 'user'), env)).json();
+  eq([j3.jobs[0].model, j3.jobs[0].res, j3.charged], ['kling30o', '720p', 149]);
+  const op = calls.prov.slice(c0).find((c) => c.method === 'POST' && /omni-video\/kling-3\.0-omni/.test(c.url));
+  eq([op.body.settings.aspect_ratio, op.body.settings.duration, /@image_1/.test(op.body.contents[0].text), op.body.contents.filter((c) => c.type === 'refer_image').length], ['16:9', 15, true, 1]);
+  eq([mod.videoPrice('kling30o', 15, false, '720p', '16:9'), mod.videoPrice('kling30o', 15, true, '720p', '16:9')], [169, 149], 'клиент 169, ученик 149');
   eq(mod.videoPrice('kling30', 5), 79); eq(mod.videoPrice('kling30', 10), 139); eq(mod.videoPrice('kling30', 15), 189);
   eq(mod.videoPrice('kling30', 5, true), 69); eq(mod.videoPrice('kling30', 10, true), 119); eq(mod.videoPrice('kling30', 15, true), 169);
 });
