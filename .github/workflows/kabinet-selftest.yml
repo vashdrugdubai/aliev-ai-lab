@@ -27,14 +27,14 @@ jobs:
     if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'github-pages')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # готовый образ с браузером: установка за секунды вместо ~12 минут (версия npm-пакета ниже должна совпадать)
+    container: { image: 'mcr.microsoft.com/playwright:v1.66.0-noble', options: '--user 1001' }
     steps:
       - uses: actions/checkout@v5
         with: { sparse-checkout: .github/selftest }
-      - uses: actions/setup-node@v5
-        with: { node-version: 24 }
       - name: Playwright
         working-directory: .github/selftest
-        run: npm install --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+        run: npm install --no-audit --no-fund playwright@1.66.0
       - name: Список входов (по запросу) → Telegram автору
         # по кнопке (поля logins_*) или файлом .github/selftest/logins-request.json {from,to,why} в main
         if: (github.event_name == 'workflow_dispatch' && inputs.logins_from != '') || (github.event_name == 'push' && hashFiles('.github/selftest/logins-request.json') != '')
