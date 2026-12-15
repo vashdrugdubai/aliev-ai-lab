@@ -1028,5 +1028,42 @@ await t('15.12 защита от ботов: Turnstile, «человек» дл�
   eq([!!store['rl/old'], !!store['rl/new']], [false, true]);
 });
 
+await t('15.12 сертификат: условия тарифа, номер, Telegram, проверка по номеру', async () => {
+  const rq = (path, body, token) => new Request('https://studio.example' + path, { method: body ? 'POST' : 'GET', headers: { Origin: O, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const issue = async (tk = 'stu') => { const r = await W.fetch(rq('/course/cert-issue', {}, tk), env); return { st: r.status, j: await r.json() }; };
+  reset();
+  put('lessons/m1-l0', { module: 1, num: 0, intro: true, hidden: false, title: 'Интро' });
+  put('lessons/m1-l1', { module: 1, num: 1, hidden: false });
+  put('lessons/m1-l5', { module: 1, num: 5, hidden: false, hwReview: true });
+  put('lessons/m1-l9', { module: 1, num: 9, hidden: true });
+  put('lessons/m2-l1', { module: 2, num: 1, hidden: false, hwReview: true });
+  // Базовый: модуль 1, без интро и скрытых, ДЗ не нужны
+  put('students/s1', { plan: 'basic', unlockedModules: 1, email: 'aigerim@alievai.com', name: 'Айгерим', consentName: 'Асанова Айгерим Маратовна', viewedLessons: ['m1-l1'] });
+  let r = await issue(); eq([r.st, r.j.error, r.j.lessonsLeft], [409, 'not_ready', 1]);
+  eq((await W.fetch(rq('/course/cert-issue', {}), env)).status, 401, 'без входа');
+  store['students/s1'].data.viewedLessons = ['m1-l1', 'm1-l5'];
+  r = await issue(); eq(r.st, 200); eq(mod.CERT_RE.test(r.j.no), true, r.j.no); eq(r.j.name, 'Асанова Айгерим Маратовна', 'ФИО из подписанных правил');
+  eq(store['certificates/' + r.j.no].data.status, 'valid'); eq(store['students/s1'].data.certNo, r.j.no);
+  eq(tg.filter((x) => /Сертификат выдан/.test(x) && x.includes(r.j.no)).length, 1, 'Telegram');
+  const again = await issue(); eq([again.st, again.j.no, !!again.j.new], [200, r.j.no, false], 'повтор — тот же номер, без нового TG');
+  eq(tg.filter((x) => /Сертификат выдан/.test(x)).length, 1);
+  // проверка по номеру
+  let p = await (await W.fetch(rq('/public/cert?n=' + r.j.no.toLowerCase()), env)).json(); eq([p.found, p.valid, p.planName, p.name], [true, true, 'Базовый', 'Асанова Айгерим Маратовна']);
+  eq(p.email, undefined, 'почта наружу не уходит'); eq(p.uid, undefined);
+  eq((await W.fetch(rq('/public/cert?n=AAL-26-ZZZZZZ'), env)).status, 404); eq((await W.fetch(rq('/public/cert?n=hack'), env)).status, 404);
+  store['certificates/' + r.j.no].data.status = 'revoked'; p = await (await W.fetch(rq('/public/cert?n=' + r.j.no), env)).json(); eq(p.valid, false, 'отозван');
+  // С наставником: все модули + все ДЗ на разбор приняты
+  reset();
+  put('lessons/m1-l1', { module: 1, num: 1, hidden: false }); put('lessons/m1-l5', { module: 1, num: 5, hidden: false, hwReview: true }); put('lessons/m2-l1', { module: 2, num: 1, hidden: false, hwReview: true });
+  put('students/s1', { plan: 'group', unlockedModules: 3, email: 'aigerim@alievai.com', name: 'Айгерим Асанова', viewedLessons: ['m1-l1', 'm1-l5', 'm2-l1'] });
+  put('homework/s1_m1-l5', { uid: 's1', lessonId: 'm1-l5', status: 'checked' }); put('homework/s1_m2-l1', { uid: 's1', lessonId: 'm2-l1', status: 'submitted' });
+  r = await issue(); eq([r.st, r.j.hwLeft, r.j.lessonsLeft], [409, 1, 0], 'ДЗ ещё не принято');
+  store['homework/s1_m2-l1'].data.status = 'checked';
+  r = await issue(); eq(r.st, 200); eq(r.j.name, 'Айгерим Асанова', 'без подписи правил — имя из карточки'); eq(r.j.plan, 'group');
+  eq(tg.some((x) => /С наставником/.test(x) && /ДЗ приняты/.test(x)), true);
+  // заблокированный — нет
+  reset(); put('students/s1', { plan: 'basic', unlockedModules: 1, status: 'blocked' }); eq((await issue()).st, 403);
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

@@ -708,6 +708,48 @@ async function tgPhoto(env, dataUrl, caption) {
   fd.append('chat_id', String(chat)); fd.append('caption', caption.slice(0, 1000)); fd.append('photo', new Blob([bin], { type: 'image/png' }), 'podpis.png');
   const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendPhoto`, { method: 'POST', body: fd }); return r.ok;
 }
+/* ───────── сертификат (15.12) ───────── */
+// Условия автора: «Базовый» — все уроки тарифа просмотрены; «Мини-группа»/«С наставником» — плюс все ДЗ на разбор приняты (homework.status 'checked').
+// Уроки тарифа = открытые модули (module <= unlockedModules), не скрытые, без интро (intro:true или модуль 1, номер 0).
+export const CERT_COURSE = 'ALIEV AI LAB: мультфильмы и фильмы с помощью ИИ';
+export const CERT_RE = /^AAL-\d{2}-[A-HJ-NP-Z2-9]{6}$/;
+export function certNewNo(year = new Date().getUTCFullYear()) {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint8Array(6); crypto.getRandomValues(b);
+  return `AAL-${String(year).slice(-2)}-` + [...b].map((x) => A[x % A.length]).join('');
+}
+export function certLeft(st, lessons, hw) {
+  const unl = Number(st.unlockedModules) || 0, seen = new Set(st.viewedLessons || []);
+  const mine = lessons.filter((l) => l.hidden !== true && Number(l.module) >= 1 && Number(l.module) <= unl && !(l.intro === true || (Number(l.module) === 1 && Number(l.num) === 0)));
+  const lessonsLeft = mine.filter((l) => !seen.has(l.id)).map((l) => l.id);
+  const review = st.plan === 'mentor' || st.plan === 'group';
+  const hwLeft = review ? mine.filter((l) => (l.hwReview ?? (l.review ?? HW_REVIEW.includes(l.id))) === true && hw[l.id]?.status !== 'checked').map((l) => l.id) : [];
+  return { total: mine.length, lessonsLeft, hwLeft, ok: mine.length > 0 && !lessonsLeft.length && !hwLeft.length };
+}
+async function certIssue(env, D, me, ctx) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const s = await D.get(`students/${me.uid}`); if (!s) return { status: 404, body: { error: 'no_student' } };
+    const st = s.data;
+    if (['blocked', 'deleted'].includes(st.status)) return { status: 403, body: { error: 'blocked' } };
+    if (st.certNo) { const c = (await D.get(`certificates/${st.certNo}`))?.data || {};
+      return { status: 200, body: { ok: true, no: st.certNo, name: c.name || st.certName || '', plan: c.plan || st.plan || '', issuedAt: c.issuedAt || st.certAt || null, course: c.course || CERT_COURSE } }; }
+    const lessons = (await D.list('lessons', '?pageSize=300')).map((d) => ({ id: d.id, ...d.data }));
+    let left = certLeft(st, lessons, {});
+    if (left.hwLeft.length) { const hw = {}; for (const id of left.hwLeft) { const h = await D.get(`homework/${me.uid}_${id}`); if (h) hw[id] = h.data; } left = certLeft(st, lessons, hw); }
+    if (!left.ok) return { status: 409, body: { error: 'not_ready', total: left.total, lessonsLeft: left.lessonsLeft.length, hwLeft: left.hwLeft.length } };
+    const name = String(st.consentName || st.name || '').trim().slice(0, 120);
+    if (name.length < 3) return { status: 409, body: { error: 'no_name' } };
+    const no = certNewNo(), at = new Date();
+    const cert = { no, uid: me.uid, name, plan: st.plan || 'basic', course: CERT_COURSE, issuedAt: at, status: 'valid', email: st.email || me.email || '' };
+    try {
+      await D.commit([upd(`certificates/${no}`, cert, { mustNotExist: true }),
+        upd(`students/${me.uid}`, { certNo: no, certName: name, certAt: at }, { merge: true, updateTime: s.updateTime })]);
+    } catch (e) { if (e.status === 400 || e.status === 409) continue; throw e; }   // студент обновился (просмотр урока) или номер занят — пробуем ещё раз
+    const when = at.toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    await tgCourse(env, D, `🎓 Сертификат выдан\n${name} · ${st.email || me.email || '—'} · ${PLAN_RU[st.plan] || st.plan || '—'}\nНомер: ${no}\nУроков: ${left.total}` + (st.plan === 'basic' ? '' : ', ДЗ приняты') + `\n${when} (Дубай)\nПроверка: https://alievai.com/cert/${no}`, ctx);
+    return { status: 200, body: { ok: true, new: true, no, name, plan: cert.plan, issuedAt: at.toISOString(), course: CERT_COURSE } };
+  }
+  return { status: 409, body: { error: 'busy' } };
+}
 // Названия тарифов (14.12 поменяли местами: mentor = «Мини-группа», group = «С наставником»)
 export const PLAN_RU = { basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником' };
 // Курс → автору в Telegram без приставки «ALIEV Studio» (новый ученик, оплата подтверждена)
@@ -2149,6 +2191,23 @@ export default {
         if (env.TG_BOT_TOKEN) { const p = (async () => { const chat = await tgChat(env, Dh); if (chat) await tgSend(env, chat, text); })().catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; }
         return json(200, { ok: true }, origin);
       } catch (e) { console.log('hw', e.message); return json(500, { error: 'server' }, origin); }
+    }
+    // Сертификат (15.12): кабинет зовёт, когда ученик выполнил условия тарифа. Сервер сам проверяет условия, выдаёт номер,
+    // пишет certificates/{номер} и students.certNo/certName/certAt, шлёт автору в Telegram. Повторный вызов — тот же сертификат.
+    if (req.method === 'POST' && path === '/course/cert-issue') {
+      if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
+      let me; try { me = await whoAmI((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')); } catch (e) { me = null; }
+      if (!me) return json(401, { error: 'login' }, origin);
+      try { const r = await certIssue(env, await getDb(), me, ctx); return json(r.status, r.body, origin); }
+      catch (e) { console.log('cert', e.message); return json(500, { error: 'server' }, origin); }
+    }
+    // Проверка сертификата по номеру (страница alievai.com/cert/<номер>, QR на сертификате) — без входа, только открытые поля
+    if (req.method === 'GET' && path === '/public/cert') {
+      const no = String(url.searchParams.get('n') || '').trim().toUpperCase();
+      if (!CERT_RE.test(no)) return json(404, { found: false }, origin);
+      let c = null; try { c = (await (await getDb()).get(`certificates/${no}`))?.data || null; } catch (e) { return json(500, { error: 'server' }, origin); }
+      if (!c) return json(404, { found: false }, origin);
+      return json(200, { found: true, no, name: c.name || '', course: c.course || CERT_COURSE, plan: c.plan || '', planName: PLAN_RU[c.plan] || c.plan || '', issuedAt: c.issuedAt || null, valid: c.status !== 'revoked' }, origin);
     }
     // Домовой: вопрос без входа (лимиты внутри)
     if (req.method === 'GET' && path === '/assistant/status') {   // проверка: последняя ошибка Claude (без вопросов и личных данных)
