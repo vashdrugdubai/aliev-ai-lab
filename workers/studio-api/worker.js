@@ -43,7 +43,7 @@ import { TPL_ENC } from './tplprompts.enc.js';   // промпты 16 новых
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.70';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.71';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)
@@ -1715,7 +1715,7 @@ async function dmvRoute(req, env, D, origin) {
   if (n >= DMV_LIMIT) return json(200, { limit: true, left: 0, wa: 1 }, origin);
   if (Number(sp?.data.usd || 0) >= Number(env.DMV_DAY_USD || DMV_DAY_USD)) return json(200, { limit: true, cap: true, left: DMV_LIMIT - n, wa: 1 }, origin);
   if (!env.ANTHROPIC_API_KEY) return json(503, { error: 'no_key', wa: 1 }, origin);
-  let v; try { v = await dmvAsk(env, D, { q, lang, hist }); } catch (e) { console.log('dmv', e.message); return json(502, { error: 'ai', wa: 1 }, origin); }
+  let v; try { v = await dmvAsk(env, D, { q, lang, hist }); } catch (e) { console.log('dmv', e.message); try { await D.commit([upd('studio_meta/dmv-err', { msg: String(e.message).slice(0, 300), at: new Date() })]); } catch (e2) {} return json(502, { error: 'ai', wa: 1 }, origin); }
   const a = v.off_topic ? DMV_OFF[lang] : v.answer || DMV_OFF[lang];
   const writes = [upd(rl, { n: n + 1, at: new Date() }),
     upd(`studio_meta/dmv-${day}`, { usd: Math.round((Number(sp?.data.usd || 0) + v.usd) * 1e6) / 1e6, n: Number(sp?.data.n || 0) + 1 }, { merge: true })];
@@ -1830,6 +1830,10 @@ export default {
       } catch (e) { console.log('hw', e.message); return json(500, { error: 'server' }, origin); }
     }
     // Домовой: вопрос без входа (лимиты внутри)
+    if (req.method === 'GET' && path === '/assistant/status') {   // проверка: последняя ошибка Claude (без вопросов и личных данных)
+      let e = null; try { e = (await (await getDb()).get('studio_meta/dmv-err'))?.data || null; } catch (x) {}
+      return json(200, { ver: CODE_VER, key: !!env.ANTHROPIC_API_KEY, lastErr: e }, origin);
+    }
     if (req.method === 'POST' && path === '/assistant') {
       if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
       try { return await dmvRoute(req, env, await getDb(), origin); } catch (e) { console.log('dmv', e.message); return json(500, { error: 'server', wa: 1 }, origin); }
