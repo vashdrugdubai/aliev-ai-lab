@@ -874,7 +874,7 @@ async function loadStudents() {
   try {
     const snap = await getDocs(collection(db, 'students'));
     S.students = [];
-    snap.forEach(d => S.students.push({ id: d.id, ...d.data() }));
+    snap.forEach(d => { if (!d.data().selftest) S.students.push({ id: d.id, ...d.data() }); });   // 15.12: тестовый ученик автопроверки кабинета (ktest) скрыт
     S.creds = {};
     try { (await getDocs(collection(db, 'credentials'))).forEach(d => S.creds[d.id] = d.data()); } catch(e) { console.warn('credentials', e.message); }
     S.students.sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
