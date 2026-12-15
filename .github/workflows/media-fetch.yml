@@ -1,0 +1,34 @@
+# 15.12 (разрешение автора: «Разрешаю задачу GitHub для роликов»): скачать ролики с сервера студии
+# (из облака Claude workers.dev недоступен), сжать ffmpeg и положить в эту ветку в media-fetch/out/.
+# Список — media-fetch/list.txt, строка: URL|имя файла|ключи ffmpeg (без -i). Запуск — при изменении списка.
+name: Ролики с сервера студии
+on:
+  push:
+    branches: [claude/project-thread-o8nr8a]
+    paths: ['media-fetch/list.txt']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: ffmpeg
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+      - name: Скачать и сжать
+        run: |
+          mkdir -p media-fetch/out
+          grep -v '^#' media-fetch/list.txt | while IFS='|' read -r url out args; do
+            [ -z "$url" ] && continue
+            case "$url" in https://aliev-studio.aliev-ai-lab.workers.dev/m/*) ;; *) echo "чужой адрес: $url"; exit 1;; esac
+            case "$out" in *[!A-Za-z0-9._-]*) echo "плохое имя: $out"; exit 1;; esac
+            curl -sfL "$url" -o /tmp/src.mp4
+            eval ffmpeg -nostdin -y -loglevel error -i /tmp/src.mp4 $args "media-fetch/out/$out"
+            ls -la "media-fetch/out/$out"
+          done
+      - name: В ветку
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add media-fetch/out; git commit -m "Ролики с сервера студии (media-fetch)" || exit 0
+          git pull --rebase origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }}
