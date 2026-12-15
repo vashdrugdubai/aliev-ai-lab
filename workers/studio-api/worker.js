@@ -370,6 +370,7 @@ async function courseAdmin(req, env, D, me, path, url, origin) {
       try { const pg = await D.get('plans/group'); const sl = pg?.data.seatsLeft;
         if (typeof sl === 'number' && sl > 0) await D.commit([upd('plans/group', { seatsLeft: sl - 1 }, { merge: true, updateTime: pg.updateTime })]); } catch (e) {}
     }
+    await tgCourse(env, D, `✅ Оплата курса подтверждена\n${o.data.name || st.data.name || '—'} · ${login}\nТариф: ${PLAN_RU[o.data.plan] || o.data.planName || o.data.plan} · ${o.data.amount} сом · код ${o.data.code || '—'}` + (credits ? `\nКредиты студии: +${credits}` : '') + (o.data.phone ? `\nWhatsApp: ${o.data.phone}` : ''));
     return json(200, { ok: true, status: 'paid', credits }, origin);
   }
   return json(404, { error: 'not_found' }, origin);
@@ -525,6 +526,20 @@ async function tgPhoto(env, dataUrl, caption) {
   const bin = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)), fd = new FormData();
   fd.append('chat_id', String(chat)); fd.append('caption', caption.slice(0, 1000)); fd.append('photo', new Blob([bin], { type: 'image/png' }), 'podpis.png');
   const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendPhoto`, { method: 'POST', body: fd }); return r.ok;
+}
+// Названия тарифов (14.12 поменяли местами: mentor = «Мини-группа», group = «С наставником»)
+export const PLAN_RU = { basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником' };
+// Курс → автору в Telegram без приставки «ALIEV Studio» (новый ученик, оплата подтверждена)
+async function tgCourse(env, D, text, ctx) {
+  console.log('NOTIFY', text);
+  if (!env.TG_BOT_TOKEN) return false;
+  const p = (async () => { const chat = await tgChat(env, D); return chat ? await tgSend(env, chat, text) : false; })().catch(() => false);
+  if (ctx?.waitUntil) { ctx.waitUntil(p); return true; } return await p;
+}
+const MOD_RU = ['без модулей', 'Модуль 1', 'Модули 1–2', 'Модули 1–2 + Бонус'];
+export function newStudentText(st, how) {
+  const pay = st.payType === 'paid' ? 'оплатил' : 'бесплатно (друг)';
+  return `👤 Новый ученик (${how})\n${st.name || '—'} · ${st.email || '—'}\nТариф: ${PLAN_RU[st.plan] || st.plan || '—'} · ${MOD_RU[Number(st.unlockedModules) || 0] || 'модули: ' + st.unlockedModules} · ${pay}` + (st.phone ? `\nWhatsApp: ${st.phone}` : '');
 }
 async function notify(env, text) {
   console.log('NOTIFY', text);
@@ -1856,7 +1871,7 @@ export default {
         const h = hw.data, key = JSON.stringify([h.link || '', h.comment || '', String(h.submittedAt || h.at || h.updatedAt || '')]).slice(0, 1500);
         if (h.notifiedKey === key) return json(200, { ok: true, already: true }, origin);
         const rl = await Dh.get(`hw_notify/${me.uid}`); if (rl && Date.now() - Date.parse(rl.data.at || 0) < 60e3) return json(429, { error: 'rate' }, origin);
-        const L = (await Dh.get(`lessons/${lid}`))?.data || {}, PL = { mentor: 'С наставником', group: 'Мини-группа' };
+        const L = (await Dh.get(`lessons/${lid}`))?.data || {}, PL = PLAN_RU;
         // на разбор — только уроки 5 и 7–14 (решение автора 15.12); флаг lessons.hwReview (тред сайта), если он есть, главнее списка
         const rv = L.hwReview ?? L.review; if (!(rv === true || (rv === undefined && HW_REVIEW.includes(lid)))) return json(403, { error: 'no_review' }, origin);
         const text = `📝 ДЗ на разбор\nУченик: ${st.name || '—'} · ${st.email || me.email || '—'} · ${PL[st.plan]}\nУрок: модуль ${L.module ?? h.module ?? '?'}, урок ${L.num ?? h.num ?? '?'} — ${L.title || h.lessonTitle || lid}\nСсылка: ${h.link || '—'}\nКомментарий: ${String(h.comment || '—').slice(0, 1500)}\nПроверить: админка → «Домашки»`;
@@ -1906,13 +1921,24 @@ export default {
       catch (e) { console.log('auth', e.message); return json(500, { error: 'server' }, origin); }
     }
     // правила кабинета (14.12): после подписи кабинет шлёт версию текста — сервер дописывает IP и город в consents/{uid} (сам ученик IP не подделает)
+    // 15.12: первый вход — кабинет предлагает сменить пароль. Новый пароль ставит Firebase в браузере ученика;
+    // сюда приходит только отметка: changed → в админке вместо старого пароля «сменён учеником», keep → больше не предлагать
+    if (req.method === 'POST' && path === '/auth/pw') {
+      try { const b = await req.json().catch(() => ({})), changed = b.changed === true;
+        const s = await D.get(`students/${me.uid}`); if (!s) return json(404, { error: 'no_student' }, origin);
+        const w = [upd(`students/${me.uid}`, changed ? { pwChangedAt: new Date(), pwAsked: true } : { pwAsked: true }, { merge: true })];
+        if (changed) w.push(upd(`credentials/${me.uid}`, { password: '', selfChangedAt: new Date() }, { merge: true }));
+        await D.commit(w);
+        return json(200, { ok: true }, origin);
+      } catch (e) { console.log('pw', e.message); return json(500, { error: 'server' }, origin); }
+    }
     if (req.method === 'POST' && path === '/auth/consent-ip') {
       try { const b = await req.json().catch(() => ({})), v = String(b.v || '').slice(0, 40), c = await D.get(`consents/${me.uid}`);
         if (!c || !v || c.data.v !== v) return json(409, { error: 'no_consent' }, origin);
         if (!c.data.ip) { const cf = req.cf || {};
           await D.commit([upd(`consents/${me.uid}`, { ip: String(req.headers.get('CF-Connecting-IP') || ''), city: String(cf.city || ''), country: String(cf.country || ''), ipAt: new Date() }, { merge: true })]);
           // автору в Telegram: «✍ Правила подписаны» + картинка подписи (решение автора 14.12), один раз — вместе с первой записью IP
-          try { const st = (await D.get(`students/${me.uid}`))?.data || {}, PL = { basic: 'Базовый', mentor: 'С наставником', group: 'Мини-группа' };
+          try { const st = (await D.get(`students/${me.uid}`))?.data || {}, PL = PLAN_RU;
             // архив: каждая подписанная версия правил хранится отдельно и навсегда (consents_hist/{uid}_{v}) — новая подпись не затирает старую
             const cardName = String(st.name || ''), mism = !nameMatches(cardName, c.data.name);
             await D.commit([upd(`consents/${me.uid}`, { cardName, nameMismatch: mism }, { merge: true })]);
@@ -2322,6 +2348,16 @@ export default {
       if (path === '/admin/course-orders' || path.startsWith('/admin/course/')) {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
         return await courseAdmin(req, env, D, me, path, url, origin);
+      }
+      // 15.12: админка /dubai после «Добавить ученика» → автору в Telegram «👤 Новый ученик» (раньше создание вручную не оповещало)
+      if (req.method === 'POST' && path === '/admin/student-notify') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const b = await req.json().catch(() => ({})); const uid = String(b.uid || '').replace(/[^\w-]/g, '');
+        const st = uid && await D.get(`students/${uid}`); if (!st) return json(404, { error: 'no_student' }, origin);
+        if (st.data.tgNewAt) return json(200, { ok: true, already: true }, origin);
+        await D.commit([upd(`students/${uid}`, { tgNewAt: new Date() }, { merge: true })]);
+        const sent = await tgCourse(env, D, newStudentText(st.data, 'добавлен вручную в админке'));
+        return json(200, { ok: true, sent, tg: !!env.TG_BOT_TOKEN }, origin);
       }
       if (req.method === 'POST' && path === '/admin/tpl-hide') {   // 14.12: кнопка «скрыть шаблон» (видит только админ)
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);

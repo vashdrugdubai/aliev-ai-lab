@@ -797,7 +797,7 @@ await t('правила кабинета: /auth/consent-ip дописывает 
   const h = store['consents_hist/u1_r2-2026-12-15']; if (!h) throw new Error('нет архива');
   eq(h.data.name, 'Тест'); eq(h.data.email, 'ivan@alievai.com'); eq(h.data.plan, 'mentor'); eq(h.data.v, 'r2-2026-12-15');
   console.log('TG-ДЕМО:', tg.join(' | ')); eq(h.data.nameMismatch, false, 'в карточке нет имени — сравнивать не с чем');
-  if (tg.filter((x) => /^PHOTO ✍ Правила подписаны: Тест, логин ivan@alievai.com, тариф С наставником/.test(x)).length !== 1) throw new Error('нет TG: ' + tg.join(' | '));
+  if (tg.filter((x) => /^PHOTO ✍ Правила подписаны: Тест, логин ivan@alievai.com, тариф Мини-группа/.test(x)).length !== 1) throw new Error('нет TG: ' + tg.join(' | '));
 });
 await t('ФИО против имени в карточке: латиница/кириллица, опечатки, чужое имя', async () => {
   const { nameMatches } = mod;
@@ -816,7 +816,7 @@ await t('ДЗ: /course/homework-notify — только mentor/group, тольк
   put('students/u1', { name: 'Нурс Артелов', email: 'nurs@alievai.com', plan: 'mentor' }); put('lessons/m1-l5', { module: 1, num: 5, title: 'Первый герой' });
   eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l3' }, 'user'), env)).status, 403, 'урок 3 — не на разбор');
   eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l5' }, 'user'), env)).status, 200);
-  if (!tg.some((x) => /📝 ДЗ на разбор\nУченик: Нурс Артелов · nurs@alievai.com · С наставником\nУрок: модуль 1, урок 5 — Первый герой\nСсылка: https:\/\/x\/1/.test(x))) throw new Error('нет TG: ' + tg.join(' | '));
+  if (!tg.some((x) => /📝 ДЗ на разбор\nУченик: Нурс Артелов · nurs@alievai.com · Мини-группа\nУрок: модуль 1, урок 5 — Первый герой\nСсылка: https:\/\/x\/1/.test(x))) throw new Error('нет TG: ' + tg.join(' | '));
   const n = tg.length; eq((await (await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l5' }, 'user'), env)).json()).already, true); eq(tg.length, n, 'повтор не шлём');
   store['homework/u1_m1-l5'].data.link = 'https://x/2'; eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l5' }, 'user'), env)).status, 429, 'раз в минуту');
   put('homework/u1_m2-l1', { status: 'draft' }); eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm2-l1' }, 'user'), env)).status, 409);
@@ -886,6 +886,29 @@ await t('Домовой: Haiku по базе знаний, лимит 20 в су
   store[Object.keys(store).find((k) => k.startsWith('studio_meta/dmv-'))].data.usd = 3.01;
   j = await (await ask('вопрос', 'd3')).json(); eq([j.limit, j.cap], [true, true]);
   eq((await W.fetch(new Request('https://studio.example/assistant', { method: 'POST', headers: { Origin: 'https://evil.example' }, body: '{"q":"hi"}' }), env)).status, 403, 'чужой сайт');
+});
+
+await t('15.12: Telegram — новый ученик вручную, подтверждение оплаты; смена пароля при первом входе', async () => {
+  reset({ OPEN: '0' });
+  put('students/s5', { name: 'Тест Тестов', email: 'test5@alievai.com', plan: 'mentor', unlockedModules: 3, payType: 'free', phone: '+996555000111' });
+  eq((await W.fetch(req('/admin/student-notify', { uid: 's5' }, 'stu'), env)).status, 403, 'только админ');
+  eq((await W.fetch(req('/admin/student-notify', { uid: 'nope' }, 'admin'), env)).status, 404);
+  let j = await (await W.fetch(req('/admin/student-notify', { uid: 's5' }, 'admin'), env)).json(); eq(j.sent, true);
+  eq(tg.length, 1); eq(/Новый ученик/.test(tg[0]) && tg[0].includes('test5@alievai.com') && tg[0].includes('Мини-группа') && tg[0].includes('бесплатно'), true, tg[0]);
+  j = await (await W.fetch(req('/admin/student-notify', { uid: 's5' }, 'admin'), env)).json(); eq([j.already, tg.length], [true, 1], 'не дублирует');
+  // подтверждение оплаты → «✅ Оплата курса подтверждена», тариф group = «С наставником»
+  put('plans/group', { price: 43999, seatsLeft: 3 });
+  const o = await (await W.fetch(req('/course/order', { plan: 'group', name: 'Бакыт', phone: '+996700111222' }, null), env)).json();
+  await W.fetch(req('/course/paid', { order: o.order, key: o.key }, null), env);
+  put('students/s9', { email: 'bakyt@alievai.com', plan: 'group', unlockedModules: 3, status: 'active' });
+  await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 's9', login: 'bakyt@alievai.com', password: 'Xy12345678ab' }, 'admin'), env);
+  const last = tg[tg.length - 1]; eq(/Оплата курса подтверждена/.test(last) && last.includes('С наставником') && last.includes('43999') && last.includes('bakyt@alievai.com'), true, last);
+  // ученик: «сменил пароль» / «оставить»
+  put('students/s1', { name: 'Айгерим', email: 'aigerim@alievacademy.com', plan: 'basic' }); put('credentials/s1', { password: 'Old12345678' });
+  eq((await W.fetch(req('/auth/pw', { changed: true }, 'stu'), env)).status, 200);
+  eq([store['students/s1'].data.pwAsked, !!store['students/s1'].data.pwChangedAt, store['credentials/s1'].data.password, !!store['credentials/s1'].data.selfChangedAt], [true, true, '', true]);
+  eq((await W.fetch(req('/auth/pw', { changed: false }, 'user'), env)).status, 404, 'не ученик');
+  eq(mod.newStudentText({ name: 'А', email: 'a@alievai.com', plan: 'group', unlockedModules: 1, payType: 'paid' }, 'x').includes('С наставником · Модуль 1 · оплатил'), true);
 });
 
 console.log(`\n${pass} прошло, ${fail} упало`);
