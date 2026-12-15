@@ -1,0 +1,54 @@
+name: Автопроверка кабинета
+
+# 15.12, правило автора: после каждой выкладки сайта (GitHub Pages, ветка gh-pages) входим в alievai.com/kabinet
+# тестовым учеником ktest и проверяем программу, уроки, домашки и сертификат. Упало — сервер пишет автору в Telegram.
+# Пароля нет: сервер aliev-studio выдаёт вход только по OIDC-токену GitHub этого workflow из main.
+on:
+  deployment_status:
+  push:
+    branches: [main]
+    paths: ['.github/selftest/**', '.github/workflows/kabinet-selftest.yml']
+  workflow_dispatch:
+    inputs:
+      logins_from: { description: 'Список входов: с (ISO, UTC), необязательно', required: false }
+      logins_to: { description: 'Список входов: по (ISO, UTC)', required: false }
+      logins_why: { description: 'Подпись к списку', required: false }
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: kabinet-selftest
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'github-pages')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: { sparse-checkout: .github/selftest }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: Playwright
+        working-directory: .github/selftest
+        run: npm install --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - name: Список входов (по запросу) → Telegram автору
+        # по кнопке (поля logins_*) или файлом .github/selftest/logins-request.json {from,to,why} в main
+        if: (github.event_name == 'workflow_dispatch' && inputs.logins_from != '') || (github.event_name == 'push' && hashFiles('.github/selftest/logins-request.json') != '')
+        working-directory: .github/selftest
+        env: { FROM: '${{ inputs.logins_from }}', TO: '${{ inputs.logins_to }}', WHY: '${{ inputs.logins_why }}' }
+        run: node logins.mjs
+      - name: Подождать, пока CDN отдаст новую версию
+        if: github.event_name == 'deployment_status'
+        run: sleep 60
+      - name: Проверка кабинета
+        working-directory: .github/selftest
+        env: { SHA: '${{ github.event.deployment.sha || github.sha }}' }
+        run: node kabinet.mjs
+      - name: Скрины при падении
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: kabinet-selftest, path: .github/selftest/shots, retention-days: 7, if-no-files-found: ignore }
