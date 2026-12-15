@@ -45,7 +45,7 @@ import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.79';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.80';   // видно на /health — так проверяем, что задеплоена свежая версия
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // один админ (решение автора 14.12)

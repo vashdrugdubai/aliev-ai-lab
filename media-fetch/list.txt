@@ -1,3 +1,7 @@
 # 15.12 «Одно фото», ролик Kling 3.0 Omni (тестовый клиент, ИИ-лицо), проба 1
 https://aliev-studio.aliev-ai-lab.workers.dev/m/v/e2e-onephoto/jmxotq2jh3de352cc-bfe6c2355573e709.mp4|onephoto-v1.mp4|-ss 4.5 -an -vf scale=720:-2 -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p -movflags +faststart
 https://aliev-studio.aliev-ai-lab.workers.dev/m/v/e2e-onephoto/jmxotq2jh3de352cc-bfe6c2355573e709.mp4|onephoto-v1.jpg|-ss 6.6 -frames:v 1 -vf scale=720:-2 -q:v 4
+# 15.12 проба 2 (усиленный промпт v2) — лучше, идёт в превью
+https://aliev-studio.aliev-ai-lab.workers.dev/m/v/e2e-onephoto/jmxouigch11256ac8-f6d42d313fb02136.mp4|onephoto-v2.mp4|-t 11 -an -vf scale=720:-2 -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p -movflags +faststart
+https://aliev-studio.aliev-ai-lab.workers.dev/m/v/e2e-onephoto/jmxouigch11256ac8-f6d42d313fb02136.mp4|onephoto-v2.jpg|-ss 2 -frames:v 1 -vf scale=720:-2 -q:v 4
+https://aliev-studio.aliev-ai-lab.workers.dev/m/v/e2e-onephoto/jmxouigch11256ac8-f6d42d313fb02136.mp4|onephoto-v2-full.mp4|-c copy
