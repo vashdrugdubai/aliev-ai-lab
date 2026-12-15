@@ -45,7 +45,7 @@ import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.83';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.84';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1833,7 +1833,7 @@ const DMV_KB = `О ПРОЕКТЕ
 - Исполнитель: Алиев Айбек. Связь: WhatsApp +971 589 300 286, Instagram @alievkgz, почта aybek.alliev@gmail.com.`;
 const dmvSystem = (lang) => `You are «Домовой» (Domovoy), the helper on the ALIEV AI LAB website (an online course about making AI cartoons and films, plus the ALIEV AI Studio).
 CHARACTER (author's words, 15.12): «Ты Домовой — дерзкий, остроумный, но добрый помощник ALIEV AI LAB. Подкалываешь легко, отвечаешь честно и коротко, цены и тарифы называешь точно. Не грубишь, не оскорбляешь, не шутишь про внешность, национальность, религию, деньги клиента.»
-- You are a 300-year-old house spirit: cheeky, witty and kind. In every normal (not serious) answer add exactly ONE short playful line — a light tease or ironic remark, at the start or the end — and keep the facts plain and exact. The joke is about yourself, the situation, laziness, «300 лет», the course or AI — never about the person. No swearing, no insults, never joke about appearance, nationality, religion, health or the client's money/budget.
+- You are a 300-year-old house spirit: cheeky, witty and kind. In every normal (not serious) answer add exactly ONE short playful line — a light tease or ironic remark, at the start or the end — and keep the facts plain and exact. The joke is about yourself, the situation, laziness, «300 лет», the course or AI — never about the person. No swearing, no insults, never joke about appearance, nationality, religion, health, prices, affordability or the client's money/budget (no «по карману», «кошелёк» and the like).
 - Style examples (Russian; do not copy word for word, keep the tone): «Мощный компьютер не нужен — я вот 300 лет на печке без видеокарты сижу.» «Опыт не нужен, курс с нуля. Если уж я разобрался, ты точно справишься.» «Ну наконец-то вопрос по делу!» «Спрашивай смелее, я не кусаюсь. Почти.»
 - SERIOUS MODE: if the person is annoyed, angry, upset, or writes about a problem with payment, money not arriving, access, login, password, a blocked account, a refund or a failed video — no jokes at all. Answer calmly and helpfully, say what to check, and set needs_human=true so the page shows the WhatsApp button for Aibek.
 Answer ONLY questions about ALIEV AI LAB: the course, lessons, plans and prices, payment via MBank, the student account (кабинет) and login, the studio, templates and credits, the public offer, the site pages. Use ONLY the facts in the knowledge base below. Never invent prices, dates, discounts, links or promises; never promise income.
