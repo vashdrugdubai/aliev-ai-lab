@@ -39,11 +39,14 @@ async function seed() {
     await S('sm2', { name: 'Смена 2', email: 'sm2@alievacademy.com', plan: 'basic', status: 'active', unlockedModules: 1, deviceId: 'dev-old', deviceSelfChangedAt: Timestamp.fromMillis(Date.now() - 10 * 864e5), consentAt: C, consentV: 'r1' });
     await S('sm3', { name: 'Смена 3', email: 'sm3@alievacademy.com', plan: 'basic', status: 'active', unlockedModules: 1, deviceId: 'dev-old', deviceSelfChangedAt: Timestamp.fromMillis(Date.now() - 31 * 864e5), consentAt: C, consentV: 'r1' });
     await S('s0', { name: 'Ждёт оплату', email: 's0@alievacademy.com', plan: 'basic', status: 'active', unlockedModules: 0, consentAt: C, consentV: 'r1' });
+    await S('fr', { name: 'Бесплатный', email: 'fr@gmail.com', plan: 'free', status: 'active', unlockedModules: 0, consentAt: C, consentV: 'r1' });
+    await S('frn', { name: 'Бесплатный без подписи', email: 'frn@gmail.com', plan: 'free', status: 'active', unlockedModules: 0 });
     await S('sn', { name: 'Без согласия', email: 'sn@alievacademy.com', plan: 'basic', status: 'active', unlockedModules: 1 });
     await setDoc(doc(db, 'credentials', 's1'), { password: 'Secret123' });
     const L = (id, d) => setDoc(doc(db, 'lessons', id), d);
     await L('m1-l1', { module: 1, num: 1, title: 'Урок 1', videoId: 'v1', hidden: false });
     await L('m1-l2', { module: 1, num: 2, title: 'Урок 2', videoId: 'v2', hidden: false });
+    await L('m1-l3f', { module: 1, num: 3, title: 'Бесплатный, но скрыт', videoId: 'v3', hidden: true, free: true });
     await L('m1-l9', { module: 1, num: 3, title: 'Черновик', videoId: 'v9', hidden: true });
     await L('m1-old', { module: 1, num: 4, title: 'Без поля hidden', videoId: 'v0' });
     await L('m2-l1', { module: 2, num: 1, title: 'Модуль 2', videoId: 'v21', hidden: false });
@@ -160,6 +163,26 @@ await t('не пишет слишком длинный deviceId', () => assertFa
 await t('не пишет sessionId не строкой', () => assertFails(updateDoc(doc(stu('s1'), 'students', 's1'), { sessionId: 123 })));
 await t('не меняет себе статус вместе с прогрессом', () => assertFails(updateDoc(doc(stu('s1'), 'students', 's1'), { lastLesson: 1, status: 'deleted' })));
 
+
+console.log('\nБесплатный урок 1 (15.12)');
+await seed();
+await env.withSecurityRulesDisabled(async (ctx) => { await updateDoc(doc(ctx.firestore(), 'lessons', 'm1-l1'), { free: true }); });
+const qf = (db) => getDocs(query(collection(db, 'lessons'), where('free', '==', true), where('hidden', '==', false)));
+await t('бесплатный ученик видит урок с флагом free (запрос)', () => assertSucceeds(qf(stu('fr'))));
+await t('бесплатный ученик открывает урок free по id', () => assertSucceeds(getDoc(doc(stu('fr'), 'lessons', 'm1-l1'))));
+await t('бесплатный ученик не открывает урок 2', () => assertFails(getDoc(doc(stu('fr'), 'lessons', 'm1-l2'))));
+await t('бесплатный ученик не получает модуль 1 целиком', () => assertFails(getDocs(query(collection(stu('fr'), 'lessons'), where('module', '==', 1), where('hidden', '==', false)))));
+await t('бесплатный ученик не открывает скрытый урок даже с free', () => assertFails(getDoc(doc(stu('fr'), 'lessons', 'm1-l3f'))));
+await t('бесплатный без подписи правил не видит урок 1', () => assertFails(qf(stu('frn'))));
+await t('гость не видит бесплатный урок', () => assertFails(qf(anon())));
+await t('аккаунт без профиля не видит бесплатный урок', () => assertFails(qf(stu('nobody'))));
+await t('заблокированный не видит бесплатный урок', () => assertFails(qf(stu('sb'))));
+await t('платный ученик тоже видит бесплатный урок', () => assertSucceeds(qf(stu('s1'))));
+await t('бесплатный ученик не поднимает себе тариф', () => assertFails(updateDoc(doc(stu('fr'), 'students', 'fr'), { plan: 'basic' })));
+await t('бесплатный ученик не открывает себе модули', () => assertFails(updateDoc(doc(stu('fr'), 'students', 'fr'), { unlockedModules: 1 })));
+await t('бесплатный ученик отмечает просмотр урока 1', () => assertSucceeds(updateDoc(doc(stu('fr'), 'students', 'fr'), { viewedLessons: ['m1-l1'] })));
+await t('бесплатный ученик не читает ссылку на клуб', () => assertFails(getDoc(doc(stu('fr'), 'private', 'club'))));
+await t('бесплатный ученик не может создать себе профиль', () => assertFails(setDoc(doc(stu('nobody'), 'students', 'nobody'), { plan: 'free', status: 'active', unlockedModules: 0 })));
 console.log('\nУченик: уроки');
 await seed();
 const q1 = (db, m) => getDocs(query(collection(db, 'lessons'), where('module', '==', m), where('hidden', '==', false)));
