@@ -1066,5 +1066,32 @@ await t('15.12 сертификат: условия тарифа, номер, Te
   reset(); put('students/s1', { plan: 'basic', unlockedModules: 1, status: 'blocked' }); eq((await issue()).st, 403);
 });
 
+await t('15.12 автопроверка кабинета: вход только по OIDC GitHub этого workflow из main; карточка тестового ученика; кто входил в окно', async () => {
+  const { privateKey: gk, publicKey: gp } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...gp.export({ format: 'jwk' }), kid: 'k1' }, keys = async () => ({ keys: [jwk] });
+  const { createSign } = await import('node:crypto');
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const mk = (cl, key = gk, kid = 'k1') => { const hp = b64({ alg: 'RS256', kid }) + '.' + b64(cl); const s = createSign('RSA-SHA256'); s.update(hp); return hp + '.' + s.sign(key).toString('base64url'); };
+  const now = Date.now(), good = { iss: 'https://token.actions.githubusercontent.com', aud: 'aliev-ktest', repository: 'vashdrugdubai/aliev-ai-lab', ref: 'refs/heads/main',
+    job_workflow_ref: 'vashdrugdubai/aliev-ai-lab/.github/workflows/kabinet-selftest.yml@refs/heads/main', exp: Math.floor(now / 1000) + 300, nbf: Math.floor(now / 1000) - 10, run_id: '42' };
+  const rq = (tok) => new Request('https://x/ktest/start', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } });
+  eq(!!(await mod.ghOidcOk(rq(mk(good)), now, keys)), true, 'верный токен');
+  const { privateKey: evil } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  for (const [why, tok] of [['чужой ключ', mk(good, evil)], ['чужой репозиторий', mk({ ...good, repository: 'evil/aliev-ai-lab' })], ['другой workflow', mk({ ...good, job_workflow_ref: 'vashdrugdubai/aliev-ai-lab/.github/workflows/x.yml@refs/heads/main' })],
+    ['ветка не main', mk({ ...good, ref: 'refs/heads/claude/x', job_workflow_ref: 'vashdrugdubai/aliev-ai-lab/.github/workflows/kabinet-selftest.yml@refs/heads/claude/x' })], ['другой aud', mk({ ...good, aud: 'x' })], ['просрочен', mk({ ...good, exp: Math.floor(now / 1000) - 5 })], ['мусор', 'abc']])
+    eq(await mod.ghOidcOk(rq(tok), now, keys), null, why);
+  const s = mod.ktStudent('r3-2026-12-15', new Date(0));
+  eq([s.plan, s.unlockedModules, s.selftest, s.consentV, s.pwAsked, s.status, s.slots.length], ['group', 3, true, 'r3-2026-12-15', true, 'active', 0]);
+  const L = mod.loginsIn([
+    { id: 'a', data: { name: 'Айгерим', email: 'aigerim@alievai.com', plan: 'basic', lastLoginAt: '2026-12-15T16:40:00Z' } },
+    { id: 'b', data: { name: 'Бакыт', email: 'bakyt@alievacademy.com', plan: 'group', lastLoginAt: '2026-12-15T10:00:00Z', devices: [{ k: 'x', last: '2026-12-15T16:50:00Z' }] } },
+    { id: 'c', data: { name: 'Вне окна', email: 'c@alievai.com', lastLoginAt: '2026-12-15T17:30:00Z' } },
+    { id: 'ktest-bot', data: { name: 'Автотест', selftest: true, lastLoginAt: '2026-12-15T16:45:00Z' } },
+    { id: 'd', data: { name: 'Удалён', status: 'deleted', lastLoginAt: '2026-12-15T16:45:00Z' } }], Date.parse('2026-12-15T16:32:00Z'), Date.parse('2026-12-15T16:57:00Z'));
+  eq(L.map((x) => [x.login, x.plan]), [['aigerim', 'Базовый'], ['bakyt', 'С наставником']]);
+  reset(); const r = await W.fetch(new Request('https://x/ktest/start', { method: 'POST', headers: { Authorization: 'Bearer abc' } }), env);
+  eq(r.status, 401, 'без OIDC — 401');
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

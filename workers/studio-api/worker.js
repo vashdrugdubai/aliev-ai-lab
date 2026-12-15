@@ -477,6 +477,94 @@ async function rlCleanTick(D) {
   }
 }
 
+
+/* ───────── Автопроверка кабинета (15.12, правило автора) ─────────
+   После каждой выкладки сайта GitHub Actions (.github/workflows/kabinet-selftest.yml в main) входит в alievai.com/kabinet
+   тестовым учеником и проверяет программу, уроки, домашки и сертификат. Пароля нет: сервер выдаёт одноразовый вход
+   (Firebase custom token) только по OIDC-токену GitHub именно этого репозитория и этого workflow из main.
+   Тестовый ученик students/ktest-bot (selftest: true) скрыт в /dubai. При падении — Telegram автору. */
+export const KT_UID = 'ktest-bot', KT_EMAIL = 'ktest@alievai.com', KT_REPO = 'vashdrugdubai/aliev-ai-lab', KT_AUD = 'aliev-ktest';
+const KT_WF = KT_REPO + '/.github/workflows/kabinet-selftest.yml@refs/heads/main';
+const b64dec = (s) => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return atob(s); };
+let ghKeys = null;
+export async function ghOidcOk(req, now = Date.now(), fetchKeys) {
+  try {
+    const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); const [h, p, s] = tok.split('.'); if (!s) return null;
+    const head = JSON.parse(b64dec(h)), cl = JSON.parse(b64dec(p));
+    if (head.alg !== 'RS256' || cl.iss !== 'https://token.actions.githubusercontent.com' || cl.aud !== KT_AUD || cl.repository !== KT_REPO) return null;
+    if (!(cl.exp * 1000 > now) || cl.nbf * 1000 > now + 60000) return null;
+    if (cl.job_workflow_ref !== KT_WF && cl.workflow_ref !== KT_WF) return null;
+    if (cl.ref !== 'refs/heads/main') return null;
+    if (!ghKeys || ghKeys.at < now - 3600e3 || !ghKeys.keys.some((k) => k.kid === head.kid)) {
+      const j = fetchKeys ? await fetchKeys() : await (await fetch('https://token.actions.githubusercontent.com/.well-known/jwks')).json();
+      ghKeys = { at: now, keys: j.keys || [] };
+    }
+    const jwk = ghKeys.keys.find((k) => k.kid === head.kid); if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    const sig = Uint8Array.from(b64dec(s), (c) => c.charCodeAt(0));
+    const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sig, new TextEncoder().encode(h + '.' + p));
+    return ok ? cl : null;
+  } catch (e) { console.log('oidc', e.message); return null; }
+}
+async function saSign(sa, claims) {
+  const head = b64urlStr(JSON.stringify({ alg: 'RS256', typ: 'JWT' })), body = b64urlStr(JSON.stringify(claims));
+  const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  return `${head}.${body}.${b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(`${head}.${body}`)))}`;
+}
+async function ktUser(sa) {
+  // учётка входа с почтой ktest@alievai.com (кабинет показывает логин и водяной знак по почте)
+  const now = Math.floor(Date.now() / 1000), IDT = `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}`;
+  const as = await saSign(sa, { iss: sa.client_email, aud: sa.token_uri || 'https://oauth2.googleapis.com/token', scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform', iat: now, exp: now + 600 });
+  const tr = await fetch(sa.token_uri || 'https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${as}` });
+  if (!tr.ok) throw new Error('idt token ' + tr.status);
+  const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await tr.json()).access_token };
+  const look = await (await fetch(`${IDT}/accounts:lookup`, { method: 'POST', headers: H, body: JSON.stringify({ localId: [KT_UID] }) })).json().catch(() => ({}));
+  if (!look.users?.length) { const r = await fetch(`${IDT}/accounts`, { method: 'POST', headers: H, body: JSON.stringify({ localId: KT_UID, email: KT_EMAIL, displayName: 'Автотест кабинета' }) }); if (!r.ok) throw new Error('idt create ' + r.status); }
+  else if (look.users[0].email !== KT_EMAIL) { const r = await fetch(`${IDT}/accounts:update`, { method: 'POST', headers: H, body: JSON.stringify({ localId: KT_UID, email: KT_EMAIL }) }); if (!r.ok) throw new Error('idt update ' + r.status); }
+  return saSign(sa, { iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, uid: KT_UID });
+}
+// карточка тестового ученика: «С наставником», все модули, правила подписаны текущей версией, места устройств пустые
+export const ktStudent = (consentV, now = new Date()) => ({ name: 'Автотест кабинета', email: KT_EMAIL, plan: 'group', status: 'active', unlockedModules: 3, selftest: true, payType: 'free',
+  consentAt: now, consentV: String(consentV || '').slice(0, 40) || null, consentName: 'Автотест кабинета', consentSignedAt: now, pwAsked: true,
+  slots: [], devices: [], loginLog: [], limitLog: [], sessionId: '', createdAt: now });
+// кто открывал кабинет в окне [from, to]: последний вход и устройства (lastLogin, devices[].last)
+export function loginsIn(list, from, to) {
+  const inWin = (v) => { const ms = Date.parse(v); return !isNaN(ms) && ms >= from && ms <= to; };
+  return list.filter((s) => !s.data.selftest && s.data.status !== 'deleted' && (inWin(s.data.lastLoginAt) || inWin(s.data.lastLogin?.at) || (Array.isArray(s.data.devices) && s.data.devices.some((d) => inWin(d?.last)))))
+    .map((s) => ({ name: s.data.name || '—', login: String(s.data.email || '').replace(/@(alievai|alievacademy)\.com$/, ''), plan: PLAN_RU[s.data.plan] || s.data.plan || '—',
+      at: [s.data.lastLoginAt, s.data.lastLogin?.at, ...(s.data.devices || []).map((d) => d?.last)].filter(inWin).sort().pop() }))
+    .sort((a, b) => String(a.at).localeCompare(String(b.at)));
+}
+const dubaiTime = (v) => new Date(v).toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+async function ktRoutes(req, env, D, path, origin, ctx) {
+  const cl = await ghOidcOk(req); if (!cl) return json(401, { error: 'oidc' }, origin);
+  const b = await req.json().catch(() => ({}));
+  if (path === '/ktest/start') {
+    const token = await ktUser(JSON.parse(env.FIREBASE_SA));
+    await D.commit([upd(`students/${KT_UID}`, ktStudent(b.consentV))]);
+    return json(200, { token, uid: KT_UID }, origin);
+  }
+  if (path === '/ktest/report') {
+    const fails = (Array.isArray(b.fails) ? b.fails : []).map((x) => String(x).slice(0, 300)).slice(0, 15), ok = b.ok === true && !fails.length;
+    const run = `https://github.com/${KT_REPO}/actions/runs/${String(cl.run_id || '').replace(/\D/g, '')}`, sha = String(b.sha || cl.sha || '').slice(0, 7);
+    await D.commit([upd('studio_meta/ktest', { ok, fails, sha, run, at: new Date() })]);
+    if (!ok) await tgCourse(env, D, `🔴 Автопроверка кабинета УПАЛА после выкладки ${sha}\n` + fails.map((f) => '• ' + f).join('\n') + `\nПодробно: ${run}`, ctx);
+    else if (b.recovered) await tgCourse(env, D, `🟢 Автопроверка кабинета снова проходит (${sha})`, ctx);
+    return json(200, { ok: true }, origin);
+  }
+  if (path === '/ktest/logins') {
+    // список — только автору в Telegram (логи Actions публичные), в ответ — только число
+    const from = Date.parse(b.from), to = Date.parse(b.to); if (isNaN(from) || isNaN(to) || to < from) return json(400, { error: 'bad_window' }, origin);
+    const list = loginsIn(await D.list('students', '?pageSize=300'), from, to);
+    const txt = `🧾 Кто открывал кабинет ${dubaiTime(from)}–${dubaiTime(to)} (Дубай)` + (b.why ? `\n${String(b.why).slice(0, 200)}` : '') + '\n'
+      + (list.length ? list.map((s, i) => `${i + 1}. ${s.name} · ${s.login} · ${s.plan} · ${dubaiTime(s.at)}`).join('\n') : 'Никто не входил.');
+    await tgCourse(env, D, txt, ctx);
+    return json(200, { ok: true, count: list.length }, origin);
+  }
+  return json(404, { error: 'not_found' }, origin);
+}
+
 /* ───────── продажа курса: MBank QR (решение автора 14.12) ─────────
    Покупатель без входа: тариф → имя и WhatsApp → QR + сумма + код → «Я оплатил» → автору в Telegram →
    автор подтверждает в админке (там же создаётся ученик) → покупатель на той же странице видит логин и пароль.
@@ -2242,6 +2330,9 @@ export default {
     if (req.method === 'POST' && path === '/assistant') {
       if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
       try { return await dmvRoute(req, env, await getDb(), origin); } catch (e) { console.log('dmv', e.message); return json(500, { error: 'server', wa: 1 }, origin); }
+    }
+    if (req.method === 'POST' && path.startsWith('/ktest/')) {   // автопроверка кабинета из GitHub Actions (OIDC), без Origin
+      try { return await ktRoutes(req, env, await getDb(), path, origin, ctx); } catch (e) { console.log('ktest', e.message); return json(500, { error: 'server', msg: String(e.message).slice(0, 120) }, origin); }
     }
     if (path.startsWith('/course/')) {
       if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
