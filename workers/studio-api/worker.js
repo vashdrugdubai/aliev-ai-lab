@@ -45,7 +45,7 @@ import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.93';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-15.94';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -452,7 +452,16 @@ async function authHuman(env, D, me, req, origin) {
     await botAlert(env, D, 'authlim', req, `больше ${RL.auth[0]} входов/регистраций за 10 мин (${me.email || me.uid})`);
     return json(429, { error: 'too_many', wait: 600 }, origin);
   }
-  const bad = await tsGuard(env, D, req, b.ts, 'вход', origin); if (bad) return bad;
+  // 15.12 20:55: вход НИКОГДА не блокируем (даже при TS_MODE=on) — при провале просто не ставим отметку «человек»;
+  // новые аккаунты без отметки всё равно не смогут ролики/оплату (needHuman), старые ученики входят как раньше.
+  const v = await tsVerify(env, b.ts, req);
+  if (!v.ok) {
+    console.log('turnstile fail вход', v.code);
+    try { await D.commit([upd('studio_meta/ts-last', { code: String(v.code).slice(0, 60), what: 'вход', at: new Date() })]); } catch (e) {}
+    try { await botCount(env, D, 'tsfail', req, (n) => `${n} провал(ов) проверки «я не робот» за час (вход, ${v.code})`); } catch (e) {}
+    return json(200, { ok: true, human: false }, origin);
+  }
+  if (!v.off) await tsOkMark(D, 'вход');
   const fresh = me.createdAt && Date.now() - me.createdAt < 15 * 60e3;
   if (fresh) await botCount(env, D, 'reg', req, (n) => `${n} регистраций с одного IP за час (последняя: ${me.email || me.uid})`);
   if (!(await D.get(`bot_human/${me.uid}`).catch(() => null))) await D.commit([upd(`bot_human/${me.uid}`, { at: new Date(), ip: await ipHash(ip), fresh: !!fresh })]);

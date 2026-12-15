@@ -991,7 +991,8 @@ await t('15.12 защита от ботов: Turnstile, «человек» дл�
   eq((await (await W.fetch(rq('/pay/manual', { pack: 'p500', ts: 'good' }, 'fresh'), env)).json()).error, 'human');
   eq((await W.fetch(rq('/moodboard/full/001', null, 'fresh'), env)).status, 403);
   eq((await W.fetch(rq('/pay/manual', { pack: 'p500', ts: 'good' }, 'user'), env)).status, 200, 'старый аккаунт (без createdAt) — как раньше');
-  eq((await W.fetch(rq('/auth/human', { ts: 'bad' }, 'fresh'), env)).status, 403);
+  { const r = await W.fetch(rq('/auth/human', { ts: 'bad' }, 'fresh'), env); eq(r.status, 200, 'вход не блокируем'); eq((await r.json()).human, false); }
+  eq((await (await W.fetch(rq('/pay/manual', { pack: 'p500', ts: 'good' }, 'fresh'), env)).json()).error, 'human', 'провал при входе — отметки нет');
   eq((await W.fetch(rq('/auth/human', { ts: 'good' }, 'fresh'), env)).status, 200);
   eq((await W.fetch(rq('/pay/manual', { pack: 'p500' }, 'fresh'), env)).status, 403, 'пополнение — тоже с токеном');
   eq((await W.fetch(rq('/pay/manual', { pack: 'p500', ts: 'good' }, 'fresh'), env)).status, 200, 'после проверки — можно');
