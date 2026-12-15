@@ -345,6 +345,7 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .welplay{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,20,30,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:24px;padding-left:5px;cursor:pointer;display:none;align-items:center;justify-content:center}
 .welplay.show{display:flex}
 @media (max-width:720px){.welplay{top:28%;z-index:3}}
+.vimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #welV::-webkit-media-controls,#welV::-webkit-media-controls-start-playback-button,#welV::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}
 .welsnd.on{color:#5fe1e6;border-color:rgba(95,225,230,.5)}
 .welv + .home-hero{position:relative;z-index:2;margin-top:-6.5rem;padding-top:0}
@@ -2059,10 +2060,12 @@ function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return;
   const pb = document.getElementById('welPlay');
   v.addEventListener('playing', () => pb && pb.classList.remove('show'));
   if (pb) pb.addEventListener('click', (e) => { e.stopPropagation(); v.play().catch(()=>{}); });
-  const go = () => { if (v.paused && !document.hidden) v.play().then(() => pb && pb.classList.remove('show')).catch(() => { if (pb && v.paused) pb.classList.add('show'); }); };
+  const imgFb = () => { if (v.__img || !v.paused || document.hidden) return; const im = new Image(); im.className = 'vimg'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); v.__img = im; im.onload = () => { if (!v.paused) { v.__img = null; return; } v.after(im); pb && pb.classList.remove('show'); }; im.onerror = () => { v.__img = null; if (pb && v.paused) pb.classList.add('show'); }; im.src = v.currentSrc || v.src; };   // 15.12: Safari в режиме энергосбережения запрещает автозапуск video, но mp4 в <img> играет без звука сам
+    v.addEventListener('playing', () => { if (v.__img && v.__img.parentNode) v.__img.remove(); v.__img = null; });
+    const go = () => { if (v.paused && !document.hidden) v.play().then(() => pb && pb.classList.remove('show')).catch(() => { if (v.paused) imgFb(); }); };
   go(); v.addEventListener('loadedmetadata', go, { once: true }); v.addEventListener('canplay', go);
   addEventListener('touchstart', go, { once: true, passive: true }); addEventListener('click', go, { once: true });
-    setTimeout(() => { if (v.paused && !document.hidden && pb) pb.classList.add('show'); }, 2500);   // автозапуск так и не случился (энергосбережение) — показываем нашу ▶
+    setTimeout(() => { if (v.paused && !document.hidden) imgFb(); }, 2500);   // автозапуск так и не случился (энергосбережение) — показываем нашу ▶
   document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); else v.play().catch(()=>{}); }); })();
 // черновики видит только админ (и локальный просмотр файла / localhost)
 const draftOk = () => (window.LIVE && LIVE.on && LIVE.me && LIVE.me.admin) || /^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
