@@ -11,7 +11,7 @@ try {
   const aco = pre.headers.get('access-control-allow-origin');
   console.log((aco === '*' || aco === 'https://alievai.com' ? '✓' : '✗') + ' CORS для alievai.com:', pre.status, aco); if (!(aco === '*' || aco === 'https://alievai.com')) fail++;
   const body = new Uint8Array(64 * 1024).fill(7);
-  const cr = await fetch(s.endpoint, { method: 'POST', headers: { ...H, 'Upload-Length': String(body.length), 'Upload-Metadata': 'filetype ' + Buffer.from('video/mp4').toString('base64') + ',title ' + Buffer.from('selftest').toString('base64') } });
+  const cr = await fetch(s.endpoint, { method: 'POST', headers: { ...H, 'Upload-Length': String(body.length), 'Upload-Metadata': 'filetype ' + Buffer.from('video/mp4').toString('base64') + ',title ' + Buffer.from('АВТОПРОВЕРКА загрузки — удаляется сама').toString('base64') } });
   const loc = cr.headers.get('location'); console.log((cr.status === 201 && loc ? '✓' : '✗') + ' TUS: загрузка создана', cr.status); if (cr.status !== 201 || !loc) throw new Error('create ' + cr.status);
   const pt = await fetch(new URL(loc, s.endpoint).href, { method: 'PATCH', headers: { ...H, 'Upload-Offset': '0', 'Content-Type': 'application/offset+octet-stream' }, body });
   const off = pt.headers.get('upload-offset'); console.log((pt.status === 204 && off === String(body.length) ? '✓' : '✗') + ' TUS: файл передан', pt.status, off); if (pt.status !== 204) fail++;
