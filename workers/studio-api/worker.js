@@ -46,7 +46,7 @@ import { TPL_ENC3 } from './tplprompts3.enc.js';   // 16.12: 5 шаблонов 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-16.99';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-16.100';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2972,6 +2972,22 @@ export default {
         await D.commit([upd(`students/${uid}`, { tgNewAt: new Date() }, { merge: true })]);
         const sent = await tgCourse(env, D, newStudentText(st.data, 'добавлен вручную в админке'));
         return json(200, { ok: true, sent, tg: !!env.TG_BOT_TOKEN }, origin);
+      }
+      // 16.12: /dubai → «Загрузить EN-видео» урока. Сервер создаёт видео в Bunny Stream (ключ библиотеки — секрет BUNNY_STREAM_KEY)
+      // и отдаёт подпись TUS: файл идёт из браузера прямо в Bunny, ключ в браузер не попадает. Подпись живёт 6 часов.
+      if (req.method === 'POST' && path === '/admin/bunny-upload') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        if (!env.BUNNY_STREAM_KEY) return json(503, { error: 'no_bunny_key' }, origin);
+        const b = await req.json().catch(() => ({}));
+        const lib = String(b.libraryId || env.BUNNY_LIBRARY_ID || '').trim();
+        if (!/^\d{1,12}$/.test(lib)) return json(400, { error: 'bad_library' }, origin);
+        const title = String(b.title || 'video').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200);
+        const r = await fetch(`https://video.bunnycdn.com/library/${lib}/videos`, { method: 'POST', headers: { AccessKey: env.BUNNY_STREAM_KEY, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ title }) });
+        const v = await r.json().catch(() => ({}));
+        if (!r.ok || !v.guid) return json(502, { error: 'bunny_create', status: r.status }, origin);
+        const expire = Math.floor(Date.now() / 1000) + 6 * 3600;
+        const sig = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(lib + env.BUNNY_STREAM_KEY + expire + v.guid)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+        return json(200, { videoId: v.guid, libraryId: lib, expire, signature: sig, endpoint: 'https://video.bunnycdn.com/tusupload' }, origin);
       }
       if (req.method === 'POST' && path === '/admin/tpl-hide') {   // 14.12: кнопка «скрыть шаблон» (видит только админ)
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);

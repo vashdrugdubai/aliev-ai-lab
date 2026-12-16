@@ -1172,5 +1172,23 @@ await t('15.12 автопроверка кабинета: вход только 
   eq(r.status, 401, 'без OIDC — 401');
 });
 
+await t('16.12: /admin/bunny-upload — видео в Bunny + подпись TUS, только админ, ключ не уходит в браузер', async () => {
+  reset();
+  eq((await W.fetch(req('/admin/bunny-upload', { libraryId: '123', title: 'x' }, 'admin'), env)).status, 503, 'без ключа — 503');
+  const env2 = { ...env, BUNNY_STREAM_KEY: 'BKEY' }, seen = [], prev = globalThis.fetch;
+  globalThis.fetch = async (url, opt = {}) => {
+    if (String(url).startsWith('https://video.bunnycdn.com/')) { seen.push({ url: String(url), key: opt.headers.AccessKey, body: JSON.parse(opt.body) }); return Response.json({ guid: 'g-1', title: 'x' }); }
+    return prev(url, opt);
+  };
+  try {
+    eq((await W.fetch(req('/admin/bunny-upload', { libraryId: '123', title: 'x' }, 'stu'), env2)).status, 403, 'ученик — 403');
+    eq((await W.fetch(req('/admin/bunny-upload', { libraryId: '12a', title: 'x' }, 'admin'), env2)).status, 400, 'кривой libraryId');
+    const r = await W.fetch(req('/admin/bunny-upload', { libraryId: '123', title: 'EN · Урок 2' }, 'admin'), env2); const j = await r.json();
+    eq([r.status, j.videoId, j.libraryId, seen.length, seen[0].url, seen[0].key, seen[0].body.title], [200, 'g-1', '123', 1, 'https://video.bunnycdn.com/library/123/videos', 'BKEY', 'EN · Урок 2']);
+    const want = (await import('node:crypto')).createHash('sha256').update('123' + 'BKEY' + j.expire + 'g-1').digest('hex');
+    eq([j.signature, JSON.stringify(j).includes('BKEY'), j.expire > Date.now() / 1000 + 3600], [want, false, true], 'подпись TUS верная, ключа в ответе нет');
+  } finally { globalThis.fetch = prev; }
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
