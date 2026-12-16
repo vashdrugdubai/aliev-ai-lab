@@ -41,6 +41,10 @@ jobs:
         working-directory: .github/selftest
         env: { FROM: '${{ inputs.logins_from }}', TO: '${{ inputs.logins_to }}', WHY: '${{ inputs.logins_why }}' }
         run: node logins.mjs
+      - name: Загрузка EN-видео в Bunny (по запросу файлом .github/selftest/bunny-check.json)
+        if: github.event_name == 'push' && hashFiles('.github/selftest/bunny-check.json') != ''
+        working-directory: .github/selftest
+        run: node bunny.mjs
       - name: Подождать, пока CDN отдаст новую версию
         if: github.event_name == 'deployment_status'
         run: sleep 60
