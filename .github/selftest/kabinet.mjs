@@ -43,6 +43,18 @@ try {
     await page.waitForSelector('#lessonVideo iframe[src*="mediadelivery.net"]', { timeout: 30000 });
     const title = await page.textContent('#lessonTitle'); must(title && !/Загрузка/.test(title), 'заголовок урока: ' + title);
   });
+  await step('язык видео 🇷🇺/🇬🇧: English и обратно', async () => {
+    const r = await page.evaluate(async () => {
+      const l = window._lessons[window._lessonIdx], src = () => document.querySelector('#lessonVideo iframe')?.src || '';
+      window.setKabLang('en'); const en = { src: src(), note: document.getElementById('langNote').textContent, on: document.querySelector('#langBar button.on')?.dataset.l };
+      window.setKabLang('ru'); const ru = { src: src(), note: document.getElementById('langNote').textContent, on: document.querySelector('#langBar button.on')?.dataset.l };
+      return { en, ru, videoId: l.videoId, videoEn: l.videoEn || '' };
+    });
+    must(r.en.on === 'en' && r.ru.on === 'ru', 'кнопки: ' + r.en.on + '/' + r.ru.on);
+    if (r.videoEn) must(r.en.src.includes(r.videoEn), 'English: не английское видео');
+    else must(r.en.src.includes(r.videoId) && /captions=en/.test(r.en.src) && /coming soon/.test(r.en.note), 'English без EN-видео: нет русского видео/пометки');
+    must(r.ru.src.includes(r.videoId) && !/captions=en/.test(r.ru.src) && !r.ru.note, 'Русский: не то видео или осталась пометка');
+  });
   await page.screenshot({ path: 'shots/urok.png' });
   await step('нет ошибок JavaScript', async () => must(!errs.length, errs.slice(0, 3).join(' | ')));
 } catch (e) { fails.push('сбой проверки: ' + String(e.message || e).slice(0, 200)); }
