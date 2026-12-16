@@ -46,7 +46,7 @@ import { TPL_ENC3 } from './tplprompts3.enc.js';   // 16.12: 5 шаблонов 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-16.96';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-16.97';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1500,6 +1500,40 @@ export async function dollPvTick(env, D) {
 // Итог — публично в R2: selftest/brothers-test.json (статус и точная ошибка BytePlus) и selftest/brothers-test.mp4.
 // 14.12 19:12, согласие автора: 1 проверочная генерация «Братьев» на Kling (ИИ-лица probe-media/bt-*.jpg), образец со звуком.
 // Итог публично: R2 selftest/brothers-kling.json (+ .mp4). Ждёт, пока посев положит в R2 новый образец со звуком (размер ≠ 935357).
+/* ── 16.12 «ок» автора: по одной пробе на каждый шаблон «перенос движения» (Kling Omni + образец со звуком), 5 × ~9 units.
+   Лица — ИИ-кадры из ролика автора «Танец в Альпах» (probe-media/mv-*.jpg). Итог: R2 selftest/motion-probe.json и selftest/motion-<id>.mp4, Telegram. */
+export const MOTION_PROBE_FACES = { alpsdance: ['mv-man.jpg', 'mv-woman.jpg'], battle: ['mv-man.jpg'], kidsfilm: ['mv-woman.jpg', 'mv-man.jpg'], celldance: ['mv-man.jpg', 'mv-woman.jpg'], carprank: ['mv-woman.jpg'] };
+export async function motionProbeTick(env, D) {
+  if (!env.KLING_API_KEY || env.MOTION_PROBE === '0') return;
+  const doc = await D.get('studio_meta/motionprobe'); let k = doc?.data;
+  const save = async () => { await D.commit([upd('studio_meta/motionprobe', k)]); await env.MEDIA.put('selftest/motion-probe.json', JSON.stringify(k, null, 1), { httpMetadata: { contentType: 'application/json' } }); };
+  if (!k) {
+    for (const id of Object.keys(MOTION_TPL)) { if (!(await env.MEDIA.head(MOTION_TPL[id].video))) return; if (!(await D.get(`studio_prompts/${id}`))?.data.prompt) return; }
+    const left = await klingUnitsLeft(env, D, true); if (left !== null && left < 46) { k = { status: 'no_units', left, at: new Date().toISOString(), cases: {} }; await save(); await notify(env, `пробы «перенос движения» не начаты: у Kling ${left} units, нужно ~46`); return; }
+    k = { startedAt: new Date().toISOString(), left, cases: {} };
+    for (const [id, dt] of Object.entries(MOTION_TPL)) {
+      const pr = String((await D.get(`studio_prompts/${id}`))?.data.prompt || '');
+      try { k.cases[id] = { status: 'queued', task: await provCreate(env, 'kling30o', { prompt: pr, duration: dt.dur, ratio: dt.ratio, res: dt.res, audio: false, imageUrls: MOTION_PROBE_FACES[id].map((f) => PROBE_SRC + f),
+        refVideo: 'https://aliev-studio.aliev-ai-lab.workers.dev/m/' + dt.video, keepSound: true }) }; }
+      catch (e) { k.cases[id] = { status: 'rejected', error: String(e.message).slice(0, 500) }; }
+    }
+    await save(); return;
+  }
+  if (!k.cases || k.notified) return;
+  let changed = false;
+  for (const [id, c] of Object.entries(k.cases)) {
+    if (c.status !== 'queued' && c.status !== 'running') continue;
+    let t; try { t = await provGet(env, 'kling30o', c.task); } catch (e) { continue; }
+    if (t.status === 'succeeded' && t.url) { const vr = await fetch(t.url); if (!vr.ok) continue;
+      c.key = `selftest/motion-${id}.mp4`; await env.MEDIA.put(c.key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } }); c.status = 'succeeded'; changed = true; }
+    else if (t.status === 'failed') { c.status = 'failed'; c.error = t.error || null; changed = true; }
+    else if (t.status !== c.status) { c.status = t.status; changed = true; }
+  }
+  const all = Object.values(k.cases);
+  if (all.length && all.every((c) => !['queued', 'running'].includes(c.status))) { k.notified = true; changed = true;
+    await notify(env, 'пробы «перенос движения»: ' + Object.entries(k.cases).map(([id, c]) => `${id} — ${c.status === 'succeeded' ? 'ок' : 'отказ'}`).join(', ') + '. Ролики: /m/selftest/motion-<id>.mp4'); }
+  if (changed) await save();
+}
 export async function brothersKlingTick(env, D) {
   if (!env.KLING_API_KEY) return;
   const doc = await D.get('studio_meta/brotherskling'), c = doc?.data, dt = REF_TPL.brothers;
@@ -2310,6 +2344,7 @@ export default {
     try { await payTestTick(env, D); } catch (e) { console.log('paytest', e.message); }
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
     try { if (!env.__NO_DOLL) await brothersKlingTick(env, D); } catch (e) { console.log('brotherskling', e.message); }
+    try { if (!env.__NO_DOLL) await motionProbeTick(env, D); } catch (e) { console.log('motionprobe', e.message); }
     try { await tgSetupTick(env, D); } catch (e) { console.log('tg', e.message); }
     try { await rlCleanTick(D); } catch (e) { console.log('rlclean', e.message); }
     try { await freeRemindTick(env, D); } catch (e) { console.log('freeremind', e.message); }
