@@ -871,8 +871,11 @@
   .cs-sigwrap { position:relative; }
   .cs-sig { display:block; width:100%; height:160px; background:#f4f7f8; border-radius:10px; touch-action:none; cursor:crosshair; }
   .cs-clear { position:absolute; right:8px; top:8px; font-size:12px; background:#fff; color:#333; border:1px solid #ccd; border-radius:6px; padding:4px 10px; cursor:pointer; }
-  .cs-btn { width:100%; padding:13px; border-radius:8px; border:1px solid #4ecdc4; background:rgba(78,205,196,.18); color:#4ecdc4; font-size:15px; cursor:pointer; font-family:inherit; }
-  .cs-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .cs-btn { width:100%; padding:15px; border-radius:10px; border:0; background:linear-gradient(135deg,#4ecdc4,#3bb3ab); color:#06201e; font-size:17px; font-weight:700; cursor:pointer; font-family:inherit; box-shadow:0 6px 22px rgba(78,205,196,.35); -webkit-tap-highlight-color:transparent; }
+  .cs-btn.cs-wait { background:rgba(78,205,196,.22); color:#bfeeea; box-shadow:none; }
+  .cs-btn:disabled { opacity:.6; cursor:wait; }
+  .cs-need { color:#ffb35c; font-size:13px; margin:-8px 0 12px; min-height:0; }
+  .cs-bad { border-color:#ff4d6a !important; }
   #lessonVideo, #lessonVideo * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   .video-wm {
     position: absolute; z-index: 3; pointer-events: none; user-select: none;
@@ -1462,11 +1465,12 @@
     <label class="cs-chk"><input type="checkbox" id="csAgree" onchange="csCheck()"> Я прочитал(а) правила и согласен(на)</label>
     <label class="cs-lbl" for="csName">Ваше полное ФИО</label>
     <input id="csName" class="cs-in" placeholder="Фамилия Имя Отчество" autocomplete="name" oninput="csCheck()">
+    <div id="csNameNeed" class="cs-need"></div>
     <div class="cs-lbl">Подпись — распишитесь пальцем или мышкой</div>
     <div class="cs-sigwrap"><canvas id="csSig" class="cs-sig"></canvas><button type="button" class="cs-clear" onclick="csClear()">Очистить</button></div>
     <div style="font-size:12px;color:#5d7a86;margin:10px 0 12px">Подробнее — в <a href="oferta" target="_blank" style="color:#4ecdc4">договоре-оферте</a>.</div>
     <div id="consentErr" style="color:#ff4d6a;font-size:12px;margin-bottom:8px"></div>
-    <button id="consentBtn" class="cs-btn" onclick="acceptConsent()" disabled>Принимаю</button>
+    <button id="consentBtn" class="cs-btn" onclick="acceptConsent()">Принимаю</button>
     <div style="text-align:center;margin-top:10px"><a href="#" onclick="closeConsent();return false;" style="color:#556;font-size:12px">Позже</a></div>
   </div>
 </div>
@@ -1834,10 +1838,33 @@
     window.csResize = () => { const w = Math.min(600, Math.round(c.getBoundingClientRect().width) || 480); if (c.width !== w) { c.width = w; c.height = 160; _sigInk = 0; } };
     window.csClear = () => { g.clearRect(0, 0, c.width, c.height); _sigInk = 0; csCheck(); };
   })();
+  // 16.12: кнопка всегда нажимается; если чего-то не хватает — подсказываем, что именно (раньше была серая и молчала)
+  function csMissing() {
+    const m = [], nm = document.getElementById('csName').value.trim().split(/\s+/).filter(w => w.length > 1).length;
+    if (!document.getElementById('csAgree').checked) m.push('agree');
+    if (nm < 2) m.push('name');
+    if (_sigInk <= 60) m.push('sig');
+    return m;
+  }
   window.csCheck = function () {
-    const ok = document.getElementById('csAgree').checked && document.getElementById('csName').value.trim().split(/\s+/).filter(w => w.length > 1).length >= 2 && _sigInk > 60;
-    document.getElementById('consentBtn').disabled = !ok; return ok;
+    const m = csMissing(), ok = !m.length, btn = document.getElementById('consentBtn');
+    btn.classList.toggle('cs-wait', !ok);
+    const v = document.getElementById('csName').value.trim();
+    document.getElementById('csNameNeed').textContent = (v && m.includes('name')) ? 'Впишите фамилию и имя — два слова, например «Алиев Айбек»' : '';
+    if (ok) { document.getElementById('consentErr').textContent = ''; document.getElementById('csName').classList.remove('cs-bad'); document.querySelector('.cs-sigwrap')?.classList.remove('cs-bad'); }
+    return ok;
   };
+  function csShowMissing() {
+    const m = csMissing(), err = document.getElementById('consentErr'), t = [];
+    if (m.includes('agree')) t.push('поставьте галочку «Я прочитал(а) правила»');
+    if (m.includes('name')) { t.push('впишите фамилию и имя (два слова)'); document.getElementById('csName').classList.add('cs-bad'); }
+    if (m.includes('sig')) { t.push('распишитесь в белом поле'); document.querySelector('.cs-sigwrap')?.classList.add('cs-bad'); }
+    err.style.color = '#ffb35c'; err.style.fontSize = '14px';
+    err.textContent = 'Чтобы продолжить: ' + t.join(', ') + '.';
+    const first = m[0] === 'agree' ? 'csAgree' : m[0] === 'name' ? 'csName' : 'csSig';
+    document.getElementById(first)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (m[0] === 'name') setTimeout(() => document.getElementById('csName').focus(), 300);
+  }
   window.openConsent = function (mod) {
     _consentMod = mod || null;
     const nm = document.getElementById('csName'), card = String(window._currentUser?.data?.name || '').trim();
@@ -1847,8 +1874,8 @@
   };
   window.closeConsent = function() { document.getElementById('consentOverlay').style.display = 'none'; _consentMod = null; };
   window.acceptConsent = async function() {
-    const u = window._currentUser; if (!u || !csCheck()) return;
-    const btn = document.getElementById('consentBtn'), err = document.getElementById('consentErr'); err.textContent = '';
+    const u = window._currentUser; if (!u) return; if (!csCheck()) { csShowMissing(); return; }
+    const btn = document.getElementById('consentBtn'), err = document.getElementById('consentErr'); err.textContent = ''; err.style.color = '#ff4d6a';
     btn.disabled = true; btn.textContent = 'Сохраняю…';
     try {
       const fb = window._fb, name = document.getElementById('csName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
@@ -1868,7 +1895,7 @@
     } catch(e) {
       err.textContent = 'Не удалось сохранить, попробуйте ещё раз. (' + (e.code || e.message) + ')';
     }
-    btn.textContent = 'Принимаю'; csCheck();
+    btn.disabled = false; btn.textContent = 'Принимаю'; csCheck();
   };
 
   // ── Смена пароля при первом входе (15.12): предлагаем один раз; новый пароль знает только ученик ──
