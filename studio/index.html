@@ -2107,6 +2107,12 @@ const NEW_TPLS = [
     d:L3('Смешная сцена в машине с другом на заднем сиденье — как в ролике, с тем же звуком','Арткы отургучтагы дос менен машинадагы күлкүлүү көрүнүш — роликтегидей, ошол эле үн менен','A funny scene in a car with a friend on the back seat, like the sample, same sound'),
     idea:L3('Салон машины, друг на заднем сиденье, второй снимает с переднего. Все реакции и жесты — как в ролике-образце, звук тот же; студия меняет только лицо друга на ваше. 10 сек, 9:16, со звуком.','Машинанын ичи, дос арткы отургучта, экинчиси алдыдан тартат. Бардык реакциялар жана жаңсоолор — ролик-үлгүдөгүдөй, үнү ошол эле; студия достун жүзүн гана сиздикине алмаштырат. 10 сек, 9:16, үн менен.','Inside a car, a friend on the back seat, the other films from the front. All reactions and gestures as in the sample, same sound; the studio only swaps the friend’s face for yours. 10 sec, 9:16, with sound.'),
     photos:[{l:L3('Друг','Дос','Friend')}], fields:[]},
+  {id:'lezginka', badge:L3('Перенос движения','Кыймыл көчүрүү','Motion transfer'), snd:true, rec:'kling30o', photoRec:'kling30o', refSec:1.25, ratio:'9:16', fmt:'cinema', len:10, ar:'v', pv:1, pa:'9/16', cats:['friends','trends'], bg:'linear-gradient(180deg,#e9edf0 0%,#9aa3a8 55%,#1a1a1a 100%)',
+    ic:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    n:L3('Лезгинка','Лезгинка','Lezginka'),
+    d:L3('Вы танцуете зажигательную лезгинку в танцевальном зале — под ту же музыку','Сиз бий залында шайыр лезгинка бийлейсиз — ошол эле музыка менен','You dance a fiery lezginka in a dance studio, to the same music'),
+    idea:L3('Светлый танцевальный зал, глянцевый пол. Вы повторяете лезгинку из ролика-образца: быструю работу ног, стойки на носках, руки, повороты — всё в такт музыке. Студия меняет только лицо танцора на ваше. 10 сек, 9:16, со звуком.','Жарык бий залы, жылтыр пол. Сиз ролик-үлгүдөгү лезгинканы кайталайсыз: тез бут кыймылы, бут учунда туруу, колдор, бурулуштар — баары музыканын ыргагында. Студия бийчинин жүзүн гана сиздикине алмаштырат. 10 сек, 9:16, үн менен.','A bright dance studio with a glossy floor. You repeat the lezginka from the sample: fast footwork, toe stands, arm moves and turns, all on the beat. The studio only swaps the dancer’s face for yours. 10 sec, 9:16, with sound.'),
+    photos:[{l:L3('Танцор','Бийчи','Dancer')}], fields:[]},
 ];
 NEW_TPLS.forEach(x => { x.videos = Array.from({length:x.pv}, (_, i) => 'tpl/' + x.id + '-' + (i + 1)); if (x.pv) { x.video = x.videos[0] + '.mp4'; x.poster = x.videos[0] + '.jpg'; } });
 TEMPLATES.push(...NEW_TPLS);
@@ -2146,6 +2152,8 @@ const STUDIO_EX = { homeland:'cartoon-aktan-af53c2db0fcc', copydad:'cartoon-papa
 const exHtml = id => STUDIO_EX[id] ? `<div class="stex"><small>${esc(tr(L3('Пример из нашей студии','Биздин студиядан мисал','Example made in our studio')))}</small><video src="https://aliev-studio.aliev-ai-lab.workers.dev/m/selftest/${STUDIO_EX[id]}.mp4" muted loop autoplay playsinline preload="metadata"></video></div>` : '';
 // 14.12 черновики шаблонов (draft:true) видит только админ (/me.draftTpl); локально — с ?drafts
 const tplVis = x => !x.draft || (typeof LIVE !== 'undefined' && LIVE.me && (LIVE.me.draftTpl || []).includes(x.id)) || /[?&]drafts\b/.test(location.search);
+// 16.12 решение автора: 6 шаблонов «перенос движения» — популярные тренды, всегда в самом верху
+const MOTION_TOP = ['lezginka','alpsdance','battle','celldance','kidsfilm','carprank'];
 const POPULAR = ['fashion','legend','witch','football','love90','homeland','doctor','retro','ghost','slowdance','evil'];
 const NEW_T = ['retro','mystic','ghost','puppets'];
 /* 14.12 правка автора: названия шаблонов в стиле Higgsfield — понятно, что получится, с эмоцией (RU, EN; KY — после «ок» автора). Старые: см. историю. */
@@ -2464,10 +2472,10 @@ function homeModel(id){ if (!usable(id)) { toast(t('soon_b')); return; } clearTp
 let TREND = null, SHOW = null;
 const cnum = n => n >= 1e6 ? (n/1e6).toFixed(1).replace('.0','') + 'M' : n >= 1e3 ? (n/1e3).toFixed(1).replace('.0','') + 'K' : String(n);
 function trendList(){
-  if (!TREND) return POPULAR;
+  if (!TREND) return [...new Set([...MOTION_TOP, ...POPULAR])];
   const sc = id => (TREND.uses[id] || 0) * 3 + (TREND.views[id] || 0);
   const all = TEMPLATES.filter(x => x.cats && x.photos && !x.draft && !tplHid(x.id)).map(x => x.id).filter(id => sc(id) > 0).sort((a, b) => sc(b) - sc(a));
-  return [...new Set([...all, ...POPULAR])].slice(0, 11);
+  return [...new Set([...MOTION_TOP, ...all, ...POPULAR])].slice(0, 17);
 }
 function trendCard(x){
   const v = TREND ? (TREND.views[x.id] || 0) : 0, u = TREND ? (TREND.uses[x.id] || 0) : 0;
@@ -2530,6 +2538,7 @@ function renderTpls(){
   $('mdlSec').classList.toggle('hidden', !!q || S.cat !== 'all'); $('showSec').classList.toggle('hidden', !!q || S.cat !== 'all' || !SHOW || !SHOW.length); renderModelsHome(); renderPromo(); renderFeat(); $('featSec').classList.toggle('hidden', !!q || S.cat !== 'all');
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
   const list = TEMPLATES.filter(x => x.video && (tplVis(x) || draftOk()) && tplShown(x) && (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q));
+  const mt = id => { const i = MOTION_TOP.indexOf(id); return i < 0 ? 99 : i; }; list.sort((a, b) => mt(a.id) - mt(b.id));   // перенос движения — наверх
   $('tplCount').textContent = t('n_tpl',{n:list.length});
   masonry($('tpls'), list.map(x => ({html: vCard(x), r: paR(x.pa)})), {wideFull: true, empty: `<div class="nofound">${esc(t('nofound'))}</div>`, after: el => wireVideos(el)});
   wireVideos($('v-home'));
