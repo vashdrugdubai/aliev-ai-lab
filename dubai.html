@@ -202,6 +202,10 @@ tr:hover td{background:rgba(78,205,196,0.03)}
 }
 .page-sub{margin-bottom:1.2rem}
 button:disabled{opacity:.35;cursor:default}
+  .en-box { border: 1px solid rgba(78,205,196,.25); border-radius: 10px; padding: .7rem .8rem .6rem; margin-bottom: 1rem; background: rgba(78,205,196,.04); }
+  .en-prog { display: flex; align-items: center; gap: .6rem; font-size: 12px; color: var(--muted); margin-top: .2rem; }
+  .en-bar { flex: 0 0 160px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .en-bar i { display: block; height: 100%; width: 0; background: #4ecdc4; transition: width .3s; }
 </style>
 </head>
 <body>
@@ -513,6 +517,13 @@ button:disabled{opacity:.35;cursor:default}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem">
       <div class="form-group"><label>Bunny Video ID</label><input id="lVideo" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>
       <div class="form-group"><label>Bunny Library ID</label><input id="lLibrary" placeholder="число из Bunny"></div>
+    </div>
+    <div class="en-box">
+      <div class="form-group" style="margin-bottom:.4rem"><label>🇬🇧 Видео на английском — Bunny Video ID (пусто = ученик на English видит русское видео и «English version coming soon»)</label>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap"><input id="lVideoEn" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" style="flex:1;min-width:220px">
+        <button type="button" class="btn btn-sm btn-cyan" id="lEnUpBtn" onclick="document.getElementById('lEnFile').click()">⬆ Загрузить EN-видео</button>
+        <input type="file" id="lEnFile" accept="video/*" style="display:none" onchange="uploadEnVideo(this)"></div></div>
+      <div id="lEnProg" class="en-prog" style="display:none"><div class="en-bar"><i id="lEnBar"></i></div><span id="lEnMsg"></span></div>
     </div>
     <div class="form-group" style="max-width:220px"><label>Длительность (мин:сек)</label><input id="lDur" placeholder="12:30" inputmode="numeric"></div>
     <div class="form-group"><label>Домашнее задание (1–3 пункта, каждый с новой строки)</label><textarea id="lHomework" rows="3" placeholder="1. Сделайте…"></textarea></div>
@@ -1592,7 +1603,7 @@ function renderLessons() {
         </td>
         <td style="color:var(--muted)">${i + 1}</td>
         <td>${esc(l.title) || '—'}</td>
-        <td style="font-size:11px;color:${l.videoId ? 'var(--muted)' : 'var(--red)'}">${l.videoId ? esc(String(l.videoId).slice(0, 8)) + '…' : 'нет видео'}</td>
+        <td style="font-size:11px;color:${l.videoId ? 'var(--muted)' : 'var(--red)'}">${l.videoId ? esc(String(l.videoId).slice(0, 8)) + '…' : 'нет видео'}${l.videoEn ? ' <span title="Есть видео на английском" style="color:var(--text)">🇬🇧</span>' : ''}</td>
         <td style="font-size:11px;color:var(--muted)">${l.cheatsheet ? '📋' : '—'} ${(l.files || []).length ? '📎 ' + l.files.length : ''}</td>
         <td>${l.hidden ? '<span class="badge badge-muted">Скрыт</span>' : '<span class="badge badge-green">Показан</span>'}</td>
         <td style="white-space:nowrap">
@@ -1623,7 +1634,8 @@ window.openAddLesson = function() {
   $('modalLessonTitle').textContent = 'Добавить урок';
   const lastMod = S.lessons.length ? Math.max(...S.lessons.map(l => l.module)) : 1;
   $('lModule').value = lastMod;
-  ['lTitle', 'lDesc', 'lVideo', 'lCheat', 'lFiles', 'lDur', 'lHomework'].forEach(id => $(id).value = '');
+  ['lTitle', 'lDesc', 'lVideo', 'lVideoEn', 'lCheat', 'lFiles', 'lDur', 'lHomework'].forEach(id => $(id).value = '');
+  $('lEnProg').style.display = 'none';
   $('lLibrary').value = defaultLibraryId();
   $('lHidden').checked = true;
   $('lHwReview').checked = false; $('lFree').checked = false;
@@ -1638,6 +1650,7 @@ window.openEditLesson = function(id) {
   $('lTitle').value = l.title || '';
   $('lDesc').value = l.description || '';
   $('lVideo').value = l.videoId || '';
+  $('lVideoEn').value = l.videoEn || ''; $('lEnProg').style.display = 'none';
   $('lLibrary').value = l.libraryId || defaultLibraryId();
   $('lCheat').value = l.cheatsheet || '';
   $('lHomework').value = l.homework || '';
@@ -1658,6 +1671,7 @@ window.saveLesson = async function() {
     title: $('lTitle').value.trim(),
     description: $('lDesc').value.trim(),
     videoId: $('lVideo').value.trim(),
+    videoEn: $('lVideoEn').value.trim(),   // 16.12: видео на английском (та же библиотека Bunny)
     libraryId: $('lLibrary').value.trim(),
     cheatsheet: $('lCheat').value.replace(/\s+$/, ''),
     homework: $('lHomework').value.replace(/\s+$/, ''),
@@ -1670,6 +1684,8 @@ window.saveLesson = async function() {
   };
   if (!data.title) { alert('Введите название урока'); return; }
   if (data.videoId && !/^[0-9a-f-]{20,}$/i.test(data.videoId)) { if (!confirm('Video ID не похож на ID из Bunny. Сохранить всё равно?')) return; }
+  if (data.videoEn && !/^[0-9a-f-]{20,}$/i.test(data.videoEn)) { if (!confirm('Английский Video ID не похож на ID из Bunny. Сохранить всё равно?')) return; }
+  if (S.enUploading) { alert('Дождитесь окончания загрузки английского видео'); return; }
   busy('lSave', true, 'Сохраняю…');
   try {
     if (S.editLessonId) {
@@ -1691,6 +1707,49 @@ window.saveLesson = async function() {
     renderLessons(); renderStudents();
   } catch(e) { alert('Ошибка: ' + e.message); }
   busy('lSave', false, 'Сохранить');
+};
+
+// 16.12: загрузка EN-видео урока прямо в Bunny Stream. Сервер студии создаёт видео и даёт подпись (ключ Bunny у сервера),
+// файл идёт из браузера в Bunny по протоколу TUS кусками по 16 МБ (при обрыве кусок повторяется с места остановки).
+window.uploadEnVideo = async function(inp) {
+  const file = inp.files && inp.files[0]; inp.value = ''; if (!file) return;
+  const lib = $('lLibrary').value.trim(), title = $('lTitle').value.trim() || 'Урок';
+  const msg = (t) => { $('lEnProg').style.display = 'flex'; $('lEnMsg').textContent = t; }, bar = (p) => { $('lEnBar').style.width = Math.round(p * 100) + '%'; };
+  if (!/^\d+$/.test(lib)) { alert('Сначала укажите Bunny Library ID'); return; }
+  const editId = S.editLessonId;
+  S.enUploading = true; $('lEnUpBtn').disabled = true; $('lSave').disabled = true; bar(0); msg('Готовлю загрузку…');
+  try {
+    let up;
+    try { up = await studioApi('/admin/bunny-upload', { libraryId: lib, title: 'EN · ' + title }); }
+    catch (e) { throw new Error(e.code === 'no_bunny_key' ? 'загрузка ещё не настроена (нет ключа Bunny на сервере). Загрузите файл в панели Bunny и вставьте Video ID сюда' : e.message); }
+    const H = { 'Tus-Resumable': '1.0.0', AuthorizationSignature: up.signature, AuthorizationExpire: String(up.expire), VideoId: up.videoId, LibraryId: String(up.libraryId) };
+    const b64 = (t) => btoa(unescape(encodeURIComponent(t)));
+    const cr = await fetch(up.endpoint, { method: 'POST', headers: { ...H, 'Upload-Length': String(file.size), 'Upload-Metadata': 'filetype ' + b64(file.type || 'video/mp4') + ',title ' + b64('EN · ' + title) } });
+    if (cr.status !== 201 || !cr.headers.get('Location')) throw new Error('Bunny не принял загрузку (' + cr.status + ')');
+    const loc = new URL(cr.headers.get('Location'), up.endpoint).href, CH = 16 * 1024 * 1024;
+    const patch = (off) => new Promise((ok, bad) => {
+      const x = new XMLHttpRequest(); x.open('PATCH', loc);
+      Object.entries({ ...H, 'Upload-Offset': String(off), 'Content-Type': 'application/offset+octet-stream' }).forEach(([k, v]) => x.setRequestHeader(k, v));
+      x.upload.onprogress = (e) => bar((off + e.loaded) / file.size);
+      x.onload = () => x.status === 204 ? ok(Number(x.getResponseHeader('Upload-Offset'))) : bad(new Error('HTTP ' + x.status));
+      x.onerror = () => bad(new Error('сеть')); x.send(file.slice(off, off + CH));
+    });
+    let off = 0, tries = 0;
+    while (off < file.size) {
+      msg('Загружаю ' + Math.round(off / 1048576) + ' из ' + Math.round(file.size / 1048576) + ' МБ…');
+      try { const n = await patch(off); off = n > off ? n : Math.min(file.size, off + CH); tries = 0; }
+      catch (e) {
+        if (++tries > 4) throw e;
+        msg('Связь прервалась, продолжаю… (' + tries + ')'); await new Promise(r => setTimeout(r, 2000 * tries));
+        try { const h = await fetch(loc, { method: 'HEAD', headers: H }); const o = Number(h.headers.get('Upload-Offset')); if (h.ok && o >= 0) off = o; } catch (_) {}
+      }
+    }
+    bar(1); $('lVideoEn').value = up.videoId;
+    // урок уже есть — сразу сохраняем ID, чтобы не потерять его, если окно закроют
+    if (editId) { await updateDoc(doc(db, 'lessons', editId), { videoEn: up.videoId, updatedAt: serverTimestamp() }); const l = S.lessons.find(x => x.id === editId); if (l) l.videoEn = up.videoId; logActivity('Загружено EN-видео: ' + title); renderLessons(); }
+    msg('✓ Загружено. Bunny обработает видео за несколько минут' + (editId ? ', ID уже сохранён в уроке.' : '. Нажмите «Сохранить».'));
+  } catch (e) { msg('✗ Не загрузилось: ' + e.message); alert('EN-видео не загрузилось: ' + e.message); }
+  S.enUploading = false; $('lEnUpBtn').disabled = false; $('lSave').disabled = false;
 };
 
 window.toggleHidden = async function(id) {

@@ -243,6 +243,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* plans */
 .plans{background:#000}
+html[lang=en] #plans .pricing-grid,html[lang=en] #plans .lead,html[lang=en] #plans .payment-section{display:none!important}
+.en-soon{display:none;max-width:520px;margin:48px auto 0;text-align:center;padding:32px 28px;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:rgba(255,255,255,.03)}
+.en-soon p{font-size:17px;line-height:1.6;color:var(--ink);margin:0 0 22px}
+html[lang=en] #plans .en-soon{display:block}
 .pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:64px;align-items:stretch}
 .plan-card{position:relative;display:flex;flex-direction:column;background:var(--bg3);border-radius:28px;padding:36px 30px 30px;border:1px solid transparent}
 .plan-card.featured{border-color:rgba(95,225,230,.55);background:linear-gradient(180deg,rgba(95,225,230,.10),transparent 40%),var(--bg3)}
@@ -836,6 +840,9 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       <h2 class="h-l rv"><span data-i18n="pricing_title">Выберите тариф</span></h2>
       <p class="lead rv d1" style="margin-top:18px"><span data-i18n="pricing_sub">Единоразовая оплата через MBank — без подписки</span></p>
     </div>
+    <!-- 16.12 решение автора: тарифы английской версии пока скрыты (цены в USD и оплата картой — позже). Видно только при EN. -->
+    <div class="en-soon"><p>The English version of the course is coming soon.<br>Prices in USD and card payment will appear here.</p>
+      <a class="btn-buy" href="https://wa.me/971589300286?text=Notify%20me%20when%20the%20English%20version%20of%20the%20course%20opens"><span>Notify me</span></a></div>
     <div class="pricing-grid">
       <!-- БАЗОВЫЙ -->
       <div class="plan-card">
@@ -1187,7 +1194,7 @@ const i18n = {
     l1: 'How the course works: from idea to cartoon', l2: 'What AI can do + signing up for the tools', l3: 'Idea, script and your first prompt', l4: 'Your hero: cartoon, real person, your own voice', l5: 'Bring your hero to life: first 15-second video', l6: 'Your hero\'s voice and sound', l7: 'Putting the video together: editing, music and titles', l8: 'Export, common mistakes and your 15–30 sec cartoon', l9: 'Episode script: scenes and dialogue', l10: 'Real characters from a collage: one look in every scene', l11: 'Scenes and motion transfer', l12: 'Voice-over, music and other languages', l13: 'Editing and your final 1–2 minute film', l14: 'Explainer videos and presentations',
     rev_label: 'Reviews', rev_title: 'What students say', footer_about: 'About platform', footer_oferta: 'Public offer', footer_privacy: 'Privacy policy',
     footer_contacts: 'Contacts', footer_social: 'Social media', footer_copy: '© 2026 ALIEV AI Lab. All rights reserved.',
-    pricing_title: 'Choose your plan', pricing_sub: 'One-time payment via MBank — no subscription',
+    pricing_title: 'Pricing', pricing_sub: 'One-time payment via MBank — no subscription',
     plan_badge: 'Popular', plan1_name: 'Basic', plan2_name: 'Mini-group', plan3_name: 'With mentor', plan1_desc: 'Online lessons at your own pace', plan2_desc: 'Lessons + homework reviews in the group', plan3_desc: 'Up to 3 people, live Zoom sessions', plan3_promo: 'promo until Jan 31, 2027', seats_left: 'Seats left: 3',
     f1_1: 'Module 1 = 8 lessons (a 15–30 sec cartoon) + 1,000 studio credits', f1_2: 'Access to the lessons for as long as the platform operates', f1_3: 'Cheat sheet for every lesson', f1_4: 'Access from phone and computer', f1_5: 'Certificate of completion',
     f2_1: 'Everything in Basic', f2_2: 'Homework reviews in the group', f2_3: 'Master class', f_group: 'Group for questions and support', f_club: '🎁 Access to the Students Club (Telegram)',
