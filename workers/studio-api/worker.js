@@ -1,7 +1,8 @@
 import { REAL_FACE } from './realface.enc.js';
 import { MB_ENC } from './moodboard.enc.js';   // мудборд (15.12): промпты и адреса полных картинок — только зашифрованные
 import { TPL_ENC } from './tplprompts.enc.js';
-import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный промпт «Одно фото» (onephoto-v2)
+import { TPL_ENC2 } from './tplprompts2.enc.js';
+import { TPL_ENC3 } from './tplprompts3.enc.js';   // 16.12: 5 шаблонов «перенос движения» по видео автора   // 15.12: усиленный промпт «Одно фото» (onephoto-v2)
    // промпты 16 новых шаблонов (14.12) — только зашифрованные, ключ на сервере   // проба Kling на реальном фото автора (зашифровано, ключ только на сервере)
 // Cloudflare Worker «aliev-studio»: генерация видео (BytePlus ModelArk / Seedance) и голоса (ElevenLabs) для студии.
 //
@@ -45,7 +46,7 @@ import { TPL_ENC2 } from './tplprompts2.enc.js';   // 15.12: усиленный 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-15.95';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-16.96';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1319,6 +1320,16 @@ export const REF_TPL = {
   // keepSound: Kling оставляет в ролике оригинальную дорожку образца (тот же кусок 0–10 с, синхронно) — решение автора 14.12 19:12.
   brothers: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 2, video: 'tpl/brothers-ref.mp4', refSec: 1.25, ratio: '1:1', keepSound: true },
 };
+// 16.12 просьба автора: 5 шаблонов «перенос движения» из его видео с телефона (как «Братья»): Kling 3.0 Omni + видео-образец 10 с,
+// в ролике остаётся оригинальный звук образца (keepSound). Пока черновики: видит и запускает только админ; всем — vars MOTION_TPL="on".
+export const MOTION_TPL = {
+  alpsdance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 2, video: 'tpl/alpsdance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },
+  battle: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/battle-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },
+  kidsfilm: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 2, video: 'tpl/kidsfilm-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },
+  celldance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 2, video: 'tpl/celldance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },
+  carprank: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/carprank-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },
+};
+export const motionDraft = (env, me) => (env?.MOTION_TPL === 'on' || me?.admin ? [] : Object.keys(MOTION_TPL));
 export const PHOTO_MIN = { perfumechess: 2, familybrand: 2 };
 export const newTplDraft = (env, me) => (env?.HF_TPL === 'on' || me?.admin ? [] : [...NEW_TPL]);
 export const tplPhotoMap = (env) => (env?.KLING_API_KEY ? { ...Object.fromEntries(FACE_REAL_TPL.map((t) => [t, 'kling30'])), ...Object.fromEntries(KLING_FACE_TPL.map((t) => [t, 'kling30o'])), ...KLING_ONLY_TPL } : {});
@@ -2294,6 +2305,7 @@ export default {
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC' in env ? env.__TPL_ENC : TPL_ENC); } catch (e) { console.log('tplseed', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC2' in env ? env.__TPL_ENC2 : TPL_ENC2, 'studio_meta/newtplseed2'); } catch (e) { console.log('tplseed2b', e.message); }
+    try { await newTplSeedTick(env, D, '__TPL_ENC3' in env ? env.__TPL_ENC3 : TPL_ENC3, 'studio_meta/newtplseed3'); } catch (e) { console.log('tplseed3', e.message); }
     try { await onephotoApplyTick(env, D); } catch (e) { console.log('onephotoapply', e.message); }
     try { await payTestTick(env, D); } catch (e) { console.log('paytest', e.message); }
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
@@ -2525,7 +2537,7 @@ export default {
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5, stuMk: STUDENT_MK,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
-          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplPhotoMin: PHOTO_MIN, tplDrawn: me.admin ? realCheckTpl(env) : [...tplDrawnOnly(env), ...seedFaceTpl(env)], tplHidden: await tplHiddenList(D), draftTpl: me.admin ? Object.keys(DRAFT_TPL) : [], tplPhotoMin: PHOTO_MIN, tplDraft: newTplDraft(env, me) };   // шаблоны с реальными лицами — «Скоро»
+          tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplPhotoMin: PHOTO_MIN, tplDrawn: me.admin ? realCheckTpl(env) : [...tplDrawnOnly(env), ...seedFaceTpl(env)], tplHidden: await tplHiddenList(D), draftTpl: me.admin ? [...Object.keys(DRAFT_TPL), ...Object.keys(MOTION_TPL)] : env.MOTION_TPL === 'on' ? Object.keys(MOTION_TPL) : [], tplPhotoMin: PHOTO_MIN, tplDraft: newTplDraft(env, me) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = budgetOf(await D.get('studio_meta/byteplus')); out.byteplus = { budgetUsd: b.budget, monthUsd: b.used, leftUsd: b.left, month: b.month, stopUsd: Number(env.STOP_USD || 5) }; }
         try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
         return json(200, out, origin);
@@ -2555,7 +2567,8 @@ export default {
         }
         if (b.tpl && !me.admin && tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);
         if (b.tpl && !me.admin && (await tplHiddenList(D)).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);   // админ скрыл шаблон
-        const dt = DRAFT_TPL[String(b.tpl || '')] || REF_TPL[String(b.tpl || '')];
+        const dt = DRAFT_TPL[String(b.tpl || '')] || REF_TPL[String(b.tpl || '')] || MOTION_TPL[String(b.tpl || '')];
+        if (b.tpl && motionDraft(env, me).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);   // перенос движения — пока черновик
         if (dt) { if (!me.admin && DRAFT_TPL[String(b.tpl || '')]) return json(409, { error: 'tpl_soon' }, origin);
           Object.assign(b, { model: dt.model, res: dt.res, duration: dt.dur, parts: dt.parts, ratio: dt.ratio || '9:16', audio: dt.audio }); }
         if (b.tpl && newTplDraft(env, me).includes(String(b.tpl))) return json(409, { error: 'tpl_soon' }, origin);   // новые шаблоны — пока черновик
