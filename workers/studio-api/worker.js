@@ -46,7 +46,7 @@ import { TPL_ENC3 } from './tplprompts3.enc.js';   // 16.12: 5 шаблонов 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-16.100';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-16.101';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1958,6 +1958,50 @@ async function omniProbeTick(env, D) {
   }
   if (changed) await D.commit([upd('studio_meta/omniprobe', k)]);
 }
+/* ───────── проба Kling 4.5 Preview (16.12, просьба автора: «одна тестовая генерация 5 сек в Draft»): ─────────
+   image-to-video, 480p (Draft Mode), 5 сек, ИИ-лицо previews/boxing.jpg, фраза по-русски (проверка губ). Один раз (KLING45_PROBE="1"),
+   ролик в R2 selftest/, списание — из ответа Kling (billing[].amount), итог на /selftest. Финал 1080p из черновика НЕ делаем (units). */
+export const K45 = 'kling-4.5-preview', K45DOC = 'studio_meta/kling45probe';
+export const K45_PROBE = { dur: 5, res: '480p', img: 'https://alievai.com/previews/boxing.jpg',
+  prompt: 'The person from the photo looks into the camera, smiles slightly and says in Russian: "Привет! Это новая модель Клинг четыре и пять." Natural lip sync, subtle head movement, soft cinematic light, realistic film look.' };
+export async function kling45ProbeTick(env, D) {
+  if (env.KLING45_PROBE !== '1' || !env.KLING_API_KEY) return;
+  const doc = await D.get(K45DOC);
+  if (!doc) {
+    const k = { startedAt: new Date(), ...K45_PROBE };
+    try {
+      const r = await fetch(`${KLING}/image-to-video/${K45}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: await klingAuth(env) },
+        body: JSON.stringify({ contents: [{ type: 'prompt', text: K45_PROBE.prompt }, { type: 'first_frame', url: K45_PROBE.img }],
+          settings: { duration: K45_PROBE.dur, resolution: K45_PROBE.res }, options: { watermark_info: { enabled: false } } }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.data?.id && !(j.code && j.code !== 0)) Object.assign(k, { status: 'queued', task: j.data.id });
+      else Object.assign(k, { status: 'rejected', error: `HTTP ${r.status} · code ${j.code ?? '—'} · ${String(j.message || '').slice(0, 300)}` });
+    } catch (e) { Object.assign(k, { status: 'rejected', error: e.message.slice(0, 300) }); }
+    await D.commit([upd(K45DOC, k)]);
+    if (k.status === 'rejected') await notify(env, 'Kling 4.5: проба отклонена — ' + k.error);
+    return;
+  }
+  const k = doc.data;
+  if (k.status !== 'queued' && k.status !== 'running') return;
+  const j = await (await fetch(`${KLING}/tasks?task_ids=${encodeURIComponent(k.task)}`, { headers: { Authorization: await klingAuth(env) } })).json().catch(() => ({}));
+  const t = (Array.isArray(j.data) ? j.data : [])[0]; if (!t) return;
+  const out = (t.outputs || []).find((o) => o.type === 'video') || (t.outputs || [])[0] || {};
+  if (t.status === 'succeeded' && out.url) {
+    const vr = await fetch(out.url); if (!vr.ok) return;
+    const key = `selftest/k45-${rand(6)}.mp4`; await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+    const units = (t.billing || []).filter((b) => b.charge_type === 'unit').reduce((a, b) => a + Number(b.amount || 0), 0);
+    Object.assign(k, { status: 'succeeded', key, draftId: out.id || null, expiresAt: out.expires_at || null, fileDur: out.duration || null, usage: t.usage || null, billing: t.billing || [], units, doneAt: new Date() });
+    await D.commit([upd(K45DOC, k)]);
+    await notify(env, `Kling 4.5: черновик 480p 5 сек готов, списано ${units} units. Ролик: ${SELF_URL}/selftest`);
+  } else if (t.status === 'failed') {
+    Object.assign(k, { status: 'failed', error: String(t.message || 'failed').slice(0, 300), billing: t.billing || [], doneAt: new Date() });
+    await D.commit([upd(K45DOC, k)]); await notify(env, 'Kling 4.5: проба не удалась — ' + k.error);
+  } else if (t.status !== k.status) { k.status = t.status === 'processing' ? 'running' : k.status; await D.commit([upd(K45DOC, k)]); }
+}
+function kling45Html(r, base, esc) {
+  if (!r) return '';
+  return `<h3>Kling 4.5 Preview — черновик 480p, 5 сек (image-to-video, ИИ-лицо «Бокс»)</h3><p>Статус: ${esc(r.status)}${r.error ? ' — ' + esc(r.error) : ''} · задача ${esc(r.task || '—')} · списано: ${r.units !== undefined ? esc(r.units) + ' units' : '—'} ${(r.billing || []).map((b) => esc(`[${b.charge_type} ${b.amount} ${b.currency || b.package_type || ''}; прайс ${b.list_price_original || ''}]`)).join(' ')} · длительность к оплате ${esc(r.usage?.output_duration || '—')} с · draft_id ${esc(r.draftId || '—')}</p><p style="opacity:.7">Промпт: ${esc(r.prompt)}</p>${r.key ? `<p><a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="260"></video></p>` : ''}`;
+}
 // разовый посев черновиков шаблонов (14.12): промпты (studio_prompts) и видео-образец танца (R2) — из зашифрованных файлов ветки, ключ /facekey потом удаляется
 async function tplSeedTick(env, D) {
   if (env.TPL_SEED !== '1' || (await D.get('studio_meta/tplseed'))?.data.done) return;
@@ -2158,12 +2202,12 @@ function faceHtml(ft, base, esc) {
   return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
 <table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
 }
-function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt) {
+function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-${payTestHtml(pt, esc)}${omniProbeHtml(op, base, esc)}${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${onephotoE2EHtml(oe, base, esc)}${oe2 ? onephotoE2EHtml(oe2, base, esc).replace('<h3>', '<h3>v2, усиленный промпт: ') : ''}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${kling45Html(k45, base, esc)}${payTestHtml(pt, esc)}${omniProbeHtml(op, base, esc)}${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${onephotoE2EHtml(oe, base, esc)}${oe2 ? onephotoE2EHtml(oe2, base, esc).replace('<h3>', '<h3>v2, усиленный промпт: ') : ''}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -2335,6 +2379,7 @@ export default {
     try { await klingE2ETick(env, D, this); } catch (e) { console.log('klinge2e', e.message); }
     try { await onephotoE2ETick(env, D, this); } catch (e) { console.log('onephotoe2e', e.message); }
     try { await omniProbeTick(env, D); } catch (e) { console.log('omniprobe', e.message); }
+    try { await kling45ProbeTick(env, D); } catch (e) { console.log('kling45', e.message); }
     try { await tplSeedTick(env, D); } catch (e) { console.log('tplseed', e.message); }
     try { await tplSeed2Tick(env, D); } catch (e) { console.log('tplseed2', e.message); }
     try { await mbSeedTick(env, D, '__MB_ENC' in env ? env.__MB_ENC : MB_ENC); } catch (e) { console.log('moodboard', e.message); }
@@ -2421,7 +2466,8 @@ export default {
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
       const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null, oe = null, oe2 = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; oe = (await (await getDb()).get(OPE2E))?.data; oe2 = (await (await getDb()).get(OPE2E_V2))?.data; } catch (e) {} let pt = null; try { pt = (await (await getDb()).get(PAYTEST))?.data; } catch (e) {}
       let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
-      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      let k45 = null; try { k45 = (await (await getDb()).get(K45DOC))?.data; } catch (e) {}
+      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 

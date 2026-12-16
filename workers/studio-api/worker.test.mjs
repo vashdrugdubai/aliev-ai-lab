@@ -1190,5 +1190,26 @@ await t('16.12: /admin/bunny-upload — видео в Bunny + подпись TUS
   } finally { globalThis.fetch = prev; }
 });
 
+await t('16.12: проба Kling 4.5 — черновик 480p 5 сек, один раз, units из ответа, ролик в R2', async () => {
+  reset({ KLING45_PROBE: '1', KLING_API_KEY: 'ak:sk' });
+  let st = 'processing';
+  provReply = (url, opt) => {
+    if (url.includes('/image-to-video/kling-4.5-preview')) return Response.json({ code: 0, data: { id: 'T45', status: 'submitted' } });
+    if (url.includes('/tasks?task_ids=T45')) return Response.json({ code: 0, data: [{ id: 'T45', status: st, outputs: st === 'succeeded' ? [{ type: 'video', id: 'D1', url: 'https://cdn.example/k45.mp4', duration: '5.0', expires_at: 1 }] : [], usage: { output_duration: '5' }, billing: [{ charge_type: 'unit', amount: '1.55', package_type: 'video' }] }] });
+    return new Response('?', { status: 500 });
+  };
+  await mod.kling45ProbeTick(env, await mkD());
+  const post = calls.prov.find((c) => c.method === 'POST');
+  eq([post.body.settings, post.body.contents.map((c) => c.type)], [{ duration: 5, resolution: '480p' }, ['prompt', 'first_frame']]);
+  eq(store['studio_meta/kling45probe'].data.status, 'queued');
+  await mod.kling45ProbeTick(env, await mkD()); eq(store['studio_meta/kling45probe'].data.status, 'running');
+  st = 'succeeded'; await mod.kling45ProbeTick(env, await mkD());
+  const r = store['studio_meta/kling45probe'].data;
+  eq([r.status, r.units, r.draftId, !!r.key && r2.m.has(r.key)], ['succeeded', 1.55, 'D1', true]);
+  const n = calls.prov.length; await mod.kling45ProbeTick(env, await mkD()); eq(calls.prov.length, n, 'второй раз не запускается');
+  if (!tg.some((x) => /Kling 4\.5/.test(x))) throw new Error('нет Telegram');
+  reset({ KLING_API_KEY: 'ak:sk' }); await mod.kling45ProbeTick(env, await mkD()); eq(calls.prov, undefined, 'без флага — ничего');
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
