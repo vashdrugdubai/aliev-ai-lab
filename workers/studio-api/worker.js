@@ -539,6 +539,15 @@ export function loginsIn(list, from, to) {
     .sort((a, b) => String(a.at).localeCompare(String(b.at)));
 }
 const dubaiTime = (v) => new Date(v).toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+// 16.12: создать видео в Bunny Stream и подписать загрузку TUS (ключ BUNNY_STREAM_KEY не уходит наружу)
+export async function bunnyCreate(env, lib, title) {
+  const r = await fetch(`https://video.bunnycdn.com/library/${lib}/videos`, { method: 'POST', headers: { AccessKey: env.BUNNY_STREAM_KEY, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ title }) });
+  const v = await r.json().catch(() => ({}));
+  if (!r.ok || !v.guid) return { error: 'bunny_create', status: r.status };
+  const expire = Math.floor(Date.now() / 1000) + 6 * 3600;
+  const signature = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(lib + env.BUNNY_STREAM_KEY + expire + v.guid)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return { videoId: v.guid, libraryId: lib, expire, signature, endpoint: 'https://video.bunnycdn.com/tusupload' };
+}
 async function ktRoutes(req, env, D, path, origin, ctx) {
   const cl = await ghOidcOk(req); if (!cl) return json(401, { error: 'oidc' }, origin);
   const b = await req.json().catch(() => ({}));
@@ -563,6 +572,19 @@ async function ktRoutes(req, env, D, path, origin, ctx) {
       + (list.length ? list.map((s, i) => `${i + 1}. ${s.name} · ${s.login} · ${s.plan} · ${dubaiTime(s.at)}`).join('\n') : 'Никто не входил.');
     await tgCourse(env, D, txt, ctx);
     return json(200, { ok: true, count: list.length }, origin);
+  }
+  // 16.12: проверка загрузки EN-видео (по запросу, файл .github/selftest/bunny-check.json): подпись → раннер грузит по TUS → проверка и удаление
+  if (path === '/ktest/bunny-sign' || path === '/ktest/bunny-done') {
+    if (!env.BUNNY_STREAM_KEY) return json(200, { ok: false, error: 'no_bunny_key' }, origin);
+    const ls = await D.list('lessons', '?pageSize=100'); const lib = String((ls.find((l) => /^\d+$/.test(String(l.data.libraryId || ''))) || { data: {} }).data.libraryId || '');
+    if (!lib) return json(200, { ok: false, error: 'no_library' }, origin);
+    if (path === '/ktest/bunny-sign') return json(200, { ok: true, ...(await bunnyCreate(env, lib, 'АВТОПРОВЕРКА загрузки — удаляется сама')) }, origin);
+    const id = String(b.videoId || '').replace(/[^0-9a-f-]/gi, ''); if (!id) return json(400, { error: 'bad_id' }, origin);
+    const g = await fetch(`https://video.bunnycdn.com/library/${lib}/videos/${id}`, { headers: { AccessKey: env.BUNNY_STREAM_KEY, Accept: 'application/json' } });
+    const v = await g.json().catch(() => ({}));
+    if (g.ok && !/АВТОПРОВЕРКА/.test(String(v.title || ''))) return json(400, { error: 'not_selftest_video' }, origin);   // удаляем только своё тестовое видео
+    const del = await fetch(`https://video.bunnycdn.com/library/${lib}/videos/${id}`, { method: 'DELETE', headers: { AccessKey: env.BUNNY_STREAM_KEY } });
+    return json(200, { ok: g.ok, status: v.status, storageSize: v.storageSize, deleted: del.ok }, origin);
   }
   return json(404, { error: 'not_found' }, origin);
 }
@@ -3028,12 +3050,8 @@ export default {
         const lib = String(b.libraryId || env.BUNNY_LIBRARY_ID || '').trim();
         if (!/^\d{1,12}$/.test(lib)) return json(400, { error: 'bad_library' }, origin);
         const title = String(b.title || 'video').replace(/[\u0000-\u001f]/g, ' ').slice(0, 200);
-        const r = await fetch(`https://video.bunnycdn.com/library/${lib}/videos`, { method: 'POST', headers: { AccessKey: env.BUNNY_STREAM_KEY, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ title }) });
-        const v = await r.json().catch(() => ({}));
-        if (!r.ok || !v.guid) return json(502, { error: 'bunny_create', status: r.status }, origin);
-        const expire = Math.floor(Date.now() / 1000) + 6 * 3600;
-        const sig = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(lib + env.BUNNY_STREAM_KEY + expire + v.guid)))].map((x) => x.toString(16).padStart(2, '0')).join('');
-        return json(200, { videoId: v.guid, libraryId: lib, expire, signature: sig, endpoint: 'https://video.bunnycdn.com/tusupload' }, origin);
+        const up = await bunnyCreate(env, lib, title); if (up.error) return json(502, up, origin);
+        return json(200, up, origin);
       }
       if (req.method === 'POST' && path === '/admin/tpl-hide') {   // 14.12: кнопка «скрыть шаблон» (видит только админ)
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
