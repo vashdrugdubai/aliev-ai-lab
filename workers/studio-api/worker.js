@@ -46,7 +46,7 @@ import { TPL_ENC3 } from './tplprompts3.enc.js';   // 16.12: 5 шаблонов 
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-16.101';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-16.102';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -582,9 +582,13 @@ async function ktRoutes(req, env, D, path, origin, ctx) {
     const id = String(b.videoId || '').replace(/[^0-9a-f-]/gi, ''); if (!id) return json(400, { error: 'bad_id' }, origin);
     const g = await fetch(`https://video.bunnycdn.com/library/${lib}/videos/${id}`, { headers: { AccessKey: env.BUNNY_STREAM_KEY, Accept: 'application/json' } });
     const v = await g.json().catch(() => ({}));
-    if (g.ok && !/АВТОПРОВЕРКА/.test(String(v.title || ''))) return json(400, { error: 'not_selftest_video' }, origin);   // удаляем только своё тестовое видео
+    const mine = (t) => /^АВТОПРОВЕРКА загрузки/.test(String(t || '')) || String(t || '') === 'selftest';   // удаляем только свои тестовые видео
+    if (g.ok && !mine(v.title)) return json(400, { error: 'not_selftest_video' }, origin);
     const del = await fetch(`https://video.bunnycdn.com/library/${lib}/videos/${id}`, { method: 'DELETE', headers: { AccessKey: env.BUNNY_STREAM_KEY } });
-    return json(200, { ok: g.ok, status: v.status, storageSize: v.storageSize, deleted: del.ok }, origin);
+    // хвосты прошлых проверок (16.12 первая проверка оставила видео «selftest»)
+    let extra = 0; try { const q = await (await fetch(`https://video.bunnycdn.com/library/${lib}/videos?search=${encodeURIComponent('selftest')}&itemsPerPage=20`, { headers: { AccessKey: env.BUNNY_STREAM_KEY, Accept: 'application/json' } })).json();
+      for (const it of (q.items || []).filter((x) => mine(x.title) && x.guid !== id)) { const r = await fetch(`https://video.bunnycdn.com/library/${lib}/videos/${it.guid}`, { method: 'DELETE', headers: { AccessKey: env.BUNNY_STREAM_KEY } }); if (r.ok) extra++; } } catch (e) {}
+    return json(200, { ok: g.ok, status: v.status, storageSize: v.storageSize, deleted: del.ok, extra }, origin);
   }
   return json(404, { error: 'not_found' }, origin);
 }
