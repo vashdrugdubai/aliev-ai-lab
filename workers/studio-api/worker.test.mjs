@@ -804,6 +804,18 @@ await t('промпты новых шаблонов: шифруются ключ
   store['studio_prompts/stadium'].data.prompt = 'edited'; await W.scheduled({}, env, {}); eq(store['studio_prompts/stadium'].data.prompt, 'edited', 'повторно не перезаписываем');
 });
 
+await t('English: «Notify me» — только номер → список ожидания, Telegram, без дублей; админка видит и отмечает', async () => {
+  reset({ OPEN: '0' });
+  eq(mod.enPhone('+971 50 123 4567'), '971501234567'); eq(mod.enPhone('00971501234567'), '971501234567'); eq(mod.enPhone('0501234567'), ''); eq(mod.enPhone('12345'), '');
+  eq((await W.fetch(req('/course/notify-en', { phone: '050 123 4567' }, null), env)).status, 400, 'без кода страны');
+  let r = await W.fetch(req('/course/notify-en', { phone: '+971 50 123 4567', lang: 'en' }, null), env); eq(r.status, 200);
+  eq(store['en_waitlist/971501234567'].data.phone, '+971501234567'); eq(tg.length, 1); eq(/English/.test(tg[0]) && /\+971501234567/.test(tg[0]) && /Всего ждут: 1/.test(tg[0]), true);
+  r = await (await W.fetch(req('/course/notify-en', { phone: '00971501234567' }, null), env)).json(); eq(r.already, true); eq(tg.length, 1, 'повтор без Telegram');
+  eq((await W.fetch(req('/admin/course/en-waitlist', null, 'user'), env)).status, 403);
+  const l = await (await W.fetch(req('/admin/course/en-waitlist', null, 'admin'), env)).json(); eq(l.list.map((x) => x.phone), ['+971501234567']);
+  eq((await W.fetch(req('/admin/course/en-waitlist', { id: '971501234567', status: 'sent' }, 'admin'), env)).status, 200);
+  eq(store['en_waitlist/971501234567'].data.status, 'sent');
+});
 await t('курс: заявка без входа → цена из plans, код, «Я оплатил» → Telegram, статус', async () => {
   reset({ OPEN: '0' }); put('plans/basic', { price: 4999 }); put('plans/group', { price: 43999, seatsLeft: 3 }); put('studio_meta/mbank', { to: 'Айбек А.', qr: true });
   const cfg = await (await W.fetch(req('/course/config', null, null), env)).json(); eq([cfg.plans.basic.price, cfg.plans.group.seatsLeft, cfg.mbank.qr], [4999, 3, true]);

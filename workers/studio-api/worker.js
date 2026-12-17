@@ -48,7 +48,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-17.104';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-17.105';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -606,11 +606,31 @@ const ipHash = async (ip) => b64url(await crypto.subtle.digest('SHA-256', new Te
 export const courseCode = (id) => 'AAL-' + id.slice(-5).toUpperCase();
 const cleanName = (v) => String(v || '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
 const cleanPhone = (v) => String(v || '').replace(/[^\d+]/g, '').slice(0, 16);
+// 17.12 (просьба автора): «Notify me» английской версии курса — человек оставляет только номер WhatsApp.
+// Номер в международном формате: +971…, 00971… или 971… (10–15 цифр); без кода страны (0…) — отказ bad_phone.
+export function enPhone(v) {
+  let s = String(v || '').trim(); const plus = /^\+|^00/.test(s); let d = s.replace(/\D/g, '');
+  if (s.startsWith('00')) d = d.slice(2);
+  if (!plus && d.startsWith('0')) return '';
+  return d.length >= 10 && d.length <= 15 && !d.startsWith('0') ? d : '';
+}
 async function courseRoutes(req, env, D, path, url, origin, ctx) {
   if (req.method === 'GET' && path === '/course/config') {
     const mb = (await D.get('studio_meta/mbank'))?.data || {}; const plans = {};
     for (const id of Object.keys(COURSE_PLANS)) { const p = (await D.get(`plans/${id}`))?.data || {}; plans[id] = { price: Number(p.price || 0), seatsLeft: p.seatsLeft ?? null }; }
     return json(200, { plans, mbank: { to: mb.to || '', acc: mb.acc || '', qr: !!mb.qr } }, origin);
+  }
+  if (req.method === 'POST' && path === '/course/notify-en') {
+    const b = await req.json().catch(() => ({})); const d = enPhone(b.phone);
+    if (!d) return json(400, { error: 'bad_phone' }, origin);
+    const bad = await tsGuard(env, D, req, b.ts, 'English: номер', origin); if (bad) return bad;
+    if ((await rlHit(D, 'enwait', clientIp(req), [5, 3600])).over) { await botAlert(env, D, 'enwait', req, 'больше 5 номеров в список English за час'); return json(429, { error: 'too_many' }, origin); }
+    const cf = req.cf || {}, lang = ['ru', 'ky', 'en'].includes(b.lang) ? b.lang : 'en';
+    try { await D.commit([upd(`en_waitlist/${d}`, { phone: '+' + d, at: new Date(), lang, country: String(cf.country || '').slice(0, 4), city: String(cf.city || '').slice(0, 40), status: 'wait' }, { mustNotExist: true })]); }
+    catch (e) { if (e.status === 400 || e.status === 409) return json(200, { ok: true, already: true }, origin); throw e; }
+    const n = (await D.list('en_waitlist', '?pageSize=300').catch(() => [])).filter((x) => x.data.status !== 'removed').length, where = [cf.city, cf.country].filter(Boolean).join(', ');
+    await tgCourse(env, D, `🇬🇧 English-курс: новый номер в списке ожидания\n+${d}${where ? ' (' + where + ')' : ''}\nВсего ждут: ${n}\nСписок: https://alievai.com/dubai#english`, ctx);
+    return json(200, { ok: true }, origin);
   }
   if (req.method === 'POST' && path === '/course/order') {
     const b = await req.json().catch(() => ({})); const plan = String(b.plan || '');
@@ -752,6 +772,19 @@ async function courseAdmin(req, env, D, me, path, url, origin) {
       .map((o) => { const { key, access, ...d } = o.data; return { order: o.id, ...d, login: access?.login || '' }; })
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 100);
     return json(200, { list }, origin);
+  }
+  // 17.12: список ожидания английской версии (/dubai → Заявки → English)
+  if (req.method === 'GET' && path === '/admin/course/en-waitlist') {
+    const list = (await D.list('en_waitlist', '?pageSize=300')).map((x) => ({ id: x.id, ...x.data })).filter((x) => x.status !== 'removed')
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    return json(200, { list }, origin);
+  }
+  if (req.method === 'POST' && path === '/admin/course/en-waitlist') {
+    const b = await req.json().catch(() => ({})); const id = String(b.id || '').replace(/\D/g, ''); const st = String(b.status || '');
+    if (!id || !['wait', 'sent', 'removed'].includes(st)) return json(400, { error: 'bad' }, origin);
+    if (!(await D.get(`en_waitlist/${id}`))) return json(404, { error: 'not_found' }, origin);
+    await D.commit([upd(`en_waitlist/${id}`, { status: st, ...(st === 'sent' ? { sentAt: new Date(), sentBy: me.email } : {}) }, { merge: true })]);
+    return json(200, { ok: true }, origin);
   }
   const b = await req.json().catch(() => ({})); const id = String(b.order || '');
   if (!/^co[a-z0-9]{8,24}$/.test(id)) return json(400, { error: 'bad_order' }, origin);
