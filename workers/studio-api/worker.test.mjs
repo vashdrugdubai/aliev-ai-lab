@@ -73,6 +73,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url === 'https://api.resend.com/emails') { (calls.mail ||= []).push({ auth: opt.headers.Authorization, body: JSON.parse(opt.body) }); return Response.json({ id: 'm1' }); }
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
   if (url.startsWith('https://api.telegram.org/') && url.includes('/getUpdates')) { calls.tgUpd = (calls.tgUpd || 0) + 1; return Response.json({ ok: true, result: tgUpdates }); }
+  if (url.startsWith('https://nominatim.openstreetmap.org/reverse')) { (calls.osm ||= []).push(url); return Response.json({ address: { village: 'Кочкор', county: 'Кочкорский район', state: 'Нарынская область', country_code: 'kg' } }); }
   if (url.startsWith('https://api.telegram.org/') && url.includes('/sendPhoto')) { tg.push('PHOTO ' + opt.body.get('caption')); return Response.json({ ok: true }); }
   if (url.startsWith('https://api.telegram.org/')) { const b = JSON.parse(opt.body); tg.push(b.text); (calls.tgTo ||= []).push(b.chat_id); return Response.json({ ok: true }); }
   return new Response('?', { status: 500 });
@@ -887,7 +888,21 @@ await t('подпись правил: город/страна/провайдер
   reset(); put('consents/u1', { v: 'r3', name: 'Нурдин Отунчиев', sig: 'data:image/png;base64,iVBORw0KGgo=', device: 'UA | 430×932 | Asia/Bishkek' }); put('students/u1', { email: 'nurdin@alievai.com', plan: 'basic', name: 'NURDIN OTUNCHIEV' });
   eq((await W.fetch(withCf(req('/auth/consent-ip', { v: 'r3' }, 'user'), { city: 'Vienna', country: 'AT', asn: 212238, asOrganization: 'CDNEXT Datacamp Limited' }, '192.132.192.22'), env)).status, 200); await new Promise((r) => setTimeout(r, 20));
   const c = store['consents/u1'].data; eq(c.ip, '192.132.192.22'); eq(c.city, 'Vienna'); eq(c.country, 'AT'); eq(c.isp, 'CDNEXT Datacamp Limited'); eq(c.asn, 212238); eq(c.homeCountry, 'KG'); eq(c.ipOther, true);
-  if (!tg.some((x) => /📍 По IP \(приблизительно\): Vienna, AT · провайдер CDNEXT Datacamp Limited \(AS212238\) · IP 192\.132\.192\.22\n⚠️ IP из другой страны \(в профиле KG\)/.test(x))) throw new Error('нет строки IP: ' + tg.join(' | '));
+  if (!tg.some((x) => /🌐 По IP \(приблизительно\): Vienna, AT · провайдер CDNEXT Datacamp Limited \(AS212238\) · IP 192\.132\.192\.22\n⚠️ IP из другой страны \(в профиле KG\)/.test(x))) throw new Error('нет строки IP: ' + tg.join(' | '));
+});
+
+await t('17.12 подпись правил: точная геопозиция телефона (по разрешению) + место по OSM + карта в Telegram; отказ — пометка', async () => {
+  const { gpsFromBody } = mod;
+  eq(gpsFromBody({ geo: { lat: 'x', lon: 1 } }).gpsStatus, 'none'); eq(gpsFromBody({ geo: { lat: 91, lon: 1 } }).gpsStatus, 'none'); eq(gpsFromBody({ geoErr: '<b>' }).gpsStatus, 'none');
+  reset(); put('consents/u1', { v: 'r3', name: 'Абылай уулу Азис', sig: 'data:image/png;base64,iVBORw0KGgo=' }); put('students/u1', { email: 'azis@alievai.com', plan: 'basic' });
+  eq((await W.fetch(req('/auth/consent-ip', { v: 'r3', geo: { lat: 42.216712, lon: 75.753301, acc: 14.6 } }, 'user'), env)).status, 200); await new Promise((r) => setTimeout(r, 20));
+  const c = store['consents/u1'].data; eq(c.gpsStatus, 'ok'); eq(c.gpsLat, 42.216712); eq(c.gpsLon, 75.753301); eq(c.gpsAcc, 15); eq(c.gpsPlace, 'Кочкор, Кочкорский район, Нарынская область'); eq(c.gpsCountry, 'KG');
+  eq(store['consents_hist/u1_r3'].data.gpsPlace, 'Кочкор, Кочкорский район, Нарынская область');
+  if (!tg.some((x) => /📍 Геопозиция телефона \(точно, ±15 м\): Кочкор, Кочкорский район, Нарынская область, KG\n🗺 https:\/\/maps\.google\.com\/\?q=42\.216712,75\.753301\n🌐 По IP/.test(x))) throw new Error('нет строки GPS: ' + tg.join(' | '));
+  reset(); put('consents/u1', { v: 'r3', name: 'Тест Тестов', sig: 'data:image/png;base64,iVBORw0KGgo=' }); put('students/u1', { email: 't@alievai.com', plan: 'basic' });
+  eq((await W.fetch(req('/auth/consent-ip', { v: 'r3', geoErr: 'denied' }, 'user'), env)).status, 200); await new Promise((r) => setTimeout(r, 20));
+  eq(store['consents/u1'].data.gpsStatus, 'denied'); eq(store['consents/u1'].data.gpsLat, undefined);
+  if (!tg.some((x) => /📍 Геопозиция телефона: ученик не разрешил/.test(x))) throw new Error('нет пометки отказа: ' + tg.join(' | '));
 });
 
 await t('ДЗ: /course/homework-notify — только mentor/group, только сданное, одно сообщение на сдачу, не чаще раза в минуту', async () => {
