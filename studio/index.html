@@ -2206,6 +2206,9 @@ const NEW_TPLS = [
 ];
 NEW_TPLS.forEach(x => { x.videos = Array.from({length:x.pv}, (_, i) => 'tpl/' + x.id + '-' + (i + 1)); if (x.pv) { x.video = x.videos[0] + '.mp4'; x.poster = x.videos[0] + '.jpg'; } });
 TEMPLATES.push(...NEW_TPLS);
+// 17.12 решение автора: превью со звуком (пересобраны из оригиналов на Mac) — звук на странице шаблона
+const SND_PV = ['boxing','copydad','doctor','evil','fantasy','fashion','fish','football','friends90','ghost','homeland','legend','love90','makeup','mystic','penalty','puppets','retro','seatbelt','slowdance','warrior','witch','witchhunt','brothers','court','roof','witchwolf','creepydoll','butterflies','bwduo','familybrand','lookbook'];
+TEMPLATES.forEach(x => { if (SND_PV.includes(x.id)) x.snd = true; });
 // 15.12 решение автора: «Одно фото — 5 образов» — Kling 3.0 Omni (живое лицо; BytePlus такие фото отклоняет), Seedance убран до одобрения реальных лиц
 TEMPLATES.push({id:'onephoto', rec:'kling30o', only:'kling30o', cats:['fantasy','trends'], fmt:'cinema', len:15, ar:'h', pa:'16/9', badge:L3('Новые образы','Жаңы образдар','New looks'), bg:'linear-gradient(160deg,#0a0a0a 0%,#2a2f33 55%,#7a1a1a 100%)',
   ic:'<circle cx="12" cy="9" r="5"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/><path d="M9 8h.01M15 8h.01"/>',
