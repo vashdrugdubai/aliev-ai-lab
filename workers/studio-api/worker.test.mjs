@@ -296,7 +296,7 @@ await t('черновики шаблонов на Seedance: клиенту 409; 
   reset({ KLING_API_KEY: 'k' }); put('studio_users/u1', { credits: 2000 }); put('studio_users/admin1', { credits: 0 });
   put('studio_prompts/busstop', { prompt: 'Bus stop comedy, part one', parts: ['Part one Image 1', 'Part two Image 5'] }); put('studio_prompts/dance', { prompt: 'Man Image 1 woman Image 2 dance like REF_VIDEO' });
   const r = await W.fetch(req('/jobs', { ...JOB, tpl: 'busstop' }, 'user'), env); eq(r.status, 409);
-  const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq(me.draftTpl.join(), 'busstop,dance,alpsdance,battle,kidsfilm,celldance,carprank,lezginka,sparring,camodance,weddingdance,parkdance'); eq(me.tplDrawn.slice(0, 2).join(), 'busstop,dance'); eq(me.tplDrawn.includes('brothers'), false); eq(me.tplDrawn.includes('roof'), true);
+  const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq(me.draftTpl.join(), 'busstop,dance,alpsdance,battle,kidsfilm,celldance,carprank,lezginka,sparring,camodance,weddingdance,parkdance,grannydance,sirena,marbleface,palacepiano,toddance'); eq(me.tplDrawn.slice(0, 2).join(), 'busstop,dance'); eq(me.tplDrawn.includes('brothers'), false); eq(me.tplDrawn.includes('roof'), true);
   const meU = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq(meU.draftTpl.length, 0);
   const j = await (await W.fetch(req('/jobs', { ...JOB, tpl: 'busstop', images: [IMG, IMG, IMG, IMG, IMG, IMG] }, 'admin'), env)).json(); if (!j.jobs) throw new Error(JSON.stringify(j));
   eq(j.jobs.length, 2); eq(j.jobs[0].model, 'seed25'); eq(j.jobs[0].duration, 15); eq(calls.prov, undefined);
@@ -786,7 +786,7 @@ await t('перенос движения (16.12): 5 шаблонов по вид
   const a = calls.prov.find((x) => x.method === 'POST' && /v1\/videos\/omni-video/.test(x.url)).body;
   eq([a.duration, a.aspect_ratio, a.video_list[0].keep_original_sound, a.video_list[0].video_url, a.prompt, j.jobs[0].model], ['10', '9:16', 'yes', 'https://studio.example/m/tpl/alpsdance-ref.mp4', 'Man <<<image_1>>> and woman <<<image_2>>> dance like <<<video_1>>>', 'kling30o']);
   reset({ OPEN: '1', HF_TPL: 'on', KLING_API_KEY: 'k', MOTION_TPL: 'on' });
-  eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).draftTpl, ['alpsdance', 'battle', 'kidsfilm', 'celldance', 'carprank', 'lezginka', 'sparring', 'camodance', 'weddingdance', 'parkdance'], 'MOTION_TPL=on — всем');
+  eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).draftTpl, ['alpsdance', 'battle', 'kidsfilm', 'celldance', 'carprank', 'lezginka', 'sparring', 'camodance', 'weddingdance', 'parkdance', 'grannydance', 'sirena', 'marbleface', 'palacepiano', 'toddance'], 'MOTION_TPL=on — всем');
 });
 await t('промпты новых шаблонов: шифруются ключом /tplkey, cron пишет studio_prompts один раз на версию', async () => {
   reset();

@@ -3,6 +3,7 @@ import { MB_ENC } from './moodboard.enc.js';   // мудборд (15.12): про
 import { TPL_ENC } from './tplprompts.enc.js';
 import { TPL_ENC2 } from './tplprompts2.enc.js';
 import { TPL_ENC3 } from './tplprompts3.enc.js';
+import { TPL_ENC6 } from './tplprompts6.enc.js';   // 17.12: ещё 5 шаблонов переноса движения
 import { TPL_ENC5 } from './tplprompts5.enc.js';   // 17.12: ещё 4 шаблона переноса движения
 import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка»   // 16.12: 5 шаблонов «перенос движения» по видео автора   // 15.12: усиленный промпт «Одно фото» (onephoto-v2)
    // промпты 16 новых шаблонов (14.12) — только зашифрованные, ключ на сервере   // проба Kling на реальном фото автора (зашифровано, ключ только на сервере)
@@ -48,7 +49,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-17.105';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-17.106';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1420,6 +1421,11 @@ export const MOTION_TPL = {
   camodance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/camodance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12
   weddingdance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/weddingdance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12
   parkdance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/parkdance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12
+  grannydance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/grannydance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12 (2)
+  sirena: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/sirena-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12 (2)
+  marbleface: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/marbleface-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12 (2)
+  palacepiano: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/palacepiano-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12 (2)
+  toddance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/toddance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12 (2)
 };
 export const motionDraft = (env, me) => (env?.MOTION_TPL === 'on' || me?.admin ? [] : Object.keys(MOTION_TPL));
 export const PHOTO_MIN = { perfumechess: 2, familybrand: 2 };
@@ -2482,6 +2488,7 @@ export default {
     try { await newTplSeedTick(env, D, '__TPL_ENC3' in env ? env.__TPL_ENC3 : TPL_ENC3, 'studio_meta/newtplseed3'); } catch (e) { console.log('tplseed3', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC4' in env ? env.__TPL_ENC4 : TPL_ENC4, 'studio_meta/newtplseed4'); } catch (e) { console.log('tplseed4', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC5' in env ? env.__TPL_ENC5 : TPL_ENC5, 'studio_meta/newtplseed5'); } catch (e) { console.log('tplseed5', e.message); }
+    try { await newTplSeedTick(env, D, '__TPL_ENC6' in env ? env.__TPL_ENC6 : TPL_ENC6, 'studio_meta/newtplseed6'); } catch (e) { console.log('tplseed6', e.message); }
     try { await onephotoApplyTick(env, D); } catch (e) { console.log('onephotoapply', e.message); }
     try { await payTestTick(env, D); } catch (e) { console.log('paytest', e.message); }
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
