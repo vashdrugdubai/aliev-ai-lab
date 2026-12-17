@@ -953,12 +953,15 @@ function sndIc(on){ return '<svg viewBox="0 0 24 24" width="13" height="13" fill
 document.addEventListener('DOMContentLoaded', () => { const ic = document.getElementById('soundIcon'); if (ic) ic.innerHTML = sndIc(false); });
 window.__sndUi = function () { const v = document.getElementById('heroVideo'), btn = document.getElementById('soundBtn'); if (!v || !btn) return; const lang = (function () { try { return localStorage.getItem('lang') || 'ru'; } catch (e) { return 'ru'; } })(); const tt = (typeof i18n !== 'undefined' && (i18n[lang] || i18n.ru)) || {}; const key = v.muted ? 'sound_on' : 'sound_off'; document.getElementById('soundIcon').innerHTML = sndIc(!v.muted); const lbl = document.querySelector('#soundLabel [data-i18n]'); lbl.setAttribute('data-i18n', key); lbl.textContent = tt[key] || (v.muted ? 'Включить звук' : 'Выключить'); btn.classList.toggle('on', !v.muted); btn.setAttribute('aria-pressed', String(!v.muted)); };
 function toggleMusic() {
-  // 15.12: «Включить звук» — звук включается, ролик идёт с начала, кнопка исчезает
+  // 17.12: кнопка звука больше не исчезает — включает и выключает звук; включение — ролик с начала.
+  // При прокрутке вниз (ролик почти не виден) звук выключается сам, видео продолжает играть
   const v = document.getElementById('heroVideo');
   const btn = document.getElementById('soundBtn');
   if (!v.src) { v.src = v.dataset.src || 'hero.mp4'; }
+  btn.classList.remove('gone');
+  if (!v.muted) { v.muted = true; setSoundUi(); if (v.paused) v.play().catch(() => {}); return; }
   v.muted = false; v.volume = 1; v.currentTime = 0;
-  v.play().then(() => { btn.classList.add('gone'); document.getElementById('heroPlay')?.classList.remove('show'); }).catch(() => { v.muted = true; setSoundUi(); });
+  v.play().then(() => { document.getElementById('heroPlay')?.classList.remove('show'); }).catch(() => { v.muted = true; setSoundUi(); v.play().catch(() => {}); });
   setSoundUi();
   function setSoundUi() {
     const lang = (function () { try { return localStorage.getItem('lang') || 'ru'; } catch (e) { return 'ru'; } })();
@@ -1372,6 +1375,8 @@ const WORKS = [
     addEventListener('touchstart', go, { once: true, passive: true }); addEventListener('click', go, { once: true });
     setTimeout(() => { if (v.paused && !document.hidden) imgFb(); }, 2500);   // автозапуск так и не случился (энергосбережение) — показываем нашу ▶
     document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); else v.play().catch(() => {}); });
+    // 17.12: ушли вниз — только звук выключаем (видео не останавливаем); назад вверх — кнопка «Включить звук» на месте
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => { if (e.intersectionRatio < 0.35 && !v.muted) { v.muted = true; window.__sndUi && window.__sndUi(); if (v.paused && !document.hidden) v.play().catch(() => {}); } }), { threshold: [0, 0.35] }).observe(v);
   })();
 
   // Появление при прокрутке

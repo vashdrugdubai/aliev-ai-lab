@@ -2127,9 +2127,12 @@ TEMPLATES.push({id:'onephoto', rec:'kling30o', only:'kling30o', cats:['fantasy',
 function sndIc(on){ return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M15.5 10a3 3 0 0 1 0 4"/>') + '</svg>'; }
 window.__sndUi = function(){ const v = $('welV'), b = $('welSnd'); if (!v || !b) return; b.classList.toggle('on', !v.muted); $('welIc').innerHTML = sndIc(!v.muted); const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); };
 function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return;
-  // 15.12: «Включить звук» — звук включается, ролик идёт с начала, кнопка исчезает
+  // 17.12: кнопка звука больше не исчезает — включает и выключает звук; включение — ролик с начала.
+  // При прокрутке вниз (ролик почти не виден) звук выключается сам, видео продолжает играть
+  b.classList.remove('gone');
+  if (!v.muted) { v.muted = true; welUi(); if (v.paused) v.play().catch(()=>{}); return; }
   v.muted = false; v.currentTime = 0; v.volume = 1;
-  v.play().then(() => { b.classList.add('gone'); $('welPlay')?.classList.remove('show'); }).catch(() => { v.muted = true; welUi(); }); welUi();
+  v.play().then(() => { $('welPlay')?.classList.remove('show'); }).catch(() => { v.muted = true; welUi(); v.play().catch(()=>{}); }); welUi();
   function welUi(){ b.classList.toggle('on', !v.muted); $('welIc').innerHTML = sndIc(!v.muted); const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); } }
 // приветственное видео играет по кругу всегда (без паузы при прокрутке — просьба автора 14.12); пауза только на скрытой вкладке
 (function(){ const v = document.getElementById('welV'); if (!v) return; { const ic = document.getElementById('welIc'); if (ic) ic.innerHTML = sndIc(false); } v.muted = true; v.defaultMuted = true;
@@ -2144,7 +2147,9 @@ function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return;
   go(); v.addEventListener('loadedmetadata', go, { once: true }); v.addEventListener('canplay', go);
   addEventListener('touchstart', go, { once: true, passive: true }); addEventListener('click', go, { once: true });
     setTimeout(() => { if (v.paused && !document.hidden) imgFb(); }, 2500);   // автозапуск так и не случился (энергосбережение) — показываем нашу ▶
-  document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); else v.play().catch(()=>{}); }); })();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); else v.play().catch(()=>{}); });
+  // 17.12: ушли вниз или на другой экран студии — только звук выключаем (видео не останавливаем)
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => { if (e.intersectionRatio < 0.35 && !v.muted) { v.muted = true; window.__sndUi && window.__sndUi(); if (v.paused && !document.hidden) v.play().catch(()=>{}); } }), { threshold: [0, 0.35] }).observe(v); })();
 // черновики видит только админ (и локальный просмотр файла / localhost)
 const draftOk = () => (window.LIVE && LIVE.on && LIVE.me && LIVE.me.admin) || /^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
 /* примеры из нашей студии (12.12, Seedance 2.0, 720p, 5 сек, герои уроков) — показываем на странице шаблона под описанием */
