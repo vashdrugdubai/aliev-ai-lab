@@ -1150,6 +1150,15 @@ function consentGeo(c, st) {
   return { place, isp, home, other, warn: other ? `⚠️ IP из другой страны (страна ученика ${home.cc} — ${home.src}) — VPN, роуминг или Private Relay, не ошибка` : '' };
 }
 const CONSENTS = {};
+// 17.12: точная геопозиция телефона при подписи (по разрешению ученика; пишет сервер студии)
+const GPS_ERR = { denied: 'ученик не разрешил', timeout: 'не ответил на запрос / не определилось', unavailable: 'устройство не смогло определить', unsupported: 'браузер не умеет', error: 'ошибка браузера', none: 'нет данных' };
+function consentGps(c) {
+  if (c.gpsStatus === 'ok' && Number.isFinite(+c.gpsLat) && Number.isFinite(+c.gpsLon)) {
+    const map = `https://maps.google.com/?q=${+c.gpsLat},${+c.gpsLon}`;
+    return { ok: true, place: [c.gpsPlace, c.gpsCountry].filter(Boolean).join(', ') || 'место не распознано', acc: c.gpsAcc ? '±' + c.gpsAcc + ' м' : '', map, coords: `${+c.gpsLat}, ${+c.gpsLon}` };
+  }
+  return { ok: false, text: c.gpsStatus ? (GPS_ERR[c.gpsStatus] || 'нет данных') : 'не запрашивалась (подписано до 17.12)' };
+}
 window.consentPdf = function(id) {
   const c = CONSENTS[id]; if (!c) return;
   const ok = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.sig || '');
@@ -1169,6 +1178,7 @@ table{border-collapse:collapse;width:100%}td{padding:6px 8px;border-bottom:1px s
 <tr><td>Тариф</td><td>${esc(st.plan ? planName(st.plan) : '—')}</td></tr>
 <tr><td>Согласие</td><td>Я прочитал(а) правила и согласен(на)</td></tr>
 <tr><td>Дата и время</td><td>${dubai}</td></tr>
+<tr><td>Геопозиция устройства (по разрешению)</td><td>${(() => { const P = consentGps(c); return P.ok ? `${esc(P.place)}${P.acc ? ' (' + esc(P.acc) + ')' : ''}<br>Координаты: ${esc(P.coords)} · <a href="${esc(P.map)}">карта</a>` : esc(P.text); })()}</td></tr>
 <tr><td>IP-адрес</td><td>${esc(c.ip || '—')}</td></tr>
 <tr><td>Город, страна (по IP, приблизительно)</td><td>${esc(geo || '—')}${G.warn ? '<br><span style="color:#b26b00">' + esc(G.warn) + '</span>' : ''}</td></tr>
 <tr><td>Провайдер (ISP/ASN)</td><td>${esc(G.isp || '—')}</td></tr>
@@ -1191,7 +1201,10 @@ async function loadConsent(id) {
       <b>${esc(c.name || '—')}</b> · подписано ${fmtDate(c.at)}<br>
       ${c.nameMismatch ? `<span style="color:var(--orange,#f6a609);font-size:12px">⚠ ФИО не совпадает (в карточке: ${esc(c.cardName || '—')})</span><br>` : ''}
       <span style="color:var(--muted);font-size:12px">Версия правил: ${esc(c.v || '—')}</span><br>
-      <span style="font-size:12px">📍 По IP (приблизительно): <b>${esc(G.place || '—')}</b> · провайдер: ${esc(G.isp || '—')} · IP: <span style="user-select:all">${esc(c.ip || '—')}</span></span><br>
+      ${(() => { const P = consentGps(c); return P.ok
+        ? `<span style="font-size:12px">📍 Геопозиция телефона: <b>${esc(P.place)}</b>${P.acc ? ' · ' + esc(P.acc) : ''} · <a href="${esc(P.map)}" target="_blank" rel="noopener" style="color:var(--accent,#4ecdc4)">🗺 карта</a></span><br>`
+        : `<span style="font-size:12px;color:var(--muted)">📍 Геопозиция телефона: ${esc(P.text)}</span><br>`; })()}
+      <span style="font-size:12px">🌐 По IP (приблизительно): <b>${esc(G.place || '—')}</b> · провайдер: ${esc(G.isp || '—')} · IP: <span style="user-select:all">${esc(c.ip || '—')}</span></span><br>
       ${G.warn ? `<span style="color:var(--orange,#f6a609);font-size:12px">${esc(G.warn)}</span><br>` : ''}
       <span style="color:var(--muted);font-size:11px;word-break:break-all">Устройство: ${esc(c.device || '—')}</span></div>
       ${ok ? `<img src="${c.sig}" alt="Подпись" style="display:block;margin-top:6px;width:100%;max-width:320px;background:#f4f7f8;border-radius:8px">` : ''}

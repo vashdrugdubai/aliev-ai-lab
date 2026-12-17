@@ -882,6 +882,8 @@
   .cs-btn:disabled { opacity:.6; cursor:wait; }
   .cs-need { color:#ffb35c; font-size:13px; margin:-8px 0 12px; min-height:0; }
   .cs-bad { border-color:#ff4d6a !important; }
+  .cs-geo { font-size:12.5px; line-height:1.55; color:#bfe3e8; background:rgba(78,205,196,.06); border:1px solid rgba(78,205,196,.28); border-radius:10px; padding:10px 12px; margin:0 0 14px; }
+  .cs-geo b { color:#fff; } .cs-geo-l { margin-top:6px; font-size:11.5px; } .cs-geo-l a { color:#4ecdc4; margin-right:10px; text-decoration:none; } .cs-geo-l a.on { text-decoration:underline; }
   #lessonVideo, #lessonVideo * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   .video-wm {
     position: absolute; z-index: 3; pointer-events: none; user-select: none;
@@ -1475,6 +1477,7 @@
     <div id="csNameNeed" class="cs-need"></div>
     <div class="cs-lbl">Подпись — распишитесь пальцем или мышкой</div>
     <div class="cs-sigwrap"><canvas id="csSig" class="cs-sig"></canvas><button type="button" class="cs-clear" onclick="csClear()">Очистить</button></div>
+    <div class="cs-geo" id="csGeo" style="margin-top:14px"><div id="csGeoText"></div><div class="cs-geo-l"><a href="#" data-gl="ru" onclick="csGeoLang('ru');return false;">Русский</a><a href="#" data-gl="ky" onclick="csGeoLang('ky');return false;">Кыргызча</a><a href="#" data-gl="en" onclick="csGeoLang('en');return false;">English</a></div></div>
     <div style="font-size:12px;color:#5d7a86;margin:10px 0 12px">Подробнее — в <a href="oferta" target="_blank" style="color:#4ecdc4">договоре-оферте</a>.</div>
     <div id="consentErr" style="color:#ff4d6a;font-size:12px;margin-bottom:8px"></div>
     <button id="consentBtn" class="cs-btn" onclick="acceptConsent()">Принимаю</button>
@@ -1830,11 +1833,42 @@
   const CONSENT_V = 'r3-2026-12-15';   // r3: текст «Внимание» + QR (15.12) — все подписывают заново
   // Короткое предупреждение (15.12): показывается под правилами и сохраняется вместе с ними в consents.text (версию не меняли — заново не подписывают)
   const WARN_TEXT = '⚠ Внимание: все материалы курса защищены авторским правом © 2026 ALIEV AI LAB.\nНа каждом кадре — ваш личный QR-код и логин. Любая запись экрана, скриншот или перепост будет отслежен до вашего аккаунта за минуты.\nПередача доступа, копирование или публикация уроков = блокировка без возврата денег и обращение по закону.';
-  const PROTECT_TEXT = 'Доступ к курсу — только для вас.\n• Нельзя передавать логин и пароль другим людям.\n• Вход одновременно только с одного устройства — система видит все входы и устройства.\n• Нельзя копировать, скачивать, записывать экран и выкладывать уроки.\n• На каждом видео виден ваш логин.\n• При нарушении доступ закрывается без возврата денег.';
+  const PROTECT_TEXT = 'Доступ к курсу — только для вас.\n• Нельзя передавать логин и пароль другим людям.\n• Вход одновременно только с одного устройства — система видит все входы и устройства.\n• Нельзя копировать, скачивать, записывать экран и выкладывать уроки.\n• На каждом видео виден ваш логин.\n• При нарушении доступ закрывается без возврата денег.\n• При подписи кабинет просит доступ к геопозиции — чтобы видеть, откуда подписаны правила, и защищать курс от передачи доступа. Можно отказать: доступ к урокам останется.';
   document.getElementById('consentText').textContent = PROTECT_TEXT;
   let _consentMod = null, _sigInk = 0;
   const needConsent = () => !window._currentUser?.preview && !!window._currentUser?.data && window._currentUser.data.consentV !== CONSENT_V;
   window.needConsent = needConsent;
+  // 17.12 (просьба автора): при подписи просим точную геопозицию устройства. Необязательно — при отказе остаётся город по IP.
+  const GEO_TEXT = {
+    ru: '📍 <b>Геопозиция.</b> После нажатия «Принимаю» телефон или браузер спросит доступ к местоположению. Это нужно, чтобы защитить курс от передачи доступа: мы видим, из какого места подписаны правила. Видит это только автор курса. Можно нажать «Запретить» — доступ к урокам всё равно откроется.',
+    ky: '📍 <b>Геопозиция.</b> «Принимаю» баскычын баскандан кийин телефон же браузер жайгашкан жериңизге уруксат сурайт. Бул курсту жеткини башкага берүүдөн коргоо үчүн керек: эрежелерге кайсы жерден кол коюлганын көрөбүз. Муну курстун автору гана көрөт. «Запретить» (тыюу салуу) бассаңыз да, сабактар ачылат.',
+    en: '📍 <b>Location.</b> After you tap «Принимаю» (Accept), your phone or browser will ask for access to your location. This protects the course from access sharing: we see where the rules were signed. Only the course author sees it. You can tap «Don\'t Allow» — the lessons will open anyway.'
+  };
+  window.csGeoLang = function (l) {
+    l = GEO_TEXT[l] ? l : 'ru'; try { localStorage.setItem('csGeoLang', l); } catch (e) {}
+    const t = document.getElementById('csGeoText'); if (t) t.innerHTML = GEO_TEXT[l];
+    document.querySelectorAll('#csGeo [data-gl]').forEach(a => a.classList.toggle('on', a.dataset.gl === l));
+  };
+  function csGeoDefault() {
+    try { const s = localStorage.getItem('csGeoLang'); if (GEO_TEXT[s]) return s; } catch (e) {}
+    if (kabLang() === 'en') return 'en';
+    const n = (navigator.languages || [navigator.language || '']).map(x => String(x).toLowerCase());
+    return n.some(x => x.startsWith('ky')) ? 'ky' : (n[0] || '').startsWith('en') ? 'en' : 'ru';
+  }
+  // Ждём ответ ученика на запрос (не дольше 30 с, чтобы окно не зависло). Ошибка/отказ — не блокирует подпись.
+  function csAskGeo() {
+    return new Promise((res) => {
+      if (!navigator.geolocation) return res({ geoErr: 'unsupported' });
+      let done = false; const fin = (v) => { if (!done) { done = true; res(v); } };
+      setTimeout(() => fin({ geoErr: 'timeout' }), 30000);
+      try {
+        navigator.geolocation.getCurrentPosition(
+          (p) => fin({ geo: { lat: +p.coords.latitude.toFixed(6), lon: +p.coords.longitude.toFixed(6), acc: Math.round(p.coords.accuracy || 0) } }),
+          (e) => fin({ geoErr: e && e.code === 1 ? 'denied' : e && e.code === 3 ? 'timeout' : 'unavailable' }),
+          { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+      } catch (e) { fin({ geoErr: 'error' }); }
+    });
+  }
   // подпись: canvas, палец или мышь (pointer events)
   (function () {
     const c = document.getElementById('csSig'); if (!c) return; const g = c.getContext('2d'); let draw = false, last = null;
@@ -1878,13 +1912,16 @@
     const nm = document.getElementById('csName'), card = String(window._currentUser?.data?.name || '').trim();
     if (nm && !nm.value.trim() && card) nm.value = card;   // ФИО заранее из карточки — ученик может поправить опечатку
     document.getElementById('consentOverlay').style.display = 'flex';
+    csGeoLang(csGeoDefault());
     requestAnimationFrame(() => { csResize(); csCheck(); });
   };
   window.closeConsent = function() { document.getElementById('consentOverlay').style.display = 'none'; _consentMod = null; };
   window.acceptConsent = async function() {
     const u = window._currentUser; if (!u) return; if (!csCheck()) { csShowMissing(); return; }
     const btn = document.getElementById('consentBtn'), err = document.getElementById('consentErr'); err.textContent = ''; err.style.color = '#ff4d6a';
-    btn.disabled = true; btn.textContent = 'Сохраняю…';
+    btn.disabled = true; btn.textContent = '📍 Ответьте на запрос геопозиции…';
+    const geo = await csAskGeo();
+    btn.textContent = 'Сохраняю…';
     try {
       const fb = window._fb, name = document.getElementById('csName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
       const sig = document.getElementById('csSig').toDataURL('image/png');
@@ -1895,7 +1932,7 @@
       await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), f);
       Object.assign(u.data, { consentV: CONSENT_V, consentName: name, consentAt: u.data.consentAt || new Date() });
       // IP и город дописывает сервер студии (браузер свой IP не знает)
-      try { const tk = await fb.auth.currentUser.getIdToken(); fetch('https://aliev-studio.aliev-ai-lab.workers.dev/auth/consent-ip', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ v: CONSENT_V }) }).catch(() => {}); } catch (e) {}
+      try { const tk = await fb.auth.currentUser.getIdToken(); fetch('https://aliev-studio.aliev-ai-lab.workers.dev/auth/consent-ip', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ v: CONSENT_V, ...geo }) }).catch(() => {}); } catch (e) {}
       const m = _consentMod;
       closeConsent();
       refreshProgram();
