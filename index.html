@@ -247,6 +247,13 @@ html[lang=en] #plans .pricing-grid,html[lang=en] #plans .lead,html[lang=en] #pla
 .en-soon{display:none;max-width:520px;margin:48px auto 0;text-align:center;padding:32px 28px;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:rgba(255,255,255,.03)}
 .en-soon p{font-size:17px;line-height:1.6;color:var(--ink);margin:0 0 22px}
 html[lang=en] #plans .en-soon{display:block}
+.en-notify{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.en-notify input{flex:1 1 220px;min-width:0;max-width:300px;height:54px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--ink);font-size:17px;outline:none}
+.en-notify input:focus{border-color:rgba(255,255,255,.45)}
+.en-notify .btn-buy{width:auto;min-height:54px;padding:0 30px;margin:0;border:0;cursor:pointer;font:inherit;font-weight:600}
+.en-notify .btn-buy:disabled{opacity:.6;cursor:default}
+.en-msg{margin-top:14px;font-size:14px;line-height:1.5;color:rgba(255,255,255,.55)}
+.en-msg.err{color:#ff8a8a}.en-msg.ok{color:#7fe0b0;font-size:16px}
 .pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:64px;align-items:stretch}
 .plan-card{position:relative;display:flex;flex-direction:column;background:var(--bg3);border-radius:28px;padding:36px 30px 30px;border:1px solid transparent}
 .plan-card.featured{border-color:rgba(95,225,230,.55);background:linear-gradient(180deg,rgba(95,225,230,.10),transparent 40%),var(--bg3)}
@@ -842,7 +849,12 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     </div>
     <!-- 16.12 решение автора: тарифы английской версии пока скрыты (цены в USD и оплата картой — позже). Видно только при EN. -->
     <div class="en-soon"><p>The English version of the course is coming soon.<br>Prices in USD and card payment will appear here.</p>
-      <a class="btn-buy" href="https://wa.me/971589300286?text=Notify%20me%20when%20the%20English%20version%20of%20the%20course%20opens"><span>Notify me</span></a></div>
+      <!-- 17.12 (просьба автора): вместо WhatsApp — человек оставляет только номер, сервер кладёт в список ожидания и пишет автору в Telegram -->
+      <form class="en-notify" id="enNotify" novalidate>
+        <input id="enPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+971 50 123 4567" aria-label="Your WhatsApp number" maxlength="22" required>
+        <button class="btn-buy" type="submit"><span>Notify me</span></button>
+      </form>
+      <div class="en-msg" id="enMsg">Your WhatsApp number with country code. We will message you once, when the course opens.</div></div>
     <div class="pricing-grid">
       <!-- БАЗОВЫЙ -->
       <div class="plan-card">
@@ -1570,6 +1582,20 @@ const WORKS = [
 })();
 </script>
 <script src="/guard.js?v=2"></script>
+<script>/* 17.12: «Notify me» английской версии — только номер WhatsApp → сервер (список ожидания + Telegram автору) */
+(function(){var f=document.getElementById('enNotify');if(!f)return;var inp=document.getElementById('enPhone'),msg=document.getElementById('enMsg'),btn=f.querySelector('button');
+function show(t,c){msg.textContent=t;msg.className='en-msg'+(c?' '+c:'');}
+function norm(v){v=String(v||'').trim();var plus=/^\+|^00/.test(v),d=v.replace(/\D/g,'');if(v.indexOf('00')===0)d=d.slice(2);if(!plus&&d.charAt(0)==='0')return'';return d.length>=10&&d.length<=15&&d.charAt(0)!=='0'?d:'';}
+try{if(localStorage.getItem('aal_en_notify')){f.style.display='none';show('✓ You are on the list. We will message you on WhatsApp when the English version opens.','ok');}}catch(e){}
+f.addEventListener('submit',function(e){e.preventDefault();var d=norm(inp.value);if(!d){show('Please enter your number with country code, e.g. +971 50 123 4567','err');inp.focus();return;}
+btn.disabled=true;show('Sending…');
+(window.AALGuard?window.AALGuard.token('notify_en'):Promise.resolve('')).then(function(ts){var l='en';try{l=localStorage.getItem('lang')||'en';}catch(e){}
+return fetch('https://aliev-studio.aliev-ai-lab.workers.dev/course/notify-en',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'+'+d,lang:l,ts:ts})});})
+.then(function(r){return r.json().catch(function(){return{};}).then(function(j){j._s=r.status;return j;});})
+.then(function(j){if(j._s===200){try{localStorage.setItem('aal_en_notify','1');}catch(e){}f.style.display='none';show('✓ Thank you! We will message you on WhatsApp when the English version opens.','ok');return;}
+btn.disabled=false;show(j.error==='bad_phone'?'Please enter your number with country code, e.g. +971 50 123 4567':j.error==='too_many'?'Too many attempts. Please try again later.':j.error==='bot'&&window.AALGuard?window.AALGuard.msg('bot'):'No connection to the server. Please try again.','err');})
+.catch(function(){btn.disabled=false;show('No connection to the server. Please try again.','err');});});})();</script>
+
 <script src="/js/receipt.js?v=2"></script>
 <script src="buy.js?v=sales6"></script>
 <script src="/free/free.js?v=1"></script>

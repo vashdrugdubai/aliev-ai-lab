@@ -323,6 +323,7 @@ button:disabled{opacity:.35;cursor:default}
       <div class="otabs">
         <button class="otab active" id="oTab-course" onclick="ordTab('course')">Курс <span id="oCntCourse" class="badge badge-red" style="display:none"></span></button>
         <button class="otab" id="oTab-topup" onclick="ordTab('topup')">Пополнение студии <span id="oCntTopup" class="badge badge-red" style="display:none"></span></button>
+        <button class="otab" id="oTab-english" onclick="ordTab('english')">🇬🇧 Ждут English <span id="oCntEn" class="badge" style="display:none"></span></button>
       </div>
       <div id="oPane-course">
       <div class="page-sub">Покупатель оплатил по QR MBank и нажал «Я оплатил». Проверьте поступление в MBank по сумме и коду, затем «Подтвердить»: создастся ученик по тарифу, а логин и пароль покупатель увидит на сайте.</div>
@@ -349,6 +350,16 @@ button:disabled{opacity:.35;cursor:default}
       <div class="table-wrap"><table>
         <thead><tr><th>Дата</th><th>Клиент</th><th>Сумма</th><th>Код</th><th>Статус</th><th></th></tr></thead>
         <tbody id="topupsBody"><tr><td colspan="6" class="empty">—</td></tr></tbody>
+      </table></div>
+      </div>
+      <!-- 17.12: номера из «Notify me» английской версии на главной (сервер /course/notify-en → en_waitlist) -->
+      <div id="oPane-english" style="display:none">
+      <div class="page-sub">Люди с английской версии сайта оставили номер WhatsApp, чтобы узнать об открытии английского курса. Когда курс откроется — нажмите «📲 Отправить» у каждого: откроется WhatsApp с готовым текстом, номер отметится «отправлено».</div>
+      <div style="margin-bottom:12px"><div style="font-size:12px;color:var(--muted);margin-bottom:4px">Текст сообщения (можно поправить, сохраняется в этом браузере)</div>
+        <textarea id="enText" rows="3" oninput="localStorage.setItem('aal_en_text',this.value)" style="width:100%;background:rgba(78,205,196,0.06);border:1px solid var(--border);border-radius:8px;padding:.55rem .8rem;color:#fff;font-size:13px;outline:none;font-family:inherit"></textarea></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Дата</th><th>Номер</th><th>Откуда</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="enBody"><tr><td colspan="5" class="empty">—</td></tr></tbody>
       </table></div>
       </div>
     </div>
@@ -786,7 +797,7 @@ async function loadAll() {
   await Promise.all([loadLessons(), loadStudents()]);
   renderDashboard();
   pollOrdersBadge();
-  if (/^#(topups|orders)$/.test(location.hash)) { S.ordTab = location.hash === '#topups' ? 'topup' : 'course'; showPage('orders'); }   // ссылка из Telegram
+  if (/^#(topups|orders|english)$/.test(location.hash)) { S.ordTab = location.hash === '#topups' ? 'topup' : location.hash === '#english' ? 'english' : 'course'; showPage('orders'); }   // ссылка из Telegram
   getDocs(collection(db, 'homework')).then(snap => { S.homework = []; snap.forEach(d => S.homework.push({ id: d.id, ...d.data() })); hwBadge(); }).catch(() => {});
   getDocs(collection(db, 'reviews')).then(snap => { S.reviews = []; snap.forEach(d => S.reviews.push({ id: d.id, ...d.data() })); rvBadge(); }).catch(() => {});
 }
@@ -1244,10 +1255,35 @@ async function pollOrdersBadge() {
   try { const j = await studioApi('/admin/course-orders?status=pending'); S.nCourse = (j.list || []).length; updateOrdersBadge(); } catch (e) {}
   pollTopupsBadge();
 }
+// 17.12: список ожидания английской версии
+const EN_TEXT_DEF = 'Hi! The English version of the ALIEV AI LAB course is now open. Plans and prices: https://alievai.com/?lang=en#plans';
+window.loadEnWait = async function() {
+  const ta = $('enText'); if (ta && !ta.value) ta.value = localStorage.getItem('aal_en_text') || EN_TEXT_DEF;
+  $('enBody').innerHTML = '<tr><td colspan="5" class="empty"><span class="loader"></span></td></tr>';
+  try {
+    const j = await studioApi('/admin/course/en-waitlist'); S.enWait = j.list || [];
+    const b = $('oCntEn'); if (b) { b.textContent = S.enWait.length; b.style.display = S.enWait.length ? '' : 'none'; }
+    $('enBody').innerHTML = S.enWait.length ? S.enWait.map(x => `<tr><td data-label="Дата" style="font-size:12px;color:var(--muted)">${fmtDate(x.at)}</td>
+      <td data-label="Номер"><a href="https://wa.me/${esc(x.id)}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(x.phone)}</a></td>
+      <td data-label="Откуда" style="font-size:12px;color:var(--muted)">${esc([x.city, x.country].filter(Boolean).join(', ') || '—')}</td>
+      <td data-label="Статус">${x.status === 'sent' ? '<span class="badge badge-green">отправлено</span>' : '<span class="badge">ждёт</span>'}</td>
+      <td><button class="btn btn-sm btn-cyan" onclick="enSend('${esc(x.id)}')">📲 Отправить</button> <button class="btn btn-sm" title="Убрать из списка" onclick="enSet('${esc(x.id)}','removed')">✕</button></td></tr>`).join('')
+      : '<tr><td colspan="5" class="empty">Пока никто не оставил номер</td></tr>';
+  } catch (e) { $('enBody').innerHTML = `<tr><td colspan="5" class="empty">Сервер не ответил: ${esc(e.message)}</td></tr>`; }
+};
+window.enSet = async function(id, status) {
+  if (status === 'removed' && !confirm('Убрать номер из списка?')) return;
+  try { await studioApi('/admin/course/en-waitlist', { id, status }); loadEnWait(); } catch (e) { alert('Не получилось: ' + e.message); }
+};
+window.enSend = function(id) {
+  const text = ($('enText').value || EN_TEXT_DEF).trim();
+  window.open('https://wa.me/' + id + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  enSet(id, 'sent');
+};
 window.ordTab = function(t) {
   S.ordTab = t;
-  ['course', 'topup'].forEach(x => { $('oTab-' + x).classList.toggle('active', x === t); $('oPane-' + x).style.display = x === t ? '' : 'none'; });
-  if (t === 'course') loadOrders(S.ordersFilter || 'open'); else loadTopups(S.topFilter || 'pending');
+  ['course', 'topup', 'english'].forEach(x => { $('oTab-' + x).classList.toggle('active', x === t); $('oPane-' + x).style.display = x === t ? '' : 'none'; });
+  if (t === 'course') loadOrders(S.ordersFilter || 'open'); else if (t === 'english') loadEnWait(); else loadTopups(S.topFilter || 'pending');
   const h = t === 'topup' ? '#topups' : '#orders'; if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
 };
 // ── Пополнение студии (MBank, код ST-…): сервер студии /admin/payments, /admin/pay/confirm|decline|refund ──
