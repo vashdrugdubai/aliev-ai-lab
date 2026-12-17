@@ -3,6 +3,7 @@ import { MB_ENC } from './moodboard.enc.js';   // мудборд (15.12): про
 import { TPL_ENC } from './tplprompts.enc.js';
 import { TPL_ENC2 } from './tplprompts2.enc.js';
 import { TPL_ENC3 } from './tplprompts3.enc.js';
+import { TPL_ENC8 } from './tplprompts8.enc.js';   // 17.12: «Танец в халате»
 import { TPL_ENC7 } from './tplprompts7.enc.js';   // 17.12: ещё 3 шаблона
 import { TPL_ENC6 } from './tplprompts6.enc.js';   // 17.12: ещё 5 шаблонов переноса движения
 import { TPL_ENC5 } from './tplprompts5.enc.js';   // 17.12: ещё 4 шаблона переноса движения
@@ -50,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-17.107';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-17.108';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1430,6 +1431,7 @@ export const MOTION_TPL = {
   fireice: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 2, video: 'tpl/fireice-ref.mp4', refSec: 1.25, ratio: '16:9', keepSound: true },   // 17.12 (3)
   indiadance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/indiadance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12 (3)
   selfiedance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 1, video: 'tpl/selfiedance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12 (3)
+  robedance: { model: 'kling30o', parts: 1, dur: 10, res: '720p', audio: false, photos: 2, video: 'tpl/robedance-ref.mp4', refSec: 1.25, ratio: '9:16', keepSound: true },   // 17.12 (4)
 };
 export const motionDraft = (env, me) => (env?.MOTION_TPL === 'on' || me?.admin ? [] : Object.keys(MOTION_TPL));
 export const PHOTO_MIN = { perfumechess: 2, familybrand: 2 };
@@ -2494,6 +2496,7 @@ export default {
     try { await newTplSeedTick(env, D, '__TPL_ENC5' in env ? env.__TPL_ENC5 : TPL_ENC5, 'studio_meta/newtplseed5'); } catch (e) { console.log('tplseed5', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC6' in env ? env.__TPL_ENC6 : TPL_ENC6, 'studio_meta/newtplseed6'); } catch (e) { console.log('tplseed6', e.message); }
     try { await newTplSeedTick(env, D, '__TPL_ENC7' in env ? env.__TPL_ENC7 : TPL_ENC7, 'studio_meta/newtplseed7'); } catch (e) { console.log('tplseed7', e.message); }
+    try { await newTplSeedTick(env, D, '__TPL_ENC8' in env ? env.__TPL_ENC8 : TPL_ENC8, 'studio_meta/newtplseed8'); } catch (e) { console.log('tplseed8', e.message); }
     try { await onephotoApplyTick(env, D); } catch (e) { console.log('onephotoapply', e.message); }
     try { await payTestTick(env, D); } catch (e) { console.log('paytest', e.message); }
     try { if (!env.__NO_DOLL) await dollPvTick(env, D); } catch (e) { console.log('dollpv', e.message); }
