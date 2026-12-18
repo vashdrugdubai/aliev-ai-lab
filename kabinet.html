@@ -515,7 +515,7 @@
   }
   // ── Сертификат (15.12): «Базовый» — все уроки тарифа; «Мини-группа»/«С наставником» — плюс все ДЗ на разбор приняты.
   // Когда условия выполнены, кабинет сам просит сервер выдать сертификат (сервер проверяет условия заново, даёт номер и пишет автору в Telegram).
-  const CERT_API = 'https://aliev-studio.aliev-ai-lab.workers.dev/course/cert-issue';
+  const CERT_API = 'https://api.alievai.com/course/cert-issue';
   const wordHw = (n) => n % 10 === 1 && n % 100 !== 11 ? 'домашнее задание' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'домашних задания' : 'домашних заданий';
   function certLeft() {
     const u = window._currentUser, d = u?.data || {}, seen = new Set(d.viewedLessons || []), L = window._progLessons;
@@ -1932,7 +1932,7 @@
       await fb.updateDoc(fb.doc(fb.db, 'students', u.uid), f);
       Object.assign(u.data, { consentV: CONSENT_V, consentName: name, consentAt: u.data.consentAt || new Date() });
       // IP и город дописывает сервер студии (браузер свой IP не знает)
-      try { const tk = await fb.auth.currentUser.getIdToken(); fetch('https://aliev-studio.aliev-ai-lab.workers.dev/auth/consent-ip', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ v: CONSENT_V, ...geo }) }).catch(() => {}); } catch (e) {}
+      try { const tk = await fb.auth.currentUser.getIdToken(); fetch('https://api.alievai.com/auth/consent-ip', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ v: CONSENT_V, ...geo }) }).catch(() => {}); } catch (e) {}
       const m = _consentMod;
       closeConsent();
       refreshProgram();
@@ -1944,7 +1944,7 @@
   };
 
   // ── Смена пароля при первом входе (15.12): предлагаем один раз; новый пароль знает только ученик ──
-  const PW_API = 'https://aliev-studio.aliev-ai-lab.workers.dev/auth/pw';
+  const PW_API = 'https://api.alievai.com/auth/pw';
   const pwKey = () => '_pwAsked_' + (window._currentUser?.uid || '');
   const needPw = () => { const u = window._currentUser; if (!u || u.preview || !u.data || u.data.pwAsked || u.data.pwChangedAt) return false; try { return !localStorage.getItem(pwKey()); } catch (e) { return true; } };
   window.needPw = needPw;
@@ -2271,7 +2271,7 @@
     try {
       await fb.setDoc(fb.doc(fb.db, 'homework', u.uid + '_' + l.id), data, { merge: true });
       window._hw[l.id] = { ...(window._hw[l.id] || {}), ...data, status: data.status };
-      if (review) { try { const tk = await fb.auth.currentUser.getIdToken(); fetch('https://aliev-studio.aliev-ai-lab.workers.dev/course/homework-notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ lessonId: l.id }) }).catch(() => {}); } catch (e) {} }
+      if (review) { try { const tk = await fb.auth.currentUser.getIdToken(); fetch('https://api.alievai.com/course/homework-notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ lessonId: l.id }) }).catch(() => {}); } catch (e) {} }
       renderHomework(l, list, idx); refreshSidebar();
     } catch (e) { btn.disabled = false; btn.textContent = review ? 'Сдать ДЗ' : '✓ Отметить выполненным'; msg.textContent = 'Не удалось отправить, попробуйте ещё раз. (' + (e.code || e.message) + ')'; }
   };

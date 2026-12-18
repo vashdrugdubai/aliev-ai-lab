@@ -1480,7 +1480,7 @@ setTimeout(() => { if (auth.currentUser) pollDmvBadge(); }, 5000);
 setInterval(() => { if (auth.currentUser) pollDmvBadge(); }, 300000);
 
 // ── СТУДИЯ: открыта всем ученикам; здесь — кредиты через сервер студии ──
-const STUDIO_URL = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+const STUDIO_URL = 'https://api.alievai.com';
 async function studioApi(path, body) {
   const token = await auth.currentUser.getIdToken();
   const r = await fetch(STUDIO_URL + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) } : { headers: { Authorization: 'Bearer ' + token } });

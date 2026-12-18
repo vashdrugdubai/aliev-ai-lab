@@ -8,7 +8,7 @@
   var BASE = window.DOMOVOY_BASE || (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, '') : '/domovoy/'; })();
   var WA = 'https://wa.me/971589300286?text=' + encodeURIComponent('Здравствуйте! Вопрос по ALIEV AI LAB');
   var LIMIT = 20, IDLE_TONGUE = 30000 + Math.random() * 30000;   // 30–60 сек без действий
-  var API = window.DOMOVOY_API || 'https://aliev-studio.aliev-ai-lab.workers.dev/assistant';
+  var API = window.DOMOVOY_API || 'https://api.alievai.com/assistant';
   function devId() { try { var d = localStorage.getItem('dmv_dev'); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('dmv_dev', d); } return d; } catch (e) { return ''; } }
   // v-*.webp — анимированные ролики (Dreamina, зелёный фон вырезан), остальное — позы с листа
   var STATIC = { stand: 'v-stand.webp', walk: 'v-walk.webp', run: 'v-run.webp', wave: 'v-wave.webp', thumbs: 'v-thumbs.webp', dance: 'v-dance.webp', what: 'v-what.webp', tongue: 'v-tongue.webp', beard: 'v-beard.webp', look: 'v-look.webp', turn: 'v-turn.webp', hat: 'v-surprise.webp', hop: 'v-what1.webp', sit: 'v-sit.webp', doze: 'v-doze.webp', sleep: 'v-sleep.webp', yawn: 'v-yawn.webp', ball: 'v-ball.webp', shy: 'v-shy.webp', joy: 'v-joy.webp', peek: 'vyglyadyvaet.webp', stumble: 'idet.webp', point: 'pokazyvaet.webp' };

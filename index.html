@@ -1590,7 +1590,7 @@ try{if(localStorage.getItem('aal_en_notify')){f.style.display='none';show('✓ Y
 f.addEventListener('submit',function(e){e.preventDefault();var d=norm(inp.value);if(!d){show('Please enter your number with country code, e.g. +971 50 123 4567','err');inp.focus();return;}
 btn.disabled=true;show('Sending…');
 (window.AALGuard?window.AALGuard.token('notify_en'):Promise.resolve('')).then(function(ts){var l='en';try{l=localStorage.getItem('lang')||'en';}catch(e){}
-return fetch('https://aliev-studio.aliev-ai-lab.workers.dev/course/notify-en',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'+'+d,lang:l,ts:ts})});})
+return fetch('https://api.alievai.com/course/notify-en',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'+'+d,lang:l,ts:ts})});})
 .then(function(r){return r.json().catch(function(){return{};}).then(function(j){j._s=r.status;return j;});})
 .then(function(j){if(j._s===200){try{localStorage.setItem('aal_en_notify','1');}catch(e){}f.style.display='none';show('✓ Thank you! We will message you on WhatsApp when the English version opens.','ok');return;}
 btn.disabled=false;show(j.error==='bad_phone'?'Please enter your number with country code, e.g. +971 50 123 4567':j.error==='too_many'?'Too many attempts. Please try again later.':j.error==='bot'&&window.AALGuard?window.AALGuard.msg('bot'):'No connection to the server. Please try again.','err');})

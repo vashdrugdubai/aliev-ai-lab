@@ -2,7 +2,7 @@
    Ключей здесь нет — только адрес сервера. Подключается, когда человек вошёл (Firebase) и сервер ответил на /me.
    В локальном просмотре (?preview / file://) остаётся прежний прототип без списаний. */
 (function () {
-  const STUDIO_API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  const STUDIO_API = 'https://api.alievai.com';
   const W = (ru, ky, en) => tr(L3(ru, ky, en || ru));
   const LIVE = { on: false, me: null, curated: null, timers: [] };
   window.LIVE = LIVE;

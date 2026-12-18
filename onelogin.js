@@ -5,7 +5,7 @@
    15.12 (решение автора): не больше 2 устройств (телефон + ноутбук). С 3-го войти нельзя — окно «выйдите на одном из них в кабинете
    или напишите в WhatsApp», автору — Telegram. Место освобождает ученик в кабинете («Мои устройства») или админ («Сбросить устройства»). */
 (function () {
-  const API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  const API = 'https://api.alievai.com';
   const WA = 'https://wa.me/971589300286';
   const SID = '_asid', DK = '_adk';
   const T = {

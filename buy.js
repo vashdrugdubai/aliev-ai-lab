@@ -5,7 +5,7 @@
    Для проверки до старта: ?salestest=1 */
 (function () {
   var SALES_OPEN = true;
-  var API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  var API = 'https://api.alievai.com';
   var WA = 'https://wa.me/971589300286';
   var IDS = ['basic', 'mentor', 'group'];
   var KEY = 'aal_order';

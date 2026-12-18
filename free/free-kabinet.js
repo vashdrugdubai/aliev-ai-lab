@@ -4,7 +4,7 @@
    Досмотрел урок 1 → сервер ставит freeViewedAt; через 24 ч — плашка «Продолжим? Следующий шаг — твой герой» (и письмо, если включено).
    Покупка — то же окно MBank, что на главной (buy.js), но с токеном входа: админ поднимет тариф этому же аккаунту. */
 (function () {
-  var API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  var API = 'https://api.alievai.com';
   var DAY = 24 * 3600e3;
   var CLIP = '/free/urok5-geroy.mp4', POSTER = '/free/urok5-geroy.jpg';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

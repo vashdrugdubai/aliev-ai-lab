@@ -9,7 +9,7 @@
 <script src="/guard.js?v=2"></script>
 <script>
 document.getElementById('go').onclick=function(){var b=this,r=document.getElementById('r'),d=document.getElementById('d');b.disabled=true;r.className='';r.textContent='Проверяем…';d.textContent='';
- AALGuard.token('check').then(function(ts){return fetch('https://aliev-studio.aliev-ai-lab.workers.dev/public/tscheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ts:ts})}).then(function(x){return x.json()}).then(function(j){
+ AALGuard.token('check').then(function(ts){return fetch('https://api.alievai.com/public/tscheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ts:ts})}).then(function(x){return x.json()}).then(function(j){
   if(j.ok&&!j.off){r.className='ok';r.textContent='✅ Проверка пройдена';}else if(j.off){r.textContent='Проверка выключена на сервере';}else{r.className='bad';r.textContent='❌ Не прошла';}
   d.textContent=(j.code?'код: '+j.code+' · ':'')+(ts?'токен получен':'токена нет');b.disabled=false;});
  }).catch(function(e){r.className='bad';r.textContent='Нет связи с сервером';d.textContent=String(e);b.disabled=false;});};

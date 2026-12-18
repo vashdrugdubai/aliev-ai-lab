@@ -31,7 +31,7 @@
 <main><div class="card" id="out"><div class="muted">Проверяем…</div></div></main>
 <script>
 (async function () {
-  var API = 'https://aliev-studio.aliev-ai-lab.workers.dev/public/cert?n=';
+  var API = 'https://api.alievai.com/public/cert?n=';
   var out = document.getElementById('out');
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var no = (new URLSearchParams(location.search).get('n') || decodeURIComponent((location.pathname.split('/cert/')[1] || '').replace(/\/+$/, ''))).trim().toUpperCase();

@@ -1851,7 +1851,7 @@ const VIDS = ['football','penalty','copydad','warrior','doctor','makeup','fish',
 // 14.12 правило автора: рамка = пропорции самого ролика (без обрезки и полос). Превью перекодированы из оригиналов в исходных пропорциях: ../previews/ar/<id>
 const PA = {boxing:'16/9',copydad:'9/16',doctor:'9/16',evil:'16/9',fantasy:'16/9',fashion:'9/16',fish:'9/16',football:'16/9',friends90:'16/9',ghost:'9/16',homeland:'9/16',legend:'16/9',love90:'16/9',makeup:'9/16',mystic:'9/16',penalty:'16/9',puppets:'9/16',retro:'426/640',seatbelt:'426/640',slowdance:'9/16',warrior:'16/9',witch:'16/9',witchhunt:'16/9'};
 // 14.12 «ок» автора: примеры из нашей студии как превью — «Бокс» (Kling 3.0, фото автора с его согласием) первым, Fashion (Kling 3.0) вторым роликом
-const SRV_EX = 'https://aliev-studio.aliev-ai-lab.workers.dev/m/selftest/';
+const SRV_EX = 'https://api.alievai.com/m/selftest/';
 const EX_PV = { boxing: { first: SRV_EX + 'kling-real-boxing-243632d1f1228816', pa: '9/16' }, fashion: { second: SRV_EX + 'kling-fashion-caf7e9235627' } };
 TEMPLATES.forEach(x => { if (VIDS.includes(x.id)) { x.video = '../previews/ar/' + x.id + '.mp4'; x.poster = '../previews/ar/' + x.id + '.jpg'; x.pa = x.pa || PA[x.id];
   const e = EX_PV[x.id]; if (e && e.first) { x.videos = [e.first, '../previews/ar/' + x.id]; x.video = e.first + '.mp4'; x.poster = '../previews/ex/' + x.id + '-real.jpg'; x.pa = e.pa; x.gridOne = 1; }
@@ -2247,7 +2247,7 @@ function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return;
 const draftOk = () => (window.LIVE && LIVE.on && LIVE.me && LIVE.me.admin) || /^(file:|https?:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
 /* примеры из нашей студии (12.12, Seedance 2.0, 720p, 5 сек, герои уроков) — показываем на странице шаблона под описанием */
 const STUDIO_EX = { homeland:'cartoon-aktan-af53c2db0fcc', copydad:'cartoon-papa-8ac3f2b64178', doctor:'cartoon-girl-673fada48f41' };
-const exHtml = id => STUDIO_EX[id] ? `<div class="stex"><small>${esc(tr(L3('Пример из нашей студии','Биздин студиядан мисал','Example made in our studio')))}</small><video src="https://aliev-studio.aliev-ai-lab.workers.dev/m/selftest/${STUDIO_EX[id]}.mp4" muted loop autoplay playsinline preload="metadata"></video></div>` : '';
+const exHtml = id => STUDIO_EX[id] ? `<div class="stex"><small>${esc(tr(L3('Пример из нашей студии','Биздин студиядан мисал','Example made in our studio')))}</small><video src="https://api.alievai.com/m/selftest/${STUDIO_EX[id]}.mp4" muted loop autoplay playsinline preload="metadata"></video></div>` : '';
 // 14.12 черновики шаблонов (draft:true) видит только админ (/me.draftTpl); локально — с ?drafts
 const tplVis = x => !x.draft || (typeof LIVE !== 'undefined' && LIVE.me && (LIVE.me.draftTpl || []).includes(x.id)) || /[?&]drafts\b/.test(location.search);
 // 16.12 решение автора: 6 шаблонов «перенос движения» — популярные тренды, всегда в самом верху
@@ -2371,7 +2371,7 @@ function modelCard(m){
 }
 /* ───── сравнение моделей: ролики самотеста (один промпт, 5 сек, 720p 16:9; черновик — 480p) ─────
    Сжатые копии — ../previews/compare/<model>.mp4 (скрипт enc-compare.sh на Mac); нет файла — берём оригинал с сервера студии. */
-const CMP_SRV = 'https://aliev-studio.aliev-ai-lab.workers.dev/m/selftest/';
+const CMP_SRV = 'https://api.alievai.com/m/selftest/';
 const CMP = [
   {m:'mini', f:'mini-40fadf945a77', fit:L3('Простые ролики, тренды, проверить идею','Жөнөкөй роликтер, трендтер, идеяны текшерүү','Simple clips, trends, testing an idea')},
   {m:'draft25', f:'draft25-2bd6fc6c1f83', fit:L3('Проверить сцену дёшево, потом сделать в хорошем качестве','Сахнаны арзан текшерип, анан жакшы сапатта жасоо','Check the scene cheaply, then make it in good quality')},
@@ -2546,7 +2546,7 @@ const Carousel = {
   release(){ clearTimeout(this.rt); this.rt = setTimeout(() => { this.held = false; this.play(); }, 5000); }
 };
 /* ═════════ главная: модели, «В тренде», «Работы учеников», баннер акции ═════════ */
-const STUDIO_PUB = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+const STUDIO_PUB = 'https://api.alievai.com';
 const HOME_M = ['flash25','seed2','seed25','draft25','fast2','mini','kling30o','kling30'];
 const MBADGE = {flash25:'trend', seed25:'k4', draft25:'new', kling30o:'new'};
 const MNAME = {kling30o:L3('Мультик с вашим лицом','Сиздин жүзүңүз мультфильмде','Cartoon with your face'), kling30:L3('Ваше лицо в кино','Сиздин жүзүңүз кинодо','Your face in a movie')};

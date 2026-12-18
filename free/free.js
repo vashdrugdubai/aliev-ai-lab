@@ -5,7 +5,7 @@
    Если почта уже есть (например, аккаунт студии) — входим с этим паролем и открываем урок 1 тому же аккаунту.
    Подключение: <script src="/free/free.js?v=1"></script>, кнопки — любой элемент с data-free-lesson. */
 (function () {
-  var API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  var API = 'https://api.alievai.com';
   var FB = 'https://www.gstatic.com/firebasejs/10.12.0/';
   var CFG = { apiKey: 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs', authDomain: 'aliev-ai-lab.firebaseapp.com', projectId: 'aliev-ai-lab',
     storageBucket: 'aliev-ai-lab.firebasestorage.app', messagingSenderId: '719055180114', appId: '1:719055180114:web:c0eff9d99e0386ceed6a8b' };
