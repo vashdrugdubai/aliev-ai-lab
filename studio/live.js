@@ -36,7 +36,7 @@
   async function boot() {
     if (LIVE.on || !window.getIdToken) return;
     try {
-      LIVE.me = await api('/me'); STU_MK = LIVE.me.student ? LIVE.me.markup : null; setLiveModels(LIVE.me.models); Object.entries(LIVE.me.tplModel || {}).forEach(([id, m]) => { const X = TEMPLATES.find((z) => z.id === id); if (X) X.rec = m; });   // мультяшные шаблоны → Kling 3.0 Omni (когда на сервере есть ключ)
+      LIVE.me = (LIVE.meP && await LIVE.meP) || await api('/me'); LIVE.meP = null;   // 18.12: ответ /me уже получен при входе — второй раз не ждём STU_MK = LIVE.me.student ? LIVE.me.markup : null; setLiveModels(LIVE.me.models); Object.entries(LIVE.me.tplModel || {}).forEach(([id, m]) => { const X = TEMPLATES.find((z) => z.id === id); if (X) X.rec = m; });   // мультяшные шаблоны → Kling 3.0 Omni (когда на сервере есть ключ)
       if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
       LIVE.on = true;
       S.bal = LIVE.me.credits; S.balReady = true; S.hist = []; S.lib = [];
@@ -45,6 +45,7 @@
       if (false && LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_beta'; pr.textContent = t('proto_beta'); } }   // через data-i — меняется вместе с языком
       if (LIVE.me.name) S.name = LIVE.me.name;
       renderAll(); $('lib').innerHTML = '<div class="skel vid"></div>'.repeat(4);   // скелетоны, пока грузятся ролики
+      if (S.view === 'balance') payPrefetch();
       await loadLib(); adminCard();
       api('/voices/curated').then((j) => { LIVE.curated = j.voices || []; renderVoice(); }).catch(() => {});
     } catch (e) {
@@ -53,9 +54,13 @@
     }
   }
   // пускать ли не-админа: сервер отвечает на /me (все при OPEN=1), а не 403 studio_closed
+  // 18.12 скорость: один запрос /me при входе — его ответ берёт boot() (раньше /me ходил дважды подряд)
+  window.liveMe = function () { LIVE.meP = api('/me').catch(() => null); return LIVE.meP; };
   window.liveBetaCheck = async function () { try { await api('/me'); return true; } catch (e) { return false; } };   // сервер сам решает
   const origShowApp = window.showApp;
-  window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 50); };
+  window.showApp = showApp = function (email) { origShowApp(email); setTimeout(boot, 0); };
+  const origGo = window.go;
+  window.go = go = function (v, a) { origGo(v, a); if (v === 'balance' && LIVE.on) payPrefetch(); };
 
   /* ── 14.12: шаблон с лицами + загружено реальное фото → модель Kling 3.0 720p (сервер ставит её сам, /me.tplPhoto). Без фото — модель шаблона ── */
   function kPhotoModel() {
@@ -398,16 +403,28 @@
   const payLive = () => LIVE.on && (PAY_ON || LIVE.me.admin);
   let PAYCFG = null;
   const payCfg = async () => PAYCFG || (PAYCFG = await api('/pay/config'));
+  // 18.12 скорость: реквизиты и QR берём заранее (открыли «Баланс») — окно оплаты открывается сразу с настоящим QR
+  let QRP = null;
+  const payPrefetch = () => { if (!payLive()) return Promise.resolve(null);
+    return QRP || (QRP = payCfg().then(async (c) => {
+      if (!c.mbank.qr) return null;
+      const r = await fetch(STUDIO_API + '/pay/qr', { headers: { Authorization: 'Bearer ' + await window.getIdToken() } });   // настоящий QR (в git его нет, сервер отдаёт только с входом)
+      if (!r.ok) throw new Error('qr ' + r.status);
+      return URL.createObjectURL(await r.blob());
+    }).catch(() => { QRP = null; PAYCFG = null; return null; })); };
+  window.payPrefetch = payPrefetch;
+  const fillPay = (c, i) => {
+    const p = c.packs[PACK_IDS[i]]; if (p) $('pmTitle').textContent = t('pm_title', { k: num(p.credits) });
+    $('pmTo').textContent = c.mbank.to || '—'; $('pmAcc').textContent = c.mbank.acc || ''; $('pmAccRow').classList.toggle('hidden', !c.mbank.acc); $('pmCode').textContent = c.code;
+  };
   const origOpenPay = window.openPay;
   window.openPay = openPay = function (i) {
     origOpenPay(i); if (!payLive()) return;
     if (!LIVE.me.admin) $('fpTest').classList.add('hidden');
+    if (PAYCFG) fillPay(PAYCFG, i);   // уже загружено — без ожидания
     payCfg().then(async (c) => {
-      const p = c.packs[PACK_IDS[i]]; if (p) $('pmTitle').textContent = t('pm_title', { k: num(p.credits) });
-      $('pmTo').textContent = c.mbank.to || '—'; $('pmAcc').textContent = c.mbank.acc || ''; $('pmAccRow').classList.toggle('hidden', !c.mbank.acc); $('pmCode').textContent = c.code;
-      if (!c.mbank.qr) return;
-      const r = await fetch(STUDIO_API + '/pay/qr', { headers: { Authorization: 'Bearer ' + await window.getIdToken() } });
-      if (r.ok) $('pmQrImg').src = URL.createObjectURL(await r.blob());   // настоящий QR (в git его нет, сервер отдаёт только с входом)
+      fillPay(c, i);
+      const u = await payPrefetch(); if (u && payPack === i) $('pmQrImg').src = u;
     }).catch(() => {});
   };
   const origPayDone = window.payDone;
@@ -477,7 +494,7 @@
     if (btn) { btn.disabled = true; btn.textContent = W('Сохраняю…', 'Сакталууда…', 'Saving…'); }
     try {
       const image = f ? await qrShrink(f) : undefined;
-      await api('/admin/mbank', { body: { to: q('mbTo').value, acc: q('mbAcc').value, image } }); PAYCFG = null;
+      await api('/admin/mbank', { body: { to: q('mbTo').value, acc: q('mbAcc').value, image } }); PAYCFG = null; QRP = null;
       toast(f ? W('Сохранено: реквизиты и QR', 'Сакталды: реквизиттер жана QR', 'Saved: details and QR') : W('Сохранено: реквизиты', 'Сакталды: реквизиттер', 'Saved: details')); await adminPays();
     } catch (e) { toast(W('Не сохранилось: ', 'Сакталган жок: ', 'Not saved: ') + (e.message || e)); if (btn) { btn.disabled = false; btn.textContent = W('Сохранить', 'Сактоо', 'Save'); } }
   };

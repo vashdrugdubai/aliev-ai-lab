@@ -711,7 +711,7 @@ function cvxDraw(){
     cvxThumbs(box); return;
   }
   const s = cvxStyle(S.cv.tpl);
-  box.innerHTML = `<div class="cvx-bar"><button class="cv-add" style="margin:0" onclick="S.cvStep='pick';cvxDraw();scrollTo({top:0,behavior:'smooth'})">‹ ${esc(CVX_W('Все стили','Бардык стилдер','All styles'))}</button>
+  box.innerHTML = `<div class="cvx-bar"><button class="nback" style="margin:0" onclick="S.cvStep='pick';cvxDraw();scrollTo({top:0,behavior:'smooth'})">← ${esc(CVX_W('Назад','Артка','Back'))}</button>
       <b>${s.no}. ${esc(cvxName(s))}</b></div>
     <div class="cv-wrap"><div class="panel cv-form" id="cvForm"></div>
       <div class="cv-prev"><div class="cvx-strip" id="cvxStrip">${CVX_STYLES.map((x) => `<div class="cvx-card ${x.id===s.id?'on':''}" onclick="cvxPick('${x.id}')" title="${esc(cvxName(x))}">${cvxPrTag(x)}<div class="cvx-th" data-th="${x.id}"></div><b>${x.no}. ${esc(cvxName(x))}</b></div>`).join('')}</div>

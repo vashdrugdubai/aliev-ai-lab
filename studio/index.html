@@ -488,7 +488,13 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .nofound{grid-column:1/-1;text-align:center;color:var(--muted);padding:3rem 0;font-size:14px}
 .create-h{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:2rem 0 1.2rem}
 .create-h .sec-t{margin:0}
-.back-l{font-size:13px;color:var(--cyan2);background:none;border:0;cursor:pointer}
+/* 18.12 (просьба автора): «← Назад» крупно и заметно, на телефоне не меньше 44 px */
+.back-l,.nback{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:0 1.25rem 0 1rem;border-radius:999px;border:1px solid rgba(115,236,255,.45);background:rgba(115,236,255,.10);color:#eafcff;font-family:inherit;font-size:15px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s}
+.back-l:hover,.nback:hover{background:rgba(115,236,255,.2);border-color:rgba(115,236,255,.85);color:#fff}
+.back-l:active,.nback:active{transform:scale(.97)}
+.back-l.hidden{display:none}
+.vback{margin-top:1.4rem}.vback+.page-h{padding-top:1.4rem}
+@media(max-width:720px){.back-l,.nback{min-height:48px;font-size:16px;padding:0 1.35rem 0 1.1rem}}
 .tplhead .pv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .vid .th img.po{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 @media (max-width:1180px){.vgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.strip{grid-auto-columns:calc((100% - 3*1rem)/4)}}
@@ -515,7 +521,9 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .pm-card{width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:1.5rem 1.4rem;position:relative}
 .pm-card h3{font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-weight:400;font-size:1.7rem;color:#fff;margin:0 0 .2rem}
 .pm-card .sub{font-size:13px;color:var(--muted);margin-bottom:1.1rem}
-.pm-x{position:absolute;top:.9rem;right:1rem;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer}
+.pm-x{position:absolute;top:.5rem;right:.5rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:50%;color:var(--muted);font-size:26px;cursor:pointer}
+.pm-x:hover{background:rgba(255,255,255,.08);color:#fff}
+.pm-card .nback{width:100%;margin-top:.6rem}
 .mb{display:grid;grid-template-columns:150px 1fr;gap:1.1rem;align-items:start;border:1px solid var(--line);border-radius:14px;padding:1rem;background:rgba(6,13,20,.5)}
 .mb .qr{aspect-ratio:1;border-radius:10px;background:#fff;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .mb .qr svg{width:100%;height:auto}
@@ -994,8 +1002,10 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
       <!-- 14.12: приветственный ролик автора — вверху главной, без звука, кнопка «со звуком» (на телефоне — на всю ширину) -->
       <section id="welSec" class="welv"><video id="welV" poster="tpl/welcome.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto" disablepictureinpicture></video><script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
         (function(){ var v = document.getElementById('welV'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
-          var ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4';
-          var p = v.play(); if (p && p.catch) p.catch(function(){}); })();</script>
+          var ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.dataset.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4';
+          /* 18.12 скорость: открыли сразу «Баланс», «Мои ролики» и т. п. — ролик главной (1,9 МБ) не качаем, пока не вернутся на главную (go('home')) */
+          if (/^#\/(balance|library|profile|cv|create|template|compare|generating|result)/.test(location.hash)) return;
+          v.src = v.dataset.src; var p = v.play(); if (p && p.catch) p.catch(function(){}); })();</script>
         <button class="welplay" id="welPlay" aria-label="Play">▶</button>
         <button class="welsnd sndb" id="welSnd" onclick="welSound()"><span class="sic" id="welIc"></span><span id="welTx" data-i="wel_on">Включить звук</span></button></section>
       <section class="hero home-hero">
@@ -1034,7 +1044,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <!-- СОЗДАТЬ -->
   <main id="v-create" class="view">
     <div class="wrap">
-      <div class="create-h"><div><div class="sec-t" id="createT" data-i="create_t">С нуля или свой промпт</div><div class="sec-s" style="margin:0" id="createS" data-i="create_s">Опишите идею своими словами — или выберите шаблон в ленте.</div></div><button class="back-l" onclick="go('home')">← <span data-i="to_tpls">Все шаблоны</span></button></div>
+      <div class="create-h"><div><div class="sec-t" id="createT" data-i="create_t">С нуля или свой промпт</div><div class="sec-s" style="margin:0" id="createS" data-i="create_s">Опишите идею своими словами — или выберите шаблон в ленте.</div></div><button class="back-l" onclick="go('home')">← <span data-i="back_b">Назад</span></button></div>
       <div class="create">
         <div class="panel create-main">
           <div id="tplBox" class="tplbox hidden"></div>
@@ -1167,6 +1177,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <!-- РЕЗЮМЕ / CV -->
   <main id="v-cv" class="view hidden">
     <div class="wrap">
+      <button class="nback vback" onclick="navBack()">← <span data-i="back_b">Назад</span></button>
       <div class="page-h"><div><div class="h-label" data-i="t_cv">Резюме</div><h2 class="h-title" data-i="cv_t" style="margin-top:.6rem">Резюме, фото и видео-визитка</h2></div></div>
       <div class="cv-top" id="cvTop"></div>
 
@@ -1179,6 +1190,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <!-- СРАВНЕНИЕ МОДЕЛЕЙ (отдельная страница #/compare) -->
   <main id="v-compare" class="view hidden">
     <div class="wrap">
+      <button class="nback vback" onclick="navBack()">← <span data-i="back_b">Назад</span></button>
       <div class="page-h"><div><div class="h-label" data-i="cmp_lbl">Сравнение моделей</div><h2 class="h-title" data-i="cmp_t" style="margin-top:.6rem">Один промпт — шесть моделей</h2></div></div>
       <div class="cmp-prompt" id="cmpPromptP"></div>
       <div class="cmp-grid" id="cmpPage"></div>
@@ -1197,6 +1209,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <!-- МОИ РОЛИКИ -->
   <main id="v-library" class="view hidden">
     <div class="wrap">
+      <button class="nback vback" onclick="navBack()">← <span data-i="back_b">Назад</span></button>
       <div class="page-h">
         <div><div class="h-label" data-i="t_lib">Мои ролики</div><h2 class="h-title" data-i="lib_t" style="margin-top:.6rem">Ваша видеотека</h2></div>
         <div class="filters" id="filters"></div>
@@ -1209,6 +1222,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   <!-- ПРОФИЛЬ -->
   <main id="v-profile" class="view hidden">
     <div class="wrap prof">
+      <button class="nback vback" onclick="navBack()">← <span data-i="back_b">Назад</span></button>
       <div class="page-h"><div><div class="h-label" data-i="t_prof">Профиль</div><h2 class="h-title" id="profName" style="margin-top:.6rem">—</h2><div class="prof-em" id="profEmail"></div></div></div>
       <div class="prof-grid">
         <div>
@@ -1233,6 +1247,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 
   <main id="v-balance" class="view hidden">
     <div class="wrap">
+      <button class="nback vback" onclick="navBack()">← <span data-i="back_b">Назад</span></button>
       <div class="page-h"><div><div class="h-label" data-i="t_bal">Баланс</div><h2 class="h-title" data-i="bal_t" style="margin-top:.6rem">Кредиты</h2></div></div>
       <div class="bal-grid">
         <div>
@@ -1284,6 +1299,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
     </div>
     <div class="how" data-i="pm_how">Отсканируйте QR в приложении MBank или переведите по реквизитам, в комментарии укажите код. Потом нажмите «Я оплатил» — кредиты начислим после проверки (обычно в течение часа).</div>
     <button class="btn btn-gold" onclick="payDone()"><span data-i="pm_done">Я оплатил</span></button>
+    <button class="nback" onclick="closePay()">← <span data-i="back_b">Назад</span></button>
     <div class="fp-test" id="fpTest"><span data-i="fp_test_t">Только для админа · тестовый режим FreedomPay</span>
       <button onclick="payCardTest()" data-i="fp_test_b">Тест: оплатить картой (Visa / Mastercard / Элкарт)</button></div>
   </div>
@@ -1291,7 +1307,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 
 <div class="toast" id="toast"></div>
 
-<script src="cv.js"></script>
+<script src="cv.js?v=2"></script>
 <script src="../onelogin.js?v=1218p"></script>
 <script src="/guard.js?v=2"></script>
 <script>
@@ -1299,7 +1315,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 const I = {
 ru:{
   loading:'Загрузка…', err_t:'Не удалось загрузить', err_s:'Студия не загрузилась. Обновите страницу или выйдите и войдите снова.', err_reload:'Обновить', login_t:'Студия ИИ-видео', login_s:'Войдите тем же логином, что и в кабинет курса', pass:'Пароль', login_b:'Войти',
-  soon_t:'Скоро откроется', soon_s:'Студия ИИ-видео сейчас в разработке. Мы сообщим, когда можно будет создавать ролики.', to_site:'На главную', logout:'Выйти',
+  back_b:'Назад', soon_t:'Скоро откроется', soon_s:'Студия ИИ-видео сейчас в разработке. Мы сообщим, когда можно будет создавать ролики.', to_site:'На главную', logout:'Выйти',
   login_top:'Войти', auth_t:'Войдите, чтобы создавать ролики', auth_s:'Новый клиент — аккаунт за минуту. Ученики курса входят логином из кабинета.', auth_g:'Продолжить с Google', auth_or:'или по email', auth_reg:'Создать аккаунт', auth_in:'Войти', auth_have:'Уже есть аккаунт? Войти', auth_new:'Нет аккаунта? Создать', auth_forgot:'Забыли пароль?', auth_inapp:'Вход через Google не работает во встроенном браузере Instagram и TikTok. Нажмите ⋯ вверху → «Открыть в браузере» (Safari или Chrome) — или войдите по email ниже.', auth_sent:'Письмо для смены пароля отправлено на {e}', err_weak:'Пароль — минимум 6 символов', err_exists:'Этот email уже зарегистрирован — войдите', err_email:'Проверьте email', err_popup:'Окно Google закрылось. Попробуйте ещё раз.', auth_closed:'Студия скоро откроется для всех. Мы сообщим!',
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Доступ ученика · ролики настоящие', proto_admin:'Режим админа · генерации настоящие и для вас бесплатные · студия открыта для всех клиентов', cr:'кр.', sec:'сек',
@@ -1341,7 +1357,7 @@ ru:{
 },
 ky:{
   loading:'Жүктөлүүдө…', err_t:'Жүктөлгөн жок', err_s:'Студия жүктөлгөн жок. Баракты жаңыртыңыз же чыгып, кайра кириңиз.', err_reload:'Жаңыртуу', login_t:'ИИ-видео студиясы', login_s:'Курстун кабинетине кирген логин менен кириңиз', pass:'Сырсөз', login_b:'Кирүү',
-  soon_t:'Жакында ачылат', soon_s:'ИИ-видео студиясы азыр иштелип чыгууда. Ролик жасоо мүмкүн болгондо билдиребиз.', to_site:'Башкы бетке', logout:'Чыгуу',
+  back_b:'Артка', soon_t:'Жакында ачылат', soon_s:'ИИ-видео студиясы азыр иштелип чыгууда. Ролик жасоо мүмкүн болгондо билдиребиз.', to_site:'Башкы бетке', logout:'Чыгуу',
   login_top:'Кирүү', auth_t:'Ролик жасоо үчүн кириңиз', auth_s:'Жаңы кардар — аккаунт бир мүнөттө. Курстун окуучулары кабинеттеги логин менен киришет.', auth_g:'Google менен улантуу', auth_or:'же email менен', auth_reg:'Аккаунт түзүү', auth_in:'Кирүү', auth_have:'Аккаунтуңуз барбы? Кирүү', auth_new:'Аккаунтуңуз жокпу? Түзүү', auth_forgot:'Сырсөздү унуттуңузбу?', auth_inapp:'Google менен кирүү Instagram жана TikTok ичиндеги браузерде иштебейт. Жогору жактагы ⋯ → «Браузерде ачуу» (Safari же Chrome) басыңыз — же төмөндө email менен кириңиз.', auth_sent:'Сырсөздү алмаштыруу каты {e} дарегине жөнөтүлдү', err_weak:'Сырсөз — кеминде 6 белги', err_exists:'Бул email катталган — кириңиз', err_email:'Email туурабы, текшериңиз', err_popup:'Google терезеси жабылды. Дагы аракет кылыңыз.', auth_closed:'Студия жакында баарына ачылат. Кабарлайбыз!',
   err_cred:'Логин же сырсөз туура эмес', err_empty:'Email жана сырсөздү жазыңыз',
   t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Тил', prof_cab:'Курстун кабинетине кайтуу', prof_cv:'Резюме жана видео-визитка', prof_topup:'Балансты толуктоо', prof_hist:'Толуктоолордун тарыхы', prof_none:'Азырынча толуктоо жок', proto_beta:'Окуучунун жеткиликтүүлүгү · роликтер чыныгы', proto_admin:'Админ режими · генерациялар чыныгы жана сиз үчүн акысыз · студия бардык кардарлар үчүн ачык', cr:'кр.', sec:'сек',
@@ -1383,7 +1399,7 @@ ky:{
 },
 en:{
   loading:'Loading…', err_t:'Could not load', err_s:'The studio did not load. Reload the page or sign out and sign in again.', err_reload:'Reload', login_t:'AI Video Studio', login_s:'Sign in with the same login you use for the course', pass:'Password', login_b:'Sign in',
-  soon_t:'Coming soon', soon_s:'The AI Video Studio is in development. We will let you know when you can start creating videos.', to_site:'Back to the site', logout:'Sign out',
+  back_b:'Back', soon_t:'Coming soon', soon_s:'The AI Video Studio is in development. We will let you know when you can start creating videos.', to_site:'Back to the site', logout:'Sign out',
   login_top:'Sign in', auth_t:'Sign in to create videos', auth_s:'New here? An account takes a minute. Course students sign in with their cabinet login.', auth_g:'Continue with Google', auth_or:'or with email', auth_reg:'Create account', auth_in:'Sign in', auth_have:'Have an account? Sign in', auth_new:'No account? Create one', auth_forgot:'Forgot password?', auth_inapp:'Google sign-in does not work inside the Instagram or TikTok browser. Tap ⋯ at the top → “Open in browser” (Safari or Chrome), or sign in with email below.', auth_sent:'Password reset email sent to {e}', err_weak:'Password: at least 6 characters', err_exists:'This email is already registered — sign in', err_email:'Check the email', err_popup:'The Google window closed. Try again.', auth_closed:'The studio opens to everyone soon. We will let you know!',
   err_cred:'Wrong login or password', err_empty:'Enter email and password',
   t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', t_prof:'Profile', prof_lang:'Language', prof_cab:'Back to the course account', prof_cv:'CV & video card', prof_topup:'Top up balance', prof_hist:'Top-up history', prof_none:'No top-ups yet', proto_beta:'Student access · real videos', proto_admin:'Admin mode · real generations, free for you · the studio is open to all customers', cr:'cr.', sec:'sec',
@@ -2230,11 +2246,11 @@ function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return;
 // приветственное видео играет по кругу всегда (без паузы при прокрутке — просьба автора 14.12); пауза только на скрытой вкладке
 (function(){ const v = document.getElementById('welV'); if (!v) return; { const ic = document.getElementById('welIc'); if (ic) ic.innerHTML = sndIc(false); } v.muted = true; v.defaultMuted = true;
   // ролик выбираем сразу (телефон — вертикальная версия)
-  if (!v.src) { const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'; }
+  if (!v.src && !v.dataset.src) { const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'; }
   const pb = document.getElementById('welPlay');
   v.addEventListener('playing', () => pb && pb.classList.remove('show'));
   if (pb) pb.addEventListener('click', (e) => { e.stopPropagation(); v.play().catch(()=>{}); });
-  const imgFb = () => { if (v.__img || !v.paused || document.hidden) return; const im = new Image(); im.className = 'vimg'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); v.__img = im; im.onload = () => { if (!v.paused) { v.__img = null; return; } v.after(im); pb && pb.classList.remove('show'); }; im.onerror = () => { v.__img = null; if (pb && v.paused) pb.classList.add('show'); }; im.src = v.currentSrc || v.src; };   // 15.12: Safari в режиме энергосбережения запрещает автозапуск video, но mp4 в <img> играет без звука сам
+  const imgFb = () => { if (v.__img || !v.paused || document.hidden || !v.getAttribute('src')) return; const im = new Image(); im.className = 'vimg'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); v.__img = im; im.onload = () => { if (!v.paused) { v.__img = null; return; } v.after(im); pb && pb.classList.remove('show'); }; im.onerror = () => { v.__img = null; if (pb && v.paused) pb.classList.add('show'); }; im.src = v.currentSrc || v.src; };   // 15.12: Safari в режиме энергосбережения запрещает автозапуск video, но mp4 в <img> играет без звука сам
     v.addEventListener('playing', () => { if (v.__img && v.__img.parentNode) v.__img.remove(); v.__img = null; });
     const go = () => { if (v.paused && !document.hidden) v.play().then(() => pb && pb.classList.remove('show')).catch(() => { if (v.paused) imgFb(); }); };
   go(); v.addEventListener('loadedmetadata', go, { once: true }); v.addEventListener('canplay', go);
@@ -2282,7 +2298,7 @@ function renderTplBox(){
   $('photoLbl').textContent = x ? t('photos_roles') : t('l_photo'); $('photoOpt').classList.toggle('hidden', !!x);
   if (!x) { b.classList.add('hidden'); b.innerHTML = ''; S.custom = false; renderCustom(); return; }
   b.classList.remove('hidden');
-  b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}${x.badge?' · '+esc(tr(x.badge)):''}</small></div><button class="x" onclick="clearTpl();go('home')">← ${esc(t('all_tpl'))}</button></div>
+  b.innerHTML = `<div class="th"><div style="flex:1"><small>${esc(t('tpl_lbl'))}${x.badge?' · '+esc(tr(x.badge)):''}</small></div><button class="nback" onclick="clearTpl();go('home')">← ${esc(t('back_b'))}</button></div>
     <div class="tplhead${paR(x.pa) < 1 ? ' wide' : ''}"><div class="pv"${x.pa?` style="aspect-ratio:${x.pa}"`:''}>${art(x.id)}${x.video?`<video src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1?`data-list="${x.videos.join(',')}"`:'loop'} ${x.snd?'data-snd="1"':'muted'} autoplay playsinline></video>${x.snd?`<button class="tsnd" onclick="tplSnd(this)"><span class="sic">${sndIc(false)}</span><span class="sl">${esc(t('wel_on'))}</span></button>`:''}`:'<span class="pbar"><i></i></span>'}</div>
       <div><b style="font-family:Inter,-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;font-size:1.6rem;font-weight:400;color:#fff;line-height:1.15;display:block">${esc(tr(x.n))}</b>
         <p>${esc(tr(x.idea))}</p>
@@ -2463,7 +2479,7 @@ function tplCtaGo(){
 }
 function vCard(x){
   return `<div class="vt rv${paR(x.pa) < 1 ? ' wd' : ''}" style="aspect-ratio:${x.pa || '9/16'}" onclick="useTpl('${x.id}')">
-    <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" poster="${x.poster}" ${x.videos&&x.videos.length>1&&!x.gridOne?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
+    <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" data-poster="${x.poster}" ${x.videos&&x.videos.length>1&&!x.gridOne?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
     <div class="bdg">${x.draft?`<span class="drf">${esc(t('draft_b'))}</span>`:''}${tplHid(x.id)?`<span class="drf">🙈</span>`:``}${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
     <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('som'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplShowModel(x)))}</span></div></div>`;
 }
@@ -2472,7 +2488,7 @@ function tplMatch(x, q){
   const hay = [x.n, x.d, x.idea].flatMap(o => [o.ru, o.ky, o.en]).concat(x.cats.flatMap(c => ['ru','ky','en'].map(l => (I[l]||{})['c_'+c]||''))).concat(x.badge ? [x.badge.ru, x.badge.en] : []).join(' ').toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
-let vObs = null;
+let vObs = null, pObs = null;
 let rvObs = null;
 function reveal(root){ // мягкое появление карточек: по очереди в пределах ряда, только transform/opacity (60 fps)
   const els = [...root.querySelectorAll('.rv:not(.in)')];
@@ -2495,11 +2511,15 @@ function wireVideos(root){
   reveal(root);
   root.querySelectorAll('.vt').forEach(c => { const v = c.querySelector('video'); if (!v || c._w) return; c._w = 1;
     if (c.classList.contains('svid')) v.addEventListener('loadedmetadata', () => { if (v.videoWidth) { c.style.aspectRatio = v.videoWidth + '/' + v.videoHeight; c.classList.toggle('wd', v.videoWidth > v.videoHeight); } });   // работы учеников: пропорции из ролика
-    if (v.getAttribute('poster')) v.classList.add('on'); // обложка видна сразу, ролик стартует поверх неё
+    if (v.getAttribute('poster') || v.dataset.poster) v.classList.add('on'); // обложка видна сразу, ролик стартует поверх неё
     v.addEventListener('playing', () => v.classList.add('on'));
     if (v.dataset.list) nextOnEnd(v);
     c.addEventListener('mouseenter', () => { if (!v.src) v.src = v.dataset.src; v.currentTime = 0; v.play().catch(()=>{}); });
   });
+  // 18.12 скорость: обложки карточек грузим только рядом с экраном (раньше все ~60 картинок сразу, даже на «Балансе»)
+  const pv = [...root.querySelectorAll('video[data-poster]:not([poster])')].filter(v => { const st = v.closest('#pop.strip'); if (st && [...st.children].indexOf(v.closest('.vt')) < 5 && root.offsetParent) { v.poster = v.dataset.poster; return false; } return true; });
+  if (!('IntersectionObserver' in window)) pv.forEach(v => { v.poster = v.dataset.poster; });
+  else { if (!pObs) pObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.poster = e.target.dataset.poster; pObs.unobserve(e.target); } }), {rootMargin:'900px'}); pv.forEach(v => pObs.observe(v)); }
   const vids = [...root.querySelectorAll('video[data-src]')].filter(v => !v.closest('#pop.strip'));
   if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src; v.play().catch(()=>{}); }); return; }
   // телефон: играет только то, что реально видно (≥60 % карточки), остальное на паузе и не грузится
@@ -2604,12 +2624,14 @@ function renderFeat(){
   const el = $('featSec'), x = TEMPLATES.find(z => z.id === FEAT_TPL); if (!el || !x) return;
   if (el.dataset.lang === S.lang && el.innerHTML) return;   // видео не перезапускаем при каждой перерисовке ленты
   el.dataset.lang = S.lang;
-  el.innerHTML = `<div class="feat rv${x.ar==='h'?' wide':''}"${x.ar==='h'?' style="--far:16/9"':''} onclick="useTpl('${x.id}')">${x.video?`<video class="fbg" src="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" muted loop autoplay playsinline aria-hidden="true"></video>`:''}
+  el.innerHTML = `<div class="feat rv${x.ar==='h'?' wide':''}"${x.ar==='h'?' style="--far:16/9"':''} onclick="useTpl('${x.id}')">${x.video?`<video class="fbg" data-fsrc="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" muted loop autoplay playsinline aria-hidden="true"></video>`:''}
     <div class="ftx"><small>${esc(t('trend_t'))}</small><b>${esc(tr(x.n))}</b><p>${esc(tr(x.idea))}</p>
       <span class="fm">${esc(cardMdl(tplModel(x)))} · ${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('som'))}</span>
       <button class="frep" onclick="event.stopPropagation();useTpl('${x.id}')"><span class="rpi">✦</span>${esc(t('rep_b'))}<span class="rpa">→</span></button></div>
-    <div class="fv">${x.video?`<video src="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" ${x.poster?`poster="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.jpg':x.poster}"`:''} muted loop autoplay playsinline preload="auto"></video>`:art(x.id)}</div></div>`;
-  el.querySelectorAll('video').forEach(v => { v.muted = true; v.play().catch(()=>{}); });
+    <div class="fv">${x.video?`<video data-fsrc="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" ${x.poster?`poster="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.jpg':x.poster}"`:''} muted loop autoplay playsinline preload="auto"></video>`:art(x.id)}</div></div>`;
+  // 18.12 скорость: большой ролик (0,7 МБ) грузим, когда блок рядом с экраном (не на «Балансе» и не сразу при входе)
+  const fl = () => el.querySelectorAll('video[data-fsrc]').forEach(v => { v.src = v.dataset.fsrc; v.removeAttribute('data-fsrc'); v.muted = true; v.play().catch(()=>{}); });
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fl(); } }, {rootMargin:'600px'}); io.observe(el); } else fl();
   const fv = el.querySelector('.fv video'), box = el.querySelector('.feat');   // пропорции рамки — из самого ролика
   const fit = () => { if (!fv.videoWidth) return; box.style.setProperty('--far', fv.videoWidth + '/' + fv.videoHeight); box.classList.toggle('wide', fv.videoWidth > fv.videoHeight); };
   if (fv && box) { fv.addEventListener('loadedmetadata', fit); fit(); }
@@ -2668,7 +2690,10 @@ const SLUG = {vizitka:'video-vizitka', football:'futbolisty', penalty:'penalti',
 const BYSLUG = Object.fromEntries(Object.entries(SLUG).map(([k, v]) => [v, k]));
 const VHASH = {compare:'#/compare', cv:'#/cv', home:'#/templates', library:'#/library', balance:'#/balance', profile:'#/profile', gen:'#/generating', result:'#/result'};
 function hashFor(v){ return v === 'create' ? (S.tpl ? '#/template/' + (SLUG[S.tpl] || S.tpl) : '#/create') : VHASH[v] || '#/templates'; }
-let routing = false, routed = false;
+let routing = false, routed = false, navDepth = 0;
+// 18.12: «← Назад» на страницах студии: назад по истории студии; пришли из кабинета — в кабинет; иначе — к шаблонам
+function navBack(){ if (navDepth > 0) return history.back(); if (/\/kabinet/.test(document.referrer)) { location.href = '../kabinet'; return; } go('home'); }
+window.addEventListener('popstate', () => { if (navDepth > 0) navDepth--; });
 function route(){
   const h = location.hash.replace(/^#\/?/, ''), [sec, arg] = h.split('/');
   routing = true;
@@ -2691,8 +2716,9 @@ function go(v, anchor){
   if (S.view === 'home' && v !== 'home') S.homeY = scrollY;   // вернёмся к тому же месту ленты
   const back = routing && v === 'home';
   S.view = v;
+  if (v === 'home') { const wv = $('welV'); if (wv && !wv.getAttribute('src') && wv.dataset.src) { wv.src = wv.dataset.src; wv.play().catch(()=>{}); } }
   const hh = hashFor(v);
-  if (location.hash !== hh) { if (routing || !routed) history.replaceState(null, '', hh); else history.pushState(null, '', hh); }
+  if (location.hash !== hh) { if (routing || !routed) history.replaceState(null, '', hh); else { history.pushState(null, '', hh); navDepth++; } }
   routed = true;
   ['home','cv','create','gen','result','library','balance','compare','profile'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); });
   const cur = $('v-'+v); void cur.offsetWidth; cur.classList.add('enter');
@@ -2998,6 +3024,8 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
         }
         // один активный вход (общий с кабинетом): вход здесь выбивает другие устройства; не больше 2 устройств (с 15.12), с 3-го — окно
         const OL = window.OneLogin;
+        // 18.12 скорость: /me (пускает ли сервер + баланс) спрашиваем сразу, параллельно с проверкой входа — один запрос вместо двух подряд
+        const meP = !isAdmin && window.liveMe ? window.liveMe() : null;
         if (!isAdmin && OL) {
           const r = (window._olFresh || !OL.sid()) ? await OL.login(u) : await OL.check(u);
           window._olFresh = false;
@@ -3018,7 +3046,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
           }
         }
         // не админ: пускает сервер (/me) — студия открыта всем
-        if (!isAdmin) { const beta = window.liveBetaCheck ? await window.liveBetaCheck() : false; if (!beta) { settled = true; showGuest(); return toast(t('auth_closed')); } }
+        if (!isAdmin) { const beta = meP ? !!(await meP) : window.liveBetaCheck ? await window.liveBetaCheck() : false; if (!beta) { settled = true; showGuest(); return toast(t('auth_closed')); } }
         setStep(5);
         GUEST = false; document.body.classList.remove('guest'); closeLogin();
         showApp(u.email);
@@ -3071,7 +3099,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
   } catch (e) { fail(e); }
 }
 </script>
-<script src="live.js?v=bal1"></script>
+<script src="live.js?v=bal2"></script>
 <script>
 /* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */
 (function () {

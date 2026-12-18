@@ -89,7 +89,7 @@
   function loadScript(src) { return new Promise(function (res, rej) { if (document.querySelector('script[src="' + src + '"]')) return res(); var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
   function ensureBuy() {
     if (window.AALBuy) return Promise.resolve();
-    return Promise.all([loadScript('/js/receipt.js?v=2').catch(function () {}), loadScript('/buy.js?v=sales6')]).then(function () { if (!window.AALBuy) throw new Error('buy'); });
+    return Promise.all([loadScript('/js/receipt.js?v=2').catch(function () {}), loadScript('/buy.js?v=sales7')]).then(function () { if (!window.AALBuy) throw new Error('buy'); });
   }
   function loadPlans() {
     if (window.__plans) return Promise.resolve(window.__plans);
@@ -145,7 +145,7 @@
     + '@media(max-width:640px){.free-remind{flex-wrap:wrap}.free-remind img{width:100%}.fr-btns{width:100%}}'
     + '#tarBox{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:14px}'
     + '#tarBox .tb{position:relative;background:#0d1417;border:1px solid #1f3a44;border-radius:20px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:24px 20px 18px;color:#e9fffd}'
-    + '#tarBox h3{font-size:22px;margin:0 0 6px}.tb-sub{font-size:13px;color:#8fb1bd;margin-bottom:14px;line-height:1.45}.tb-x{position:absolute;top:10px;right:14px;background:none;border:0;color:#8fb1bd;font-size:24px;cursor:pointer}'
+    + '#tarBox h3{font-size:22px;margin:0 0 6px}.tb-sub{font-size:13px;color:#8fb1bd;margin-bottom:14px;line-height:1.45}.tb-x{position:absolute;top:6px;right:6px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:none;border:0;color:#8fb1bd;font-size:26px;cursor:pointer}'
     + '.tb-card{border:1px solid #1f3a44;border-radius:14px;padding:14px;margin-bottom:10px;background:rgba(255,255,255,.02)}.tb-card.feat{border-color:#4ecdc4}'
     + '.tb-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.tb-name{font-weight:600;font-size:16px}.tb-price{font-weight:600;font-size:17px;white-space:nowrap}.tb-price s{color:#5a7a88;font-weight:400;font-size:13px}.tb-price span{font-size:12px;color:#8fb1bd}'
     + '.tb-desc{font-size:13px;color:#8fb1bd;margin-top:6px}.tb-card ul{margin:8px 0 0 18px;font-size:13px;color:#c9e3e8;line-height:1.5}'

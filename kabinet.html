@@ -12,8 +12,8 @@
 <script src="onelogin.js?v=1218p"></script>
 <script src="kab-en.js?v=2"></script>
 <script src="/guard.js?v=2"></script>
-<script src="/free/free.js?v=2"></script>
-<script src="/free/free-kabinet.js?v=1"></script>
+<script src="/free/free.js?v=3"></script>
+<script src="/free/free-kabinet.js?v=2"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
 <script src="cert/cert.js?v=1"></script>
@@ -308,6 +308,18 @@
     }
   });
 
+  // 18.12 скорость: пока ученик смотрит кабинет, тихо подгружаем студию (страница, скрипты, Firebase) в кэш браузера —
+  // переход «Студия» / «Пополнить баланс» открывается из кэша. Не на медленном интернете и не при «экономии трафика».
+  function warmStudio() {
+    if (window._warmStudio) return; window._warmStudio = 1;
+    const c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
+    const run = () => fetch('/studio/', { priority: 'low' }).then(r => r.ok ? r.text() : '').then(h => {
+      const base = location.origin + '/studio/', urls = new Set([base + 'fb/firebase-app.js', base + 'fb/firebase-auth.js']);
+      for (const m of h.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)) { const u = new URL(m[1], base).href; if (u.startsWith(location.origin)) urls.add(u); }
+      urls.forEach(u => fetch(u, { priority: 'low' }).catch(() => {}));
+    }).catch(() => {});
+    (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(run, { timeout: 4000 });
+  }
   // ── Студия: открыта всем ученикам курса (тот же вход) ──
   const STUDIO_URL = 'studio/';
   window.openStudio = function () { location.href = STUDIO_URL; };
@@ -424,7 +436,7 @@
       + '<div class="dp-row"><span>2. Сумма</span><b>' + DP_PRICE + ' сом</b></div>'
       + '<div class="dp-row"><span>Получатель</span><b>' + escH(DP_TO) + '</b></div>'
       + '<div class="dp-step" style="margin-top:10px">3. В комментарии к переводу укажите код</div><div class="dp-code">' + escH(code) + '</div>'
-      + '<div class="dp-err" id="dpErr"></div><button class="dp-btn" id="dpPaid" style="width:100%">Я оплатил</button><button class="dp-sec" id="dpClose">Закрыть</button></div>';
+      + '<div class="dp-err" id="dpErr"></div><button class="dp-btn" id="dpPaid" style="width:100%">Я оплатил</button><button class="btn-back" id="dpClose" style="width:100%;margin-top:10px">← Назад</button></div>';
     document.body.appendChild(ov);
     const close = () => ov.remove();
     ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
@@ -460,6 +472,7 @@
     renderDevices(data);
     window._freshLogin = false;
     showPage('dashboardPage');
+    warmStudio();
     // 15.12: при первом входе — предложить сменить пароль (один раз), потом правила с подписью
     if (window.needPw && needPw()) openPw();
     else if (window.needConsent && needConsent()) openConsent(isFree(data) ? 'free' : undefined);   // правила с подписью — при первом входе (бесплатный — потом сразу урок 1)
@@ -486,15 +499,16 @@
     const unlocked = u.data?.unlockedModules ?? 0, fb = window._fb, res = {};
     if (!u.preview && u.data?.consentV == null) { window._progLessons = null; return; }   // до подписи правил уроки не читаются
     if (isFree(u.data)) await loadFreeLessons();
-    for (const p of PROGRAM) {
-      if (p.mod > unlocked) continue;
+    // 18.12 скорость: модули читаем параллельно (раньше по очереди)
+    await Promise.all(PROGRAM.filter(p => p.mod <= unlocked).map(async (p) => {
       try {
         const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('module', '==', p.mod), fb.where('hidden', '==', false)));
-        res[p.mod] = []; snap.forEach(d => res[p.mod].push({ id: d.id, ...d.data() }));
-        res[p.mod].sort((a, b) => (a.num || 0) - (b.num || 0));
-        if (window.KabEN) KabEN.lessons(res[p.mod]);
+        const list = []; snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (a.num || 0) - (b.num || 0));
+        if (window.KabEN) KabEN.lessons(list);
+        res[p.mod] = list;
       } catch (e) { console.warn('Программа: уроки модуля', p.mod, e.code || e.message); }
-    }
+    }));
     window._progLessons = res;
   }
   const lockText = (mod, unlocked) => isFree(window._currentUser?.data) ? 'Откроется после покупки курса' : unlocked <= 0 ? 'Откроется после оплаты' : 'Доступно в тарифе Мини-группа / С наставником';
@@ -890,8 +904,11 @@
     display: flex; align-items: center; justify-content: space-between;
     padding: 1.2rem 2.5rem; border-bottom: 1px solid #111; flex-shrink: 0;
   }
-  .btn-back { font-size: 13px; color: #666; background: none; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; }
-  .btn-back:hover { color: #fff; }
+  /* 18.12 (просьба автора): кнопки «← Назад» крупные и заметные — на телефоне не меньше 44 px */
+  .btn-back { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px 0 16px; border-radius: 999px; border: 1px solid rgba(78,205,196,.45); background: rgba(78,205,196,.10); color: #e9fffd; font: 600 15px/1 'DM Sans', sans-serif; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: background .15s, border-color .15s; white-space: nowrap; }
+  .btn-back:hover { background: rgba(78,205,196,.22); border-color: rgba(78,205,196,.8); color: #fff; }
+  .btn-back:active { transform: scale(.97); }
+  @media (max-width: 720px) { .btn-back { min-height: 48px; font-size: 16px; padding: 0 22px 0 18px; } }
   .course-body { display: flex; flex: 1; overflow: hidden; }
   .course-sidebar { width: 270px; border-right: 1px solid #111; padding: 2rem 0; flex-shrink: 0; overflow-y: auto; }
   .sidebar-title { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: 0.12em; padding: 0 1.5rem; margin-bottom: 1rem; }
@@ -1540,7 +1557,7 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="#25d366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
       Написать администратору
     </a>
-    <div style="margin-top:1.2rem"><a href="#" onclick="backToLogin();return false;" style="color:#777;font-size:12px">← Ко входу</a></div>
+    <div style="margin-top:1.2rem"><a href="#" class="btn-back" onclick="backToLogin();return false;">← Назад</a></div>
   </div>
 </div>
 
@@ -2117,7 +2134,10 @@
 
     const fb = window._fb;
     let list = [];
-    try {
+    // 18.12 скорость: уроки модуля уже загружены для программы на главной кабинета — открываем сразу, без нового запроса
+    const pre = window._progLessons && window._progLessons[mod];
+    if (pre && pre.length) list = pre.slice();
+    else try {
       // Только показанные уроки (hidden == false). Правила Firestore требуют этот фильтр.
       const snap = await fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('module', '==', mod), fb.where('hidden', '==', false)));
       snap.forEach(d => list.push({ id: d.id, ...d.data() }));
