@@ -31,6 +31,10 @@ try {
     const vis = await page.evaluate(() => ['consentBtn', 'pwNew', 'olBox'].filter((id) => { const e = document.getElementById(id); return e && e.offsetParent; }));
     must(!vis.length, 'видно: ' + vis.join(', '));
   });
+  await step('«Мои устройства»: «С наставником» — Безлимит устройств включён, мест 3', async () => {
+    await page.waitForFunction(() => /Безлимит устройств включён/.test(document.getElementById('devPlus')?.textContent || ''), null, { timeout: 15000 });
+    const c = await page.evaluate(() => document.getElementById('devCount').textContent); must(/из 3$/.test(c), 'счётчик: ' + c);
+  });
   await step('программа: refreshProgram без ошибок', async () => { await page.evaluate(() => Promise.race([window.refreshProgram(), new Promise((_, r) => setTimeout(() => r(new Error('дольше 40 с')), 40000))])); });
   await step('программа: модули и уроки из базы', async () => {
     const r = await page.evaluate(() => ({ cards: document.querySelectorAll('#modulesGrid > *').length, m1: (window._progLessons || {})[1]?.length || 0, m2: (window._progLessons || {})[2]?.length || 0 }));

@@ -45,6 +45,14 @@ jobs:
         if: github.event_name == 'push' && hashFiles('.github/selftest/bunny-check.json') != ''
         working-directory: .github/selftest
         run: node bunny.mjs
+      - name: «Безлимит устройств» (по запросу файлом .github/selftest/devplus-check.json)
+        if: github.event_name == 'push' && hashFiles('.github/selftest/devplus-check.json') != ''
+        working-directory: .github/selftest
+        run: node devplus.mjs
+      - name: Скрины «Безлимит устройств»
+        if: always() && github.event_name == 'push' && hashFiles('.github/selftest/devplus-check.json') != ''
+        uses: actions/upload-artifact@v4
+        with: { name: devplus-shots, path: .github/selftest/shots, retention-days: 7, if-no-files-found: ignore }
       - name: Подождать, пока CDN отдаст новую версию
         if: github.event_name == 'deployment_status'
         run: sleep 60
