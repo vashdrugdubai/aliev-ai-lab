@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-18.111';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-18.112';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -223,6 +223,27 @@ async function adminCredit(D, uid, amount, by, note) {
       upd(`studio_users/${uid}/history/${id}`, { kind: 'admin_credit', credits: amount, note, by, at: new Date() }),
       upd(`studio_credit_log/${id}`, { uid, amount, before, after, by, note, at: new Date() })];
     try { await D.commit(w); return after; } catch (e) { if (e.status !== 400 && e.status !== 409) throw e; }
+  }
+  throw new Error('busy');
+}
+// 18.12 (баг Акуши): кредиты студии по тарифу курса — РОВНО ОДИН РАЗ на тариф. Метка studio_users/{uid}/history/course-{plan}
+// пишется в том же коммите, что и начисление (exists:false) → повторная смена тарифа / повторное подтверждение не начислят второй раз.
+// Старые начисления (до 18.12, без метки) узнаём по записи истории «…тариф «Название»…».
+export async function planCreditOnce(D, uid, plan, by, note) {
+  const amount = Number(COURSE_CREDITS[plan] || 0); if (!amount) return { credits: 0, already: false, reason: 'no_credits_for_plan' };
+  const mark = `studio_users/${uid}/history/course-${plan}`;
+  if (await D.get(mark)) return { credits: 0, already: true };
+  const nm = COURSE_PLANS[plan]?.name || plan;
+  const old = (await D.list(`studio_users/${uid}/history`, '?pageSize=300').catch(() => []))
+    .find((h) => h.data.kind === 'admin_credit' && Number(h.data.credits) > 0 && String(h.data.note || '').includes(`тариф «${nm}»`));
+  if (old) return { credits: 0, already: true, legacy: old.id };
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const u = await D.get(`studio_users/${uid}`); const before = Number(u?.data.credits || 0), after = before + amount, id = newId('c');
+    const w = [u ? upd(`studio_users/${uid}`, { credits: after }, { merge: true, updateTime: u.updateTime }) : upd(`studio_users/${uid}`, { credits: after }, { mustNotExist: true }),
+      upd(mark, { kind: 'admin_credit', credits: amount, plan, note, by, at: new Date() }, { mustNotExist: true }),
+      upd(`studio_credit_log/${id}`, { uid, amount, before, after, by, note, plan, at: new Date() })];
+    try { await D.commit(w); return { credits: amount, already: false, balance: after }; }
+    catch (e) { if (e.status !== 400 && e.status !== 409) throw e; if (await D.get(mark)) return { credits: 0, already: true }; }
   }
   throw new Error('busy');
 }
@@ -904,8 +925,8 @@ async function courseAdmin(req, env, D, me, path, url, origin) {
     await D.commit([upd(`course_orders/${id}`, { status: 'paid', uid, access: { login, password }, doneBy: me.email, doneAt: new Date() }, { merge: true, updateTime: o.updateTime }),
       upd(`students/${uid}`, { courseOrder: id, paidAmount: o.data.amount, paidAt: new Date(), phone: o.data.phone }, { merge: true }),
       ...(o.data.fromFree && o.data.uid === uid ? [upd(`free_leads/${uid}`, { converted: true, convertedAt: new Date(), order: id }, { merge: true })] : [])]);
-    let credits = Number(COURSE_CREDITS[o.data.plan] || 0);
-    if (credits) { try { await adminCredit(D, uid, credits, me.email, `Курс, тариф «${o.data.planName}»: кредиты студии`); } catch (e) { credits = 0; console.log('course credits', e.message); } }
+    let credits = 0;   // 18.12: один раз на тариф (если тариф уже давал кредиты — второй раз не начисляем)
+    try { credits = (await planCreditOnce(D, uid, o.data.plan, me.email, `Курс, тариф «${COURSE_PLANS[o.data.plan]?.name || o.data.planName}»: кредиты студии`)).credits; } catch (e) { console.log('course credits', e.message); }
     if (o.data.plan === 'group') {
       try { const pg = await D.get('plans/group'); const sl = pg?.data.seatsLeft;
         if (typeof sl === 'number' && sl > 0) await D.commit([upd('plans/group', { seatsLeft: sl - 1 }, { merge: true, updateTime: pg.updateTime })]); } catch (e) {}
@@ -3282,6 +3303,32 @@ export default {
         if (!amount || Math.abs(amount) > 100000) return json(400, { error: 'bad_amount' }, origin);
         try { const credits = await adminCredit(D, uid, amount, me.email, String(b.note || '').slice(0, 200)); return json(200, { ok: true, uid, credits }, origin); }
         catch (e) { if (e.code === 'negative') return json(400, { error: 'negative', credits: e.credits }, origin); throw e; }
+      }
+      // 18.12: смена тарифа в /dubai («Изменить») → кредиты студии по тарифу один раз; аудит — кто получил, кто нет
+      if (req.method === 'POST' && path === '/admin/plan-credits') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const b = await req.json().catch(() => ({})); const uid = String(b.uid || '').replace(/[^\w-]/g, ''), plan = String(b.plan || '');
+        if (!uid || !COURSE_CREDITS[plan]) return json(400, { error: 'bad' }, origin);
+        const st = await D.get(`students/${uid}`); if (!st) return json(404, { error: 'no_student' }, origin);
+        if (st.data.plan !== plan) return json(409, { error: 'plan_mismatch', plan: st.data.plan }, origin);
+        const r = await planCreditOnce(D, uid, plan, me.email, `Смена тарифа в /dubai, тариф «${COURSE_PLANS[plan].name}»: кредиты студии`);
+        const u = await D.get(`studio_users/${uid}`);
+        return json(200, { ok: true, ...r, balance: Number(u?.data.credits || 0) }, origin);
+      }
+      if (req.method === 'GET' && path === '/admin/plan-credits/audit') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const sts = (await D.list('students', '?pageSize=300')).filter((s) => COURSE_CREDITS[s.data.plan] && s.data.status !== 'deleted' && !s.data.selftest);
+        const list = [];
+        for (const s of sts) {
+          const u = await D.get(`studio_users/${s.id}`);
+          const hist = (await D.list(`studio_users/${s.id}/history`, '?pageSize=300').catch(() => []))
+            .filter((h) => h.data.kind === 'admin_credit' || h.data.kind === 'topup').map((h) => ({ id: h.id, kind: h.data.kind, credits: h.data.credits, note: h.data.note || '', at: h.data.at }));
+          const nm = COURSE_PLANS[s.data.plan].name;
+          const got = hist.some((h) => h.id === `course-${s.data.plan}` || (h.kind === 'admin_credit' && h.credits > 0 && h.note.includes(`тариф «${nm}»`)));
+          list.push({ uid: s.id, name: s.data.name || '', email: s.data.email || '', plan: s.data.plan, payType: s.data.payType || '', courseOrder: s.data.courseOrder || '',
+            due: COURSE_CREDITS[s.data.plan], got, balance: Number(u?.data.credits || 0), hist });
+        }
+        return json(200, { list }, origin);
       }
       if (req.method === 'POST' && path === '/admin/open-date') {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);

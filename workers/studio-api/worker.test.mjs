@@ -1309,5 +1309,34 @@ await t('18.12 English уроков для DDF: Haiku переводит опи�
   reset({}); eq(await mod.lessonsEnTick(env, await mkD(), true), 0, 'без ключа — ничего');
 });
 
+await t('18.12 смена тарифа в /dubai → кредиты по тарифу ОДИН раз; подтверждение заявки после смены не дублирует; старые начисления узнаём; аудит', async () => {
+  reset({ OPEN: '0' });
+  put('students/ak', { email: 'akusha@alievai.com', name: 'Акуша', plan: 'group', unlockedModules: 3, status: 'active', payType: 'paid' });
+  let r = await (await W.fetch(req('/admin/plan-credits', { uid: 'ak', plan: 'group' }, 'admin'), env)).json();
+  eq([r.credits, r.already, r.balance], [3000, false, 3000]); eq(cr('ak'), 3000);
+  r = await (await W.fetch(req('/admin/plan-credits', { uid: 'ak', plan: 'group' }, 'admin'), env)).json();
+  eq([r.credits, r.already, r.balance], [0, true, 3000], 'повторно не начисляем'); eq(cr('ak'), 3000);
+  eq((await W.fetch(req('/admin/plan-credits', { uid: 'ak', plan: 'group' }, 'stu'), env)).status, 403, 'только админ');
+  eq((await W.fetch(req('/admin/plan-credits', { uid: 'ak', plan: 'basic' }, 'admin'), env)).status, 409, 'тариф в базе другой');
+  eq((await W.fetch(req('/admin/plan-credits', { uid: 'nobody', plan: 'group' }, 'admin'), env)).status, 404);
+  // заявка на тот же тариф после ручной смены → кредитов второй раз нет
+  put('plans/group', { price: 43999, seatsLeft: 3 });
+  const o = await (await W.fetch(req('/course/order', { plan: 'group', name: 'Акуша', phone: '+996700111333' }, null), env)).json();
+  await W.fetch(req('/course/paid', { order: o.order, key: o.key }, null), env);
+  const c = await (await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 'ak', login: 'akusha@alievai.com', password: '' }, 'admin'), env)).json();
+  eq([c.status, c.credits], ['paid', 0]); eq(cr('ak'), 3000);
+  // старое начисление (до метки) при подтверждении заявки → смена тарифа не дублирует
+  put('students/old', { email: 'old@alievai.com', plan: 'mentor', status: 'active' }); put('studio_users/old', { credits: 400 });
+  put('studio_users/old/history/c123', { kind: 'admin_credit', credits: 1000, note: 'Курс, тариф «Мини-группа»: кредиты студии' });
+  r = await (await W.fetch(req('/admin/plan-credits', { uid: 'old', plan: 'mentor' }, 'admin'), env)).json();
+  eq([r.credits, r.already, r.legacy], [0, true, 'c123']); eq(cr('old'), 400);
+  // повышение тарифа: mentor → group даёт кредиты group один раз
+  store['students/old'].data.plan = 'group';
+  r = await (await W.fetch(req('/admin/plan-credits', { uid: 'old', plan: 'group' }, 'admin'), env)).json(); eq([r.credits, cr('old')], [3000, 3400]);
+  put('students/nocr', { email: 'n@alievai.com', name: 'Н', plan: 'basic', status: 'active' });
+  const a = await (await W.fetch(req('/admin/plan-credits/audit', null, 'admin'), env)).json();
+  const by = Object.fromEntries(a.list.map((x) => [x.uid, x]));
+  eq([by.ak.got, by.ak.balance, by.old.got, by.nocr.got, by.nocr.due], [true, 3000, true, false, 1000]);
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
