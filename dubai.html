@@ -1089,7 +1089,8 @@ window.openStudentDetail = function(id) {
     ? avail.map(l => `<div style="font-size:12px;padding:2px 0;color:${seen.has(l.id) ? 'var(--green)' : 'var(--muted)'}">${seen.has(l.id) ? '✓' : '○'} М${l.module} · ${esc(l.title)}</div>`).join('')
     : '<div style="font-size:12px;color:var(--muted)">Нет открытых уроков</div>';
   const pw = S.creds[id]?.password;
-  const pwHtml = !pw && S.creds[id]?.selfChangedAt
+  const pwHtml = u.plan === 'ddf' && !pw ? '<span style="color:var(--muted)">без пароля: вход по ссылке на рабочую почту (alievai.com/ddf)</span>'
+    : !pw && S.creds[id]?.selfChangedAt
     ? `<span style="color:var(--muted)">ученик сменил пароль сам ${fmtDate(S.creds[id].selfChangedAt)} — новый знает только он. Сбросить: «Сменить пароль»</span>`
     : pw
     ? `<span style="font-family:ui-monospace,Menlo,monospace;user-select:all">${esc(pw)}</span> <button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(pw))}, this)">Скопировать</button>`
