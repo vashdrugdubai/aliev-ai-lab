@@ -1338,5 +1338,22 @@ await t('18.12 смена тарифа в /dubai → кредиты по тар�
   const by = Object.fromEntries(a.list.map((x) => [x.uid, x]));
   eq([by.ak.got, by.ak.balance, by.old.got, by.nocr.got, by.nocr.due], [true, 3000, true, false, 1000]);
 });
+await t('18.12 «Кредиты по тарифу»: статус «Уже начислено» — после заявки, после «Изменить», после ручного начисления на ту же сумму', async () => {
+  reset({ OPEN: '0' });
+  put('students/a', { email: 'a@alievai.com', plan: 'group', status: 'active' });
+  let g = await (await W.fetch(req('/admin/plan-credits?uid=a', null, 'admin'), env)).json(); eq([g.got, g.due, g.plan], [false, 3000, 'group']);
+  await W.fetch(req('/admin/plan-credits', { uid: 'a', plan: 'group' }, 'admin'), env);
+  g = await (await W.fetch(req('/admin/plan-credits?uid=a', null, 'admin'), env)).json(); eq([g.got, g.how], [true, 'mark']);
+  // как у Акуши: «Начислить кредиты» вручную 3000 без тарифа в комментарии
+  put('students/ak', { email: 'akusha@alievai.com', plan: 'group', status: 'active' });
+  await W.fetch(req('/admin/credits', { uid: 'ak', amount: 3000, note: 'оплатила' }, 'admin'), env); eq(cr('ak'), 3000);
+  g = await (await W.fetch(req('/admin/plan-credits?uid=ak', null, 'admin'), env)).json(); eq([g.got, g.how], [true, 'manual_same_sum']);
+  const r = await (await W.fetch(req('/admin/plan-credits', { uid: 'ak', plan: 'group' }, 'admin'), env)).json(); eq([r.credits, r.already], [0, true]); eq(cr('ak'), 3000, 'второй раз нет');
+  // подарок на другую сумму — не считается начислением по тарифу
+  put('students/b', { email: 'b@alievai.com', plan: 'basic', status: 'active' });
+  await W.fetch(req('/admin/credits', { uid: 'b', amount: 100, note: 'подарок' }, 'admin'), env);
+  g = await (await W.fetch(req('/admin/plan-credits?uid=b', null, 'admin'), env)).json(); eq(g.got, false);
+  eq((await W.fetch(req('/admin/plan-credits?uid=b', null, 'stu'), env)).status, 403);
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

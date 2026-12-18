@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-18.112';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-18.113';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -229,14 +229,22 @@ async function adminCredit(D, uid, amount, by, note) {
 // 18.12 (баг Акуши): кредиты студии по тарифу курса — РОВНО ОДИН РАЗ на тариф. Метка studio_users/{uid}/history/course-{plan}
 // пишется в том же коммите, что и начисление (exists:false) → повторная смена тарифа / повторное подтверждение не начислят второй раз.
 // Старые начисления (до 18.12, без метки) узнаём по записи истории «…тариф «Название»…».
+// Начислено ли уже за тариф: метка course-{plan} (заявка / «Изменить» с 18.12) или старое начисление админом:
+// запись с «тариф «Название»» в комментарии, либо ручное «Начислить кредиты» ровно на сумму тарифа (так 18.12 начислили Акуше).
+export async function planGrant(D, uid, plan, hist) {
+  const amount = Number(COURSE_CREDITS[plan] || 0); if (!amount) return { got: false, due: 0 };
+  hist = hist || (await D.list(`studio_users/${uid}/history`, '?pageSize=300').catch(() => []));
+  const mk = hist.find((h) => h.id === `course-${plan}`); if (mk) return { got: true, due: amount, how: 'mark', at: mk.data.at };
+  const nm = COURSE_PLANS[plan]?.name || plan;
+  const adm = hist.filter((h) => h.data.kind === 'admin_credit' && Number(h.data.credits) > 0);
+  const byNote = adm.find((h) => String(h.data.note || '').includes(`тариф «${nm}»`)); if (byNote) return { got: true, due: amount, how: 'note', legacy: byNote.id, at: byNote.data.at };
+  const bySum = adm.find((h) => Number(h.data.credits) === amount); if (bySum) return { got: true, due: amount, how: 'manual_same_sum', legacy: bySum.id, at: bySum.data.at };
+  return { got: false, due: amount };
+}
 export async function planCreditOnce(D, uid, plan, by, note) {
   const amount = Number(COURSE_CREDITS[plan] || 0); if (!amount) return { credits: 0, already: false, reason: 'no_credits_for_plan' };
   const mark = `studio_users/${uid}/history/course-${plan}`;
-  if (await D.get(mark)) return { credits: 0, already: true };
-  const nm = COURSE_PLANS[plan]?.name || plan;
-  const old = (await D.list(`studio_users/${uid}/history`, '?pageSize=300').catch(() => []))
-    .find((h) => h.data.kind === 'admin_credit' && Number(h.data.credits) > 0 && String(h.data.note || '').includes(`тариф «${nm}»`));
-  if (old) return { credits: 0, already: true, legacy: old.id };
+  const g = await planGrant(D, uid, plan); if (g.got) return { credits: 0, already: true, ...(g.legacy ? { legacy: g.legacy } : {}), how: g.how };
   for (let attempt = 0; attempt < 4; attempt++) {
     const u = await D.get(`studio_users/${uid}`); const before = Number(u?.data.credits || 0), after = before + amount, id = newId('c');
     const w = [u ? upd(`studio_users/${uid}`, { credits: after }, { merge: true, updateTime: u.updateTime }) : upd(`studio_users/${uid}`, { credits: after }, { mustNotExist: true }),
@@ -3315,6 +3323,13 @@ export default {
         const u = await D.get(`studio_users/${uid}`);
         return json(200, { ok: true, ...r, balance: Number(u?.data.credits || 0) }, origin);
       }
+      if (req.method === 'GET' && path === '/admin/plan-credits') {   // для кнопки «Кредиты по тарифу»: «Уже начислено» — неактивна
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        const uid = String(url.searchParams.get('uid') || '').replace(/[^\w-]/g, ''); const st = uid && await D.get(`students/${uid}`);
+        if (!st) return json(404, { error: 'no_student' }, origin);
+        const plan = st.data.plan; const g = await planGrant(D, uid, plan);
+        return json(200, { uid, plan, due: g.due, got: g.got, how: g.how || null, at: g.at || null }, origin);
+      }
       if (req.method === 'GET' && path === '/admin/plan-credits/audit') {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
         const sts = (await D.list('students', '?pageSize=300')).filter((s) => COURSE_CREDITS[s.data.plan] && s.data.status !== 'deleted' && !s.data.selftest);
@@ -3323,8 +3338,7 @@ export default {
           const u = await D.get(`studio_users/${s.id}`);
           const hist = (await D.list(`studio_users/${s.id}/history`, '?pageSize=300').catch(() => []))
             .filter((h) => h.data.kind === 'admin_credit' || h.data.kind === 'topup').map((h) => ({ id: h.id, kind: h.data.kind, credits: h.data.credits, note: h.data.note || '', at: h.data.at }));
-          const nm = COURSE_PLANS[s.data.plan].name;
-          const got = hist.some((h) => h.id === `course-${s.data.plan}` || (h.kind === 'admin_credit' && h.credits > 0 && h.note.includes(`тариф «${nm}»`)));
+          const g = await planGrant(D, s.id, s.data.plan, hist.map((h) => ({ id: h.id, data: h }))); const got = g.got;
           list.push({ uid: s.id, name: s.data.name || '', email: s.data.email || '', plan: s.data.plan, payType: s.data.payType || '', courseOrder: s.data.courseOrder || '',
             due: COURSE_CREDITS[s.data.plan], got, balance: Number(u?.data.credits || 0), hist });
         }
