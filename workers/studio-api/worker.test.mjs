@@ -1134,6 +1134,18 @@ await t('15.12 бесплатный урок: лимит 5 регистраци�
   eq((await W.fetch(req('/free/register', { name: 'Дана', phone: '+996555123456' }, 'freeu'), env)).status, 403, 'без токена');
   eq((await W.fetch(req('/free/register', { name: 'Дана', phone: '+996555123456', ts: 'good' }, 'freeu'), env)).status, 200, 'с токеном');
 });
+await t('18.12 быстрая регистрация: отметка «человек» сразу, замеры в лиде и Telegram, лимит одной записью', async () => {
+  reset({ TURNSTILE_SECRET: 's' });
+  const r = await W.fetch(req('/free/register', { name: 'Дана Т.', phone: '+996555123456', ts: 'good', tm: { wait: 0, acct: 900, ts: 0, pre: 1000, bad: 5 } }, 'freeu'), env);
+  eq(r.status, 200); eq((await r.json()).human, true); eq(/total;dur=\d+/.test(r.headers.get('Server-Timing') || ''), true);
+  eq(!!store['bot_human/f1'], true, 'человек');
+  const tm = store['free_leads/f1'].data.tm; eq([tm.acct, tm.pre, tm.bad, typeof tm.srv], [900, 1000, undefined, 'number']);
+  eq(/⏱ до кнопки «в урок» ≈ /.test(tg[0]), true, tg[0]);
+  eq(Object.keys(store).some((k) => k.startsWith('rl/freereg_')), true, 'счётчик лимита записан');
+  reset({ TURNSTILE_SECRET: 's', TS_MODE: 'soft' });
+  const r2 = await W.fetch(req('/free/register', { name: 'Дана Т.', phone: '+996555123456' }, 'freeu'), env);
+  eq([r2.status, (await r2.json()).human, !!store['bot_human/f1']], [200, false, false], 'soft без капчи — без отметки');
+});
 await t('15.12 бесплатный урок: просмотр → через 24 ч письмо (раз), без ключа — только отметка; купивших не трогаем', async () => {
   reset({ RESEND_API_KEY: 'rk', MAIL_FROM: 'ALIEV AI LAB <hello@alievai.com>' });
   await W.fetch(req('/free/register', { name: 'Дана Т.', phone: '+996555123456' }, 'freeu'), env);

@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-18.113';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-18.114';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -456,6 +456,12 @@ export async function rlHit(D, kind, who, lim, win, count = true) {
   if (count) await D.commit([upd(id, { n: n + 1, exp: new Date((w + 2) * sec * 1000) })]).catch((e) => console.log('rl', e.message));
   return { n: n + 1, over: false, max };
 }
+// то же окно, но только чтение: запись (op) кладём в общий commit вызывающего (18.12, быстрая регистрация)
+export async function rlPeek(D, kind, who, lim) {
+  const [max, sec] = lim || RL[kind]; const w = Math.floor(Date.now() / 1000 / sec);
+  const id = `rl/${kind}_${w}_${await ipHash(String(who))}`; const r0 = await D.get(id).catch(() => null); const n = Number(r0?.data.n || 0);
+  return { n, over: n >= max, max, op: upd(id, { n: n + 1, exp: new Date((w + 2) * sec * 1000) }) };
+}
 // Telegram о подозрительном: один раз в час на (вид, IP)
 export async function botAlert(env, D, kind, req, text) {
   const ip = clientIp(req), h = Math.floor(Date.now() / 3600e3), id = `rl_alert/${kind}_${h}_${await ipHash(ip)}`;
@@ -488,9 +494,9 @@ async function tsOkMark(D, what) {
   try { const o = (await D.get('studio_meta/ts-ok'))?.data || {}; await D.commit([upd('studio_meta/ts-ok', { what, at: new Date(), n: Number(o.n || 0) + 1 })]); } catch (e) { console.log('tsok', e.message); }
 }
 // проверка + счёт провалов; вернёт Response 403, если надо отказать (иначе null)
-async function tsGuard(env, D, req, token, what, origin) {
-  const v = await tsVerify(env, token, req);
-  if (v.ok) { if (!v.off) await tsOkMark(D, what); return null; }
+async function tsGuard(env, D, req, token, what, origin, v0, ctx) {
+  const v = v0 || await tsVerify(env, token, req);
+  if (v.ok) { if (!v.off) { const p = tsOkMark(D, what); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; } return null; }
   console.log('turnstile fail', what, v.code);
   try { await D.commit([upd('studio_meta/ts-last', { code: String(v.code).slice(0, 60), what, at: new Date() })]); } catch (e) {}
   try { await botCount(env, D, 'tsfail', req, (n) => `${n} провал(ов) проверки «я не робот» за час (${what}, ${v.code})`); } catch (e) {}
@@ -745,26 +751,40 @@ export const FREE_REMIND_MS = 24 * 3600e3;
 export const FREE_REG_IP_DAY = 5;           // бесплатных регистраций в сутки с одного IP
 const realMail = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && !/@(alievai|alievacademy)\.com$/i.test(e);
 export const freeRegText = (name, phone, email) => `🆓 Бесплатная регистрация: ${name}, WhatsApp ${phone}` + (email ? `\nПочта: ${email}` : '');
+// замеры скорости регистрации (18.12): сайт присылает мс своих шагов, сервер добавляет свои → в free_leads.tm и строкой в Telegram
+const TM_KEYS = ['wait', 'acct', 'ts', 'pre'];
+export const freeTm = (x) => { if (!x || typeof x !== 'object') return null; const o = {}; for (const k of TM_KEYS) { const n = Math.round(Number(x[k])); if (Number.isFinite(n) && n >= 0 && n < 600000) o[k] = n; } return Object.keys(o).length ? o : null; };
+const sec = (ms) => (ms / 1000).toFixed(1).replace('.', ',') + ' с';
+export const freeTmText = (tm, srv) => '\n⏱ ' + (tm && tm.pre != null ? `до кнопки «в урок» ≈ ${sec(tm.pre + srv)} (аккаунт ${sec(tm.acct || 0)}, сервер ${sec(srv)})` : `сервер ${sec(srv)}`);
 async function freeRoutes(req, env, D, me, path, origin, ctx) {
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   if (path === '/free/register') {
+    // 18.12 (просьба автора: регистрация 6–8 с → 2–3 с): ученик, Turnstile и лимит IP читаем ПАРАЛЛЕЛЬНО; одна запись в базу
+    // (ученик + лид + счётчик лимита + отметка «человек»); Telegram, отметка ts-ok и счёт регистраций — в фоне (ctx.waitUntil).
+    // Отметку «человек» ставим здесь же (Turnstile пройден) — сайту больше не нужен второй запрос /auth/human со второй капчей.
+    const t0 = Date.now(), ip = clientIp(req), bg = (p) => { p = Promise.resolve(p).catch((e) => console.log('free bg', e.message)); if (ctx?.waitUntil) { ctx.waitUntil(p); return null; } return p; };
     if (me.admin) return json(409, { error: 'admin' }, origin);
-    const s = await D.get(`students/${me.uid}`);
+    const [s, v, rl] = await Promise.all([D.get(`students/${me.uid}`), tsVerify(env, b.ts, req), rlPeek(D, 'freereg', ip, [FREE_REG_IP_DAY, 86400])]);
+    const tRead = Date.now() - t0;
     if (s) return s.data.plan === 'free' ? json(200, { ok: true, already: true }, origin) : json(409, { error: 'student', plan: s.data.plan || '' }, origin);
     const name = cleanName(b.name), phone = cleanPhone(b.phone);
     if (name.length < 2) return json(400, { error: 'bad_name' }, origin);
     if (phone.replace(/\D/g, '').length < 9) return json(400, { error: 'bad_phone' }, origin);
     if (!me.email) return json(400, { error: 'no_email' }, origin);
-    const bad = await tsGuard(env, D, req, b.ts, 'бесплатный урок', origin); if (bad) return bad;
-    if ((await rlHit(D, 'freereg', clientIp(req), [FREE_REG_IP_DAY, 86400])).over) {
+    const bad = await tsGuard(env, D, req, b.ts, 'бесплатный урок', origin, v, ctx); if (bad) return bad;
+    if (rl.over) {
       await botAlert(env, D, 'freereg', req, `больше ${FREE_REG_IP_DAY} бесплатных регистраций за сутки (${name}, ${phone})`); return json(429, { error: 'too_many' }, origin); }
-    const now = new Date();
-    try {
-      await D.commit([upd(`students/${me.uid}`, { name, email: me.email, phone, plan: 'free', status: 'active', unlockedModules: 0, payType: 'free', freeAt: now, createdAt: now, pwAsked: true, source: 'free' }, { mustNotExist: true }),
-        upd(`free_leads/${me.uid}`, { uid: me.uid, name, phone, email: me.email, at: now, viewedAt: null, remindAt: null, converted: false })]);
-    } catch (e) { if (e.status === 400 || e.status === 409) return json(200, { ok: true, already: true }, origin); throw e; }
-    await tgCourse(env, D, freeRegText(name, phone, me.email), ctx);
-    return json(200, { ok: true }, origin);
+    const now = new Date(), human = v.ok && !v.off, tm = freeTm(b.tm);
+    const w = [upd(`students/${me.uid}`, { name, email: me.email, phone, plan: 'free', status: 'active', unlockedModules: 0, payType: 'free', freeAt: now, createdAt: now, pwAsked: true, source: 'free' }, { mustNotExist: true }),
+      upd(`free_leads/${me.uid}`, { uid: me.uid, name, phone, email: me.email, at: now, viewedAt: null, remindAt: null, converted: false, ...(tm ? { tm } : {}) }), rl.op];
+    if (human) w.push(upd(`bot_human/${me.uid}`, { at: now, ip: await ipHash(ip), fresh: true, free: true }));
+    try { await D.commit(w); } catch (e) { if (e.status === 400 || e.status === 409) return json(200, { ok: true, already: true }, origin); throw e; }
+    const tAll = Date.now() - t0;
+    const p1 = bg(botCount(env, D, 'reg', req, (n) => `${n} регистраций с одного IP за час (последняя: ${me.email || me.uid})`));
+    const p2 = bg(D.commit([upd(`free_leads/${me.uid}`, { tm: { ...(tm || {}), srv: tAll, srvRead: tRead } }, { merge: true })]));
+    const p3 = tgCourse(env, D, freeRegText(name, phone, me.email) + freeTmText(tm, tAll), ctx);
+    if (!ctx?.waitUntil) await Promise.all([p1, p2, p3]);
+    const r = json(200, { ok: true, human }, origin); r.headers.set('Server-Timing', `read;dur=${tRead}, total;dur=${tAll}`); return r;
   }
   if (path === '/free/viewed') {
     const s = await D.get(`students/${me.uid}`); if (!s || s.data.plan !== 'free') return json(200, { ok: true, skip: true }, origin);
