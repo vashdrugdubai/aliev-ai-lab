@@ -39,6 +39,7 @@
       LIVE.me = (LIVE.meP && await LIVE.meP) || await api('/me'); LIVE.meP = null;   // 18.12: ответ /me уже получен при входе — второй раз не ждём STU_MK = LIVE.me.student ? LIVE.me.markup : null; setLiveModels(LIVE.me.models); Object.entries(LIVE.me.tplModel || {}).forEach(([id, m]) => { const X = TEMPLATES.find((z) => z.id === id); if (X) X.rec = m; });   // мультяшные шаблоны → Kling 3.0 Omni (когда на сервере есть ключ)
       if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
       LIVE.on = true;
+      try { localStorage.setItem('st_bal', JSON.stringify({ u: window.myUid ? window.myUid() : '', c: LIVE.me.credits })); } catch (e) {}   // 18.12: баланс для мгновенного показа при следующем открытии
       S.bal = LIVE.me.credits; S.balReady = true; S.hist = []; S.lib = [];
       if (!LIVE.me.admin && !LIVE.me.beta) document.querySelector('.proto')?.remove();   // студия открыта клиентам — плашка «Прототип» не нужна
       if (LIVE.me.admin) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_admin'; pr.textContent = t('proto_admin'); pr.hidden = false; } }   // плашка — только админу (решение автора 14.12)
