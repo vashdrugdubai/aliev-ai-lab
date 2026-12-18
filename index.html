@@ -662,11 +662,18 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
     <!-- 15.12: картинка-заставка поверх видео убрана: она лежала над роликом (position:absolute) и закрывала его — ролик шёл под ней. Заставка теперь только poster у видео, как в студии -->
-    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512"></video>
+    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512" data-src-en="intro-en.mp4?v=1812" data-src-v-en="intro-en-v.mp4?v=1812" data-poster-en="intro-en.jpg?v=1812" data-poster-v-en="intro-en-v.jpg?v=1812"></video>
     <script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
     (function(){ var v = document.getElementById('heroVideo'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
-      var ph = v.dataset.srcV && matchMedia('(orientation: portrait) and (max-width: 820px)').matches; if (ph) v.poster = v.dataset.posterV;
-      v.src = ph ? v.dataset.srcV : v.dataset.src; var p = v.play(); if (p && p.catch) p.catch(function(){}); })();</script>
+      /* 18.12 (автор): в режиме EN — английское интро intro-en*.mp4, в RU/KY остаётся русское ahaa*.mp4 */
+      var ph = v.dataset.srcV && matchMedia('(orientation: portrait) and (max-width: 820px)').matches;
+      v.dataset.poster0 = v.getAttribute('poster');
+      window.__heroPick = function (lang) { var en = lang === 'en';
+        var src = ph ? (en ? v.dataset.srcVEn : v.dataset.srcV) : (en ? v.dataset.srcEn : v.dataset.src);
+        var pos = ph ? (en ? v.dataset.posterVEn : v.dataset.posterV) : (en ? v.dataset.posterEn : v.dataset.poster0);
+        if (v.getAttribute('src') === src) return; v.poster = pos; v.src = src; var p = v.play(); if (p && p.catch) p.catch(function(){}); };
+      var lg = 'ru'; try { lg = localStorage.getItem('lang') || 'ru'; } catch (e) {}
+      window.__heroPick(lg); })();</script>
     <button class="hero-play" id="heroPlay" aria-label="Play">▶</button>
     <button id="soundBtn" class="sound sndb" onclick="toggleMusic()"><span class="sic" id="soundIcon"></span><span id="soundLabel"><span data-i18n="sound_on">Включить звук</span></span></button>
   </div>
@@ -1308,6 +1315,7 @@ function setLang(lang) {
   });
   document.documentElement.lang = lang;
   try { localStorage.setItem('lang', lang); } catch (e) {}
+  if (window.__heroPick) window.__heroPick(lang);   // 18.12: интро на языке сайта (EN — английское)
 }
 (function () {
   let saved = 'ru';

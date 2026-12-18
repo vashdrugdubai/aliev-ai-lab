@@ -58,6 +58,11 @@ input.bad{border-color:var(--bad)}
 .spin{width:18px;height:18px;border:2px solid rgba(0,0,0,.25);border-top-color:#000;border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
+/* 18.12 (автор): английское интро над кнопкой входа — без рамок, ровно 9:16, звук по нажатию */
+.dvw{position:relative;width:min(100%,calc(min(52svh,460px) * 9 / 16));aspect-ratio:9/16;margin:0 auto 18px;border-radius:18px;overflow:hidden;background:#000}
+.dvw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.dvw video::-webkit-media-controls{display:none!important}
+.dvs{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:13px;font-weight:600}
 @media (max-width:860px){.wrap{grid-template-columns:1fr;gap:0;padding-top:84px}.intro{display:contents}.intro>*{order:1}.card{order:2;margin:4px 0 26px}.intro .pts{order:3}.eyebrow{justify-self:start}.lead{margin:16px 0 22px}.top{align-items:flex-start}}
 @media (prefers-reduced-motion:reduce){.top video{display:none}}
 </style>
@@ -82,6 +87,8 @@ input.bad{border-color:var(--bad)}
     <div class="card" id="card">
       <!-- 1. форма -->
       <div id="stForm">
+        <div class="dvw"><video id="dVid" src="/intro-en-v.mp4?v=1812" poster="/intro-en-v.jpg?v=1812" muted autoplay loop playsinline webkit-playsinline preload="metadata" disablepictureinpicture></video>
+          <button class="dvs" id="dVs" type="button" aria-pressed="false">🔈 Sound on</button></div>
         <h2>Get free access</h2>
         <div class="sub">Sign in with your work email. No password: we email you a secure login link.</div>
         <label for="dName">Full name</label>
@@ -239,5 +246,12 @@ $('cGo').onclick = () => {
 };
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
+<script>/* 18.12: интро — без звука по кругу, кнопка включает звук с начала */
+(function () { var v = document.getElementById('dVid'), b = document.getElementById('dVs'); if (!v || !b) return;
+  v.muted = true; v.defaultMuted = true; var p = v.play(); if (p && p.catch) p.catch(function () {});
+  function ui() { b.textContent = v.muted ? '🔈 Sound on' : '🔊 Sound off'; b.setAttribute('aria-pressed', String(!v.muted)); }
+  b.addEventListener('click', function () { if (v.muted) { v.muted = false; v.currentTime = 0; } else v.muted = true; v.play().catch(function () { v.muted = true; ui(); }); ui(); });
+  v.addEventListener('click', function () { b.click(); });
+})();</script>
 </body>
 </html>
