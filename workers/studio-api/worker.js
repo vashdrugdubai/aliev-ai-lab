@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-17.108';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-18.109';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -3118,6 +3118,27 @@ export default {
       if (path === '/admin/course-orders' || path.startsWith('/admin/course/')) {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
         return await courseAdmin(req, env, D, me, path, url, origin);
+      }
+      // 18.12: смена пароля ученика из /dubai (раньше отдельный воркер aliev-admin на workers.dev; решение автора — всё через api.alievai.com)
+      if (req.method === 'POST' && path === '/admin/set-password') {
+        if (!me.admin) return json(403, { ok: false, error: 'not_admin' }, origin);
+        const b = await req.json().catch(() => ({})); const uid = String(b.uid || '').replace(/[^\w-]/g, '').slice(0, 128), password = String(b.password || '');
+        if (!uid) return json(400, { ok: false, error: 'bad_uid' }, origin);
+        if (password.length < 8 || password.length > 64) return json(400, { ok: false, error: 'bad_password' }, origin);
+        try {
+          const sa = JSON.parse(env.FIREBASE_SA), now = Math.floor(Date.now() / 1000), IDT_P = `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}`;
+          const as = await saSign(sa, { iss: sa.client_email, aud: sa.token_uri || 'https://oauth2.googleapis.com/token', scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform', iat: now, exp: now + 600 });
+          const tr = await fetch(sa.token_uri || 'https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${as}` });
+          if (!tr.ok) throw new Error('idt token ' + tr.status);
+          const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await tr.json()).access_token };
+          const look = await (await fetch(`${IDT_P}/accounts:lookup`, { method: 'POST', headers: H, body: JSON.stringify({ localId: [uid] }) })).json().catch(() => ({}));
+          const u = look.users?.[0]; if (!u) return json(404, { ok: false, error: 'user_not_found' }, origin);
+          if (ADMIN_EMAILS.includes(String(u.email || '').toLowerCase())) return json(403, { ok: false, error: 'target_is_admin' }, origin);
+          const r = await fetch(`${IDT_P}/accounts:update`, { method: 'POST', headers: H, body: JSON.stringify({ localId: uid, password }) });
+          if (!r.ok) { const t = await r.text().catch(() => ''); return json(502, { ok: false, error: 'idt', detail: t.slice(0, 160) }, origin); }
+          console.log('set-password', uid, 'by', me.email);
+          return json(200, { ok: true }, origin);
+        } catch (e) { console.log('set-password', e.message); return json(500, { ok: false, error: 'server', detail: e.message.slice(0, 120) }, origin); }
       }
       // 15.12: админка /dubai после «Добавить ученика» → автору в Telegram «👤 Новый ученик» (раньше создание вручную не оповещало)
       if (req.method === 'POST' && path === '/admin/student-notify') {
