@@ -1140,14 +1140,14 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Студия</div><div class="dv" style="flex:1">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)">Открыта всем ученикам · кредиты: <b id="studioCredits" style="color:var(--text)">…</b></span>
-        <button class="btn btn-sm btn-cyan" onclick="openCredits('${esc(u.id)}')">Начислить кредиты</button>${COURSE_CREDITS[u.plan] ? ` <button class="btn btn-sm" onclick="planCredits('${esc(u.id)}')" title="Один раз на тариф: если уже начисляли — второй раз не начислит">Кредиты по тарифу (${money(COURSE_CREDITS[u.plan])})</button>` : ''}</div>
+        <button class="btn btn-sm btn-cyan" onclick="openCredits('${esc(u.id)}')">Начислить кредиты</button>${COURSE_CREDITS[u.plan] ? ` <button class="btn btn-sm" id="planCrBtn" disabled onclick="planCredits('${esc(u.id)}')" title="Один раз на тариф">Кредиты по тарифу: проверяю…</button>` : ''}</div>
       <div id="studioMsg" style="font-size:11px;color:var(--muted);margin-top:4px"></div></div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Просмотрено ${viewedText(u)}</div><div class="dv" style="flex:1">${lessonsHtml}</div></div>`;
   $('detailBlock').textContent = u.plan === 'ddf' ? (u.status === 'blocked' ? 'Включить снова' : 'Отключить (уволился)') : u.status === 'blocked' ? 'Разблокировать' : 'Заблокировать';
   $('detailBlock').style.display = u.status === 'deleted' ? 'none' : '';
   $('detailDelete').textContent = u.status === 'deleted' ? 'Восстановить' : 'Удалить';
   openModal('modalStudentDetail');
-  loadStudioCredits(id);
+  loadStudioCredits(id); loadPlanCredits(id);
   if (u.consentV) loadConsent(id);
 };
 
@@ -1522,13 +1522,24 @@ window.toggleStudioBeta = async function(uid, chk) {
   } catch (e) { chk.checked = !on; $('studioMsg').textContent = 'Не получилось: ' + e.message; }
   chk.disabled = false;
 };
+// 18.12: кнопка «Кредиты по тарифу» неактивна с подписью «Уже начислено», если за тариф уже начисляли (заявка, «Изменить», вручную на ту же сумму)
+async function loadPlanCredits(uid) {
+  const b = $('planCrBtn'); if (!b) return;
+  const u = S.students.find(s => s.id === uid);
+  try {
+    const j = await studioApi('/admin/plan-credits?uid=' + encodeURIComponent(uid));
+    if (S.detailId !== uid || !$('planCrBtn')) return;
+    if (j.got) { b.disabled = true; b.textContent = '✓ Уже начислено'; b.title = `Кредиты за тариф «${planName(j.plan)}» (${money(j.due)}) уже начислены${j.at ? ' ' + fmtDate(j.at) : ''} — второй раз нельзя`; b.style.opacity = '.55'; b.style.cursor = 'not-allowed'; }
+    else { b.disabled = false; b.textContent = `Кредиты по тарифу (${money(j.due || COURSE_CREDITS[u?.plan])})`; b.style.opacity = ''; b.style.cursor = ''; }
+  } catch (e) { if ($('planCrBtn')) { b.disabled = true; b.textContent = 'Кредиты по тарифу: нет связи с сервером'; } }
+}
 // 18.12: кредиты по тарифу курса — сервер начисляет ОДИН раз на тариф (повторное нажатие ничего не добавит)
 window.planCredits = async function(uid) {
   const u = S.students.find(s => s.id === uid); if (!u || !COURSE_CREDITS[u.plan]) return;
   if (!confirm(`Начислить ${money(COURSE_CREDITS[u.plan])} кредитов студии по тарифу «${planName(u.plan)}» ученику ${u.email || uid}?\nЕсли за этот тариф уже начисляли — сервер второй раз не начислит.`)) return;
   try {
     const j = await studioApi('/admin/plan-credits', { uid, plan: u.plan });
-    if (S.detailId === uid) $('studioCredits').textContent = j.balance;
+    if (S.detailId === uid) { $('studioCredits').textContent = j.balance; loadPlanCredits(uid); }
     if (j.credits) { logActivity(`Студия: +${j.credits} кредитов — ${u.email || uid} (по тарифу «${planName(u.plan)}»)`); alert(`Начислено ${money(j.credits)}. Баланс: ${money(j.balance)}.`); }
     else alert(`За тариф «${planName(u.plan)}» кредиты уже начислялись — второй раз не начисляем. Баланс: ${money(j.balance)}.`);
   } catch (e) { alert('Ошибка: ' + e.message); }
