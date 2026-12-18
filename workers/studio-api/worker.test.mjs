@@ -1279,5 +1279,35 @@ await t('18.12 DDF Staff: только подтверждённая почта @
   eq((await W.fetch(req('/auth/consent-ip', { v: 'r3' }, 'ddf1'), env)).status, 200); await new Promise((r) => setTimeout(r, 20)); eq(tg.length, n0 + 1, 'второй раз не шлём');
 });
 
+await t('18.12 Домовой для DDF Staff: только по входу с тарифом ddf — English, база DDF, без тарифов/MBank; флаг без входа ничего не включает', async () => {
+  reset(); put('plans/basic', { name: { ru: 'Базовый' }, price: 4999, features: { ru: ['14 уроков'] } });
+  TOKENS.ddfA = { localId: 'dA', email: 'a@dubaidutyfree.com', emailVerified: true }; put('students/dA', { plan: 'ddf', status: 'active' });
+  const ask = (token, extra) => W.fetch(new Request('https://studio.example/assistant', { method: 'POST', headers: { Origin: 'https://alievai.com', 'Content-Type': 'application/json', 'CF-Connecting-IP': '5.5.5.5', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ q: 'How much does it cost?', lang: 'ru', dev: 'x' + Math.random(), ...extra }) }), env);
+  claudeReply = verdict({ answer: 'For DDF staff the course is free.', known: true, off_topic: false });
+  let j = await (await ask('ddfA', { ddf: 1 })).json(); eq(j.a, 'For DDF staff the course is free.');
+  let sys = calls.claude.at(-1).body.system[0].text;
+  eq([sys.includes('KNOWLEDGE BASE (DDF STAFF)'), sys.includes('4 999'), sys.includes('Write in English')], [true, false, true], 'DDF: своя база, без тарифов');
+  eq(sys.includes('Тарифов три'), false, 'общей базы знаний нет');
+  await ask(null, { ddf: 1 }); sys = calls.claude.at(-1).body.system[0].text; eq(sys.includes('DDF STAFF'), false, 'флаг без входа — обычный Домовой');
+  put('students/dA', { plan: 'basic', status: 'active' }); await ask('ddfA', { ddf: 1 }); eq(calls.claude.at(-1).body.system[0].text.includes('DDF STAFF'), false, 'не DDF — обычный');
+});
+
+await t('18.12 English уроков для DDF: Haiku переводит описание/ДЗ/шпаргалку из базы; повтор не трогает; изменили русский — заново; enManual — не трогаем', async () => {
+  reset({ ANTHROPIC_API_KEY: 'k' });
+  put('lessons/m1-l1', { module: 1, num: 1, description: 'Что будем делать', homework: 'Придумайте героя', cheatsheet: '' });
+  put('lessons/m1-l2', { module: 1, num: 2, description: 'Описание', homework: '', enManual: true });
+  put('lessons/m1-l3', { module: 1, num: 3 });
+  claudeReply = verdict({ description: 'What we will do', homework: 'Come up with a hero', cheatsheet: '' });
+  const D = await mkD();
+  eq(await mod.lessonsEnTick(env, D, true), 1, 'переведён один урок (ручной и пустой пропущены)');
+  const l = store['lessons/m1-l1'].data; eq([l.descriptionEn, l.homeworkEn, l.cheatsheetEn], ['What we will do', 'Come up with a hero', '']);
+  const sent = JSON.parse(calls.claude.at(-1).body.messages[0].content); eq(sent.homework, 'Придумайте героя');
+  eq(await mod.lessonsEnTick(env, D, true), 0, 'второй раз — ничего');
+  store['lessons/m1-l1'].data.homework = 'Придумайте двух героев'; claudeReply = verdict({ description: 'What we will do', homework: 'Come up with two heroes', cheatsheet: '' });
+  eq(await mod.lessonsEnTick(env, D, true), 1, 'русский изменился — перевод заново'); eq(store['lessons/m1-l1'].data.homeworkEn, 'Come up with two heroes');
+  eq(store['lessons/m1-l2'].data.descriptionEn, undefined, 'enManual не тронут');
+  reset({}); eq(await mod.lessonsEnTick(env, await mkD(), true), 0, 'без ключа — ничего');
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

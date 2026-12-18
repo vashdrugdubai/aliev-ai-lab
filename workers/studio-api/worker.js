@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-18.110';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-18.111';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -788,6 +788,39 @@ async function ddfRegister(req, env, D, me, origin, ctx) {
   const n = Number((await D.get('studio_meta/ddf').catch(() => null))?.data.n || 0);
   await tgCourse(env, D, ddfRegText(name, me.email, n), ctx);
   return json(200, { ok: true, credits: DDF_CREDITS }, origin);
+}
+/* 18.12 (решение автора): English для сотрудников DDF — описание, ДЗ и шпаргалку урока переводит Claude (Haiku) прямо из базы.
+   Раз в 10 мин до 4 уроков: перевод нужен, если EN-поля пустые или русский текст изменился (enAuto = хэш русского).
+   Поправил English руками в /dubai → enManual: true, автоперевод этот урок больше не трогает. */
+export const LESSON_EN_FIELDS = [['description', 'descriptionEn'], ['homework', 'homeworkEn'], ['cheatsheet', 'cheatsheetEn']];
+export const ruHash = (l) => { let h = 0x811c9dc5; const s = LESSON_EN_FIELDS.map(([r]) => String(l[r] || '')).join('\u0001'); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+export const lessonNeedsEn = (l) => l.enManual !== true && LESSON_EN_FIELDS.some(([r]) => String(l[r] || '').trim()) && (l.enAuto !== ruHash(l) || LESSON_EN_FIELDS.some(([r, e]) => String(l[r] || '').trim() && !String(l[e] || '').trim()));
+const EN_SCHEMA = { type: 'object', additionalProperties: false, required: ['description', 'homework', 'cheatsheet'], properties: { description: { type: 'string' }, homework: { type: 'string' }, cheatsheet: { type: 'string' } } };
+async function lessonEnTranslate(env, l) {
+  const src = { description: String(l.description || ''), homework: String(l.homework || ''), cheatsheet: String(l.cheatsheet || '') };
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21' },
+    body: JSON.stringify({ model: MOD_MODEL, max_tokens: 4000,
+      system: 'You translate texts of an online course about making AI cartoons and films (ALIEV AI LAB) from Russian into simple, natural English for Dubai Duty Free staff. Translate each field fully and faithfully; do not add or drop anything. Keep line breaks, numbering, emoji, URLs, @handles and text that is already in English exactly as is. Keep product names as they are (Dreamina, Seedance, Kling, CapCut, ElevenLabs, ChatGPT, Claude, ALIEV AI Studio, MBank). Айбек = Aibek. Address the reader as «you». An empty field stays empty.',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: EN_SCHEMA } },
+      messages: [{ role: 'user', content: JSON.stringify(src) }] }) });
+  const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'http ' + r.status);
+  const v = JSON.parse((j.content || []).find((c) => c.type === 'text')?.text || '{}');
+  const out = {}; for (const [ru, en] of LESSON_EN_FIELDS) out[en] = src[ru].trim() ? String(v[ru] || '').trim() : '';
+  return out;
+}
+export async function lessonsEnTick(env, D, force = false) {
+  if (!env.ANTHROPIC_API_KEY || (!force && new Date().getUTCMinutes() % 10 !== 3)) return 0;
+  const todo = (await D.list('lessons', '?pageSize=300')).filter((l) => lessonNeedsEn(l.data)).slice(0, 4);
+  let n = 0;
+  for (const l of todo) {
+    try { const en = await lessonEnTranslate(env, l.data);
+      if (LESSON_EN_FIELDS.some(([r, e]) => String(l.data[r] || '').trim() && !en[e])) throw new Error('empty translation');
+      await D.commit([upd(`lessons/${l.id}`, { ...en, enAuto: ruHash(l.data), enAt: new Date() }, { merge: true, updateTime: l.updateTime })]); n++;
+    } catch (e) { console.log('lessons-en', l.id, e.message); try { await D.commit([upd('studio_meta/lessons-en', { err: String(e.message).slice(0, 200), errAt: new Date(), lesson: l.id }, { merge: true })]); } catch (x) {} }
+  }
+  if (n) await D.commit([upd('studio_meta/lessons-en', { last: n, at: new Date() }, { merge: true })]);
+  return n;
 }
 // разово после деплоя: флаг free у урока 1 модуля 1 (не интро). Дальше флаг ставит/снимает админ в /dubai → «Уроки»
 export async function freeSeedTick(D) {
@@ -2440,6 +2473,21 @@ Rules:
 
 KNOWLEDGE BASE
 ${DMV_KB}`;
+// 18.12 DDF Staff (решение автора): сотруднику Dubai Duty Free Домовой отвечает на English, без тарифов, оплаты и MBank
+export const DMV_KB_DDF = `- Who is this for? Dubai Duty Free staff with a work email @dubaidutyfree.com. For DDF staff the course is free.
+- What is included? All 14 video lessons (module 1: a 15–30 second cartoon in a week; module 2: a 1–2 minute film; bonus: explainer videos and presentations), 100 free credits in ALIEV AI Studio, a certificate (PDF) after all lessons are watched. Access does not expire while you work at Dubai Duty Free.
+- Payment, prices, plans, MBank, cards, refunds: «For DDF staff the course is free.» Never mention prices, plans or MBank.
+- How do I sign in? Open alievai.com/ddf, enter your @dubaidutyfree.com email and open the login link from the email. No password. Open the link on the same device and browser; if it is not in the inbox, check Junk. Already registered staff use the same page to get a new link. Other emails are not accepted.
+- How many devices? Up to 2 devices (for example a phone and a laptop). To use a new one, log out of an old one in «My devices» in your account.
+- How do I change the language? Open any lesson and tap 🇬🇧 English or 🇷🇺 Russian above the video; the account switches too. Lessons 2–14 have English videos; a lesson without an English version plays in Russian with English subtitles («English version coming soon»).
+- Course rules: tick the box, type your full name and sign with your finger once; your location is not requested.
+- The studio (ALIEV AI Studio): AI video generation, templates, characters and voices right on the site; the «Studio» button in the account, same login. 100 free credits for DDF staff; extra credits are not needed for the course.
+- Certificate: electronic ALIEV AI LAB certificate (PDF) after all lessons are watched, in the account.
+- Homework: every lesson has a short task for your own practice; mark it as done in the lesson.
+- Do I need experience or a powerful computer? No: the course starts from zero, everything runs in the cloud, every tool is shown on a screen recording.
+- Problems with access or the login link: message Aibek on WhatsApp (needs_human=true).`;
+const dmvSystemDdf = () => dmvSystem('en').replace(/KNOWLEDGE BASE\n[\s\S]*$/, '')
+  + `THIS PERSON is a Dubai Duty Free staff member with free access. Write in English only. Do not mention plans, prices, MBank, payment methods or buying; if asked about payment or prices, say «For DDF staff the course is free.» Use ONLY this knowledge base:\n\nKNOWLEDGE BASE (DDF STAFF)\n${DMV_KB_DDF}`;
 const DMV_SCHEMA = { type: 'object', additionalProperties: false, required: ['answer', 'known', 'off_topic', 'needs_human'], properties: { answer: { type: 'string' }, known: { type: 'boolean' }, off_topic: { type: 'boolean' }, needs_human: { type: 'boolean' } } };
 let DMV_PLANS = null;   // тарифы из Firestore, кеш 10 минут
 async function dmvPlans(D) {
@@ -2457,14 +2505,14 @@ async function dmvPlans(D) {
   const text = lines.length ? 'ТАРИФЫ ИЗ БАЗЫ (главнее остального)\n' + lines.join('\n') : '';
   DMV_PLANS = { at: Date.now(), text }; return text;
 }
-export async function dmvAsk(env, D, { q, lang, hist }) {
-  const plans = await dmvPlans(D);
+export async function dmvAsk(env, D, { q, lang, hist, ddf }) {
+  const plans = ddf ? '' : await dmvPlans(D);
   const messages = [];
   for (const h of hist) { messages.push({ role: 'user', content: h.q }); messages.push({ role: 'assistant', content: JSON.stringify({ answer: h.a, known: true, off_topic: false, needs_human: false }) }); }
   messages.push({ role: 'user', content: q });
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21' },
-    body: JSON.stringify({ model: MOD_MODEL, max_tokens: 1500, system: [{ type: 'text', text: dmvSystem(lang) + (plans ? '\n\n' + plans : ''), cache_control: { type: 'ephemeral' } }],
+    body: JSON.stringify({ model: MOD_MODEL, max_tokens: 1500, system: [{ type: 'text', text: ddf ? dmvSystemDdf() : dmvSystem(lang) + (plans ? '\n\n' + plans : ''), cache_control: { type: 'ephemeral' } }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: DMV_SCHEMA } }, messages }) });
   const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'http ' + r.status);
   const u = j.usage || {};
@@ -2483,7 +2531,9 @@ async function dmvRoute(req, env, D, origin) {
     const ur = me ? await rlHit(D, 'dmvu', me.uid, null, null, false) : { over: false };
     if (ipr.over || ur.over) { if (ipr.over) await botAlert(env, D, 'dmvip', req, `больше ${RL.dmvip[0]} сообщений Домовому за сутки с одного IP`); return json(200, { limit: true, left: 0, wa: 1 }, origin); }
   }
-  const q = String(b.q || '').replace(/\s+/g, ' ').trim().slice(0, 300), lang = ['ru', 'ky', 'en'].includes(b.lang) ? b.lang : 'ru';
+  // DDF: только если вход подтверждён и тариф ddf (флаг из браузера сам по себе ничего не включает)
+  let ddf = false; if (b.ddf && me) { try { ddf = (await D.get(`students/${me.uid}`))?.data?.plan === 'ddf'; } catch (e) {} }
+  const q = String(b.q || '').replace(/\s+/g, ' ').trim().slice(0, 300), lang = ddf ? 'en' : ['ru', 'ky', 'en'].includes(b.lang) ? b.lang : 'ru';
   const page = String(b.page || '').slice(0, 60);
   if (q.length < 2) return json(400, { error: 'empty' }, origin);
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-3).map((h) => ({ q: String(h?.q || '').slice(0, 300), a: String(h?.a || '').slice(0, 700) })).filter((h) => h.q && h.a);
@@ -2494,7 +2544,7 @@ async function dmvRoute(req, env, D, origin) {
   if (n >= DMV_LIMIT) return json(200, { limit: true, left: 0, wa: 1 }, origin);
   if (Number(sp?.data.usd || 0) >= Number(env.DMV_DAY_USD || DMV_DAY_USD)) return json(200, { limit: true, cap: true, left: DMV_LIMIT - n, wa: 1 }, origin);
   if (!env.ANTHROPIC_API_KEY) return json(503, { error: 'no_key', wa: 1 }, origin);
-  let v; try { v = await dmvAsk(env, D, { q, lang, hist }); } catch (e) { console.log('dmv', e.message); try { await D.commit([upd('studio_meta/dmv-err', { msg: String(e.message).slice(0, 300), at: new Date() })]); } catch (e2) {} return json(502, { error: 'ai', wa: 1 }, origin); }
+  let v; try { v = await dmvAsk(env, D, { q, lang, hist, ddf }); } catch (e) { console.log('dmv', e.message); try { await D.commit([upd('studio_meta/dmv-err', { msg: String(e.message).slice(0, 300), at: new Date() })]); } catch (e2) {} return json(502, { error: 'ai', wa: 1 }, origin); }
   const a = v.off_topic ? DMV_OFF[lang] : v.answer || DMV_OFF[lang];
   try { await rlHit(D, 'dmvip', clientIp(req)); if (me) await rlHit(D, 'dmvu', me.uid); } catch (e) {}
   const writes = [upd(rl, { n: n + 1, at: new Date() }),
@@ -2545,6 +2595,7 @@ export default {
     try { await rlCleanTick(D); } catch (e) { console.log('rlclean', e.message); }
     try { await freeRemindTick(env, D); } catch (e) { console.log('freeremind', e.message); }
     try { await freeSeedTick(D); } catch (e) { console.log('freeseed', e.message); }
+    try { await lessonsEnTick(env, D); } catch (e) { console.log('lessons-en', e.message); }
   },
 
   async fetch(req, env, ctx) {
