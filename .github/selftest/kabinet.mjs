@@ -38,6 +38,11 @@ try {
   });
   await step('домашки загружаются', async () => { await page.evaluate(() => window.loadMyHomework()); });
   await step('сертификат: блок обновляется без ошибок', async () => { await page.evaluate(() => typeof window.updateCert === 'function' ? window.updateCert(false) : Promise.reject(new Error('нет updateCert'))); });
+  await step('баланс студии и «Пополнить баланс» в кабинете (18.12)', async () => {
+    await page.waitForFunction(() => { const n = document.getElementById('dashBalN'); return n && n.textContent !== '…'; }, null, { timeout: 20000 });
+    const r = await page.evaluate(() => ({ n: document.getElementById('dashBalN').textContent, box: getComputedStyle(document.getElementById('dashBal')).display, btn: !!document.getElementById('dashBalTop') }));
+    must(r.box !== 'none' && r.btn && /^\d[\d\s\u00a0]*$/.test(r.n), 'баланс: ' + JSON.stringify(r));
+  });
   await step('урок открывается, плеер на месте', async () => {
     await page.evaluate(() => window.openCourse(1));
     await page.waitForSelector('#lessonVideo iframe[src*="mediadelivery.net"]', { timeout: 30000 });
