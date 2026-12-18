@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* красивый адрес без .html */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/\.html$/,"")+location.search+location.hash);</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- Бесплатный доступ сотрудникам Dubai Duty Free (решение автора 18.12). В поиск не попадает: noindex, нет в sitemap. -->
+<meta name="robots" content="noindex, nofollow">
+<title>ALIEV AI LAB for Dubai Duty Free staff</title>
+<meta name="description" content="Free access to the ALIEV AI LAB course for Dubai Duty Free staff: make your own AI cartoon and film.">
+<meta property="og:title" content="ALIEV AI LAB · Free for Dubai Duty Free staff">
+<meta property="og:description" content="14 short video lessons: make your own AI cartoon and film. Sign in with your work email.">
+<meta property="og:image" content="https://alievai.com/og/main.jpg">
+<link rel="icon" href="/og/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/og/icon-180.png">
+<link rel="stylesheet" href="/fonts/inter.css">
+<style>
+:root{--bg:#000;--bg2:#05080d;--ink:#f5f5f7;--dim:#a1a1a6;--mute:#6e6e73;--line:rgba(255,255,255,.10);--acc:#5fe1e6;--bad:#ff6b6b;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+.top{position:relative;min-height:100svh;display:flex;align-items:center;overflow:hidden;isolation:isolate}
+.top video,.top .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.55}
+.top::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 80% at 20% 30%,rgba(0,0,0,.25),rgba(0,0,0,.85) 70%),linear-gradient(180deg,rgba(0,0,0,.2),#000 98%)}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:88px 22px 56px;display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+.brand{position:absolute;top:22px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center;font-weight:600;letter-spacing:.02em;font-size:15px}
+.brand small{font-weight:500;color:var(--dim);font-size:13px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--acc);border:1px solid rgba(95,225,230,.35);border-radius:999px;padding:6px 12px;margin-bottom:22px;background:rgba(0,0,0,.35)}
+h1{font-size:clamp(40px,6.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1.02;text-wrap:balance}
+h1 span{color:var(--acc)}
+.lead{color:#d2d2d7;font-size:clamp(17px,1.6vw,20px);margin:22px 0 28px;max-width:560px}
+.pts{list-style:none;display:grid;gap:12px;max-width:560px}
+.pts li{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(10,14,20,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pts b{display:block;font-size:16px}.pts small{color:var(--dim);font-size:14px}
+.pts i{font-style:normal;font-size:22px;line-height:1.2}
+.card{background:rgba(17,17,19,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid #2a2a2e;border-radius:24px;padding:28px 24px 22px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.card h2{font-size:24px;letter-spacing:-.02em;margin-bottom:6px}
+.card .sub{color:var(--dim);font-size:14.5px;line-height:1.45;margin-bottom:6px}
+label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
+input[type=text],input[type=email]{width:100%;background:#1c1c1f;border:1px solid #2f2f33;border-radius:12px;color:var(--ink);font:inherit;font-size:16px;padding:13px 14px;outline:none;transition:border-color .2s}
+input:focus{border-color:var(--acc)}
+input.bad{border-color:var(--bad)}
+.hint{font-size:12.5px;color:var(--mute);margin-top:6px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:999px;background:var(--ink);color:#000;font-weight:600;font-size:16px;margin-top:18px;transition:transform .15s var(--ease),opacity .2s}
+.btn:active{transform:scale(.98)}.btn[disabled]{opacity:.5;cursor:default}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:12px;line-height:1.4}
+.fine{font-size:12px;color:var(--mute);margin-top:12px;line-height:1.45}.fine a{color:var(--dim)}
+.sent{text-align:center;padding:8px 0}
+.sent .ic{font-size:44px;line-height:1;margin-bottom:12px}
+.sent b{color:var(--acc);word-break:break-all}
+.sent p{color:#d2d2d7;font-size:15px;margin:10px 0}
+.link{color:var(--dim);font-size:14px;text-decoration:underline;text-underline-offset:3px;margin-top:10px}
+.link[disabled]{opacity:.5;cursor:default;text-decoration:none}
+.foot{padding:28px 22px 40px;text-align:center;color:var(--mute);font-size:13px}
+.foot a{color:var(--dim)}
+.spin{width:18px;height:18px;border:2px solid rgba(0,0,0,.25);border-top-color:#000;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+@media (max-width:860px){.wrap{grid-template-columns:1fr;gap:0;padding-top:84px}.intro{display:contents}.intro>*{order:1}.card{order:2;margin:4px 0 26px}.intro .pts{order:3}.eyebrow{justify-self:start}.lead{margin:16px 0 22px}.top{align-items:flex-start}}
+@media (prefers-reduced-motion:reduce){.top video{display:none}}
+</style>
+</head>
+<body>
+<section class="top">
+  <img class="poster" src="/hero.jpg" alt="" aria-hidden="true">
+  <video autoplay muted loop playsinline preload="metadata" poster="/hero.jpg" aria-hidden="true"><source src="/hero.mp4" type="video/mp4"></video>
+  <div class="brand"><span>ALIEV AI LAB</span><small>for Dubai Duty Free</small></div>
+  <div class="wrap">
+    <div class="intro">
+      <div class="eyebrow">🛍 Free for Dubai Duty Free staff</div>
+      <h1>Make your own <span>AI&nbsp;cartoon</span>.</h1>
+      <p class="lead">An online course of 14 short video lessons. Write a story, create a hero, bring it to life, give it a voice and edit the film — with the AI tools real videos are made with.</p>
+      <ul class="pts">
+        <li><i>🎬</i><div><b>Week 1 · a 15–30 second cartoon</b><small>Idea, hero, animation, voice and editing.</small></div></li>
+        <li><i>🎞</i><div><b>Week 2 · a 1–2 minute film</b><small>Scenes, dialogue, music and the final cut.</small></div></li>
+        <li><i>✨</i><div><b>Bonus · explainer videos and presentations</b><small>Plus 100 free credits in ALIEV AI Studio and a certificate.</small></div></li>
+      </ul>
+    </div>
+
+    <div class="card" id="card">
+      <!-- 1. форма -->
+      <div id="stForm">
+        <h2>Get free access</h2>
+        <div class="sub">Sign in with your work email. No password: we email you a secure login link.</div>
+        <label for="dName">Full name</label>
+        <input type="text" id="dName" autocomplete="name" maxlength="60" placeholder="First and last name">
+        <label for="dMail">Work email</label>
+        <input type="email" id="dMail" autocomplete="email" inputmode="email" maxlength="100" placeholder="name@dubaidutyfree.com">
+        <div class="hint">Only @dubaidutyfree.com addresses are accepted.</div>
+        <div class="err" id="dErr" role="alert"></div>
+        <button class="btn" id="dGo" type="button">Send me a login link</button>
+        <div class="fine">Already registered? Enter the same email — we'll send a new link.<br>By continuing you agree to the <a href="/oferta?lang=en" target="_blank" rel="noopener">terms</a> and <a href="/privacy?lang=en" target="_blank" rel="noopener">privacy policy</a>.</div>
+      </div>
+      <!-- 2. письмо отправлено -->
+      <div id="stSent" class="sent" hidden>
+        <div class="ic">📩</div>
+        <h2>Check your inbox</h2>
+        <p>We sent a login link to<br><b id="sMail"></b></p>
+        <p style="color:var(--dim);font-size:14px">Open it on this device. It can take a minute; check the Junk folder too.</p>
+        <button class="link" id="sAgain" type="button">Resend the link</button><br>
+        <button class="link" id="sBack" type="button">Use another email</button>
+      </div>
+      <!-- 3. открыли ссылку на другом устройстве/браузере: нужна почта ещё раз -->
+      <div id="stConfirm" hidden>
+        <h2>Confirm your email</h2>
+        <div class="sub">You opened the link in a different browser. Enter the same work email to finish signing in.</div>
+        <div id="cNameWrap"><label for="cName">Full name</label>
+        <input type="text" id="cName" autocomplete="name" maxlength="60" placeholder="First and last name"></div>
+        <label for="cMail">Work email</label>
+        <input type="email" id="cMail" autocomplete="email" inputmode="email" maxlength="100" placeholder="name@dubaidutyfree.com">
+        <div class="err" id="cErr" role="alert"></div>
+        <button class="btn" id="cGo" type="button">Continue</button>
+      </div>
+      <!-- 4. входим -->
+      <div id="stBusy" class="sent" hidden>
+        <div class="ic">🔐</div>
+        <h2>Signing you in…</h2>
+        <p style="color:var(--dim);font-size:14px" id="bMsg">Setting up your course access.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="foot">Questions? WhatsApp <a href="https://wa.me/971589300286" target="_blank" rel="noopener">+971 589 300 286</a> · © 2026 ALIEV AI LAB</div>
+
+<script src="/guard.js?v=2"></script>
+<script type="module">
+/* DDF Staff (18.12): вход по ссылке на рабочую почту (Firebase email link, без пароля).
+   1) имя + почта @dubaidutyfree.com → sendSignInLinkToEmail (ссылка ведёт обратно сюда);
+   2) по ссылке: signInWithEmailLink → сервер POST /ddf/register (проверяет подтверждённую почту и домен, создаёт тариф ddf) → кабинет на English. */
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+const API = 'https://api.alievai.com', DOMAIN = 'dubaidutyfree.com';
+const CFG = { apiKey: 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs', authDomain: 'aliev-ai-lab.firebaseapp.com', projectId: 'aliev-ai-lab',
+  storageBucket: 'aliev-ai-lab.firebasestorage.app', messagingSenderId: '719055180114', appId: '1:719055180114:web:c0eff9d99e0386ceed6a8b' };
+const app = getApps().length ? getApp() : initializeApp(CFG), auth = getAuth(app);
+const $ = (id) => document.getElementById(id);
+const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
+const isDdf = (e) => new RegExp('^[^@\\s]+@' + DOMAIN.replace(/\./g, '\\.') + '$', 'i').test(e);
+const cleanName = (v) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+const MSG = {
+  name: 'Please enter your full name.', mail: 'Please enter your work email.', domain: 'This page is only for Dubai Duty Free staff: use your @dubaidutyfree.com email.',
+  net: 'No connection. Please try again.', many: 'Too many attempts. Please wait a few minutes and try again.', off: 'Email sign-in is not switched on yet. Please message us on WhatsApp.',
+  expired: 'This link has expired or was already used. Enter your email to get a new one.', wrong: 'This email does not match the link. Use the same work email.',
+  student: 'This email already has course access. Please sign in at alievai.com/kabinet.', disabled: 'Access for this email is switched off. Please message us on WhatsApp.',
+  bot: 'Could not confirm you are not a robot. Refresh the page and try again.', server: 'Something went wrong. Please try again in a minute.'
+};
+function show(st) { ['stForm', 'stSent', 'stConfirm', 'stBusy'].forEach((s) => { $(s).hidden = s !== st; }); if (st !== 'stForm') { const r = $('card').getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) $('card').scrollIntoView({ block: 'center' }); } }
+function busy(btn, on, text) { btn.disabled = on; btn.innerHTML = on ? '<span class="spin"></span>' : text; }
+const linkUrl = () => location.origin + location.pathname.replace(/\.html$/, '');
+
+let lastSent = 0;
+async function sendLink(name, mail, errEl, btn, label) {
+  errEl.textContent = '';
+  busy(btn, true, label);
+  try {
+    await sendSignInLinkToEmail(auth, mail, { url: linkUrl(), handleCodeInApp: true });
+    ls.set('ddfEmail', mail); ls.set('ddfName', name); lastSent = Date.now();
+    $('sMail').textContent = mail; show('stSent'); tickAgain();
+  } catch (e) {
+    const c = e && e.code || '';
+    errEl.textContent = c === 'auth/operation-not-allowed' ? MSG.off : c === 'auth/too-many-requests' || c === 'auth/quota-exceeded' ? MSG.many : c === 'auth/invalid-email' ? MSG.mail : MSG.net;
+  }
+  busy(btn, false, label);
+}
+function tickAgain() {
+  const b = $('sAgain'), left = Math.ceil((lastSent + 60000 - Date.now()) / 1000);
+  if (left > 0) { b.disabled = true; b.textContent = `Resend the link (${left} s)`; setTimeout(tickAgain, 1000); }
+  else { b.disabled = false; b.textContent = 'Resend the link'; }
+}
+$('dGo').onclick = () => {
+  const name = cleanName($('dName').value), mail = $('dMail').value.trim().toLowerCase(), err = $('dErr');
+  $('dName').classList.toggle('bad', name.length < 2); $('dMail').classList.toggle('bad', !isDdf(mail));
+  if (name.length < 2) { err.textContent = MSG.name; $('dName').focus(); return; }
+  if (!mail) { err.textContent = MSG.mail; $('dMail').focus(); return; }
+  if (!isDdf(mail)) { err.textContent = MSG.domain; $('dMail').focus(); return; }
+  sendLink(name, mail, err, $('dGo'), 'Send me a login link');
+};
+['dName', 'dMail'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('dGo').click(); }));
+$('sAgain').onclick = () => { if (Date.now() - lastSent < 60000) return; sendLink(ls.get('ddfName'), ls.get('ddfEmail'), $('dErr'), $('sAgain'), 'Resend the link'); };
+$('sBack').onclick = () => { show('stForm'); $('dMail').focus(); };
+$('dName').value = ls.get('ddfName'); $('dMail').value = ls.get('ddfEmail');
+
+// ── 2. пришли по ссылке из письма ──
+async function finish(mail, name) {
+  show('stBusy');
+  window._loginInProgress = true;
+  let user;
+  try { user = (await signInWithEmailLink(auth, mail, location.href)).user; }
+  catch (e) {
+    const c = e && e.code || '';
+    history.replaceState(null, '', linkUrl());
+    if (c === 'auth/invalid-email') { show('stConfirm'); $('cErr').textContent = MSG.wrong; return; }
+    show('stForm'); $('dErr').textContent = c === 'auth/invalid-action-code' || c === 'auth/expired-action-code' ? MSG.expired : c === 'auth/too-many-requests' ? MSG.many : MSG.net; return;
+  }
+  history.replaceState(null, '', linkUrl());
+  return register(user, name);
+}
+async function register(user, name) {
+  show('stBusy');
+  try {
+    const [tk, ts] = await Promise.all([user.getIdToken(), window.AALGuard ? window.AALGuard.token('ddf').catch(() => '') : '']);
+    const r = await fetch(API + '/ddf/register', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ name, ts }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 200) {
+      ls.del('ddfEmail'); ls.del('ddfName');
+      ls.set('kabLang', 'en'); ls.set('lang', 'en'); ls.set('csGeoLang', 'en');   // кабинет, сайт и окно правил — на English
+      $('bMsg').textContent = 'Opening your course…';
+      const go = () => { location.href = '/kabinet?ddf=1'; };
+      let h = null; try { h = window.AALGuard && window.AALGuard.human ? window.AALGuard.human(user, 'register') : null; } catch (e) {}
+      Promise.race([Promise.resolve(h).catch(() => {}), new Promise((res) => setTimeout(res, 3000))]).then(go, go);
+      return;
+    }
+    if (j.error === 'bad_name') {   // новый сотрудник, имени нет (ссылку открыли в другом браузере) — спрашиваем имя, вход уже есть
+      window._pendingUser = user; show('stConfirm'); $('cNameWrap').hidden = false; $('cMail').value = user.email || ''; $('cMail').readOnly = true;
+      $('cErr').textContent = MSG.name; $('cName').focus(); return;
+    }
+    window._loginInProgress = false;
+    await signOut(auth).catch(() => {});
+    show('stForm');
+    $('dErr').textContent = j.error === 'not_ddf' ? MSG.domain : j.error === 'student' ? MSG.student : j.error === 'disabled' ? MSG.disabled : j.error === 'too_many' ? MSG.many : j.error === 'bot' ? MSG.bot : MSG.server;
+  } catch (e) {
+    window._loginInProgress = false; show('stForm'); $('dErr').textContent = MSG.net;
+  }
+}
+if (isSignInWithEmailLink(auth, location.href)) {
+  const mail = ls.get('ddfEmail'), name = ls.get('ddfName');
+  if (mail && isDdf(mail)) finish(mail, name || '');
+  else show('stConfirm');
+}
+$('cGo').onclick = () => {
+  const mail = $('cMail').value.trim().toLowerCase(), name = cleanName($('cName').value), err = $('cErr');
+  if (name.length < 2) { err.textContent = MSG.name; $('cName').focus(); return; }
+  if (!isDdf(mail)) { err.textContent = MSG.domain; $('cMail').focus(); return; }
+  err.textContent = '';
+  if (window._pendingUser) { const u = window._pendingUser; window._pendingUser = null; register(u, name); return; }
+  finish(mail, name);
+};
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
