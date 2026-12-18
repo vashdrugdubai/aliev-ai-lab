@@ -39,7 +39,7 @@
       LIVE.me = await api('/me'); STU_MK = LIVE.me.student ? LIVE.me.markup : null; setLiveModels(LIVE.me.models); Object.entries(LIVE.me.tplModel || {}).forEach(([id, m]) => { const X = TEMPLATES.find((z) => z.id === id); if (X) X.rec = m; });   // мультяшные шаблоны → Kling 3.0 Omni (когда на сервере есть ключ)
       if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
       LIVE.on = true;
-      S.bal = LIVE.me.credits; S.hist = []; S.lib = [];
+      S.bal = LIVE.me.credits; S.balReady = true; S.hist = []; S.lib = [];
       if (!LIVE.me.admin && !LIVE.me.beta) document.querySelector('.proto')?.remove();   // студия открыта клиентам — плашка «Прототип» не нужна
       if (LIVE.me.admin) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_admin'; pr.textContent = t('proto_admin'); pr.hidden = false; } }   // плашка — только админу (решение автора 14.12)
       if (false && LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_beta'; pr.textContent = t('proto_beta'); } }   // через data-i — меняется вместе с языком
@@ -49,7 +49,7 @@
       api('/voices/curated').then((j) => { LIVE.curated = j.voices || []; renderVoice(); }).catch(() => {});
     } catch (e) {
       if (e.status === 403 && e.data && e.data.error === 'studio_closed') return;
-      console.log('studio api off:', e.message);
+      S.balReady = true; renderBal(); console.log('studio api off:', e.message);
     }
   }
   // пускать ли не-админа: сервер отвечает на /me (все при OPEN=1), а не 403 studio_closed

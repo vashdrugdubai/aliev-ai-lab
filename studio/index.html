@@ -979,7 +979,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
         <a class="to-course" href="../" title="ALIEV AI LAB"><span aria-hidden="true">🎓</span> <span data-i="to_course">Курс</span></a>
         <div class="langs"><button data-l="ru" onclick="setLang('ru')">RU</button><button data-l="ky" onclick="setLang('ky')">KY</button><button data-l="en" onclick="setLang('en')">EN</button></div>
         <button class="btn-login" onclick="askLogin()" data-i="login_top">Войти</button>
-        <button class="bal-chip" onclick="go('balance')"><i class="coin"></i><b id="balTop">0</b> <span data-i="cr">кр.</span></button>
+        <button class="bal-chip" onclick="go('balance')"><i class="coin"></i><b id="balTop">…</b> <span data-i="cr">кр.</span></button>
         <div class="me" id="me" onclick="toggleMe(event)">A
           <div class="me-menu" id="meMenu"><div class="em" id="meEmail"></div><button onclick="go('library')"><span data-i="t_lib">Мои ролики</span></button><button onclick="go('balance')"><span data-i="t_bal">Баланс</span></button><button onclick="go('profile')"><span data-i="t_prof">Профиль</span></button><button onclick="doLogout()"><span data-i="logout">Выйти</span></button></div>
         </div>
@@ -1238,7 +1238,7 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
         <div>
           <div class="panel bal-card">
             <div class="lbl gno" style="margin:0" data-i="bal_now">На балансе</div>
-            <div class="big gno"><span id="balBig">0</span><small data-i="cr">кр.</small></div>
+            <div class="big gno"><span id="balBig">…</span><small data-i="cr">кр.</small></div>
             <div class="eq" data-ih="bal_eq"><b>1 кредит = 1 сом.</b> Оплата в сомах через MBank, без подписки — платите только за ролики.</div>
             <div class="eq gonly" data-i="guest_pay">Цены открыты всем. Войдите, чтобы пополнить баланс.</div>
             <div class="eq gno" style="margin-top:.8rem" id="balEnough"></div>
@@ -1802,7 +1802,7 @@ const PACKS = [{k:500,b:0,p:500},{k:1500,b:75,p:1500,best:true},{k:5000,b:500,p:
 
 /* тестовые данные */
 const TT = id => TEMPLATES.find(x => x.id === id).n;
-const S = { vo:'model', voLang:null, voVoice:'f1', voText:'', voEdited:false, voHeroes:{}, q:'', cat:'all', parts:1, custom:false, prompt:'', promptEdited:false, refs:[], refTarget:0, lang:'ru', view:'home', bal:1240, fmt:'cartoon', len:15, want:15, ar:'v', res:'720p', ratio:'9:16', group:'prem', model:'flash25', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
+const S = { vo:'model', voLang:null, voVoice:'f1', voText:'', voEdited:false, voHeroes:{}, q:'', cat:'all', parts:1, custom:false, prompt:'', promptEdited:false, refs:[], refTarget:0, lang:'ru', view:'home', bal:0, balReady:false, fmt:'cartoon', len:15, want:15, ar:'v', res:'720p', ratio:'9:16', group:'prem', model:'flash25', photos:[], tpl:null, vals:{}, filter:'all', last:null, timer:null,
   lib:[
     {t:TT('homeland'), tpl:'homeland', fmt:'cartoon', len:15, m:'fast2', p:259, st:'work', when:'min_ago'},
     {t:TT('football'), tpl:'football', fmt:'greeting', len:15, m:'seed2', p:319, st:'ready', when:'today'},
@@ -2261,7 +2261,7 @@ const NEWN_KY = {"football": "Футболчулар балаңызды кутт
 TEMPLATES.forEach(x => { const v = NEWN[x.id]; if (v && x.n) x.n = Object.assign({}, x.n, {ru: v[0], en: v[1]}, NEWN_KY[x.id] ? {ky: NEWN_KY[x.id]} : {}); });
 /* ═════════ отрисовка ═════════ */
 function renderAll(){ renderCV(); renderVoice(); renderTplBox(); renderExamples(); renderPhotos(); renderFormats(); renderSeg(); renderModels(); renderSummary(); renderTpls(); renderLib(); renderBalance(); renderBal(); }
-function renderBal(){ $('balTop').textContent = num(S.bal); }
+function renderBal(){ $('balTop').textContent = S.balReady ? num(S.bal) : '…'; }   // 18.12: пока баланс грузится — «…», без демо-числа
 function renderExamples(){
   $('examples').innerHTML = TEMPLATES.slice(0,6).map(x => `<button onclick="useTpl('${x.id}',true)">${esc(tr(x.n))}</button>`).join('');
 }
@@ -2650,7 +2650,7 @@ function renderLib(){
     <div class="bd"><b>${esc(tr(v.t))}</b><span>${esc(fmtName(v.fmt))} · ${esc(model(v.m).nm ? tr(model(v.m).nm) : model(v.m).n)} · ${esc(t(v.when))}</span><span class="pr">${v.st==='err'?'0':'−'+num(v.p)} ${esc(t('cr'))}</span></div></div>`})), {extra: 74, wideFull: true, cols: w => w <= 560 ? 2 : w <= 900 ? 3 : w < 1500 ? 4 : w < 2100 ? 5 : 6});
 }
 function renderBalance(){
-  $('balBig').textContent = num(S.bal);
+  $('balBig').textContent = S.balReady ? num(S.bal) : '…';
   $('balEnough').textContent = t('enough',{a:Math.floor(S.bal/price(model('mini'),15,'720p','9:16')), b:Math.floor(S.bal/price(model('flash25'),15,'720p','9:16'))});
   $('packs').innerHTML = PACKS.map(p => `<div class="pack ${p.best?'best':''}">${p.best?`<span class="badge">${esc(t('popular'))}</span>`:''}
     <div class="k">${num(p.k)}<small>${esc(t('cr'))}</small></div><div class="bonus">${p.b?esc(t('bonus',{n:num(p.b)})):''}</div>
@@ -2712,7 +2712,7 @@ let GUEST = false;
 const AU = { reg: false, pend: null };
 const INAPP = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent);
 function showGuest(){
-  GUEST = true; document.body.classList.add('guest');
+  GUEST = true; S.balReady = true; document.body.classList.add('guest');
   S.bal = 0; S.lib = []; S.hist = []; renderAll();
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.add('has-bnav');
   if (/^#\/./.test(location.hash)) route(); else go('home');
@@ -3071,7 +3071,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
   } catch (e) { fail(e); }
 }
 </script>
-<script src="live.js?v=ts2"></script>
+<script src="live.js?v=bal1"></script>
 <script>
 /* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */
 (function () {

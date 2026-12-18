@@ -1021,9 +1021,19 @@ window.saveStudent = async function() {
   busy('sSave', true, 'Сохраняю…');
   try {
     if (S.editStudentId) {
+      const prevPlan = S.students.find(s => s.id === S.editStudentId)?.plan;
       await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, unlockedModules, payType, phone: phoneN ? '+' + phoneN : deleteField() });
       logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модули: ${modsText(unlockedModules)}, ${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'}`);
       closeModal('modalStudent');
+      // 18.12: смена тарифа вручную → кредиты студии по тарифу (сервер начисляет ОДИН раз на тариф; при заявке начислит «Подтвердить оплату»)
+      if (!S.pendingOrder && plan !== prevPlan && COURSE_CREDITS[plan]) {
+        const uid = S.editStudentId, email = $('sLogin').value;
+        try {
+          const j = await studioApi('/admin/plan-credits', { uid, plan });
+          if (j.credits) { logActivity(`Студия: +${j.credits} кредитов — ${email} (смена тарифа на «${planName(plan)}»)`); alert(`Тариф «${planName(plan)}»: начислено ${money(j.credits)} кредитов студии. Баланс: ${money(j.balance)}.`); }
+          else if (j.already) alert(`Кредиты за тариф «${planName(plan)}» этому ученику уже начислялись раньше — второй раз не начисляем. Баланс: ${money(j.balance)}.`);
+        } catch (e) { alert('Тариф сохранён, но кредиты студии не начислились: ' + e.message + '\nНажмите в карточке ученика «Кредиты по тарифу» — сервер начислит один раз, без повтора.'); }
+      }
       if (S.pendingOrder) {   // 15.12: оплата из бесплатного аккаунта — отмечаем заявку, пароль не меняем
         const uid = S.editStudentId, email = $('sLogin').value; S.editStudentId = null;
         const note = await finishOrder(uid, email, '');
@@ -1130,7 +1140,7 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Студия</div><div class="dv" style="flex:1">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)">Открыта всем ученикам · кредиты: <b id="studioCredits" style="color:var(--text)">…</b></span>
-        <button class="btn btn-sm btn-cyan" onclick="openCredits('${esc(u.id)}')">Начислить кредиты</button></div>
+        <button class="btn btn-sm btn-cyan" onclick="openCredits('${esc(u.id)}')">Начислить кредиты</button>${COURSE_CREDITS[u.plan] ? ` <button class="btn btn-sm" onclick="planCredits('${esc(u.id)}')" title="Один раз на тариф: если уже начисляли — второй раз не начислит">Кредиты по тарифу (${money(COURSE_CREDITS[u.plan])})</button>` : ''}</div>
       <div id="studioMsg" style="font-size:11px;color:var(--muted);margin-top:4px"></div></div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Просмотрено ${viewedText(u)}</div><div class="dv" style="flex:1">${lessonsHtml}</div></div>`;
   $('detailBlock').textContent = u.plan === 'ddf' ? (u.status === 'blocked' ? 'Включить снова' : 'Отключить (уволился)') : u.status === 'blocked' ? 'Разблокировать' : 'Заблокировать';
@@ -1226,7 +1236,7 @@ async function loadConsent(id) {
 // Тариф → модули: Базовый — модуль 1; С наставником — модули 1+2 и бонус (3); Мини-группа — всё (3) + кредиты студии (даёт сервер)
 const COURSE_MODULES = { basic: 1, mentor: 3, group: 3, free: 0, ddf: 3 };
 window.COURSE_MODULES = COURSE_MODULES;   // для onchange в окне ученика (тариф → модули)
-const COURSE_CREDITS = { basic: 1000, mentor: 1000, group: 3000 };   // как на сервере: автоматически только при подтверждении оплаты MBank
+const COURSE_CREDITS = { basic: 1000, mentor: 1000, group: 3000 };   // как на сервере: при подтверждении оплаты MBank и при смене тарифа (18.12), один раз на тариф
 const payTypeOf = u => u.payType || (u.paidAt || u.courseOrder ? 'paid' : 'free');
 const payBadge = u => u.plan === 'ddf' ? '<span class="badge" style="background:rgba(95,225,230,.12);color:var(--cyan,#4ecdc4)" title="Сотрудник Dubai Duty Free: вход по ссылке на рабочую почту">бесплатно (DDF)</span>'
   : u.plan === 'free'
@@ -1511,6 +1521,17 @@ window.toggleStudioBeta = async function(uid, chk) {
     logActivity(`Студия: ${on ? 'доступ открыт' : 'доступ закрыт'} — ${u?.email || uid}`);
   } catch (e) { chk.checked = !on; $('studioMsg').textContent = 'Не получилось: ' + e.message; }
   chk.disabled = false;
+};
+// 18.12: кредиты по тарифу курса — сервер начисляет ОДИН раз на тариф (повторное нажатие ничего не добавит)
+window.planCredits = async function(uid) {
+  const u = S.students.find(s => s.id === uid); if (!u || !COURSE_CREDITS[u.plan]) return;
+  if (!confirm(`Начислить ${money(COURSE_CREDITS[u.plan])} кредитов студии по тарифу «${planName(u.plan)}» ученику ${u.email || uid}?\nЕсли за этот тариф уже начисляли — сервер второй раз не начислит.`)) return;
+  try {
+    const j = await studioApi('/admin/plan-credits', { uid, plan: u.plan });
+    if (S.detailId === uid) $('studioCredits').textContent = j.balance;
+    if (j.credits) { logActivity(`Студия: +${j.credits} кредитов — ${u.email || uid} (по тарифу «${planName(u.plan)}»)`); alert(`Начислено ${money(j.credits)}. Баланс: ${money(j.balance)}.`); }
+    else alert(`За тариф «${planName(u.plan)}» кредиты уже начислялись — второй раз не начисляем. Баланс: ${money(j.balance)}.`);
+  } catch (e) { alert('Ошибка: ' + e.message); }
 };
 window.openCredits = async function(uid) {
   const v = prompt('Сколько кредитов начислить? (минус — списать)', '100'); if (v === null) return;

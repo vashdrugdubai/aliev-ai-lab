@@ -309,7 +309,22 @@
   // ── Студия: открыта всем ученикам курса (тот же вход) ──
   const STUDIO_URL = 'studio/';
   window.openStudio = function () { location.href = STUDIO_URL; };
+  // 18.12 (просьба автора): баланс кредитов студии + «Пополнить баланс» прямо в кабинете (пока грузится — «…»)
+  async function loadStudioBal(data) {
+    const box = document.getElementById('dashBal'); if (!box) return;
+    box.style.display = '';
+    const ddf = data && data.plan === 'ddf';
+    document.getElementById('dashBalTop').style.display = ddf ? 'none' : '';   // DDF Staff — без оплаты
+    if (ddf) { document.getElementById('dashBalL').textContent = 'Studio balance:'; document.getElementById('dashBalC').textContent = 'cr.'; }
+    try {
+      const tk = await window._fb.auth.currentUser.getIdToken();
+      const r = await fetch('https://api.alievai.com/me', { headers: { Authorization: 'Bearer ' + tk } });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+      document.getElementById('dashBalN').textContent = (Number(j.credits) || 0).toLocaleString('ru-RU');
+    } catch (e) { document.getElementById('dashBalN').textContent = '—'; console.log('studio balance', e.message); }
+  }
   function updateStudioCard(data) {
+    loadStudioBal(data);
     const go = document.getElementById('studioCardGo'); if (!go) return;
     go.textContent = 'Открыть студию →';
     document.getElementById('studioCardSub').textContent = 'Студия открыта для учеников курса: генерация видео, озвучка героев и монтаж, вход тем же логином.';
@@ -1142,6 +1157,8 @@
   .dd-free { display: flex; align-items: center; justify-content: center; padding: 14px; border-radius: 12px; border: 1px dashed rgba(78,205,196,.2); color: #3f6270; font-size: 13px; min-height: 58px; }
   .dd-msg { font-size: 12px; color: #f08a8a; margin-top: 10px; min-height: 0; }
   @media (max-width: 700px) { .dash-devices-wrap { padding: 0 1.2rem 2.5rem; } .dash-devices { padding: 1.1rem; } .dd-list { grid-template-columns: 1fr; } .dd-item { flex-wrap: wrap; } .dd-out { width: 100%; } }
+  .dash-bal { max-width: 980px; margin: .7rem auto 0; display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; padding: .8rem 1.2rem; border-radius: 14px; border: 1px solid rgba(78,205,196,.2); background: rgba(10,22,32,.6); color: #cfd8da; font-size: 14px; }
+  .dash-bal b { color: #fff; font-weight: 600; }
   .dash-studio-card { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 1.2rem; cursor: pointer; padding: 1.3rem 1.5rem; border-radius: 16px; border: 1px solid rgba(78,205,196,.35); background: radial-gradient(ellipse at 0% 0%, rgba(78,205,196,.16), rgba(10,22,32,.9) 60%); }
   .dsc-ico { font-size: 2rem; }
   .dsc-txt { flex: 1; }
@@ -1600,6 +1617,8 @@
         <div class="dsc-s" id="studioCardSub">Генерация видео, озвучка героев и монтаж — в одном месте, с тем же логином.</div></div>
       <div class="dsc-go" id="studioCardGo">Открыть студию →</div>
     </div>
+    <div class="dash-bal" id="dashBal" style="display:none"><span>🪙 <span id="dashBalL">Баланс студии:</span> <b id="dashBalN">…</b> <span id="dashBalC">кр.</span></span>
+      <button class="fu-studio-btn sm" id="dashBalTop" onclick="location.href='studio/#/balance'">Пополнить баланс</button></div>
   </section>
 
   <section class="dash-modules-section">
