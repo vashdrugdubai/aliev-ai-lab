@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-18.114';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-18.115';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -278,13 +278,73 @@ async function adminPayAction(env, D, id, o, act, by, note) {
     if (!o) return { ok: false, error: 'order_not_found' };
     if (o.data.status !== 'pending') return { ok: false, error: 'bad_state', status: o.data.status };
     try {
-      if (act === 'confirm') await creditOrder(D, id, o, by);
+      if (act === 'confirm') await (o.data.kind === 'devplus' ? devPlusOrderPaid(D, id, o, by) : creditOrder(D, id, o, by));
       else await payStatus(D, id, o, { status: 'declined', confirmedBy: by, declinedAt: new Date(), note: String(note || '').slice(0, 200) });
-      const who = o.data.email || o.data.uid, sum = `${o.data.amount} сом → ${o.data.credits} кр.`;
+      const who = o.data.email || o.data.uid, sum = o.data.kind === 'devplus' ? `${o.data.amount} сом → «Безлимит устройств»` : `${o.data.amount} сом → ${o.data.credits} кр.`;
+      if (o.data.kind === 'devplus') {
+        if (o.data.uid !== KT_UID) await notify(env, act === 'confirm' ? `✅ «Безлимит устройств» подтверждён: ${sum}, ${who}, код ${o.data.code}. Опция включена (до ${DEV_MAX_PLUS} устройств).` : `✖ «Безлимит устройств» отклонён: ${who}, код ${o.data.code}.`);
+        return { ok: true, status: act === 'confirm' ? 'paid' : 'declined', credited: 0, devplus: act === 'confirm' };
+      }
       await notify(env, act === 'confirm' ? `✅ пополнение подтверждено: ${sum}, ${who}, код ${o.data.code}. Кредиты начислены.` : `✖ пополнение отклонено: ${sum}, ${who}, код ${o.data.code}.`);
       return { ok: true, status: act === 'confirm' ? 'paid' : 'declined', credited: act === 'confirm' ? o.data.credits : 0 };
     } catch (e) { console.log('pay ' + act, id, e.message); if (i) return { ok: false, error: 'write_failed', detail: String(e.message || e).slice(0, 300) }; }
   }
+}
+// «Безлимит устройств» оплачен: заявка paid + опция ученику (одним коммитом, повтор ничего не делает — условие updateTime)
+async function devPlusOrderPaid(D, id, o, by) {
+  await D.commit([upd(`studio_payments/${id}`, { status: 'paid', paidAt: new Date(), confirmedBy: by }, { merge: true, updateTime: o.updateTime }),
+    upd(`students/${o.data.uid}`, { devPlus: true, devPlusOff: false, devPlusAt: new Date(), devPlusSrc: 'paid', devPlusOrder: id, devPlusBy: by }, { merge: true })]);
+}
+// Выключить опцию (админ или возврат денег): оставляем 2 последних устройства и один (последний) живой вход — остальные входы закроются
+export function devPlusOffFields(st, by, why) {
+  const slots = (Array.isArray(st.slots) ? st.slots : []).filter((d) => d && d.k).map((d) => ({ ...d, first: asDate(d.first), last: asDate(d.last) }))
+    .sort((a, b) => String(b.last instanceof Date ? b.last.toISOString() : b.last).localeCompare(String(a.last instanceof Date ? a.last.toISOString() : a.last))).slice(0, DEV_MAX);
+  const sm = sessMap(st), lastK = slots.find((d) => d.k === st.sessionDev) ? st.sessionDev : slots.map((d) => d.k).find((k) => sm[k]);
+  const log = [{ at: new Date(), on: false, by, why }, ...(Array.isArray(st.devPlusLog) ? st.devPlusLog : []).map((x) => ({ ...x, at: asDate(x.at) }))].slice(0, 20);
+  return { devPlus: false, devPlusOff: true, devPlusOffAt: new Date(), devPlusLog: log, slots, sessions: {},
+    sessionId: lastK ? (st.sessionDev === lastK ? st.sessionId : sm[lastK]) || '' : '', sessionDev: lastK || '' };
+}
+async function devPlusRoutes(req, env, D, me, path, origin, ctx) {
+  // кабинет: состояние опции и заявки
+  if (req.method === 'GET' && path === '/devplus/info') {
+    const s = await D.get(`students/${me.uid}`); if (!s) return json(404, { error: 'not_student' }, origin);
+    const mine = (await D.list('studio_payments', '?pageSize=300')).filter((o) => o.data.uid === me.uid && o.data.kind === 'devplus');
+    const pend = mine.find((o) => o.data.status === 'pending'), last = mine.sort((a, b) => String(b.data.createdAt).localeCompare(String(a.data.createdAt)))[0];
+    const mb = (await D.get('studio_meta/mbank'))?.data || {};
+    return json(200, { on: devPlusOn(s.data), auto: devPlusAuto(s.data) && !s.data.devPlusOff, off: !!s.data.devPlusOff, max: devMaxOf(s.data), price: DEVPLUS_PRICE,
+      canBuy: !devPlusOn(s.data) && s.data.plan === 'basic', code: 'DV-' + String(me.uid).slice(0, 6).toUpperCase(),
+      pending: pend ? { order: pend.id, amount: pend.data.amount, code: pend.data.code, at: pend.data.createdAt } : null,
+      declined: !pend && last && last.data.status === 'declined' ? { note: last.data.note || '' } : null,
+      mbank: { to: mb.to || '', acc: mb.acc || '', qr: !!mb.qr } }, origin);
+  }
+  // кабинет: «Я оплатил» → заявка (одна на ученика, пока не проверена)
+  if (req.method === 'POST' && path === '/devplus/order') {
+    const s = await D.get(`students/${me.uid}`); if (!s) return json(404, { error: 'not_student' }, origin);
+    if (s.data.status && s.data.status !== 'active') return json(403, { error: 'not_active' }, origin);
+    if (devPlusOn(s.data)) return json(200, { ok: true, already: true }, origin);
+    if (s.data.plan !== 'basic') return json(403, { error: 'plan' }, origin);
+    const pend = (await D.list('studio_payments', '?pageSize=300')).find((o) => o.data.uid === me.uid && o.data.kind === 'devplus' && o.data.status === 'pending');
+    if (pend) return json(200, { ok: true, order: pend.id, code: pend.data.code, amount: pend.data.amount, pending: true }, origin);
+    const id = 'st' + Date.now().toString(36) + rand(3), code = 'DV-' + String(me.uid).slice(0, 6).toUpperCase();
+    await D.commit([upd(`studio_payments/${id}`, { uid: me.uid, email: s.data.email || me.email || '', kind: 'devplus', pack: 'devplus', amount: DEVPLUS_PRICE, credits: 0, currency: 'KGS', method: 'mbank', status: 'pending', code, student: true, createdAt: new Date() }, { mustNotExist: true })]);
+    const p = me.uid === KT_UID ? Promise.resolve() : notify(env, `📲 Заявка «Безлимит устройств»: ${DEVPLUS_PRICE} сом, ${s.data.name || ''} (${s.data.email || me.email || me.uid}), код ${code}. Проверьте поступление в MBank и подтвердите в /dubai → Заявки → Пополнение: ${ADMIN_TOPUPS_URL}`);
+    if (ctx?.waitUntil) ctx.waitUntil(p); else await p;
+    return json(200, { ok: true, order: id, code, amount: DEVPLUS_PRICE }, origin);
+  }
+  // /dubai: включить / выключить опцию ученику
+  if (req.method === 'POST' && path === '/devplus/admin') {
+    if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+    const b = await req.json().catch(() => ({})); const uid = String(b.uid || '').replace(/[^\w-]/g, '');
+    if (!uid) return json(400, { error: 'bad_uid' }, origin);
+    const s = await D.get(`students/${uid}`); if (!s) return json(404, { error: 'no_student' }, origin);
+    const log = (on) => [{ at: new Date(), on, by: me.email }, ...(Array.isArray(s.data.devPlusLog) ? s.data.devPlusLog : []).map((x) => ({ ...x, at: asDate(x.at) }))].slice(0, 20);
+    const f = b.on === true ? { devPlus: !devPlusAuto(s.data), devPlusOff: false, devPlusAt: new Date(), devPlusSrc: devPlusAuto(s.data) ? 'plan' : 'admin', devPlusBy: me.email, devPlusLog: log(true) }
+      : devPlusOffFields(s.data, me.email, 'выключено в /dubai');
+    await D.commit([upd(`students/${uid}`, f, { merge: true })]);
+    const st = { ...s.data, ...f };
+    return json(200, { ok: true, on: devPlusOn(st), max: devMaxOf(st) }, origin);
+  }
+  return json(404, { error: 'not_found' }, origin);
 }
 async function creditOrder(D, id, o, by) {
   await D.commit([upd(`studio_payments/${id}`, { status: 'paid', paidAt: new Date(), confirmedBy: by }, { merge: true, updateTime: o.updateTime }),
@@ -304,6 +364,17 @@ async function isStudent(D, uid) {
    + Telegram автору (не чаще раза в 30 мин на ученика). Место освобождает сам ученик в кабинете («Выйти на этом устройстве»)
    или админ («Сбросить устройства»). Автоблок «3 устройства за сутки» (14.12) убран: его заменил этот лимит. */
 export const DEV_MAX = 2, LIMIT_TG_MS = 30 * 60e3;
+/* 18.12 (просьба автора) «Безлимит устройств»: до 3 устройств, и все входы живут одновременно (не выбивают друг друга).
+   Включена сама в «С наставником» (group) и «Мини-группа» (mentor); «Базовый» — покупка 990 сом (MBank QR → подтверждение в /dubai).
+   Админ может выключить любому (devPlusOff — главнее тарифа). Остальным — как было: один активный вход и 2 места.
+   Живые входы при опции: students.sessions {ключ устройства: sid}; sessionId/sessionDev — последний вход (для старых страниц и админки). */
+export const DEV_MAX_PLUS = 3, DEVPLUS_PRICE = 990, DEVPLUS_PLANS = ['mentor', 'group'];
+export const devPlusAuto = (st) => !!st && DEVPLUS_PLANS.includes(st.plan);
+export const devPlusOn = (st) => !!st && !st.devPlusOff && (st.devPlus === true || devPlusAuto(st));
+export const devMaxOf = (st) => (devPlusOn(st) ? DEV_MAX_PLUS : DEV_MAX);
+const sessMap = (st) => (st && st.sessions && typeof st.sessions === 'object' && !Array.isArray(st.sessions) ? st.sessions : {});
+// вход sid ещё жив? Обычный режим — только последний вход; с опцией — любой из живых входов
+export const sessAlive = (st, sid) => !!sid && (st.sessionId === sid || (devPlusOn(st) && Object.values(sessMap(st)).includes(sid)));
 const clean = (v, n) => String(v || '').replace(/[^\p{L}\p{N} ._·:-]/gu, '').slice(0, n);
 const asDate = (v) => (v && !isNaN(Date.parse(v)) ? new Date(v) : v);
 export const devType = (t, os) => (['phone', 'tablet', 'pc'].includes(t) ? t : /iPhone|Android/.test(os || '') ? 'phone' : /iPad/.test(os || '') ? 'tablet' : 'pc');
@@ -317,10 +388,10 @@ export function mergeDevices(list, dev, where, now = Date.now()) {
   return arr.slice(0, 10);
 }
 // места (не больше DEV_MAX): {ok, slots} — устройство есть или есть свободное место; {limit:true} — 3-е устройство
-export function slotStep(list, dev, where, now = Date.now()) {
+export function slotStep(list, dev, where, now = Date.now(), max = DEV_MAX) {
   const slots = (Array.isArray(list) ? list : []).filter((d) => d && d.k).map((d) => ({ ...d, first: asDate(d.first), last: asDate(d.last) }));
   const i = slots.findIndex((d) => d.k === dev.k);
-  if (i < 0 && slots.length >= DEV_MAX) return { limit: true, slots };
+  if (i < 0 && slots.length >= max) return { limit: true, slots };
   const cur = { k: dev.k, t: dev.t, os: dev.os, br: dev.br, city: where.city, country: where.country, first: i >= 0 ? slots[i].first : new Date(now), last: new Date(now) };
   if (i >= 0) slots[i] = cur; else slots.push(cur);
   return { ok: true, slots, added: i < 0, n: slots.length };
@@ -381,25 +452,27 @@ async function authLogin(env, D, me, b, cf, ctx) {
     if (s.data.status === 'deleted') return { status: 200, body: { deleted: true } };
     // 18.12 (решение автора): сотрудникам DDF место по IP не определяем и не храним (noGeo)
     const now = Date.now(), where = noGeo(s.data) ? {} : { city: clean(cf?.city, 40), country: clean(cf?.country, 4), ...(cf?.asOrganization ? { isp: clean(cf.asOrganization, 60) } : {}), ...(Number(cf?.asn) ? { asn: Number(cf.asn) } : {}) };
-    const st = slotStep(s.data.slots, dev, where, now);
+    const plus = devPlusOn(s.data), max = plus ? DEV_MAX_PLUS : DEV_MAX;
+    const st = slotStep(s.data.slots, dev, where, now, max);
     if (st.limit) {
       // 3-е устройство: не пускаем, сессию не трогаем; пишем попытку и (не чаще раза в 30 мин) — автору в Telegram
-      const tgDue = !s.data.limitTgAt || now - Date.parse(s.data.limitTgAt) > LIMIT_TG_MS;
+      const tgDue = me.uid !== KT_UID && (!s.data.limitTgAt || now - Date.parse(s.data.limitTgAt) > LIMIT_TG_MS);   // автопроверка — без Telegram
       const log = [{ at: new Date(now), k: dev.k, t: dev.t, os: dev.os, br: dev.br, ...where }, ...(Array.isArray(s.data.limitLog) ? s.data.limitLog : []).map((x) => ({ ...x, at: asDate(x.at) }))].slice(0, 10);
       const f = { limitLog: log, ...(tgDue ? { limitTgAt: new Date(now) } : {}) };
       try { await D.commit([upd(`students/${me.uid}`, f, { merge: true, updateTime: s.updateTime })]); }
       catch (e) { if (e.status === 400 || e.status === 409) continue; throw e; }
       if (tgDue) {
-        const p = notify(env, `⚠️ Лимит устройств: ${s.data.name || ''} (${me.email}) пытается войти с 3-го устройства — ${devLabel({ ...dev, ...where })}.\nУже вошли: ${st.slots.map((d) => devLabel({ ...d, t: devType(d.t, d.os) })).join(', ')}.\nВозможна передача аккаунта. Если ученик сменил телефон — «Сбросить устройства» в админке (карточка ученика).`);
+        const p = notify(env, `⚠️ Лимит устройств: ${s.data.name || ''} (${me.email}) пытается войти с ${max + 1}-го устройства${plus ? ' (Безлимит устройств, до ' + max + ')' : ''} — ${devLabel({ ...dev, ...where })}.\nУже вошли: ${st.slots.map((d) => devLabel({ ...d, t: devType(d.t, d.os) })).join(', ')}.\nВозможна передача аккаунта. Если ученик сменил телефон — «Сбросить устройства» в админке (карточка ученика).`);
         if (ctx?.waitUntil) ctx.waitUntil(p); else await p;
       }
-      return { status: 200, body: { limit: true, max: DEV_MAX, devices: slotsOut(st.slots) } };
+      return { status: 200, body: { limit: true, max, plus, devices: slotsOut(st.slots) } };
     }
     const f = { slots: st.slots, devices: mergeDevices(s.data.devices, dev, where, now), lastLogin: { at: new Date(now), os: dev.os, br: dev.br, t: dev.t, ...where }, lastLoginAt: new Date(now), sessionId: sid, sessionDev: dev.k };
+    if (plus) { const old = sessMap(s.data), keep = new Set(st.slots.map((d) => d.k)); f.sessions = Object.fromEntries([...Object.entries(old).filter(([k]) => keep.has(k) && k !== dev.k), [dev.k, sid]]); }
     try { await D.commit([upd(`students/${me.uid}`, f, { merge: true, updateTime: s.updateTime })]); }
     catch (e) { if (e.status === 400 || e.status === 409) continue; throw e; }
     // warn: только что заняли последнее место — ученик видит «это 2-е из 2»
-    return { status: 200, body: { ok: true, warn: st.added && st.n === DEV_MAX, n: st.n, max: DEV_MAX } };
+    return { status: 200, body: { ok: true, warn: st.added && st.n === max, n: st.n, max, plus } };
   }
   return { status: 503, body: { error: 'busy' } };
 }
@@ -412,13 +485,18 @@ async function authRelease(env, D, me, b) {
     const s = await D.get(`students/${me.uid}`);
     if (!s) return { status: 404, body: { error: 'not_student' } };
     if (s.data.status !== 'active' && s.data.status) return { status: 403, body: { error: 'not_active' } };
-    if (s.data.sessionId !== sid) return { status: 409, body: { error: 'session' } };
+    if (!sessAlive(s.data, sid)) return { status: 409, body: { error: 'session' } };
     const slots = (Array.isArray(s.data.slots) ? s.data.slots : []).map((d) => ({ ...d, first: asDate(d.first), last: asDate(d.last) }));
     const gone = slots.find((d) => d.k === k);
     if (!gone) return { status: 200, body: { ok: true, devices: slotsOut(slots) } };
-    const rest = slots.filter((d) => d.k !== k), self = s.data.sessionDev === k;
+    const plus = devPlusOn(s.data), sm = sessMap(s.data);
+    const rest = slots.filter((d) => d.k !== k), self = plus ? (sm[k] === sid || (s.data.sessionDev === k && s.data.sessionId === sid)) : s.data.sessionDev === k;
     const rel = [{ at: new Date(), k, t: devType(gone.t, gone.os), os: gone.os || '', br: gone.br || '', self }, ...(Array.isArray(s.data.releaseLog) ? s.data.releaseLog : []).map((x) => ({ ...x, at: asDate(x.at) }))].slice(0, 20);
-    const f = { slots: rest, releaseLog: rel, ...(self ? { sessionId: 'out', sessionDev: '' } : {}) };
+    let f;
+    if (plus) {   // с опцией другие устройства живут дальше: убираем только этот вход
+      const ns = Object.fromEntries(Object.entries(sm).filter(([x]) => x !== k)), lastK = s.data.sessionDev === k ? Object.keys(ns)[0] : null;
+      f = { slots: rest, releaseLog: rel, sessions: ns, ...(s.data.sessionDev === k ? { sessionId: lastK ? ns[lastK] : 'out', sessionDev: lastK || '' } : {}) };
+    } else f = { slots: rest, releaseLog: rel, ...(self ? { sessionId: 'out', sessionDev: '' } : {}) };
     try { await D.commit([upd(`students/${me.uid}`, f, { merge: true, updateTime: s.updateTime })]); }
     catch (e) { if (e.status === 400 || e.status === 409) continue; throw e; }
     return { status: 200, body: { ok: true, self, devices: slotsOut(rest) } };
@@ -594,7 +672,7 @@ async function ktUser(sa) {
   return saSign(sa, { iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, uid: KT_UID });
 }
 // карточка тестового ученика: «С наставником», все модули, правила подписаны текущей версией, места устройств пустые
-export const ktStudent = (consentV, now = new Date()) => ({ name: 'Автотест кабинета', email: KT_EMAIL, plan: 'group', status: 'active', unlockedModules: 3, selftest: true, payType: 'free',
+export const ktStudent = (consentV, now = new Date(), plan = 'group') => ({ name: 'Автотест кабинета', email: KT_EMAIL, plan: plan === 'basic' ? 'basic' : 'group', status: 'active', unlockedModules: 3, selftest: true, payType: 'free',
   consentAt: now, consentV: String(consentV || '').slice(0, 40) || null, consentName: 'Автотест кабинета', consentSignedAt: now, pwAsked: true,
   slots: [], devices: [], loginLog: [], limitLog: [], sessionId: '', createdAt: now });
 // кто открывал кабинет в окне [from, to]: последний вход и устройства (lastLogin, devices[].last)
@@ -620,8 +698,20 @@ async function ktRoutes(req, env, D, path, origin, ctx) {
   const b = await req.json().catch(() => ({}));
   if (path === '/ktest/start') {
     const token = await ktUser(JSON.parse(env.FIREBASE_SA));
-    await D.commit([upd(`students/${KT_UID}`, ktStudent(b.consentV))]);
+    await D.commit([upd(`students/${KT_UID}`, ktStudent(b.consentV, new Date(), b.plan))]);
     return json(200, { token, uid: KT_UID }, origin);
+  }
+  // 18.12 живая проверка «Безлимита устройств» (файл .github/selftest/devplus-check.json): ещё один вход тем же ktest
+  // (для 2-го/3-го/4-го устройства), подтверждение заявки ktest как из /dubai, выключение, уборка его заявок. Только ktest-bot.
+  if (path === '/ktest/token') return json(200, { token: await ktUser(JSON.parse(env.FIREBASE_SA)) }, origin);
+  if (path === '/ktest/devplus') {
+    const mine = (await D.list('studio_payments', '?pageSize=300')).filter((o) => o.data.uid === KT_UID && o.data.kind === 'devplus');
+    if (b.act === 'confirm') { const o = mine.find((x) => x.data.status === 'pending'); if (!o) return json(200, { ok: false, error: 'no_pending' }, origin);
+      return json(200, await adminPayAction(env, D, o.id, o, 'confirm', 'ktest'), origin); }
+    if (b.act === 'off') { const s = await D.get(`students/${KT_UID}`); await D.commit([upd(`students/${KT_UID}`, devPlusOffFields(s.data, 'ktest', 'автопроверка'), { merge: true })]); return json(200, { ok: true }, origin); }
+    if (b.act === 'state') { const s = (await D.get(`students/${KT_UID}`))?.data || {}; return json(200, { on: devPlusOn(s), slots: (s.slots || []).length, sessions: Object.keys(sessMap(s)).length, orders: mine.map((o) => o.data.status) }, origin); }
+    if (b.act === 'cleanup') { if (mine.length) await D.commit(mine.map((o) => del(`studio_payments/${o.id}`))); return json(200, { ok: true, deleted: mine.length }, origin); }
+    return json(400, { error: 'bad_act' }, origin);
   }
   if (path === '/ktest/report') {
     const fails = (Array.isArray(b.fails) ? b.fails : []).map((x) => String(x).slice(0, 300)).slice(0, 15), ok = b.ok === true && !fails.length;
@@ -2857,10 +2947,14 @@ export default {
         return json(200, { ok: true }, origin);
       } catch (e) { console.log('consent-ip', e.message); return json(500, { error: 'server' }, origin); }
     }
+    if (path.startsWith('/devplus/')) {
+      try { return await devPlusRoutes(req, env, D, me, path, origin, ctx); } catch (e) { console.log('devplus', e.message); return json(500, { error: 'server' }, origin); }
+    }
     if (req.method === 'GET' && path === '/auth/check') {
       const s = await D.get(`students/${me.uid}`).catch(() => null); const sid = String(url.searchParams.get('sid') || '');
       if (!s) return json(200, { ok: true, none: true }, origin);
       if (s.data.status === 'blocked') return json(200, { blocked: true, auto: !!s.data.blockAuto }, origin);
+      if (devPlusOn(s.data)) return json(200, { ok: true, plus: true, kicked: !!(sid && !sessAlive(s.data, sid)), out: false }, origin);
       return json(200, { ok: true, kicked: !!(s.data.sessionId && sid && s.data.sessionId !== sid), out: s.data.sessionId === 'out' }, origin);
     }
     // бета-тестер: админ ставит ученику students/{uid}.studioBeta = true → студия открыта ему, даже когда закрыта для остальных
@@ -3217,7 +3311,7 @@ export default {
         return json(200, { order: id, code, amount: pack.price, credits }, origin);
       }
       if (req.method === 'GET' && path === '/pay/my') {
-        const list = (await D.list('studio_payments', '?pageSize=300')).filter((o) => o.data.uid === me.uid)
+        const list = (await D.list('studio_payments', '?pageSize=300')).filter((o) => o.data.uid === me.uid && o.data.kind !== 'devplus')
           .map((o) => ({ order: o.id, amount: o.data.amount, credits: o.data.credits, status: o.data.status, code: o.data.code, createdAt: o.data.createdAt }))
           .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 20);
         return json(200, { list }, origin);
@@ -3249,6 +3343,11 @@ export default {
         }
         if (path === '/admin/pay/refund') {   // деньги админ вернул сам в MBank → кредиты обратно (не больше, чем осталось)
           if (o.data.status !== 'paid') return json(409, { error: 'bad_state', status: o.data.status }, origin);
+          if (o.data.kind === 'devplus') {   // вернули 990 сом → опцию выключаем
+            const s = await D.get(`students/${o.data.uid}`); if (s) await D.commit([upd(`students/${o.data.uid}`, devPlusOffFields(s.data, me.email, 'возврат оплаты ' + id), { merge: true })]);
+            await payStatus(D, id, await D.get(`studio_payments/${id}`), { status: 'refunded', refundedBy: me.email, refundedAt: new Date(), creditsTaken: 0, note: String(b.note || '').slice(0, 200) });
+            return json(200, { ok: true, creditsTaken: 0, devplusOff: true }, origin);
+          }
           const have = Number((await D.get(`studio_users/${o.data.uid}`))?.data.credits || 0), back = Math.min(have, Number(o.data.credits));
           if (back > 0) await adminCredit(D, o.data.uid, -back, me.email, `возврат оплаты ${id}`);
           await payStatus(D, id, await D.get(`studio_payments/${id}`), { status: 'refunded', refundedBy: me.email, refundedAt: new Date(), creditsTaken: back, note: String(b.note || '').slice(0, 200) });

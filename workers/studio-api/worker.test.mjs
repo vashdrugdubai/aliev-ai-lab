@@ -1367,5 +1367,65 @@ await t('18.12 «Кредиты по тарифу»: статус «Уже на�
   g = await (await W.fetch(req('/admin/plan-credits?uid=b', null, 'admin'), env)).json(); eq(g.got, false);
   eq((await W.fetch(req('/admin/plan-credits?uid=b', null, 'stu'), env)).status, 403);
 });
+await t('18.12 «Безлимит устройств»: mentor/group — авто, 3 устройства живут одновременно, 4-е — limit; release не выбивает остальных', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active', plan: 'group', name: 'Айгерим', email: 'aigerim@alievacademy.com' });
+  let j = await (await W.fetch(req('/auth/login', { sid: 'A', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.max, j.plus], [true, 3, true]);
+  j = await (await W.fetch(req('/auth/login', { sid: 'B', k: 'k2', os: 'Mac', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, false]);
+  j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'iPad', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.warn, j.n], [true, true, 3]);
+  for (const sid of ['A', 'B', 'C']) eq((await (await W.fetch(req('/auth/check?sid=' + sid, null, 'stu'), env)).json()).kicked, false, 'все три живы: ' + sid);
+  j = await (await W.fetch(req('/auth/login', { sid: 'D', k: 'k4', os: 'Windows', br: 'Edge' }, 'stu'), env)).json(); eq([j.limit, j.max, j.devices.length], [true, 3, 3]);
+  eq(/4-го устройства/.test(tg[tg.length - 1]), true);
+  // тот же телефон, другой браузер — заменяет вход этого телефона
+  await W.fetch(req('/auth/login', { sid: 'A2', k: 'k1', os: 'iPhone', br: 'Chrome' }, 'stu'), env);
+  eq((await (await W.fetch(req('/auth/check?sid=A', null, 'stu'), env)).json()).kicked, true);
+  eq((await (await W.fetch(req('/auth/check?sid=B', null, 'stu'), env)).json()).kicked, false);
+  eq(mod.sessAlive(store['students/s1'].data, 'C'), true);
+  // ноутбук выходит на iPad: iPad закрыт, остальные живы
+  j = await (await W.fetch(req('/auth/release', { sid: 'B', k: 'k3' }, 'stu'), env)).json(); eq([j.ok, j.self, j.devices.length], [true, false, 2]);
+  eq((await (await W.fetch(req('/auth/check?sid=C', null, 'stu'), env)).json()).kicked, true);
+  eq((await (await W.fetch(req('/auth/check?sid=A2', null, 'stu'), env)).json()).kicked, false);
+  // сам на себе
+  j = await (await W.fetch(req('/auth/release', { sid: 'B', k: 'k2' }, 'stu'), env)).json(); eq([j.ok, j.self], [true, true]);
+  eq((await (await W.fetch(req('/auth/check?sid=B', null, 'stu'), env)).json()).kicked, true);
+  eq((await (await W.fetch(req('/auth/check?sid=A2', null, 'stu'), env)).json()).kicked, false);
+  // basic — как раньше (2 места, один вход)
+  put('students/s1', { status: 'active', plan: 'basic' });
+  await W.fetch(req('/auth/login', { sid: 'A', k: 'k1' }, 'stu'), env); j = await (await W.fetch(req('/auth/login', { sid: 'B', k: 'k2' }, 'stu'), env)).json(); eq([j.max, j.plus, j.warn], [2, false, true]);
+  eq((await (await W.fetch(req('/auth/check?sid=A', null, 'stu'), env)).json()).kicked, true);
+  eq((await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3' }, 'stu'), env)).json()).limit, true);
+});
+await t('18.12 «Безлимит устройств» для «Базового»: заявка 990 → подтверждение в /dubai → опция; выключить; возврат', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active', plan: 'basic', name: 'Айгерим', email: 'aigerim@alievacademy.com' });
+  let i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq([i.on, i.canBuy, i.price, i.max, i.pending], [false, true, 990, 2, null]);
+  let o = await (await W.fetch(req('/devplus/order', {}, 'stu'), env)).json(); eq([o.ok, o.amount, /^DV-/.test(o.code)], [true, 990, true]);
+  eq(/Безлимит устройств/.test(tg[tg.length - 1]) && /990/.test(tg[tg.length - 1]), true);
+  const o2 = await (await W.fetch(req('/devplus/order', {}, 'stu'), env)).json(); eq([o2.order, o2.pending], [o.order, true], 'вторая заявка не создаётся');
+  eq(store['studio_payments/' + o.order].data.kind, 'devplus');
+  eq((await (await W.fetch(req('/pay/my', null, 'stu'), env)).json()).list?.length ?? 0, 0, 'в студии заявка не видна');
+  i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq(i.pending.order, o.order);
+  eq((await W.fetch(req('/admin/pay/confirm', { order: o.order }, 'stu'), env)).status, 403);
+  const c = await (await W.fetch(req('/admin/pay/confirm', { order: o.order }, 'admin'), env)).json(); eq([c.ok, c.devplus, c.credited], [true, true, 0]);
+  eq([store['students/s1'].data.devPlus, store['studio_payments/' + o.order].data.status], [true, 'paid']); eq(store['studio_users/s1'], undefined, 'кредиты не начисляются');
+  eq((await (await W.fetch(req('/admin/pay/confirm', { order: o.order }, 'admin'), env)).json()).ok, false, 'повтор');
+  i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq([i.on, i.max, i.canBuy], [true, 3, false]);
+  for (const [sid, k] of [['A', 'k1'], ['B', 'k2'], ['C', 'k3']]) eq((await (await W.fetch(req('/auth/login', { sid, k }, 'stu'), env)).json()).ok, true);
+  store['students/s1'].data.slots.forEach((d, i) => { d.last = new Date(Date.now() - (3 - i) * 60e3).toISOString(); });   // C — самый свежий
+  // выключить в /dubai: остаются 2 последних устройства и один вход
+  eq((await W.fetch(req('/devplus/admin', { uid: 's1', on: false }, 'stu'), env)).status, 403);
+  let a = await (await W.fetch(req('/devplus/admin', { uid: 's1', on: false }, 'admin'), env)).json(); eq([a.ok, a.on, a.max], [true, false, 2]);
+  let d = store['students/s1'].data; eq([d.devPlus, d.devPlusOff, d.slots.length, d.sessionId], [false, true, 2, 'C']);
+  eq((await (await W.fetch(req('/auth/check?sid=A', null, 'stu'), env)).json()).kicked, true);
+  eq((await (await W.fetch(req('/auth/check?sid=C', null, 'stu'), env)).json()).kicked, false);
+  // включить снова вручную; group с devPlusOff — выключено, включение снимает
+  a = await (await W.fetch(req('/devplus/admin', { uid: 's1', on: true }, 'admin'), env)).json(); eq([a.on, a.max], [true, 3]);
+  put('students/g', { status: 'active', plan: 'mentor', devPlusOff: true }); eq(mod.devPlusOn(store['students/g'].data), false);
+  a = await (await W.fetch(req('/devplus/admin', { uid: 'g', on: true }, 'admin'), env)).json(); eq([a.on, store['students/g'].data.devPlus], [true, false]);
+  // возврат денег → опция выключена
+  const r = await (await W.fetch(req('/admin/pay/refund', { order: o.order }, 'admin'), env)).json(); eq([r.ok, r.devplusOff], [true, true]);
+  eq([store['students/s1'].data.devPlus, store['studio_payments/' + o.order].data.status], [false, 'refunded']);
+  // не basic — купить нельзя
+  put('students/s1', { status: 'active', plan: 'free' }); eq((await W.fetch(req('/devplus/order', {}, 'stu'), env)).status, 403);
+  put('students/s1', { status: 'active', plan: 'group' }); eq((await (await W.fetch(req('/devplus/order', {}, 'stu'), env)).json()).already, true);
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
