@@ -33,9 +33,9 @@ await page.waitForTimeout(3000);
 const KAB = () => document.getElementById('dashboardPage')?.classList.contains('active') && document.querySelectorAll('#modulesGrid > *').length >= 3;
 const LESSON = () => !!document.querySelector('#lessonVideo iframe') && !/Загрузка/.test(document.getElementById('lessonTitle')?.textContent || '');
 const STUDIO = () => location.pathname.startsWith('/studio') && document.getElementById('app') && !document.getElementById('app').classList.contains('hidden') && !document.body.classList.contains('guest');
-const BAL = () => STUDIO() && !document.getElementById('v-balance').classList.contains('hidden') && document.querySelectorAll('#packs > *').length > 0 && !/…/.test(document.getElementById('balBig').textContent);
+const BAL = () => location.pathname.startsWith('/studio') && document.getElementById('app') && !document.getElementById('app').classList.contains('hidden') && !document.body.classList.contains('guest') && !document.getElementById('v-balance').classList.contains('hidden') && document.querySelectorAll('#packs > *').length > 0 && !/…/.test(document.getElementById('balBig').textContent);
 const PAY = () => { const m = document.getElementById('payModal'); return m && !m.classList.contains('hidden') && (document.getElementById('pmTo').textContent || '—') !== '—'; };
-const QR = () => { const i = document.getElementById('pmQrImg'); return PAY() && i && i.complete && i.naturalWidth > 0 && i.style.display !== 'none'; };
+const QR = () => { const i = document.getElementById('pmQrImg'); return (() => { const m = document.getElementById('payModal'); return m && !m.classList.contains('hidden') && (document.getElementById('pmTo').textContent || '—') !== '—'; })() && i && i.complete && i.naturalWidth > 0 && i.style.display !== 'none'; };
 
 async function t(name, act, ready, extra) {
   const t0 = Date.now();
@@ -54,7 +54,7 @@ async function flows() {
   await page.waitForTimeout(1000);
   r.push(await t('Урок → «Назад» в кабинет', () => page.locator('#coursePage .btn-back').click({ timeout: 3000 }), KAB));
   await page.waitForTimeout(1000);
-  r.push(await t('Кабинет → Студия', () => page.locator('.dash-studio-card').click({ timeout: 3000 }).catch(() => page.evaluate(() => window.openStudio()).catch(() => {})), STUDIO));
+  r.push(await t('Кабинет → Студия (экран / баланс)', () => page.locator('.dash-studio-card').click({ timeout: 3000 }).catch(() => page.evaluate(() => window.openStudio()).catch(() => {})), STUDIO, () => !/…/.test(document.getElementById('balTop')?.textContent || '…')));
   await page.waitForTimeout(1500);
   r.push(await t('Студия → Баланс', () => page.evaluate(() => window.go ? go('balance') : (location.hash = '#/balance')), BAL));
   await page.waitForTimeout(1000);
@@ -81,7 +81,7 @@ await browser.close();
 writeFileSync('shots/perf.json', JSON.stringify({ sha: process.env.SHA, at: new Date().toISOString(), out, errs, tl }, null, 1));
 for (const [prof, rows] of Object.entries(out)) {
   console.log(`\n=== ${prof} (3 прогона, мс) ===`);
-  for (const x of rows) console.log(`${x.name}: ${x.ms.join(' / ')}${x.qr.length ? '  · QR: ' + x.qr.join(' / ') : ''}`);
+  for (const x of rows) console.log(`${x.name}: ${x.ms.join(' / ')}${x.qr.length ? '  · дальше (QR / баланс): ' + x.qr.join(' / ') : ''}`);
 }
 for (const [k, v] of Object.entries(tl)) { console.log(`\n--- ${k}: запросы (мс от клика) ---`); v.slice(0, 40).forEach((x) => console.log('  ' + x)); }
 if (errs.length) console.log('\nОшибки JS:', errs.slice(0, 5).join(' | '));
