@@ -13,6 +13,7 @@ on:
       logins_from: { description: 'Список входов: с (ISO, UTC), необязательно', required: false }
       logins_to: { description: 'Список входов: по (ISO, UTC)', required: false }
       logins_why: { description: 'Подпись к списку', required: false }
+      perf: { description: 'Замер скорости переходов (1 — да)', required: false }
 
 permissions:
   contents: read
@@ -53,6 +54,16 @@ jobs:
         if: always() && github.event_name == 'push' && hashFiles('.github/selftest/devplus-check.json') != ''
         uses: actions/upload-artifact@v4
         with: { name: devplus-shots, path: .github/selftest/shots, retention-days: 7, if-no-files-found: ignore }
+      - name: Замер скорости переходов (по кнопке perf=1)
+        if: github.event_name == 'workflow_dispatch' && inputs.perf == '1'
+        continue-on-error: true
+        working-directory: .github/selftest
+        env: { SHA: '${{ github.sha }}' }
+        run: node perf.mjs
+      - name: Замеры скорости (perf.json, скрин)
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.perf == '1'
+        uses: actions/upload-artifact@v4
+        with: { name: perf, path: .github/selftest/shots/perf*, retention-days: 7, if-no-files-found: ignore }
       - name: Подождать, пока CDN отдаст новую версию
         if: github.event_name == 'deployment_status'
         run: sleep 60
