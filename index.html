@@ -680,7 +680,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
     <!-- 15.12: картинка-заставка поверх видео убрана: она лежала над роликом (position:absolute) и закрывала его — ролик шёл под ней. Заставка теперь только poster у видео, как в студии -->
-    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512" data-src-en="intro-en.mp4?v=1812" data-src-v-en="intro-en-v.mp4?v=1812" data-poster-en="intro-en.jpg?v=1812" data-poster-v-en="intro-en-v.jpg?v=1812"></video>
+    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512" data-src-en="intro-en.mp4?v=1912" data-src-v-en="intro-en-v.mp4?v=1912" data-poster-en="intro-en.jpg?v=1912" data-poster-v-en="intro-en-v.jpg?v=1912"></video>
     <script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
     (function(){ var v = document.getElementById('heroVideo'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
       /* 18.12 (автор): в режиме EN — английское интро intro-en*.mp4, в RU/KY остаётся русское ahaa*.mp4 */

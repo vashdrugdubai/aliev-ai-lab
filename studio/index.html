@@ -1002,7 +1002,11 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
       <!-- 14.12: приветственный ролик автора — вверху главной, без звука, кнопка «со звуком» (на телефоне — на всю ширину) -->
       <section id="welSec" class="welv"><video id="welV" poster="tpl/welcome.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto" disablepictureinpicture></video><script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
         (function(){ var v = document.getElementById('welV'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
-          var ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.dataset.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4';
+          var ph = matchMedia('(max-width:720px)').matches;
+          /* 19.12 (автор): в режиме EN — английское интро ../intro-en*.mp4, в RU/KY — русское tpl/welcome*.mp4 */
+          function pick(l){ var en = l === 'en'; v.poster = en ? (ph ? '../intro-en-v.jpg?v=1912' : '../intro-en.jpg?v=1912') : (ph ? 'tpl/welcome-v.jpg' : 'tpl/welcome.jpg'); v.dataset.src = en ? (ph ? '../intro-en-v.mp4?v=1912' : '../intro-en.mp4?v=1912') : (ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'); }
+          var lg = 'ru'; try { lg = localStorage.getItem('lang') || 'ru'; } catch (e) {} pick(lg);
+          window.__welPick = function (l) { pick(l); if (v.getAttribute('src') && v.getAttribute('src') !== v.dataset.src) { v.src = v.dataset.src; var q = v.play(); if (q && q.catch) q.catch(function(){}); } };
           /* 18.12 скорость: открыли сразу «Баланс», «Мои ролики» и т. п. — ролик главной (1,9 МБ) не качаем, пока не вернутся на главную (go('home')) */
           if (/^#\/(balance|library|profile|cv|create|template|compare|generating|result)/.test(location.hash)) return;
           v.src = v.dataset.src; var p = v.play(); if (p && p.catch) p.catch(function(){}); })();</script>
@@ -1854,6 +1858,7 @@ let toastT; function toast(m){ const el=$('toast'); el.textContent=m; el.classLi
 /* ═════════ язык ═════════ */
 function setLang(l){
   S.lang = l; document.documentElement.lang = l; try{localStorage.setItem('lang', l);}catch(e){}
+  if (window.__welPick) window.__welPick(l);
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = t(e.dataset.i));
   document.querySelectorAll('[data-ih]').forEach(e => e.innerHTML = t(e.dataset.ih));
   document.querySelectorAll('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip));
