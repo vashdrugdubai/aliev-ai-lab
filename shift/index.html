@@ -422,7 +422,7 @@ a.c-row:focus-visible{outline:2px solid var(--today);outline-offset:3px;border-r
 .chip .swDDF{background:var(--ddf);border-radius:50%}
 .hol-line.ddf-line .hd{color:var(--ddf)}
 .ddf-banner{
-  margin:0 0 14px;padding:12px 14px;border-radius:14px;
+  margin:0;padding:12px 14px;border-radius:14px;
   border:1px solid var(--ddf);background:var(--ddf-bg);color:var(--text);
   font-size:13.5px;line-height:1.45;text-align:center;
 }
@@ -569,8 +569,14 @@ footer{
   display:flex;flex-direction:column;gap:8px;align-items:center;
 }
 footer b{color:var(--text)}
-.promo a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
-.promo{font-size:11px;opacity:.85}
+.studio-card{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:11px 14px;color:var(--text);text-decoration:none;font-size:13px;line-height:1.4;
+}
+.studio-card .sc-go{color:var(--today);font-weight:600;white-space:nowrap;font-size:12.5px}
+.studio-card:active{opacity:.8}
+.strip .ddf-s{font-size:11px;letter-spacing:0}
 .offline{
   display:inline-flex;align-items:center;gap:7px;
   border:1px solid var(--line);background:var(--surface);
@@ -587,7 +593,6 @@ footer b{color:var(--text)}
 <body>
 
 <div class="wrap">
-  <div class="ddf-banner" id="ddf-banner" hidden></div>
   <header>
     <div class="eyebrow">Terminal 2 · 2 on / 2 off · Dubai time</div>
     <h1 id="page-title">Shift B Calendar</h1>
@@ -596,6 +601,13 @@ footer b{color:var(--text)}
   </header>
 
   <figure class="quote" id="quote"></figure>
+
+  <a class="studio-card" href="https://alievai.com/?lang=en">
+    <span class="sc-txt">✨ Want to grow? Learn to create AI videos with your own face</span>
+    <span class="sc-go">ALIEV AI Studio →</span>
+  </a>
+
+  <div class="ddf-banner" id="ddf-banner" hidden></div>
 
   <section class="status" id="status" aria-live="polite"></section>
 
@@ -644,7 +656,6 @@ footer b{color:var(--text)}
     <div>Islamic holidays follow the moon sighting — dates marked <b>expected</b> are confirmed by the UAE government a few days ahead.</div>
     <div>Tap any day to mark leave or leave yourself a note. Saved on your own phone only.</div>
     <div class="offline" id="offline-state" hidden></div>
-    <div class="promo">Want to create AI videos with your own face? 🎬 Visit ALIEV AI Studio → <a href="https://alievai.com/?lang=en">alievai.com</a></div>
   </footer>
 </div>
 
@@ -833,10 +844,10 @@ footer b{color:var(--text)}
     var el = document.getElementById("ddf-banner");
     if (!el) return;
     var t = dubaiToday();
-    if (!isDDF(t.m, t.d)) { el.hidden = true; return; }
-    el.innerHTML = "🎉 <b>Happy " + ordinal(ddfYears(t.y)) + " Anniversary, Dubai Duty Free!</b> " +
-      "Proud to be part of the team. Thank you to every colleague who makes it happen — " +
-      "day shift, night shift, every shift.";
+    if (t.m !== 11 || t.d < 18 || t.d > 20) { el.hidden = true; return; }
+    el.innerHTML = t.d === 20
+      ? "🎉 <b>Happy " + ordinal(ddfYears(t.y)) + " Anniversary, Dubai Duty Free!</b> Thank you to every colleague!"
+      : "🎉 <b>DDF turns " + ddfYears(t.y) + " on 20 December!</b> Proud to be part of the team.";
     el.hidden = false;
   }
 
@@ -1029,7 +1040,8 @@ footer b{color:var(--text)}
       h += '<div class="s ' + c + '">' +
              '<div class="wd">' + wdName(d).slice(0, 2) + '</div>' +
              '<div class="dd">' + d.getDate() + '</div>' +
-             '<div class="cd">' + (c === "O" ? "OFF" : c === "L" ? "LV" : c) + '</div>' +
+             '<div class="cd">' + (c === "O" ? "OFF" : c === "L" ? "LV" : c) +
+               (isDDF(d.getMonth(), d.getDate()) ? ' <span class="ddf-s">🎉</span>' : '') + '</div>' +
            '</div>';
     }
     stripEl.innerHTML = h;
