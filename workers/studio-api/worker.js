@@ -147,7 +147,7 @@ async function whoAmI(idToken) {
   const u = (await r.json()).users?.[0];
   if (!u) return null;
   const email = String(u.email || '').toLowerCase();
-  return { uid: u.localId, email, admin: u.emailVerified === true && ADMIN_EMAILS.includes(email), createdAt: Number(u.createdAt) || 0 };
+  return { uid: u.localId, email, verified: u.emailVerified === true, admin: u.emailVerified === true && ADMIN_EMAILS.includes(email), createdAt: Number(u.createdAt) || 0 };
 }
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64urlStr = (s) => b64url(new TextEncoder().encode(s));
@@ -350,7 +350,8 @@ async function authLogin(env, D, me, b, cf, ctx) {
     if (!s) return { status: 200, body: { ok: true, none: true } };   // админ или клиент студии без кабинета — не считаем
     if (s.data.status === 'blocked') return { status: 200, body: { blocked: true, auto: !!s.data.blockAuto, reason: s.data.blockAuto ? '' : (s.data.blockReason || '') } };
     if (s.data.status === 'deleted') return { status: 200, body: { deleted: true } };
-    const now = Date.now(), where = { city: clean(cf?.city, 40), country: clean(cf?.country, 4), ...(cf?.asOrganization ? { isp: clean(cf.asOrganization, 60) } : {}), ...(Number(cf?.asn) ? { asn: Number(cf.asn) } : {}) };
+    // 18.12 (решение автора): сотрудникам DDF место по IP не определяем и не храним (noGeo)
+    const now = Date.now(), where = noGeo(s.data) ? {} : { city: clean(cf?.city, 40), country: clean(cf?.country, 4), ...(cf?.asOrganization ? { isp: clean(cf.asOrganization, 60) } : {}), ...(Number(cf?.asn) ? { asn: Number(cf.asn) } : {}) };
     const st = slotStep(s.data.slots, dev, where, now);
     if (st.limit) {
       // 3-е устройство: не пускаем, сессию не трогаем; пишем попытку и (не чаще раза в 30 мин) — автору в Telegram
@@ -750,6 +751,44 @@ async function freeRoutes(req, env, D, me, path, origin, ctx) {
   }
   return json(404, { error: 'not_found' }, origin);
 }
+/* ───────── DDF Staff (решение автора 18.12) ─────────
+   Бесплатный доступ сотрудникам Dubai Duty Free: страница alievai.com/ddf → вход по ссылке на рабочую почту (Firebase email link,
+   без пароля) → POST /ddf/register. Ученика создаём ТОЛЬКО если почта подтверждена ссылкой (emailVerified) и на @dubaidutyfree.com —
+   аккаунт с паролем на такую почту (не подтверждённый) не пройдёт. Тариф 'ddf': все модули (14 уроков), кабинет на English,
+   100 кредитов студии один раз, цены студии как ученикам. Место (город/страна по IP, геопозиция) для DDF не определяем и не храним (noGeo).
+   Уволился — админ блокирует в /dubai («Отключить»), вход и уроки закрываются. */
+export const DDF_DOMAIN = 'dubaidutyfree.com', DDF_CREDITS = 100, DDF_MODULES = 3, DDF_REG_IP_DAY = 60;   // общий офисный IP — лимит выше обычного
+export const isDdfMail = (e) => new RegExp('^[^@\\s]+@' + DDF_DOMAIN.replace(/\./g, '\\.') + '$', 'i').test(String(e || '').trim());
+export const noGeo = (st) => !!st && (st.plan === 'ddf' || st.noGeo === true);
+export const ddfRegText = (name, email, n) => `🛍 DDF Staff: новый сотрудник\n${name || '—'} · ${email}\nВсего зарегистрировались: ${n}`;
+async function ddfRegister(req, env, D, me, origin, ctx) {
+  const b = await req.json().catch(() => ({}));
+  if (!me.verified || !isDdfMail(me.email)) return json(403, { error: 'not_ddf' }, origin);
+  const s = await D.get(`students/${me.uid}`);
+  if (s) {
+    if (s.data.plan !== 'ddf') return json(409, { error: 'student', plan: s.data.plan || '' }, origin);
+    if (s.data.status === 'blocked' || s.data.status === 'deleted') return json(403, { error: 'disabled' }, origin);
+    return json(200, { ok: true, already: true }, origin);
+  }
+  const name = cleanName(b.name);
+  if (name.length < 2) return json(400, { error: 'bad_name' }, origin);
+  const bad = await tsGuard(env, D, req, b.ts, 'DDF', origin); if (bad) return bad;
+  if ((await rlHit(D, 'ddfreg', clientIp(req), [DDF_REG_IP_DAY, 86400])).over) {
+    await botAlert(env, D, 'ddfreg', req, `больше ${DDF_REG_IP_DAY} регистраций DDF за сутки с одного IP (${me.email})`); return json(429, { error: 'too_many' }, origin); }
+  const now = new Date(), cid = newId('c');
+  try {
+    await D.commit([upd(`students/${me.uid}`, { name, email: me.email, plan: 'ddf', status: 'active', unlockedModules: DDF_MODULES, payType: 'free', ddfAt: now, createdAt: now, pwAsked: true, source: 'ddf', lang: 'en', noGeo: true }, { mustNotExist: true }),
+      inc('studio_meta/ddf', 'n', 1),
+      inc(`studio_users/${me.uid}`, 'credits', DDF_CREDITS),
+      upd(`studio_users/${me.uid}/history/${cid}`, { kind: 'admin_credit', credits: DDF_CREDITS, note: 'DDF Staff: пробные кредиты', by: 'ddf', at: now }),
+      upd(`studio_credit_log/${cid}`, { uid: me.uid, amount: DDF_CREDITS, before: 0, after: DDF_CREDITS, by: 'ddf', note: 'DDF Staff: пробные кредиты', at: now })]);
+  } catch (e) { if (e.status === 400 || e.status === 409) return json(200, { ok: true, already: true }, origin); throw e; }
+  // прошёл Turnstile и подтвердил почту — «человек» (иначе новому аккаунту студия не даст создавать ролики)
+  try { if (!(await D.get(`bot_human/${me.uid}`))) await D.commit([upd(`bot_human/${me.uid}`, { at: now, ip: await ipHash(clientIp(req)), fresh: true, ddf: true })]); } catch (e) {}
+  const n = Number((await D.get('studio_meta/ddf').catch(() => null))?.data.n || 0);
+  await tgCourse(env, D, ddfRegText(name, me.email, n), ctx);
+  return json(200, { ok: true, credits: DDF_CREDITS }, origin);
+}
 // разово после деплоя: флаг free у урока 1 модуля 1 (не интро). Дальше флаг ставит/снимает админ в /dubai → «Уроки»
 export async function freeSeedTick(D) {
   if ((await D.get('studio_meta/freeseed'))) return null;
@@ -1038,7 +1077,7 @@ async function certIssue(env, D, me, ctx) {
   return { status: 409, body: { error: 'busy' } };
 }
 // Названия тарифов (14.12 поменяли местами: mentor = «Мини-группа», group = «С наставником»)
-export const PLAN_RU = { basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником', free: 'Бесплатный урок' };
+export const PLAN_RU = { basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником', free: 'Бесплатный урок', ddf: 'DDF Staff' };
 // Курс → автору в Telegram без приставки «ALIEV Studio» (новый ученик, оплата подтверждена)
 async function tgCourse(env, D, text, ctx) {
   console.log('NOTIFY', text);
@@ -2667,6 +2706,9 @@ export default {
     if (req.method === 'POST' && path.startsWith('/free/')) {
       try { return await freeRoutes(req, env, D, me, path, origin, ctx); } catch (e) { console.log('free', e.message); return json(500, { error: 'server' }, origin); }
     }
+    if (req.method === 'POST' && path === '/ddf/register') {
+      try { return await ddfRegister(req, env, D, me, origin, ctx); } catch (e) { console.log('ddf', e.message); return json(500, { error: 'server' }, origin); }
+    }
     if (req.method === 'POST' && path === '/auth/login') {
       try { const r = await authLogin(env, D, me, await req.json().catch(() => ({})), req.cf, ctx); return json(r.status, r.body, origin); }
       catch (e) { console.log('auth', e.message); return json(500, { error: 'server' }, origin); }
@@ -2693,7 +2735,8 @@ export default {
     if (req.method === 'POST' && path === '/auth/consent-ip') {
       try { const b = await req.json().catch(() => ({})), v = String(b.v || '').slice(0, 40), c = await D.get(`consents/${me.uid}`);
         if (!c || !v || c.data.v !== v) return json(409, { error: 'no_consent' }, origin);
-        if (!c.data.ip) { const g = ipGeo(req), gp = gpsFromBody(b);
+        const st0 = (await D.get(`students/${me.uid}`))?.data || {}, ng = noGeo(st0);   // DDF: без IP, города и геопозиции (18.12)
+        if (!c.data.ip && !c.data.ipAt) { const g = ng ? {} : ipGeo(req), gp = ng ? {} : gpsFromBody(b);
           if (gp.gpsStatus === 'ok') Object.assign(gp, await gpsPlace(gp.gpsLat, gp.gpsLon));
           await D.commit([upd(`consents/${me.uid}`, { ...g, ...gp, ipAt: new Date() }, { merge: true })]);
           // автору в Telegram: «✍ Правила подписаны» + картинка подписи (решение автора 14.12), один раз — вместе с первой записью IP
@@ -2701,14 +2744,14 @@ export default {
             // архив: каждая подписанная версия правил хранится отдельно и навсегда (consents_hist/{uid}_{v}) — новая подпись не затирает старую
             const cardName = String(st.name || ''), mism = !nameMatches(cardName, c.data.name);
             // ⚠️ IP из другой страны — не ошибка, только пометка (VPN, роуминг, Private Relay)
-            const home = homeCountry(st, c.data.device), ipOther = !!(home && g.country && home.cc !== g.country);
+            const home = ng ? null : homeCountry(st, c.data.device), ipOther = !!(home && g.country && home.cc !== g.country);
             await D.commit([upd(`consents/${me.uid}`, { cardName, nameMismatch: mism, homeCountry: home?.cc || '', homeSrc: home?.src || '', ipOther }, { merge: true })]);
             const hid = `consents_hist/${me.uid}_${v.replace(/[^A-Za-z0-9_.-]/g, '_')}`;
             if (!(await D.get(hid))) await D.commit([upd(hid, { uid: me.uid, name: c.data.name || '', sig: c.data.sig || '', v, text: c.data.text || '', at: c.data.at || new Date(), device: c.data.device || '',
               ...g, ...gp, ipAt: new Date(), email: st.email || me.email || '', plan: st.plan || '', cardName, nameMismatch: mism, homeCountry: home?.cc || '', ipOther })]);
             const when = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             const cap = (mism ? `⚠ ФИО не совпадает (в карточке: ${cardName || '—'})\n` : '') + `✍ Правила подписаны: ${c.data.name || '—'}, логин ${st.email || me.email || '—'}, тариф ${PL[st.plan] || st.plan || '—'}, ${when} (Дубай)`
-              + `\n${gpsLine(gp)}` + `\n🌐 По IP (приблизительно): ${geoLine(g)}` + (ipOther ? `\n⚠️ IP из другой страны (в профиле ${home.cc}) — VPN/роуминг, не ошибка` : '');
+              + (ng ? '\n🛍 DDF Staff: место не определяется' : `\n${gpsLine(gp)}` + `\n🌐 По IP (приблизительно): ${geoLine(g)}`) + (ipOther ? `\n⚠️ IP из другой страны (в профиле ${home.cc}) — VPN/роуминг, не ошибка` : '');
             console.log('NOTIFY', cap); const tp = tgPhoto(env, c.data.sig, cap).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(tp); else await tp;
           } catch (e) { console.log('consent-tg', e.message); } }
         return json(200, { ok: true }, origin);

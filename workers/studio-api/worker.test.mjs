@@ -1238,5 +1238,46 @@ await t('16.12: проба Kling 4.5 — черновик 480p 5 сек, оди�
   reset({ KLING_API_KEY: 'ak:sk' }); await mod.kling45ProbeTick(env, await mkD()); eq(calls.prov, undefined, 'без флага — ничего');
 });
 
+await t('18.12 DDF Staff: только подтверждённая почта @dubaidutyfree.com → тариф ddf, все модули, 100 кредитов, TG со счётчиком; без города/IP/GPS', async () => {
+  reset();
+  TOKENS.ddf1 = { localId: 'd1', email: 'Anna.Smith@dubaidutyfree.com', emailVerified: true };
+  TOKENS.ddf2 = { localId: 'd2', email: 'raj@dubaidutyfree.com', emailVerified: true };
+  TOKENS.ddfPw = { localId: 'dp', email: 'fake@dubaidutyfree.com', emailVerified: false };
+  TOKENS.ddfOther = { localId: 'dx', email: 'anna@gmail.com', emailVerified: true };
+  TOKENS.ddfSub = { localId: 'ds', email: 'x@mail.dubaidutyfree.com.evil.io', emailVerified: true };
+  eq((await W.fetch(req('/ddf/register', { name: 'Anna Smith' }, null), env)).status, 401, 'без входа');
+  eq((await W.fetch(req('/ddf/register', { name: 'Anna Smith' }, 'ddfPw'), env)).status, 403, 'почта не подтверждена ссылкой (аккаунт с паролем)');
+  eq((await W.fetch(req('/ddf/register', { name: 'Anna Smith' }, 'ddfOther'), env)).status, 403, 'чужой домен');
+  eq((await W.fetch(req('/ddf/register', { name: 'Anna Smith' }, 'ddfSub'), env)).status, 403, 'похожий домен');
+  eq((await W.fetch(req('/ddf/register', { name: 'A' }, 'ddf1'), env)).status, 400, 'короткое имя');
+  const r = await W.fetch(req('/ddf/register', { name: 'Anna Smith' }, 'ddf1'), env); eq(r.status, 200);
+  const st = store['students/d1'].data;
+  eq([st.plan, st.unlockedModules, st.status, st.email, st.payType, st.lang, st.noGeo, st.pwAsked], ['ddf', 3, 'active', 'anna.smith@dubaidutyfree.com', 'free', 'en', true, true]);
+  eq(store['studio_users/d1'].data.credits, 100, '100 кредитов');
+  eq(Object.keys(store).some((k) => k.startsWith('studio_users/d1/history/') && store[k].data.credits === 100), true, 'история начисления');
+  eq(!!store['bot_human/d1'], true, 'отметка «человек»');
+  eq(tg.at(-1), '🛍 DDF Staff: новый сотрудник\nAnna Smith · anna.smith@dubaidutyfree.com\nВсего зарегистрировались: 1');
+  eq((await (await W.fetch(req('/ddf/register', { name: 'Anna Smith' }, 'ddf1'), env)).json()).already, true, 'повтор'); eq(store['studio_users/d1'].data.credits, 100, 'кредиты не дублируются');
+  eq((await W.fetch(req('/ddf/register', { name: 'Raj Kumar' }, 'ddf2'), env)).status, 200); eq(/Всего зарегистрировались: 2/.test(tg.at(-1)), true, 'счётчик 2');
+  store['students/d2'].data.status = 'blocked'; eq((await W.fetch(req('/ddf/register', { name: 'Raj Kumar' }, 'ddf2'), env)).status, 403, 'отключён админом');
+  // уже ученик с другим тарифом
+  TOKENS.ddf3 = { localId: 's7', email: 'b@dubaidutyfree.com', emailVerified: true }; put('students/s7', { plan: 'basic', status: 'active' });
+  eq((await W.fetch(req('/ddf/register', { name: 'B B' }, 'ddf3'), env)).status, 409);
+  // студия: цены ученика ×1,3
+  const pr = await (await W.fetch(req('/prices', null, 'ddf1'), env)).json(); eq(pr.student, true, 'DDF — цены ученика');
+  // вход: город/страна по IP не пишутся
+  const rq = req('/auth/login', { sid: 'S1', k: 'kD', os: 'iPhone', br: 'Safari' }, 'ddf1'); Object.defineProperty(rq, 'cf', { value: { city: 'Dubai', country: 'AE', asOrganization: 'Etisalat', asn: 5384 } });
+  eq((await (await W.fetch(rq, env)).json()).ok, true);
+  const d = store['students/d1'].data; eq([d.lastLogin.city, d.lastLogin.country, d.lastLogin.isp, d.slots[0].city, d.devices[0].city], [undefined, undefined, undefined, undefined, undefined], 'без места при входе');
+  // подпись правил: ни IP, ни города, ни GPS; Telegram без места; повтор не шлёт второй раз
+  put('consents/d1', { v: 'r3', name: 'Anna Smith', sig: 'data:image/png;base64,iVBORw0KGgo=', device: 'UA | 390×844' });
+  const n0 = tg.length, cq = req('/auth/consent-ip', { v: 'r3', geo: { lat: 25.25, lon: 55.36, acc: 10 } }, 'ddf1'); Object.defineProperty(cq, 'cf', { value: { city: 'Dubai', country: 'AE' } });
+  eq((await W.fetch(cq, env)).status, 200); await new Promise((r) => setTimeout(r, 20));
+  const c = store['consents/d1'].data; eq([c.ip, c.city, c.country, c.gpsLat, c.gpsStatus, c.isp, c.homeCountry, c.ipOther], [undefined, undefined, undefined, undefined, undefined, undefined, '', false]); eq(!!c.ipAt, true);
+  const h = store['consents_hist/d1_r3'].data; eq([h.city, h.gpsLat, h.plan], [undefined, undefined, 'ddf']);
+  const cap = tg.slice(n0).join('\n'); eq(/DDF Staff: место не определяется/.test(cap) && !/По IP|Геопозиция|Dubai/.test(cap), true, cap);
+  eq((await W.fetch(req('/auth/consent-ip', { v: 'r3' }, 'ddf1'), env)).status, 200); await new Promise((r) => setTimeout(r, 20)); eq(tg.length, n0 + 1, 'второй раз не шлём');
+});
+
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
