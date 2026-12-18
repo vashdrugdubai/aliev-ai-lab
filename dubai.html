@@ -619,6 +619,10 @@ function fmtDate(ts) {
   return new Date(ms).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
 }
 function planName(id) { if (id === 'free') return '🆓 Бесплатный урок'; if (id === 'ddf') return '🛍 DDF Staff'; return S.plans[id]?.name?.ru || PLAN_SEED[id]?.name?.ru || '—'; }
+// 18.12 «Безлимит устройств» (до 3 устройств одновременно): «С наставником»/«Мини-группа» — сами, «Базовый» — купил за 990 сом или включил админ.
+// devPlusOff (кнопка «Выключить») главнее тарифа. Как на сервере (devPlusOn).
+const devPlusOn = (u) => !!u && !u.devPlusOff && (u.devPlus === true || ['mentor', 'group'].includes(u.plan));
+const devPlusBadge = (u) => devPlusOn(u) ? ' <span class="badge" title="Безлимит устройств: до 3 одновременно" style="background:rgba(78,205,196,.14);color:var(--cyan)">📲 3 устр.</span>' : '';
 function planBadge(id) {
   const cls = { basic:'badge-muted', mentor:'badge-cyan', group:'badge-yellow', free:'badge-green', ddf:'badge-cyan' }[id] || 'badge-muted';
   return `<span class="badge ${cls}">${esc(id ? planName(id) : '—')}</span>`;
@@ -930,7 +934,7 @@ window.renderStudents = function() {
   body.innerHTML = list.map(u => `<tr class="row-open" onclick="rowOpen(event,'${esc(u.id)}')">
     <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span><div style="margin-top:3px">${payBadge(u)}</div></td>
     <td style="color:var(--muted);font-size:12px">${esc(u.email) || '—'}</td>
-    <td>${planBadge(u.plan)}</td>
+    <td>${planBadge(u.plan)}${devPlusBadge(u)}</td>
     <td>${u.unlockedModules > 0 ? esc(modsText(u.unlockedModules)) : '<span style="color:var(--muted)">закрыто</span>'}</td>
     <td style="color:var(--muted);font-size:12px">${fmtDate(u.lastLoginAt)}</td>
     <td style="font-size:12px">${viewedText(u)}</td>
@@ -1119,9 +1123,11 @@ window.openStudentDetail = function(id) {
   const hist = Array.isArray(u.devices) ? u.devices : [];
   const lim = Array.isArray(u.limitLog) ? u.limitLog : [];
   const rel = (Array.isArray(u.releaseLog) ? u.releaseLog : []).filter(x => toMs(x.at) > Date.now() - 30 * 864e5);
-  const dev = `<div style="font-size:12px;margin-bottom:4px"><b>${slots.length} из 2</b> <span style="color:var(--muted)">мест занято</span></div>`
-    + (slots.length ? slots.map(d => dLine(d, 'посл. вход ' + fmtDate(d.last) + (d.k === u.sessionDev && u.sessionId && u.sessionId !== 'out' ? ' · <span style="color:var(--green)">● активная сессия</span>' : ''))).join('') : '<div style="font-size:12px;color:var(--muted)">мест не занято — первые 2 устройства займут их при входе</div>')
-    + (lim.length ? `<div style="font-size:12px;color:var(--orange,#f6a609);margin-top:8px">⚠️ Попытки войти с 3-го устройства: ${lim.length}${lim.length >= 10 ? '+' : ''}</div>` + lim.slice(0, 5).map(d => dLine(d, fmtDate(d.at))).join('') : '')
+  const dpOn = devPlusOn(u), dMax = dpOn ? 3 : 2, sess = u.sessions && typeof u.sessions === 'object' ? u.sessions : {};
+  const liveOf = (d) => dpOn ? !!sess[d.k] : (d.k === u.sessionDev && u.sessionId && u.sessionId !== 'out');
+  const dev = `<div style="font-size:12px;margin-bottom:4px"><b>${slots.length} из ${dMax}</b> <span style="color:var(--muted)">мест занято${dpOn ? ' · входы работают одновременно' : ''}</span></div>`
+    + (slots.length ? slots.map(d => dLine(d, 'посл. вход ' + fmtDate(d.last) + (liveOf(d) ? ' · <span style="color:var(--green)">● активная сессия</span>' : ''))).join('') : `<div style="font-size:12px;color:var(--muted)">мест не занято — первые ${dMax} устройства займут их при входе</div>`)
+    + (lim.length ? `<div style="font-size:12px;color:var(--orange,#f6a609);margin-top:8px">⚠️ Попытки войти сверх лимита: ${lim.length}${lim.length >= 10 ? '+' : ''}</div>` + lim.slice(0, 5).map(d => dLine(d, fmtDate(d.at))).join('') : '')
     + (rel.length ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">Сам освобождал места за 30 дней: ${rel.length}${rel.length >= 3 ? ' — часто, возможна передача аккаунта' : ''}</div>` : '')
     + (hist.length ? `<details style="margin-top:6px"><summary style="font-size:11px;color:var(--muted);cursor:pointer">Все устройства, с которых входил (${hist.length})</summary>${hist.map(d => dLine(d, fmtDate(d.last) + ' · входов: ' + Number(d.n || 1))).join('')}</details>` : '');
   $('detailBody').innerHTML = `
@@ -1136,6 +1142,11 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}${u.status === 'blocked' && u.blockReason ? `<div style="font-size:12px;color:var(--red);margin-top:4px">Причина: ${esc(u.blockReason)}${u.blockAuto ? ' (автоматически)' : ''}${u.blockedAt ? ` · ${fmtDate(u.blockedAt)}` : ''}</div>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${lastHtml}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Устройства</div><div class="dv" style="flex:1">${dev}</div></div>
+    <div class="detail-row" style="align-items:flex-start"><div class="dk">Безлимит устройств</div><div class="dv" style="flex:1">${dpOn
+      ? `<span class="badge badge-green">Включён · до 3 одновременно</span> <span style="font-size:12px;color:var(--muted)">${u.devPlus === true ? (u.devPlusSrc === 'paid' ? 'оплачен 990 сом' : 'включён вручную') + (u.devPlusAt ? ', ' + fmtDate(u.devPlusAt) : '') : 'входит в тариф'}</span>
+         <div style="margin-top:6px"><button class="btn btn-sm" style="color:var(--yellow)" onclick="devPlusSet('${esc(u.id)}', false)">Выключить</button></div>`
+      : `<span class="badge">Выключен</span> <span style="font-size:12px;color:var(--muted)">${u.devPlusOff ? 'выключен в /dubai' + (u.devPlusOffAt ? ' ' + fmtDate(u.devPlusOffAt) : '') + ' · ' : ''}один активный вход, 2 места${u.plan === 'basic' ? ' · ученик может купить в кабинете за 990 сом' : ''}</span>
+         <div style="margin-top:6px"><button class="btn btn-sm btn-cyan" onclick="devPlusSet('${esc(u.id)}', true)">Включить</button></div>`}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Согласие</div><div class="dv" style="flex:1" id="consentBox">${u.consentV ? 'загружаю…' : (u.consentAt ? '<span style="color:var(--orange,#f6a609)">старое «Я согласен» ' + fmtDate(u.consentAt) + ' — правила с подписью ещё не подписаны</span>' : '<span style="color:var(--muted)">ещё не подписано (окно правил при входе)</span>')}</div></div>
     <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Студия</div><div class="dv" style="flex:1">
@@ -1336,7 +1347,7 @@ window.loadTopups = async function(f) {
         : o.status === 'paid' ? `<button class="btn btn-sm" onclick="topupAct('refund','${esc(o.order)}')">Вернуть</button>` : '';
       return `<tr><td data-label="Дата" style="font-size:12px;color:var(--muted)">${fmtDate(o.createdAt)}</td>
         <td data-label="Клиент"><div>${esc(o.name || '—')}<div style="font-size:12px;color:var(--muted)">${esc(o.email || o.uid || '')}${o.student ? ' · ученик' : ''}</div></div></td>
-        <td data-label="Сумма"><div><b>${money(o.amount)}</b> сом<div style="font-size:12px;color:var(--muted)">→ ${money(o.credits)} кр.</div></div></td>
+        <td data-label="Сумма"><div><b>${money(o.amount)}</b> сом<div style="font-size:12px;color:var(--muted)">${o.kind === 'devplus' ? '→ 📲 Безлимит устройств' : '→ ' + money(o.credits) + ' кр.'}</div></div></td>
         <td data-label="Код" style="font-family:ui-monospace,Menlo,monospace">${esc(o.code || '')}</td>
         <td data-label="Статус"><span class="${st[1]}">${st[0]}</span>${o.note ? `<div style="font-size:11px;color:var(--muted)">${esc(o.note)}</div>` : ''}</td><td>${act}</td></tr>`;
     }).join('') : '<tr><td colspan="6" class="empty">Заявок нет</td></tr>';
@@ -1346,12 +1357,13 @@ window.topupAct = async function(act, id) {
   const o = (S.topups || []).find(x => x.order === id); if (!o) return;
   const who = o.name || o.email || o.uid;
   let note = '';
-  if (act === 'confirm') { if (!confirm(`Деньги пришли в MBank?\n${money(o.amount)} сом, код ${o.code}\n${who} получит ${money(o.credits)} кредитов.`)) return; }
+  const dp = o.kind === 'devplus';
+  if (act === 'confirm') { if (!confirm(`Деньги пришли в MBank?\n${money(o.amount)} сом, код ${o.code}\n${dp ? who + ' получит «Безлимит устройств» (до 3 устройств одновременно).' : who + ' получит ' + money(o.credits) + ' кредитов.'}`)) return; }
   else if (act === 'decline') { note = prompt('Почему отклоняете? (клиент увидит статус «не пришла»)', 'Оплата не найдена'); if (note === null) return; }
-  else { if (!confirm(`Вы уже вернули ${money(o.amount)} сом в MBank? Кредиты (до ${money(o.credits)}) спишутся у клиента.`)) return; note = 'возврат'; }
+  else { if (!confirm(dp ? `Вы уже вернули ${money(o.amount)} сом в MBank? «Безлимит устройств» у ученика выключится.` : `Вы уже вернули ${money(o.amount)} сом в MBank? Кредиты (до ${money(o.credits)}) спишутся у клиента.`)) return; note = 'возврат'; }
   try {
     const r = await studioApi('/admin/pay/' + act, { order: id, note });
-    logActivity(act === 'confirm' ? `Пополнение студии подтверждено: ${who}, ${money(o.amount)} сом → ${money(o.credits)} кр.` : act === 'decline' ? `Отклонено пополнение студии ${o.code}: ${who}` : `Возврат пополнения ${o.code}: списано ${money(r.creditsTaken || 0)} кр.`);
+    logActivity(dp ? `«Безлимит устройств» ${act === 'confirm' ? 'подтверждён' : act === 'decline' ? 'отклонён' : '— возврат'}: ${who}, ${money(o.amount)} сом, код ${o.code}` : act === 'confirm' ? `Пополнение студии подтверждено: ${who}, ${money(o.amount)} сом → ${money(o.credits)} кр.` : act === 'decline' ? `Отклонено пополнение студии ${o.code}: ${who}` : `Возврат пополнения ${o.code}: списано ${money(r.creditsTaken || 0)} кр.`);
     loadTopups(S.topFilter);
   } catch (e) { alert('Ошибка: ' + e.message); loadTopups(S.topFilter); }
 };
@@ -1595,11 +1607,20 @@ window.changePassword = async function() {
   busy('pwSave', false, 'Сменить');
 };
 
+window.devPlusSet = async function(id, on) {
+  const u = S.students.find(s => s.id === id); if (!u) return;
+  if (!confirm(on ? `Включить «Безлимит устройств» для ${u.email}? До 3 устройств одновременно.` : `Выключить «Безлимит устройств» у ${u.email}?\nОстанутся 2 последних устройства и один активный вход — остальные входы закроются.`)) return;
+  try {
+    await studioApi('/devplus/admin', { uid: id, on });
+    logActivity(`${on ? 'Включён' : 'Выключен'} «Безлимит устройств»: ${u.email}`);
+    closeModal('modalStudentDetail'); await loadStudents(); openStudentDetail(id);
+  } catch (e) { alert('Ошибка: ' + e.message); }
+};
 window.resetDevice = async function(id) {
   const u = S.students.find(s => s.id === id); if (!u) return;
-  if (!confirm(`Сбросить устройства у ${u.email}? Оба места освободятся: ученик сможет войти с любых 2 устройств. Попытки с 3-го устройства тоже обнулятся.`)) return;
+  if (!confirm(`Сбросить устройства у ${u.email}? Все места освободятся: ученик сможет войти с любых ${devPlusOn(u) ? 3 : 2} устройств. Попытки сверх лимита тоже обнулятся.`)) return;
   try {
-    await updateDoc(doc(db, 'students', id), { slots: deleteField(), limitLog: deleteField(), limitTgAt: deleteField(), deviceId: deleteField(), deviceInfo: deleteField(), deviceBoundAt: deleteField(), deviceSelfChangedAt: deleteField(), loginLog: deleteField() });
+    await updateDoc(doc(db, 'students', id), { slots: deleteField(), sessions: deleteField(), limitLog: deleteField(), limitTgAt: deleteField(), deviceId: deleteField(), deviceInfo: deleteField(), deviceBoundAt: deleteField(), deviceSelfChangedAt: deleteField(), loginLog: deleteField() });
     logActivity(`Сброшены устройства: ${u.email}`);
     closeModal('modalStudentDetail'); await loadStudents(); openStudentDetail(id);
   } catch(e) { alert('Ошибка: ' + e.message); }

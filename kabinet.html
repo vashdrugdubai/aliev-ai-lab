@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&display=swap" rel="stylesheet">
 
 <!-- Firebase SDK -->
-<script src="onelogin.js?v=1215d"></script>
+<script src="onelogin.js?v=1218p"></script>
 <script src="kab-en.js?v=2"></script>
 <script src="/guard.js?v=2"></script>
 <script src="/free/free.js?v=2"></script>
@@ -231,17 +231,19 @@
       const d = snap.data();
       const stop = async () => { if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; } await signOut(auth); window._currentUser = null; };
       if (d.status === 'blocked') { await stop(); showBlocked('blocked', d.blockReason, d.blockAuto); return; }
-      if (d.sessionId === 'out') {   // «Выйти на этом устройстве» для этого же устройства — место освобождено
+      if (!OL.plusOn(d) && d.sessionId === 'out') {   // «Выйти на этом устройстве» для этого же устройства — место освобождено
         await stop(); OL.clearSid(); showPage('loginPage');
         document.getElementById('loginError').textContent = OL.t('out');
         OL.show('out', { onAgain: () => document.getElementById('loginEmail')?.focus() });
         return;
       }
       if (d.status === 'deleted') { await stop(); showPage('loginPage'); document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.'; return; }
-      if (d.sessionId && d.sessionId !== OL.sid()) {
+      // 18.12 «Безлимит устройств»: живы все входы из d.sessions; без опции — только последний (sessionId)
+      if (OL.plusOn(d) ? !OL.alive(d) : (d.sessionId && d.sessionId !== OL.sid())) {
+        const outHere = OL.plusOn(d) && !(d.slots || []).some(x => x.k === OL.deviceKey());   // с опцией: место этого устройства освобождено
         await stop(); OL.clearSid(); showPage('loginPage');
-        document.getElementById('loginError').textContent = OL.t('kicked');
-        OL.show('kicked', { onAgain: () => document.getElementById('loginEmail')?.focus() });
+        document.getElementById('loginError').textContent = OL.t(outHere ? 'out' : 'kicked');
+        OL.show(outHere ? 'out' : 'kicked', { onAgain: () => document.getElementById('loginEmail')?.focus() });
         return;
       }
       // 15.12: купил курс из бесплатного аккаунта — админ поднял тариф → перезагружаем кабинет, откроются модули
@@ -286,16 +288,16 @@
         if (lr.limit) { await signOut(auth); OL.clearSid(); showPage('loginPage'); OL.show('limit', { devices: lr.devices }); return; }
         writeSelf = !!lr.offline;
         if (lr.warn) setTimeout(() => OL.show('warn'), 300);
-      } else if (data.sessionId === 'out') {
+      } else if (!OL.plusOn(data) && data.sessionId === 'out') {
         await signOut(auth); OL.clearSid(); showPage('loginPage');
         document.getElementById('loginError').textContent = OL.t('out'); return;
-      } else if ((data.slots || []).length < 2 && !(data.slots || []).some(x => x.k === OL.deviceKey()) && data.sessionId === OL.sid()) {
+      } else if ((data.slots || []).length < OL.maxOf(data) && !(data.slots || []).some(x => x.k === OL.deviceKey()) && OL.alive(data)) {
         // вход сохранён с прошлой версии сайта, а место за этим устройством ещё не записано — занимаем его (новая сессия)
         const lr = await OL.login(user);
         if (lr.limit) { await signOut(auth); OL.clearSid(); showPage('loginPage'); OL.show('limit', { devices: lr.devices }); return; }
         writeSelf = !!lr.offline;
-      } else if (data.sessionId && data.sessionId !== OL.sid()) {
-        // пока страница была закрыта, вошли с другого устройства
+      } else if (OL.plusOn(data) ? !OL.alive(data) : (data.sessionId && data.sessionId !== OL.sid())) {
+        // пока страница была закрыта, вошли с другого устройства (с «Безлимитом» — этот вход закрыли в «Мои устройства»)
         await signOut(auth); OL.clearSid(); showPage('loginPage');
         document.getElementById('loginError').textContent = OL.t('kicked');
         OL.show('kicked'); return;
@@ -359,8 +361,12 @@
   function renderDevices(data) {
     const box = document.getElementById('devList'); if (!box) return;
     const u = window._currentUser; if (u && u.preview) { document.getElementById('devicesSection').style.display = 'none'; return; }
-    const me = OL.deviceKey(), slots = Array.isArray(data?.slots) ? data.slots : [];
-    document.getElementById('devCount').textContent = slots.length + ' из 2';
+    const me = OL.deviceKey(), slots = Array.isArray(data?.slots) ? data.slots : [], max = OL.maxOf(data);
+    document.getElementById('devCount').textContent = slots.length + ' из ' + max;
+    document.getElementById('devSub').innerHTML = OL.plusOn(data)
+      ? 'Курс открыт на <b>' + max + ' устройствах одновременно</b> — телефон, ноутбук и планшет работают вместе, без выхода. Чтобы войти с нового, выйдите здесь на одном из старых.'
+      : 'Курс открыт на 2 устройствах — например, телефон и ноутбук. Одновременно работает один вход: вход на другом устройстве закрывает этот. Чтобы войти с нового, выйдите здесь на одном из старых.';
+    renderDevPlus(data);
     let h = slots.map(d => {
       const t = devTypeOf(d), cur = d.k === me;
       const meta = ['Последний вход: ' + (cur ? 'сейчас' : (devWhen(d.last) || '—')), d.city].filter(Boolean).map(escH).join(' · ');
@@ -369,7 +375,7 @@
         <div class="dd-meta">${escH([d.os, d.br].filter(Boolean).join(' · '))}</div><div class="dd-meta">${meta}</div></div>
         <button class="dd-out" data-k="${escH(d.k)}" data-cur="${cur ? 1 : ''}" data-name="${escH(DEV_T[t] + ' · ' + [d.os, d.br].filter(Boolean).join(' · '))}">Выйти на этом устройстве</button></div>`;
     }).join('');
-    for (let i = slots.length; i < 2; i++) h += '<div class="dd-free">Свободное место</div>';
+    for (let i = slots.length; i < max; i++) h += '<div class="dd-free">Свободное место</div>';
     box.innerHTML = h;
   }
   document.addEventListener('click', async (e) => {
@@ -383,6 +389,56 @@
     if (r.self) return;   // своё устройство: сервер поставил sessionId 'out' — подписка покажет экран входа
     renderDevices({ slots: r.devices });
   });
+
+  // ── 18.12 «Безлимит устройств»: «С наставником»/«Мини-группа» — включено; «Базовый» — 990 сом через MBank QR, включает админ в /dubai ──
+  const DP_PRICE = 990, DP_TO = 'Акмарал А.';
+  let dpInfo = null, dpLoading = false, dpFor = '';
+  async function dpApi(path, body) {
+    const tk = await auth.currentUser.getIdToken();
+    const r = await fetch(OL.API + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + tk, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({})); j._status = r.status; return j;
+  }
+  function renderDevPlus(data) {
+    const box = document.getElementById('devPlus'); if (!box) return;
+    if (!data || data.plan === 'ddf' || data.plan === 'free' || (window._currentUser && window._currentUser.preview)) { box.innerHTML = ''; return; }
+    if (OL.plusOn(data)) {
+      const auto = ['mentor', 'group'].includes(data.plan) && data.devPlus !== true;
+      box.innerHTML = '<div class="dp-on">✨ <b>Безлимит устройств включён</b> — до 3 устройств одновременно' + (auto ? ' (входит в ваш тариф)' : '') + '.</div>';
+      return;
+    }
+    if (data.plan !== 'basic') { box.innerHTML = ''; return; }
+    const key = (data.devPlusOff ? 'off' : '') + (data.devPlusAt?.seconds || '');
+    if (!dpInfo || dpFor !== key) { if (!dpLoading) { dpLoading = true; dpApi('/devplus/info').then(j => { dpLoading = false; if (j._status === 200) { dpInfo = j; dpFor = key; renderDevPlus(window._currentUser?.data || data); } }).catch(() => { dpLoading = false; }); }
+      if (!dpInfo) { box.innerHTML = ''; return; } }
+    if (dpInfo.pending) { box.innerHTML = '<div class="dp-wait">⏳ Заявка на «Безлимит устройств» (' + dpInfo.pending.amount + ' сом, код <b>' + escH(dpInfo.pending.code) + '</b>) на проверке. Опция включится сама после подтверждения оплаты.</div>'; return; }
+    box.innerHTML = (dpInfo.declined ? '<div class="dp-wait" style="color:#f0b08a">Прошлая заявка отклонена' + (dpInfo.declined.note ? ': ' + escH(dpInfo.declined.note) : '') + '. Если оплата была — напишите нам в WhatsApp.</div>' : '')
+      + '<button class="dp-btn" id="dpBuy">📲 Безлимит устройств — ' + DP_PRICE + ' сом</button><div class="dp-s">До 3 устройств одновременно: телефон, ноутбук и планшет работают вместе, без выхода на других. Оплата один раз.</div>';
+    document.getElementById('dpBuy').onclick = () => openDevPlusPay();
+  }
+  function openDevPlusPay() {
+    const code = (dpInfo && dpInfo.code) || '', qr = !dpInfo || !dpInfo.mbank || dpInfo.mbank.qr !== false;
+    const ov = document.createElement('div'); ov.id = 'dpModal'; ov.className = 'dp-ov';
+    ov.innerHTML = '<div class="dp-card" role="dialog"><h3>📲 Безлимит устройств</h3><div class="dp-sub">До 3 устройств одновременно, без выхода на других. Оплата один раз.</div>'
+      + (qr ? '<img class="dp-qr" alt="MBank QR" src="' + OL.API + '/course/qr" onerror="this.style.display=\'none\'">' : '')
+      + '<div class="dp-step">1. Отсканируйте QR в приложении MBank</div>'
+      + '<div class="dp-row"><span>2. Сумма</span><b>' + DP_PRICE + ' сом</b></div>'
+      + '<div class="dp-row"><span>Получатель</span><b>' + escH(DP_TO) + '</b></div>'
+      + '<div class="dp-step" style="margin-top:10px">3. В комментарии к переводу укажите код</div><div class="dp-code">' + escH(code) + '</div>'
+      + '<div class="dp-err" id="dpErr"></div><button class="dp-btn" id="dpPaid" style="width:100%">Я оплатил</button><button class="dp-sec" id="dpClose">Закрыть</button></div>';
+    document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+    document.getElementById('dpClose').onclick = close;
+    document.getElementById('dpPaid').onclick = async function () {
+      this.disabled = true; this.textContent = 'Отправляем…';
+      try {
+        const j = await dpApi('/devplus/order', {});
+        if (j._status !== 200) throw new Error(j.error || j._status);
+        dpInfo = Object.assign({}, dpInfo, j.already ? {} : { pending: { order: j.order, amount: j.amount, code: j.code } });
+        close(); renderDevPlus(window._currentUser?.data);
+      } catch (e) { this.disabled = false; this.textContent = 'Я оплатил'; document.getElementById('dpErr').textContent = 'Не получилось отправить заявку. Проверьте интернет и попробуйте ещё раз.'; }
+    };
+  }
 
   function loadDashboard(email, data) {
     // 18.12 DDF Staff: кабинет на English по умолчанию (переключатель 🇷🇺/🇬🇧 над плеером сохраняется)
@@ -1156,6 +1212,22 @@
   .dd-out:disabled { opacity: .5; cursor: default; }
   .dd-free { display: flex; align-items: center; justify-content: center; padding: 14px; border-radius: 12px; border: 1px dashed rgba(78,205,196,.2); color: #3f6270; font-size: 13px; min-height: 58px; }
   .dd-msg { font-size: 12px; color: #f08a8a; margin-top: 10px; min-height: 0; }
+  .dp-box:empty { display: none; }
+  .dp-box { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(78,205,196,.12); }
+  .dp-on { font-size: 13.5px; color: #c0f0ec; } .dp-on b { color: #4ecdc4; }
+  .dp-wait { font-size: 13px; color: #c8dde4; line-height: 1.55; margin-bottom: 8px; }
+  .dp-btn { background: linear-gradient(135deg,#4ecdc4,#2a9d8f); color: #001014; border: 0; border-radius: 10px; padding: .75rem 1.2rem; font: 600 14px 'DM Sans',sans-serif; cursor: pointer; }
+  .dp-btn:disabled { opacity: .5; cursor: default; }
+  .dp-s { font-size: 12.5px; color: #5d7f8c; line-height: 1.5; margin-top: 8px; }
+  .dp-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(2,6,9,.82); display: flex; align-items: center; justify-content: center; padding: 16px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .dp-card { background: #0b1820; border: 1px solid rgba(78,205,196,.25); border-radius: 18px; max-width: 380px; width: 100%; max-height: 92vh; overflow: auto; padding: 22px 20px 16px; color: #e3f1f4; font-family: 'DM Sans',sans-serif; }
+  .dp-card h3 { margin: 0 0 6px; font-size: 19px; } .dp-sub { font-size: 13px; color: #8fb2bd; margin-bottom: 12px; line-height: 1.45; }
+  .dp-qr { display: block; width: 210px; height: 210px; object-fit: contain; margin: 4px auto 12px; background: #fff; border-radius: 14px; padding: 8px; }
+  .dp-step { font-size: 13.5px; color: #c8dde4; margin: 4px 0; }
+  .dp-row { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 7px 0; border-bottom: 1px solid rgba(78,205,196,.1); color: #8fb2bd; } .dp-row b { color: #e3f1f4; }
+  .dp-code { font: 700 20px ui-monospace,Menlo,monospace; letter-spacing: 1px; text-align: center; background: rgba(78,205,196,.1); border: 1px dashed rgba(78,205,196,.4); border-radius: 10px; padding: 8px; margin: 6px 0 12px; color: #4ecdc4; user-select: all; }
+  .dp-err { font-size: 12.5px; color: #f08a8a; min-height: 0; margin-bottom: 6px; }
+  .dp-sec { display: block; width: 100%; margin-top: 8px; background: transparent; color: #8fb2bd; border: 1px solid rgba(78,205,196,.2); border-radius: 10px; padding: .65rem; font: 500 14px 'DM Sans',sans-serif; cursor: pointer; }
   @media (max-width: 700px) { .dash-devices-wrap { padding: 0 1.2rem 2.5rem; } .dash-devices { padding: 1.1rem; } .dd-list { grid-template-columns: 1fr; } .dd-item { flex-wrap: wrap; } .dd-out { width: 100%; } }
   .dash-bal { max-width: 980px; margin: .7rem auto 0; display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; padding: .8rem 1.2rem; border-radius: 14px; border: 1px solid rgba(78,205,196,.2); background: rgba(10,22,32,.6); color: #cfd8da; font-size: 14px; }
   .dash-bal b { color: #fff; font-weight: 600; }
@@ -1638,9 +1710,10 @@
   <section class="dash-devices-wrap" id="devicesSection">
     <div class="dash-devices">
       <div class="dd-head"><div class="dd-t">🔐 Мои устройства <span id="devCount" class="dd-n"></span></div>
-        <div class="dd-s">Курс открыт на 2 устройствах — например, телефон и ноутбук. Чтобы войти с нового, выйдите здесь на одном из старых.</div></div>
+        <div class="dd-s" id="devSub">Курс открыт на 2 устройствах — например, телефон и ноутбук. Чтобы войти с нового, выйдите здесь на одном из старых.</div></div>
       <div id="devList" class="dd-list"></div>
       <div id="devMsg" class="dd-msg"></div>
+      <div id="devPlus" class="dp-box"></div>
     </div>
   </section>
 

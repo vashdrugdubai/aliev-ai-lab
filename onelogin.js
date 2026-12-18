@@ -3,29 +3,31 @@
    сразу завершает старый. Устройство считается по системе, экрану и часовому поясу (не по браузеру и не по адресу сайта):
    Safari/Chrome/приватный режим на одном телефоне — одно устройство, переезд на свой домен ничего не меняет.
    15.12 (решение автора): не больше 2 устройств (телефон + ноутбук). С 3-го войти нельзя — окно «выйдите на одном из них в кабинете
-   или напишите в WhatsApp», автору — Telegram. Место освобождает ученик в кабинете («Мои устройства») или админ («Сбросить устройства»). */
+   или напишите в WhatsApp», автору — Telegram. Место освобождает ученик в кабинете («Мои устройства») или админ («Сбросить устройства»).
+   18.12 «Безлимит устройств» (тарифы «С наставником», «Мини-группа» — сами; «Базовый» — за 990 сом): до 3 устройств,
+   все входы живут одновременно (students.sessions). Число мест приходит с сервера (max), тексты подставляют его. */
 (function () {
   const API = 'https://api.alievai.com';
   const WA = 'https://wa.me/971589300286';
   const SID = '_asid', DK = '_adk';
   const T = {
     ru: { kicked: 'Вы вошли на другом устройстве. Здесь вход завершён.',
-      warn: 'Это ваше <b>2-е устройство из 2</b>. С третьего войти не получится — сначала выйдите на одном из этих в кабинете → «Мои устройства».',
-      warnT: 'Новое устройство', limitT: 'У вас уже 2 устройства',
+      warn: 'Это ваше <b>{n}-е устройство из {n}</b>. С {n1}-го войти не получится — сначала выйдите на одном из этих в кабинете → «Мои устройства».',
+      warnT: 'Новое устройство', limitT: 'У вас уже {n} устройства',
       limit: 'Выйдите на одном из них в кабинете (раздел «Мои устройства») или напишите нам в WhatsApp.',
       out: 'Вы вышли на этом устройстве. Место освобождено.',
       phone: 'Телефон', tablet: 'Планшет', pc: 'Компьютер', blockT: 'Аккаунт временно заблокирован', blockS: 'Напишите администратору.',
       reason: 'Причина: ', wa: 'Написать в WhatsApp', ok: 'Понятно', login: 'Войти снова' },
     ky: { kicked: 'Сиз башка түзмөктөн кирдиңиз. Бул жерде кирүү аяктады.',
-      warn: 'Бул сиздин <b>2 түзмөктүн 2-си</b>. Үчүнчүсүнөн кире албайсыз — адегенде кабинеттеги «Менин түзмөктөрүм» бөлүмүндө булардын биринен чыгыңыз.',
-      warnT: 'Жаңы түзмөк', limitT: 'Сизде 2 түзмөк бар',
+      warn: 'Бул сиздин <b>{n} түзмөктүн {n}-си</b>. {n1}-түзмөктөн кире албайсыз — адегенде кабинеттеги «Менин түзмөктөрүм» бөлүмүндө булардын биринен чыгыңыз.',
+      warnT: 'Жаңы түзмөк', limitT: 'Сизде {n} түзмөк бар',
       limit: 'Кабинетте («Менин түзмөктөрүм») алардын биринен чыгыңыз же бизге WhatsApp аркылуу жазыңыз.',
       out: 'Бул түзмөктөн чыктыңыз. Орун бошотулду.',
       phone: 'Телефон', tablet: 'Планшет', pc: 'Компьютер', blockT: 'Аккаунт убактылуу бөгөттөлдү', blockS: 'Администраторго жазыңыз.',
       reason: 'Себеби: ', wa: 'WhatsApp аркылуу жазуу', ok: 'Түшүндүм', login: 'Кайра кирүү' },
     en: { kicked: 'You signed in on another device. This session has ended.',
-      warn: 'This is your <b>2nd device of 2</b>. A third one will not be able to sign in — first sign out on one of these in your account → “My devices”.',
-      warnT: 'New device', limitT: 'You already have 2 devices',
+      warn: 'This is your <b>device {n} of {n}</b>. Device {n1} will not be able to sign in — first sign out on one of these in your account → “My devices”.',
+      warnT: 'New device', limitT: 'You already have {n} devices',
       limit: 'Sign out on one of them in your account (“My devices”) or message us on WhatsApp.',
       out: 'You signed out on this device. The slot is free.',
       phone: 'Phone', tablet: 'Tablet', pc: 'Computer', blockT: 'Account temporarily blocked', blockS: 'Please contact the administrator.',
@@ -37,7 +39,13 @@
     return /^ky/.test(s) ? 'ky' : /^en/.test(s) ? 'en' : 'ru';
   }
   let L = lang();
-  const t = (k) => (T[L] || T.ru)[k];
+  let MAX = 2;   // мест у ученика: 2, с «Безлимитом устройств» — 3 (приходит с сервера в ответе входа)
+  const t = (k) => String((T[L] || T.ru)[k] || '').replace(/\{n1\}/g, MAX + 1).replace(/\{n\}/g, MAX);
+  // вход sid ещё жив? (как на сервере: обычный режим — последний вход; с опцией — любой из students.sessions)
+  const PLUS_PLANS = ['mentor', 'group'];
+  const plusOn = (d) => !!d && !d.devPlusOff && (d.devPlus === true || PLUS_PLANS.includes(d.plan));
+  const maxOf = (d) => (plusOn(d) ? 3 : 2);
+  function alive(d, s) { s = s || sid(); if (!s) return false; if (d.sessionId === s) return true; return plusOn(d) && !!d.sessions && Object.values(d.sessions).includes(s); }
 
   function info() {
     const ua = navigator.userAgent;
@@ -71,7 +79,7 @@
   async function login(user) {
     const s = newSid(); const i = info();
     const r = await call('/auth/login', await user.getIdToken(), { sid: s, k: deviceKey(), os: i.os, br: i.br, t: i.t });
-    r.sid = s; return r;
+    r.sid = s; if (r.max) MAX = r.max; return r;
   }
   // «Выйти на этом устройстве» (кабинет): освобождает место. {ok,self,devices} | {offline,status}
   async function release(user, k) { return call('/auth/release', await user.getIdToken(), { sid: sid(), k }); }
@@ -91,7 +99,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let last = null;
   function show(kind, opt = {}) {
-    last = [kind, opt];
+    last = [kind, opt]; if (opt.max) MAX = opt.max;
     if (!document.getElementById('olCss')) { const st = document.createElement('style'); st.id = 'olCss'; st.textContent = CSS; document.head.appendChild(st); }
     let box = document.getElementById('olBox'); if (!box) { box = document.createElement('div'); box.id = 'olBox'; document.body.appendChild(box); }
     box.setAttribute('role', 'dialog'); box.dataset.kind = kind;
@@ -99,7 +107,7 @@
     if (kind === 'warn') h = `<div class="ol-i">🔐</div><h3>${t('warnT')}</h3><p>${t('warn')}</p><button class="ol-b ol-ok" data-a="close">${t('ok')}</button>`;
     else if (kind === 'limit') h = `<div class="ol-i">📵</div><h3>${t('limitT')}</h3>`
       + (opt.devices && opt.devices.length ? `<div class="ol-d">${opt.devices.map((d) => `<div>${ICON[d.t] || '💻'} <b>${esc(t(d.t) || '')}</b> · ${esc(devName(d))}</div>`).join('')}</div>` : '')
-      + `<p>${t('limit')}</p><a class="ol-b ol-wa" href="${WA}?text=${encodeURIComponent('Здравствуйте! Не могу войти в кабинет: пишет «У вас уже 2 устройства».')}" target="_blank" rel="noopener">${t('wa')}</a><button class="ol-b ol-2" data-a="close">${t('ok')}</button>`;
+      + `<p>${t('limit')}</p><a class="ol-b ol-wa" href="${WA}?text=${encodeURIComponent('Здравствуйте! Не могу войти в кабинет: пишет «У вас уже ' + MAX + ' устройства».')}" target="_blank" rel="noopener">${t('wa')}</a><button class="ol-b ol-2" data-a="close">${t('ok')}</button>`;
     else if (kind === 'out') h = `<div class="ol-i">✅</div><h3>${t('out')}</h3><p></p><button class="ol-b ol-ok" data-a="again">${t('login')}</button>`;
     else if (kind === 'kicked') h = `<div class="ol-i">📱</div><h3>${t('kicked')}</h3><p></p><button class="ol-b ol-ok" data-a="again">${t('login')}</button>`;
     else h = `<div class="ol-i">🔒</div><h3>${t('blockT')}</h3><p>${opt.reason ? t('reason') + '<b>' + esc(opt.reason) + '</b><br>' : ''}${t('blockS')}</p>`
@@ -115,5 +123,5 @@
   }
   function hide() { const b = document.getElementById('olBox'); if (b) b.remove(); }
 
-  window.OneLogin = { login, check, release, ICON, devName, sid, newSid, clearSid: () => ls.del(SID), deviceKey, info, t, show, hide, lang: () => L, API, WA };
+  window.OneLogin = { alive, plusOn, maxOf, setMax: (n) => { MAX = n; }, login, check, release, ICON, devName, sid, newSid, clearSid: () => ls.del(SID), deviceKey, info, t, show, hide, lang: () => L, API, WA };
 })();
