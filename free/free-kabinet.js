@@ -7,6 +7,8 @@
   var API = 'https://api.alievai.com';
   var DAY = 24 * 3600e3;
   var CLIP = '/free/urok5-geroy.mp4', POSTER = '/free/urok5-geroy.jpg';
+  var CLIP_EN = '/free/urok5-hero-en.mp4?v=1219', POSTER_EN = '/free/urok5-hero-en.jpg?v=1219';   // EN-режим кабинета: английский отрывок урока 5 (26 сек)
+  function isEn() { try { return localStorage.getItem('kabLang') === 'en'; } catch (e) { return false; } }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ms(v) { if (!v) return 0; if (typeof v.toMillis === 'function') return v.toMillis(); if (v.seconds) return v.seconds * 1000; var n = Date.parse(v); return isNaN(n) ? 0 : n; }
   function token() { var fb = window._fb; return fb && fb.auth && fb.auth.currentUser ? fb.auth.currentUser.getIdToken() : Promise.resolve(''); }
@@ -48,12 +50,13 @@
     if (!l || !l.free || !u || !window.isFree(u.data)) return;
     var box = document.getElementById('lessonVideo'); if (!box) return;
     var el = document.createElement('div'); el.id = 'freeNext'; el.className = 'free-next';
-    el.innerHTML = '<div class="fn-kick">Что дальше · урок 5</div>'
-      + '<div class="fn-title">Твой герой оживает в студии</div>'
-      + '<div class="fn-sub">Отрывок из урока 5: загружаешь картинку героя — через пару минут он двигается. Это ждёт тебя в курсе.</div>'
-      + '<div class="fn-vbox"><video class="fn-video" src="' + CLIP + '" poster="' + POSTER + '" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video></div>'
-      + '<button class="fn-go" type="button" onclick="openTariffs()">Продолжить курс →</button>'
-      + '<div class="fn-note">Урок 1 остаётся у тебя. После покупки остальные уроки откроются в этом же кабинете — логин и пароль прежние.</div>';
+    var en = isEn();
+    el.innerHTML = '<div class="fn-kick">' + (en ? 'What’s next · Lesson 5' : 'Что дальше · урок 5') + '</div>'
+      + '<div class="fn-title">' + (en ? 'Your hero comes to life in the studio' : 'Твой герой оживает в студии') + '</div>'
+      + '<div class="fn-sub">' + (en ? 'A clip from Lesson 5: upload a picture of your hero, and a couple of minutes later it moves. This is waiting for you in the course.' : 'Отрывок из урока 5: загружаешь картинку героя — через пару минут он двигается. Это ждёт тебя в курсе.') + '</div>'
+      + '<div class="fn-vbox"><video class="fn-video" src="' + (en ? CLIP_EN : CLIP) + '" poster="' + (en ? POSTER_EN : POSTER) + '" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video></div>'
+      + '<button class="fn-go" type="button" onclick="openTariffs()">' + (en ? 'Continue the course →' : 'Продолжить курс →') + '</button>'
+      + '<div class="fn-note">' + (en ? 'Lesson 1 stays yours. After purchase, the other lessons open in this same account with the same login and password.' : 'Урок 1 остаётся у тебя. После покупки остальные уроки откроются в этом же кабинете — логин и пароль прежние.') + '</div>';
     box.insertAdjacentElement('afterend', el);
     var v = el.querySelector('video'); v.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     v.addEventListener('ended', function () { el.classList.add('fn-done'); });
@@ -76,9 +79,10 @@
     if (old) return;
     var grid = document.getElementById('modulesGrid'); if (!grid) return;
     var el = document.createElement('div'); el.id = 'freeRemind'; el.className = 'free-remind';
-    el.innerHTML = '<img src="' + POSTER + '" alt="">'
-      + '<div class="fr-txt"><div class="fr-t">Продолжим? Следующий шаг — твой герой</div><div class="fr-s">В уроке 5 он оживает в студии за пару минут. Курс откроется в этом же кабинете.</div></div>'
-      + '<div class="fr-btns"><button class="fn-go" type="button" onclick="openTariffs()">Продолжить курс →</button><button class="fr-x" type="button" aria-label="Скрыть">Позже</button></div>';
+    var en = isEn();
+    el.innerHTML = '<img src="' + (en ? POSTER_EN : POSTER) + '" alt="">'
+      + '<div class="fr-txt"><div class="fr-t">' + (en ? 'Shall we continue? Next step: your hero' : 'Продолжим? Следующий шаг — твой герой') + '</div><div class="fr-s">' + (en ? 'In Lesson 5 it comes to life in the studio in a couple of minutes. The course opens in this same account.' : 'В уроке 5 он оживает в студии за пару минут. Курс откроется в этом же кабинете.') + '</div></div>'
+      + '<div class="fr-btns"><button class="fn-go" type="button" onclick="openTariffs()">' + (en ? 'Continue the course →' : 'Продолжить курс →') + '</button><button class="fr-x" type="button" aria-label="' + (en ? 'Hide' : 'Скрыть') + '">' + (en ? 'Later' : 'Позже') + '</button></div>';
     grid.parentNode.insertBefore(el, grid);
     el.querySelector('.fr-x').onclick = function () { el.remove(); try { localStorage.setItem('_frHide_' + u.uid, String(Date.now())); } catch (e) {} post('/free/remind-seen').catch(function () {}); d.freeRemindSeenAt = new Date(); };
     function hidden() { try { return !!localStorage.getItem('_frHide_' + u.uid); } catch (e) { return false; } }
