@@ -541,7 +541,7 @@ button:disabled{opacity:.35;cursor:default}
     <div class="form-group" style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="lHwReview" style="width:auto"><label for="lHwReview" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">ДЗ на разбор («Мини-группа» и «С наставником» сдают мне; без галочки — «Отметить выполненным»)</label></div>
     <div class="form-group" style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="lFree" style="width:auto"><label for="lFree" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">🆓 Бесплатный урок — открыт всем после регистрации («Смотреть первый урок бесплатно»)</label></div>
     <div class="form-group"><label>Шпаргалка / промпты (у ученика есть кнопка «Скопировать»)</label><textarea id="lCheat" rows="5" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea></div>
-    <details style="margin:.4rem 0 .8rem"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">🇬🇧 Тексты на English (видят сотрудники DDF при английском языке; пусто — русский текст)</summary>
+    <details style="margin:.4rem 0 .8rem"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">🇬🇧 Тексты на English (видят сотрудники DDF; переводит сервер автоматически, правка руками — автоперевод урок больше не трогает)</summary>
       <div class="form-group" style="margin-top:.6rem"><label>Название (English, необязательно — иначе из программы сайта)</label><input id="lTitleEn" maxlength="200"></div>
       <div class="form-group"><label>Описание под видео (English)</label><textarea id="lDescEn" rows="3"></textarea></div>
       <div class="form-group"><label>Домашнее задание (English)</label><textarea id="lHomeworkEn" rows="3"></textarea></div>
@@ -1765,6 +1765,8 @@ window.saveLesson = async function() {
     if (S.editLessonId) {
       const old = S.lessons.find(x => x.id === S.editLessonId);
       if (old.module !== data.module) data.num = lessonsOf(data.module).length + 1;
+      // 18.12: English поправлен руками → автоперевод (сервер, Haiku) этот урок больше не трогает
+      if ([['descriptionEn', 'descriptionEn'], ['homeworkEn', 'homeworkEn'], ['cheatsheetEn', 'cheatsheetEn']].some(([k]) => String(old[k] || '').trim() !== String(data[k] || '').trim())) data.enManual = true;
       await updateDoc(doc(db, 'lessons', S.editLessonId), data);
       Object.assign(old, data);
       logActivity(`Изменён урок: ${data.title}`);

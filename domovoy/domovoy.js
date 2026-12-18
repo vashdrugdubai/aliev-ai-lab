@@ -22,6 +22,14 @@
     setTimeout(function nx() { var k = q.shift(); if (!k) return; var i = new Image(); i.src = src(k); setTimeout(nx, 2500); }, 3500); })();
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function lang() { try { var l = localStorage.getItem('lang'); return (l === 'ky' || l === 'en') ? l : 'ru'; } catch (e) { return 'ru'; } }
+  // 18.12 DDF Staff: сотрудник Dubai Duty Free (тариф ddf) — Домовой на English, без тарифов, оплаты и MBank.
+  // Флаг aal_ddf ставит кабинет (kab-en.js) и страница /ddf; на сервере тариф проверяется по входу (токен), флаг только для текстов.
+  function ddf() { try { var u = window._currentUser; if (u && u.data && u.data.plan) return u.data.plan === 'ddf'; return localStorage.getItem('aal_ddf') === '1'; } catch (e) { return false; } }
+  function L() { return ddf() ? T.ddf : T[lang()]; }
+  function idTok() {
+    var F = 'https://www.gstatic.com/firebasejs/10.12.0/';
+    return import(F + 'firebase-app.js').then(function (A) { if (!A.getApps().length) return ''; return import(F + 'firebase-auth.js').then(function (U) { var u = U.getAuth(A.getApp()).currentUser; return u ? u.getIdToken() : ''; }); }).catch(function () { return ''; });
+  }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function one(a) { return Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : a; }
 
@@ -63,6 +71,16 @@
         ['Do I need experience?', 'No. The course starts from zero: every tool is shown on a screen recording.'],
         ['Paying from another country', 'Message Aibek on WhatsApp — we’ll suggest a convenient way to pay.', 'wa']] }
   };
+  T.ddf = Object.assign({}, T.en, {
+    hi: ['Oh, a new face from Dubai Duty Free! Go on, surprise me…', 'Why just stand there? Your cartoon won’t make itself!', 'I’ve lived here for 300 years and you’re still thinking… Just ask!', 'AI video? I could teach even grandpa. Well, almost.', 'Lesson 1 is waiting. I’ll keep an eye on you 👀'],
+    first: 'Well, hello! I’m Domovoy: 300 years in this house, I know everything about the course. Tap a question or type your own: lessons, the studio, signing in, language.',
+    chips: [
+      ['What do I get?', 'For Dubai Duty Free staff the course is free: all 14 lessons (a 15–30 sec cartoon, a 1–2 minute film and a bonus on explainer videos), 100 free credits in ALIEV AI Studio and a certificate after all lessons.'],
+      ['How do I sign in?', 'Go to alievai.com/ddf, enter your @dubaidutyfree.com email and open the login link we send you. No password needed. Open the link on the same device; if it’s not in your inbox, check Junk. The course works on up to 2 devices.'],
+      ['How do I change the language?', 'Open any lesson and tap 🇬🇧 English or 🇷🇺 Russian above the video. The lessons and the account switch together. A few lessons may play in Russian with English subtitles until the English version is ready.'],
+      ['What is the studio?', 'ALIEV AI Studio is our AI video studio right on the site: templates, your own characters and voices. You have 100 free credits; tap “Studio” at the top of your account. Same login.'],
+      ['Do I need experience?', 'No. The course starts from zero: every tool is shown on a screen recording.'],
+      ['Is it really free?', 'Yes. For DDF staff the course is free: no payment, no card.']] });
 
   var css = '\
 #dmv{position:fixed;left:0;bottom:calc(6px + var(--dmvb,0px));z-index:900;--h:150px;height:var(--h);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;will-change:transform}\
@@ -203,20 +221,20 @@
     stand: function () { act = 'stand'; pose('stand'); mode([]); face(false); later(idle, 2500); },
     sit: function () { act = 'sit'; pose('sit'); face(false); mode([]); later(idle, rnd(5000, 9000)); },
     sleep: function () { act = 'sleep'; face(false); pose('doze', 1); mode([]); later(function () { pose('sleep'); root.classList.add('lying'); mode(['sleep']); }, 2600); later(function () { root.classList.remove('lying'); idle(); }, rnd(11000, 16000)); },
-    yawn: function () { act = 'yawn'; face(false); pose('yawn', 1); mode([]); say(T[lang()].yawn, 1800); later(idle, 1800); },
+    yawn: function () { act = 'yawn'; face(false); pose('yawn', 1); mode([]); say(L().yawn, 1800); later(idle, 1800); },
     ball: function () { act = 'ball'; lastBall = Date.now(); face(false); pose('ball', 1); mode([]); later(function () { pose('joy', 1); }, 3050); later(idle, 4550); },
     joy: function () { act = 'joy'; face(false); pose('joy', 1); mode([]); later(idle, 1550); },
-    beard: function () { act = 'beard'; face(false); pose('beard', 1); mode([]); say(T[lang()].hmm, 2000); later(idle, 3000); },
+    beard: function () { act = 'beard'; face(false); pose('beard', 1); mode([]); say(L().hmm, 2000); later(idle, 3000); },
     look: function () { act = 'look'; face(false); pose('look', 1); mode([]); later(idle, 2050); },
     turn: function () { act = 'turn'; face(false); pose('turn', 1); mode([]); later(idle, 1900); },
-    hat: function () { act = 'hat'; face(false); pose('hat', 1); mode([]); later(function () { say(T[lang()].oops, 1500); }, 500); later(idle, 1300); },
+    hat: function () { act = 'hat'; face(false); pose('hat', 1); mode([]); later(function () { say(L().oops, 1500); }, 500); later(idle, 1300); },
     hop: function () { act = 'hop'; face(false); pose('hop', 1); mode([]); later(idle, 1350); },
-    dance: function () { act = 'dance'; face(false); pose('dance', 1); mode(['dance']); say(T[lang()].dance, 2000); later(idle, 2100); },
+    dance: function () { act = 'dance'; face(false); pose('dance', 1); mode(['dance']); say(L().dance, 2000); later(idle, 2100); },
     trip: function () { var s = freeSpots().filter(function (p) { return Math.abs(p - x) > 160; }); if (!s.length) return B.walk(); var t = s[Math.floor(Math.random() * s.length)];
-      walkTo((x + t) / 2, function () { act = 'trip'; pose('stumble'); face(t < x); mode(['trip']); later(function () { say(T[lang()].oops, 1500); face(false); pose('shy', 1); mode([]); later(function () { walkTo(t); }, 1350); }, 1100); }); },
+      walkTo((x + t) / 2, function () { act = 'trip'; pose('stumble'); face(t < x); mode(['trip']); later(function () { say(L().oops, 1500); face(false); pose('shy', 1); mode([]); later(function () { walkTo(t); }, 1350); }, 1100); }); },
     wave: function () { act = 'wave'; face(false); pose('wave', 1); mode(['wave']); later(idle, 2600); },
     perch: function () { var c = perchCand(); if (!c) return B.sit(); walkTo(c.px, function () { jumpUp(c.el); }); },
-    tongue: function () { act = 'tongue'; face(false); pose('tongue', 1); mode([]); say(one(T[lang()].idle), 3200); later(function () { pose('stand'); }, 1750); later(function () { act = 'idle'; B.walk(); }, 3000); }
+    tongue: function () { act = 'tongue'; face(false); pose('tongue', 1); mode([]); say(one(L().idle), 3200); later(function () { pose('stand'); }, 1750); later(function () { act = 'idle'; B.walk(); }, 3000); }
   };
   // между прогулками — мелочи на месте
   var PLAN = [['look', 22], ['beard', 14], ['yawn', 10], ['turn', 10], ['hat', 8], ['hop', 8], ['joy', 8], ['dance', 10], ['trip', 6], ['wave', 4]];
@@ -268,7 +286,7 @@
     var ty = edgeY(el); if (ty < 40) return idle();
     act = 'perch'; perchEl = el; face(false); mode([]); pose('hop', 1);
     later(function () { y = edgeY(el); place(x, 420, 'cubic-bezier(.3,1.4,.5,1)'); }, 250);
-    later(function () { if (perchEl !== el) return; pose('sit'); say(T[lang()].hmm, 1500); }, 750);
+    later(function () { if (perchEl !== el) return; pose('sit'); say(L().hmm, 1500); }, 750);
     later(function () { if (perchEl === el) jumpDown(); }, rnd(9000, 16000));
   }
   function jumpDown() { if (!perchEl) return; perchEl = null; act = 'stroll'; pose('hop', 1); y = 0; place(x, 420, 'cubic-bezier(.5,0,.7,.4)'); later(function () { act = 'idle'; idle(); }, 600); }
@@ -309,7 +327,7 @@
   var serverLeft = null; function left() { return serverLeft != null ? serverLeft : Math.max(0, LIMIT - used()); }
 
   function texts() {
-    var t = T[lang()];
+    var t = L();
     chat.querySelector('.hd b').textContent = t.title; chat.querySelector('.hd small').textContent = t.sub;
     inp.placeholder = t.ph; form.querySelector('button').setAttribute('aria-label', t.send);
     var a = chat.querySelector('.ft a'); a.href = WA; a.textContent = 'WhatsApp';
@@ -320,13 +338,13 @@
   }
   function msg(txt, cls, extra) {
     var d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = txt;
-    if (extra === 'wa' || extra === 'limit') { var a = document.createElement('a'); a.className = 'act'; a.href = WA; a.target = '_blank'; a.rel = 'noopener'; a.textContent = T[lang()].wa; d.appendChild(document.createElement('br')); d.appendChild(a); }
-    if (extra === 'plans' && document.getElementById('plans')) { var b = document.createElement('button'); b.className = 'act g'; b.textContent = T[lang()].show; b.onclick = function () { closeChat(); document.getElementById('plans').scrollIntoView({ behavior: 'smooth' }); }; d.appendChild(document.createElement('br')); d.appendChild(b); }
+    if (extra === 'wa' || extra === 'limit') { var a = document.createElement('a'); a.className = 'act'; a.href = WA; a.target = '_blank'; a.rel = 'noopener'; a.textContent = L().wa; d.appendChild(document.createElement('br')); d.appendChild(a); }
+    if (extra === 'plans' && document.getElementById('plans')) { var b = document.createElement('button'); b.className = 'act g'; b.textContent = L().show; b.onclick = function () { closeChat(); document.getElementById('plans').scrollIntoView({ behavior: 'smooth' }); }; d.appendChild(document.createElement('br')); d.appendChild(b); }
     ms.appendChild(d); ms.scrollTop = ms.scrollHeight; return d;
   }
   function thumbs() { clear(); face(false); mode([]); var j = Math.random() < .35; pose(j ? 'joy' : 'thumbs', 1); later(function () { if (open) idle(); }, j ? 1550 : 2600); }
   function ask(q, ci) {
-    if (busy) return; var t = T[lang()]; msg(q, 'u');
+    if (busy) return; var t = L(); msg(q, 'u');
     if (ci != null) { var c = t.chips[ci]; setTimeout(function () { msg(c[1], 'b', c[2]); thumbs(); }, 350); return; }
     if (left() <= 0) { msg(t.limit, 'b', 'limit'); return; }
     busy = true; var th = msg(t.think, 'b t');
@@ -337,26 +355,26 @@
       msg(r.a || t.err, 'b', r.wa ? 'wa' : null); if (r.a && !r.off) { hist.push({ q: q, a: r.a }); if (hist.length > 3) hist.shift(); }
       if (r.a && !r.wa && !r.off) thumbs();
     };
-    if (API !== 'demo') fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, lang: lang(), page: location.pathname, hist: hist, dev: devId() }) }).then(function (r) { return r.json(); }).then(function (r) { if (r.error && !r.a && !r.limit) r = { a: t.err, wa: 1 }; done(r); }).catch(function () { done({ a: t.err, wa: 1 }); });
+    if (API !== 'demo') (ddf() ? idTok() : Promise.resolve('')).then(function (tk) { var h = { 'Content-Type': 'application/json' }; if (tk) h.Authorization = 'Bearer ' + tk; return fetch(API, { method: 'POST', headers: h, body: JSON.stringify({ q: q, lang: ddf() ? 'en' : lang(), page: location.pathname, hist: hist, dev: devId(), ddf: ddf() ? 1 : 0 }) }); }).then(function (r) { return r.json(); }).then(function (r) { if (r.error && !r.a && !r.limit) r = { a: t.err, wa: 1 }; done(r); }).catch(function () { done({ a: t.err, wa: 1 }); });
     else setTimeout(function () { done(demo(q)); }, 900);
   }
   function demo(q) {
     var s = q.toLowerCase();
     if (/(курс|урок|тариф|студи|оплат|mbank|кабинет|вход|оферт|сертиф|кредит|шаблон|course|lesson|plan|studio|pay|login|offer|сабак|төлө|кир)/.test(s))
       return { a: lang() === 'en' ? '(Demo) Here Claude Haiku answers in 3–4 sentences using the site, offer and FAQ texts.' : lang() === 'ky' ? '(Демо) Бул жерде Claude Haiku сайттын, оферттин жана FAQ тексттери боюнча 3–4 сүйлөм менен жооп берет.' : '(Демо) Здесь ответит Claude Haiku в 3–4 предложениях по текстам сайта, оферты и FAQ.' };
-    return { a: T[lang()].off, off: 1 };
+    return { a: L().off, off: 1 };
   }
 
   // нажатие: увеличивается, кивает «Что тебе?», бежит в угол, открывает чат
   function click() {
     if (open) return closeChat();
     clear(); act = 'what'; root.classList.remove('moving'); unperch();
-    place(x); pose('what', 1); face(false); mode(['big', 'nod']); say(T[lang()].what, 1400);
+    place(x); pose('what', 1); face(false); mode(['big', 'nod']); say(L().what, 1400);
     later(function () { mode([]); walkTo(home(), openChat, true); }, 1350);
   }
   function openChat() {
     open = true; texts(); width(); chat.style.setProperty('--cw', (w + 6) + 'px'); chat.style.setProperty('--ch', (root.getBoundingClientRect().height || 84) + 'px');
-    chat.classList.add('on'); if (!ms.children.length) msg(T[lang()].first, 'b'); idle();
+    chat.classList.add('on'); if (!ms.children.length) msg(L().first, 'b'); idle();
     chips.querySelectorAll('button').forEach(function (b, i) { setTimeout(function () { b.classList.add('hl'); setTimeout(function () { b.classList.remove('hl'); }, 380); }, 300 + i * 160); });
     if (!isTouch) setTimeout(function () { inp.focus(); }, 50);
   }
@@ -384,7 +402,7 @@
       pose('sit'); img.onload = function () { img.onload = null; place(home()); };
       idle();
       var seen = false; try { seen = sessionStorage.getItem('dmv_hi') === '1'; sessionStorage.setItem('dmv_hi', '1'); } catch (e) {}
-      if (!seen) later(function () { act = 'hi'; pose('wave', 1); mode(['wave']); say(one(T[lang()].hi), 5000); later(idle, 2600); }, 400);
+      if (!seen) later(function () { act = 'hi'; pose('wave', 1); mode(['wave']); say(one(L().hi), 5000); later(idle, 2600); }, 400);
     }, 2600);
   }
   var lastLang = lang(); setInterval(function () { var l = lang(); if (l !== lastLang) { lastLang = l; texts(); } }, 1000);

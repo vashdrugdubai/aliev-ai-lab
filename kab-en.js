@@ -127,8 +127,6 @@
   function start() {
     if (!on() || active) return;
     active = true; document.documentElement.lang = 'en'; document.title = 'ALIEV AI LAB · My course';
-    // Домовой отвечает про тарифы и оплату MBank — сотрудникам DDF это не нужно, прячем
-    var st = document.createElement('style'); st.textContent = '#dmv,#dmvTab,#dmvChat{display:none!important}'; document.head.appendChild(st);
     walk(document.body);
     obs = new MutationObserver(function (ms) {
       for (var i = 0; i < ms.length; i++) {
