@@ -1708,7 +1708,7 @@
 
 <div class="page" id="coursePage">
   <nav class="course-nav">
-    <button class="btn-back" onclick="showPage('dashboardPage')">← Назад</button>
+    <button class="btn-back" onclick="lessonBack()">← Назад</button>
     <div class="dash-logo">ALIEV AI LAB</div>
     <div style="display:flex;gap:6px;align-items:center"><a class="fu-club-btn sm" data-club href="#" target="_blank" rel="noopener" style="display:none">💬 Клуб</a><button class="fu-studio-btn sm" onclick="openStudio()">🎬 Студия</button></div>
   </nav>
@@ -1758,6 +1758,10 @@
 
   // ── Навигация ──
   function showPage(id) {
+    // 18.12: ушли со страницы урока — видео на паузу, позиция запомнена, плеер выгружен (звук точно стоп)
+    if (id !== 'coursePage' && window.stopLessonVideo) window.stopLessonVideo(true);
+    // шаг в истории: «Назад» в браузере / свайп на iPhone с урока ведёт в кабинет, а не с сайта
+    if (id === 'coursePage' && !(history.state && history.state.kabLesson)) { try { history.pushState({ kabLesson: 1 }, '', location.href); } catch (e) {} }
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.getElementById(id).classList.add('active');
 
@@ -2125,6 +2129,7 @@
       else fakeOn();
     };
     window._videoFsToggle = toggle;
+    window._videoFsExit = () => { if (box.classList.contains('fake-fs')) fakeOff(); else if (isFs()) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} };
     fs.onclick = (e) => { e.stopPropagation(); toggle(); };
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, label));
     if (!window._fakeFsEsc) { window._fakeFsEsc = true; document.addEventListener('keydown', e => { const b = document.querySelector('.lesson-video.fake-fs'); if (e.key === 'Escape' && b) { b.classList.remove('fake-fs'); document.body.classList.remove('fs-lock'); const f = b.querySelector('.video-fs'); if (f) f.textContent = '⛶'; } }); }
@@ -2211,16 +2216,66 @@
   }
   // правый клик, долгое нажатие и перетаскивание на видео урока — запрещены
   ['contextmenu', 'dragstart', 'selectstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#lessonVideo')) e.preventDefault(); }));
+  // ── 18.12: остановка видео урока при уходе (кнопка «Назад», назад в браузере/жест, другой урок, свёрнутая вкладка) ──
+  function getPos(k) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && v.s > 0 ? v.s : 0; } catch (e) { return 0; } }
+  function setPos(k, s, d) { try { if (!s || (d > 0 && s > d - 5)) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify({ s: Math.floor(s), t: Date.now() })); } catch (e) {} }
+  // unload=true — плеер выгружается целиком (iframe удаляется), иначе только пауза
+  window.stopLessonVideo = function (unload) {
+    const lp = window._lessonPlayer;
+    if (!lp) { document.querySelectorAll('#coursePage video').forEach(v => { try { v.pause(); } catch (e) {} }); return; }
+    const pos = window._lessonPos;
+    if (pos && pos.key === lp.posKey) setPos(pos.key, pos.s, pos.d);
+    try { lp.player && lp.player.pause(); } catch (e) {}
+    document.querySelectorAll('#coursePage video').forEach(v => { try { v.pause(); } catch (e) {} });
+    try { lp.iframe.contentWindow && lp.iframe.contentWindow.postMessage(JSON.stringify({ context: 'player.js', version: '0.0.11', method: 'pause' }), '*'); } catch (e) {}
+    if (unload) {
+      if (window._videoFsExit) try { window._videoFsExit(); } catch (e) {}
+      clearTimeout(window._viewFallback);
+      try { lp.iframe.src = 'about:blank'; } catch (e) {}
+      lp.iframe.remove();
+      window._lessonPlayer = null; window._lessonPos = null;
+      window._lessonUnloaded = lp.lesson;
+    }
+  };
+  // вернуть плеер урока (после возврата на вкладку из кэша браузера)
+  function restoreLessonVideo() {
+    const l = window._lessons && window._lessons[window._lessonIdx];
+    if (!window._lessonPlayer && l && document.getElementById('coursePage').classList.contains('active')) renderLessonVideo(l);
+  }
+  window.lessonBack = function () {
+    if (history.state && history.state.kabLesson) history.back();   // popstate сам покажет кабинет
+    else showPage('dashboardPage');
+  };
+  addEventListener('popstate', () => {
+    if (document.getElementById('coursePage').classList.contains('active') && !(history.state && history.state.kabLesson)) {
+      if (window._videoFsExit) try { window._videoFsExit(); } catch (e) {}
+      showPage('dashboardPage');
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) window.stopLessonVideo(false); });
+  addEventListener('pagehide', () => window.stopLessonVideo(true));
+  addEventListener('pageshow', (e) => { if (e.persisted) restoreLessonVideo(); });
+
   function addVideoShield(box, iframe, lesson) {
     const sh = document.createElement('div');
     sh.className = 'video-shield';
     sh.style.cssText = 'position:absolute;left:0;right:0;top:0;bottom:64px;z-index:3;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:transparent';
     box.appendChild(sh);
     let player = null, playing = false;
+    const posKey = 'kabPos:' + (iframe.dataset.vid || lesson.id);
+    window._lessonPlayer = { iframe, lesson, posKey, get player() { return player; } };
     loadPlayerJs().then(() => {
-      if (!window.playerjs) return;
+      if (!window.playerjs || !iframe.isConnected) return;
       player = new playerjs.Player(iframe);
       player.on('ready', () => {
+        // 18.12: продолжить с того места, где ученик остановился
+        let resumed = false;
+        const resume = () => { if (resumed) return; resumed = true; const pos = getPos(posKey); if (pos > 3) try { player.setCurrentTime(pos); } catch (e) {} };
+        resume();
+        player.on('play', () => { if (!resumed) resume(); if (window._lessonPlayer?.iframe !== iframe || !iframe.isConnected || document.hidden || !document.getElementById('coursePage').classList.contains('active')) try { player.pause(); } catch (e) {} });
+        let lastSave = 0;
+        player.on('timeupdate', (t) => { if (t && t.seconds > 0) { window._lessonPos = { key: posKey, s: t.seconds, d: t.duration }; if (Date.now() - lastSave > 3000) { lastSave = Date.now(); setPos(posKey, t.seconds, t.duration); } } });
+        player.on('ended', () => setPos(posKey, 0, 0));
         clearTimeout(window._viewFallback);
         // «Просмотрен» — когда досмотрел ~90%
         player.on('timeupdate', (t) => { if (t && t.duration > 0 && t.seconds / t.duration >= 0.9 && window._lessons && window._lessons[window._lessonIdx] === lesson) markViewed(lesson.id); });
@@ -2287,6 +2342,7 @@
   };
   function renderLessonVideo(l) {
     const box = document.getElementById('lessonVideo');
+    if (window.stopLessonVideo) window.stopLessonVideo(true);
     box.innerHTML = '';
     // 16.12: язык видео. English и есть videoEn — английское видео; нет — русское с английскими субтитрами (если есть дорожка) и пометкой
     const en = kabLang() === 'en', vid = en && l.videoEn ? l.videoEn : l.videoId;
@@ -2298,6 +2354,7 @@
       // Полноэкранный режим делаем у контейнера (кнопка ⛶), чтобы водяной знак оставался поверх видео
       // Без picture-in-picture и fullscreen в allow и без allowfullscreen: плеер не может сам уйти в полный экран
       // или «картинку в картинке» (там водяного знака нет). iPhone: playsinline + disableIosPlayer — без нативного плеера iOS.
+      f.dataset.vid = vid;
       f.setAttribute('allow', 'accelerometer; gyroscope; encrypted-media');
       f.removeAttribute('allowfullscreen');
       f.setAttribute('loading', 'lazy');
@@ -2581,7 +2638,7 @@
   function hide() {
     was = [];
     document.querySelectorAll('video,audio').forEach(function (m) {
-      if (!m.paused) was.push(m);
+      if (!m.paused && !(m.closest && m.closest('#coursePage'))) was.push(m);   // ролики урока при возврате сами не запускаем
       try { m.pause(); } catch (e) {}
       m.muted = true;
     });
