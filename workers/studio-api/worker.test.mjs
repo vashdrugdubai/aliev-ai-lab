@@ -1408,6 +1408,11 @@ await t('18.12 «Безлимит устройств» для «Базового
   eq([store['students/s1'].data.devPlus, store['studio_payments/' + o.order].data.status], [true, 'paid']); eq(store['studio_users/s1'], undefined, 'кредиты не начисляются');
   eq((await (await W.fetch(req('/admin/pay/confirm', { order: o.order }, 'admin'), env)).json()).ok, false, 'повтор');
   i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq([i.on, i.max, i.canBuy], [true, 3, false]);
+  // вход, сделанный ещё без опции (A0 на k1), не выбивается входом с другого устройства после включения
+  put('students/s1', { ...store['students/s1'].data, sessionId: 'A0', sessionDev: 'k1', slots: [{ k: 'k1', last: new Date().toISOString() }], sessions: {} });
+  eq((await (await W.fetch(req('/auth/login', { sid: 'B0', k: 'k2' }, 'stu'), env)).json()).ok, true);
+  eq([mod.sessAlive(store['students/s1'].data, 'A0'), mod.sessAlive(store['students/s1'].data, 'B0')], [true, true], 'старый вход перенесён');
+  put('students/s1', { ...store['students/s1'].data, slots: [], sessions: {}, sessionId: '', sessionDev: '' });
   for (const [sid, k] of [['A', 'k1'], ['B', 'k2'], ['C', 'k3']]) eq((await (await W.fetch(req('/auth/login', { sid, k }, 'stu'), env)).json()).ok, true);
   store['students/s1'].data.slots.forEach((d, i) => { d.last = new Date(Date.now() - (3 - i) * 60e3).toISOString(); });   // C — самый свежий
   // выключить в /dubai: остаются 2 последних устройства и один вход

@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-18.115';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-18.116';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -468,7 +468,8 @@ async function authLogin(env, D, me, b, cf, ctx) {
       return { status: 200, body: { limit: true, max, plus, devices: slotsOut(st.slots) } };
     }
     const f = { slots: st.slots, devices: mergeDevices(s.data.devices, dev, where, now), lastLogin: { at: new Date(now), os: dev.os, br: dev.br, t: dev.t, ...where }, lastLoginAt: new Date(now), sessionId: sid, sessionDev: dev.k };
-    if (plus) { const old = sessMap(s.data), keep = new Set(st.slots.map((d) => d.k)); f.sessions = Object.fromEntries([...Object.entries(old).filter(([k]) => keep.has(k) && k !== dev.k), [dev.k, sid]]); }
+    // прежний живой вход (с тех пор, как опции ещё не было: только sessionId/sessionDev) тоже переносим в sessions — его не выбивает
+    if (plus) { const old = { ...(s.data.sessionDev && s.data.sessionId && s.data.sessionId !== 'out' ? { [s.data.sessionDev]: s.data.sessionId } : {}), ...sessMap(s.data) }, keep = new Set(st.slots.map((d) => d.k)); f.sessions = Object.fromEntries([...Object.entries(old).filter(([k]) => keep.has(k) && k !== dev.k), [dev.k, sid]]); }
     try { await D.commit([upd(`students/${me.uid}`, f, { merge: true, updateTime: s.updateTime })]); }
     catch (e) { if (e.status === 400 || e.status === 409) continue; throw e; }
     // warn: только что заняли последнее место — ученик видит «это 2-е из 2»
