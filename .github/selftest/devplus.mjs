@@ -22,7 +22,7 @@ async function device(name, viewport, token) {
   }, token);
   return page;
 }
-const onDash = (p) => p.evaluate(() => document.getElementById('dashboardPage')?.classList.contains('active') && !!window._currentUser && !document.getElementById('olBox'));
+const onDash = (p) => p.evaluate(() => document.getElementById('dashboardPage')?.classList.contains('active') && !!window._currentUser && (document.getElementById('olBox')?.dataset.kind || 'warn') === 'warn');   // окно «N-е устройство из N» — подсказка, не выход
 const waitDash = (p) => p.waitForFunction(() => document.getElementById('dashboardPage')?.classList.contains('active') && window._currentUser?.data, null, { timeout: 40000 });
 const box = (p) => p.evaluate(() => document.getElementById('olBox')?.dataset.kind || '');
 const txt = (p, id) => p.evaluate((i) => document.getElementById(i)?.textContent || '', id);
