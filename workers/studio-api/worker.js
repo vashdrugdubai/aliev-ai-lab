@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-18.116';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-18.117';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1476,7 +1476,8 @@ async function refundJob(env, D, uid, id, doc, reason, err) {
 }
 
 // Списать кредиты и создать документы задач атомарно (условие updateTime на документе пользователя).
-async function chargeAndCreate(D, uid, total, jobs, free) {
+// extra: доп. записи в том же коммите (18.12: «Резюме» — метка оплаченного стиля с mustNotExist, двойной клик не спишет дважды)
+async function chargeAndCreate(D, uid, total, jobs, free, extra = []) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const u = await D.get(`studio_users/${uid}`);
     const credits = Number(u?.data.credits || 0);
@@ -1486,6 +1487,7 @@ async function chargeAndCreate(D, uid, total, jobs, free) {
                         : upd(`studio_users/${uid}`, { credits: credits - total }, { mustNotExist: true }));
     jobs.forEach(({ id, data }) => { w.push(upd(jobPath(uid, id), data), upd(`studio_active/${id}`, { uid, at: new Date() })); });
     if (!free) w.push(upd(`studio_users/${uid}/history/${jobs[0].data.group}`, { kind: 'generation', credits: -total, group: jobs[0].data.group, at: new Date() }));
+    w.push(...extra);
     try { await D.commit(w); return free ? credits : credits - total; } catch (e) { if (e.status !== 400 && e.status !== 409) throw e; }
   }
   throw new Error('busy');
@@ -3146,7 +3148,8 @@ export default {
         const id = newId('t');
         // списываем заранее по длине текста; при ошибке возвращаем
         const fakeJob = [{ id, data: { uid: me.uid, group: id, kind: 'tts', status: 'submitted', credits: price, free: me.admin, createdAt: new Date() } }];
-        try { await chargeAndCreate(D, me.uid, price, fakeJob, me.admin); }
+        let left;
+        try { left = await chargeAndCreate(D, me.uid, price, fakeJob, me.admin); }
         catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: price, credits: e.credits }, origin); throw e; }
         try {
           const vid = await ensureVoice(env, D, String(b.voice || ''), b.owner || null, b.name);
@@ -3155,7 +3158,7 @@ export default {
           await env.MEDIA.put(key, r.audio, { httpMetadata: { contentType: 'audio/mpeg' } });
           const d = await D.get(jobPath(me.uid, id));
           await D.commit([upd(jobPath(me.uid, id), { status: 'succeeded', audioKey: key, chars: r.chars, costUsd: Math.round(r.chars * XI_USD_PER_CHAR * 10000) / 10000 }, { merge: true, updateTime: d.updateTime }), del(`studio_active/${id}`)]);
-          return json(200, { url: '/m/' + key, chars: r.chars, charged: me.admin ? 0 : price, ...(me.admin ? { costUsd: r.chars * XI_USD_PER_CHAR } : {}) }, origin);
+          return json(200, { url: '/m/' + key, chars: r.chars, charged: me.admin ? 0 : price, credits: left, ...(me.admin ? { costUsd: r.chars * XI_USD_PER_CHAR } : {}) }, origin);
         } catch (e) {
           const d = await D.get(jobPath(me.uid, id)); await refundJob(env, D, me.uid, id, d, 'tts: ' + e.message);
           return json(502, { error: 'tts_failed', detail: e.message.slice(0, 200) }, origin);
@@ -3235,9 +3238,12 @@ export default {
         if (me.admin || await D.get(`studio_users/${me.uid}/cvx/${st}`)) return json(200, { ok: true, charged: 0 }, origin);
         const price = (await cvPrices(D)).pdf, id = newId('cv');
         let left;
-        try { left = await chargeAndCreate(D, me.uid, price, [{ id, data: { uid: me.uid, group: id, kind: 'cv', mode: 'pdf', style: st, status: 'succeeded', credits: price, free: false, createdAt: new Date() } }], false); }
-        catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: price, credits: e.credits }, origin); throw e; }
-        await D.commit([upd(`studio_users/${me.uid}/cvx/${st}`, { at: new Date(), credits: price, job: id }), del(`studio_active/${id}`)]);
+        try { left = await chargeAndCreate(D, me.uid, price, [{ id, data: { uid: me.uid, group: id, kind: 'cv', mode: 'pdf', style: st, status: 'succeeded', credits: price, free: false, createdAt: new Date() } }], false,
+          [upd(`studio_users/${me.uid}/cvx/${st}`, { at: new Date(), credits: price, job: id }, { mustNotExist: true })]); }   // 18.12: стиль открывается в том же коммите, что и списание
+        catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: price, credits: e.credits }, origin);
+          if (e.message === 'busy' && await D.get(`studio_users/${me.uid}/cvx/${st}`)) return json(200, { ok: true, charged: 0 }, origin);   // второй клик: стиль уже открыт первым
+          throw e; }
+        try { await D.commit([del(`studio_active/${id}`)]); } catch (e) {}
         return json(200, { ok: true, charged: price, credits: left }, origin);
       }
       // ИИ: parse (текст или файл PDF/фото старого резюме) | improve (улучшить и перевести) | letter (сопроводительное письмо) | tailor (под вакансию)

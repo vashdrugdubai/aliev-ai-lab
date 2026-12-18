@@ -650,6 +650,19 @@ await t('Резюме: цены в настройках, письмо 29, под
   r = await (await W.fetch(req('/cv/unlock', { style: 'neon' }, 'admin'), env)).json(); eq(r.charged, 0);
   r = await (await W.fetch(req('/cv/ai', { mode: 'tailor', cv: CVR, vacancy: 'x' }, 'admin'), env)).json(); eq(r.charged, 0);
 });
+await t('18.12 списания только по балансу на сервере: цена и баланс из браузера не учитываются; двойной клик «Резюме» списывает один раз', async () => {
+  reset(); put('studio_users/u1', { credits: 100 });
+  // два одновременных «Скачать PDF» одного стиля → списано один раз
+  const [a, b] = await Promise.all([W.fetch(req('/cv/unlock', { style: 'fru' }, 'user'), env), W.fetch(req('/cv/unlock', { style: 'fru' }, 'user'), env)]);
+  const ra = await a.json(), rb = await b.json();
+  eq([ra.charged + rb.charged, cr('u1')], [49, 51]);
+  // клиент присылает свою «цену» и «баланс» — сервер их игнорирует
+  const r = await W.fetch(req('/cv/ai', { mode: 'letter', lang: 'ru', cv: { name: 'A' }, price: 0, credits: 99999, charged: 0 }, 'user'), env);
+  eq(cr('u1') <= 51, true);
+  put('studio_users/u1', { credits: 5 });
+  const j = await W.fetch(req('/cv/unlock', { style: 'neon', price: 0, credits: 99999 }, 'user'), env);
+  eq([j.status, cr('u1')], [402, 5], 'мало кредитов на сервере → 402, ничего не списано');
+});
 await t('бюджет BytePlus: админ ставит лимит и «уже потрачено», /me показывает остаток; новый месяц — счёт с нуля', async () => {
   reset(); put('studio_meta/byteplus', { budgetUsd: 50, month: '2026-11', monthUsd: 49, alertedMonth: '2026-11' });
   eq((await (await W.fetch(req('/me'), env)).json()).byteplus.leftUsd, 50, 'прошлый месяц не считается');
