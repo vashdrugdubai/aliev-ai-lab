@@ -123,5 +123,32 @@
   }
   function hide() { const b = document.getElementById('olBox'); if (b) b.remove(); }
 
-  window.OneLogin = { alive, plusOn, maxOf, setMax: (n) => { MAX = n; }, login, check, release, ICON, devName, sid, newSid, clearSid: () => ls.del(SID), deviceKey, info, t, show, hide, lang: () => L, API, WA };
+  // 18.12: «Выйти» стирает всё, что сайт сохранил об ученике на этом устройстве: вход Firebase (localStorage, sessionStorage, IndexedDB —
+  // студия и кабинет держат его в разных местах), сессию, баланс студии, резюме, имя для «Работ учеников», позиции уроков, заказ курса
+  // (в нём ключ, по которому видны логин и пароль), почту DDF. Остаются только настройки устройства: язык, ключ устройства _adk, Домовой.
+  const WIPE_KEYS = [SID, 'st_bal', 'studio_cv_v2', 'showName', 'aal_order', 'ddfEmail', 'ddfName'];
+  const WIPE_PRE = ['kabPos:', '_pwAsked_', '_frHide_', 'aal_h_'];
+  function wipe(app) {
+    const tail = ':' + (app || '[DEFAULT]');
+    const mine = (k) => k.startsWith('firebase:') && k.endsWith(tail);
+    for (const st of [localStorage, sessionStorage]) {
+      try { Object.keys(st).filter((k) => mine(k) || WIPE_KEYS.includes(k) || WIPE_PRE.some((p) => k.startsWith(p))).forEach((k) => st.removeItem(k)); } catch (e) {}
+    }
+    try { sessionStorage.removeItem('mb_idea'); } catch (e) {}
+    // IndexedDB: убираем только записи этого входа (не всю базу — вход админа в /dubai хранится там же под другим именем)
+    return new Promise((res) => {
+      const done = () => res(); setTimeout(done, 1500);
+      try {
+        const rq = indexedDB.open('firebaseLocalStorageDb'); rq.onerror = done;
+        rq.onupgradeneeded = () => { try { rq.transaction.abort(); } catch (e) {} done(); };   // базы нет — не создаём
+        rq.onsuccess = () => { const db = rq.result; try {
+          const tx = db.transaction('firebaseLocalStorage', 'readwrite'), os = tx.objectStore('firebaseLocalStorage'), g = os.getAllKeys();
+          g.onsuccess = () => { (g.result || []).filter((k) => typeof k === 'string' && mine(k)).forEach((k) => os.delete(k)); };
+          tx.oncomplete = tx.onerror = tx.onabort = () => { try { db.close(); } catch (e) {} done(); };
+        } catch (e) { try { db.close(); } catch (x) {} done(); } };
+      } catch (e) { done(); }
+    });
+  }
+
+  window.OneLogin = { wipe, alive, plusOn, maxOf, setMax: (n) => { MAX = n; }, login, check, release, ICON, devName, sid, newSid, clearSid: () => ls.del(SID), deviceKey, info, t, show, hide, lang: () => L, API, WA };
 })();

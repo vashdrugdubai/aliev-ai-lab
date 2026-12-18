@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&display=swap" rel="stylesheet">
 
 <!-- Firebase SDK -->
-<script src="onelogin.js?v=1218p"></script>
+<script src="onelogin.js?v=1218w"></script>
 <script src="kab-en.js?v=2"></script>
 <script src="/guard.js?v=2"></script>
 <script src="/free/free.js?v=3"></script>
@@ -257,11 +257,15 @@
   window.doLogout = async function() {
     if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; }
     OL.clearSid();
-    await signOut(auth);
+    try { await Promise.race([signOut(auth), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
     showPage('loginPage');
     document.getElementById('btn-login-text').textContent = 'Войти';
     document.getElementById('loginEmail').value = '';
     document.getElementById('loginPass').value = '';
+    // 18.12: стираем всё сохранённое об ученике на устройстве (вход и в кабинете, и в студии, баланс, резюме, позиции уроков…)
+    // и перезагружаем страницу, чтобы в памяти/на странице не осталось уроков и данных прошлого входа
+    try { if (OL.wipe) await OL.wipe(); } catch (e) {}
+    location.replace(location.pathname);
   };
 
   // ── Слушаем auth state (при обновлении страницы) ──

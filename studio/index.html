@@ -1307,8 +1307,8 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 
 <div class="toast" id="toast"></div>
 
-<script src="cv.js?v=2"></script>
-<script src="../onelogin.js?v=1218p"></script>
+<script src="cv.js?v=3"></script>
+<script src="../onelogin.js?v=1218w"></script>
 <script src="/guard.js?v=2"></script>
 <script>
 /* ═════════ ТЕКСТЫ RU / KY / EN ═════════ */
@@ -2992,11 +2992,13 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
   window.addEventListener('error', e => { lastErr = e.message || lastErr; });
   window.addEventListener('unhandledrejection', e => { lastErr = String(e.reason && (e.reason.code || e.reason.message) || e.reason); });
   // «Выйти» работает всегда, даже если Firebase не загрузился: чистим сохранённый вход и перезагружаем
-  const hardLogout = () => {
-    try { Object.keys(localStorage).filter(k => k.startsWith('firebase:')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-    try { Object.keys(sessionStorage).filter(k => k.startsWith('firebase:')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
-    try { indexedDB.deleteDatabase('firebaseLocalStorageDb'); } catch (e) {}
-    try { localStorage.removeItem('_asid'); localStorage.removeItem('st_bal'); } catch (e) {}
+  // 18.12: общий OneLogin.wipe — вход (localStorage + IndexedDB), баланс st_bal, резюме, имя, позиции уроков, заказ курса; вход админа /dubai не трогаем
+  const hardLogout = async () => {
+    try { if (window.OneLogin && OneLogin.wipe) await OneLogin.wipe(); else {
+      Object.keys(localStorage).filter(k => k.startsWith('firebase:') || ['_asid','st_bal','studio_cv_v2','showName'].includes(k)).forEach(k => localStorage.removeItem(k));
+      Object.keys(sessionStorage).filter(k => k.startsWith('firebase:')).forEach(k => sessionStorage.removeItem(k));
+      indexedDB.deleteDatabase('firebaseLocalStorageDb'); } } catch (e) {}
+    S.bal = 0; S.balReady = false;
     setTimeout(() => location.replace(location.pathname), 150);
   };
   window.doLogout = hardLogout;
@@ -3118,7 +3120,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
   } catch (e) { fail(e); }
 }
 </script>
-<script src="live.js?v=bal3"></script>
+<script src="live.js?v=bal4"></script>
 <script>
 /* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */
 (function () {

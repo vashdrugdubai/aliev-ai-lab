@@ -24,6 +24,28 @@
   }
   LIVE.api = api;
 
+  /* 18.12: студия сразу показывает последний сохранённый баланс (st_bal), ещё до ответа сервера. Пока сервер не ответил (LIVE.on = false),
+     «Создать» и «Я оплатил(а)» НЕ уходят в прототип (он «списывал» только в браузере и показывал ненастоящий ролик) — ждём сервер.
+     Прототип остаётся только в локальном просмотре (localhost / file://). Списание и баланс всегда считает сервер. */
+  const PROTO = ['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'file:';
+  async function liveReady() {
+    if (LIVE.on) return true;
+    if (PROTO) return false;
+    toast(W('Загружаем баланс…', 'Баланс жүктөлүүдө…', 'Loading your balance…'));
+    for (let i = 0; i < 48 && !LIVE.on; i++) await new Promise((r) => setTimeout(r, 250));
+    if (LIVE.on) return true;
+    toast(W('Нет связи с сервером студии. Попробуйте ещё раз через минуту.', 'Студиянын серверине байланыш жок. Бир мүнөттөн кийин кайра аракет кылыңыз.', 'No connection to the studio server. Please try again in a minute.'));
+    return null;
+  }
+  // баланс с сервера → на экран и в st_bal (для мгновенного показа при следующем открытии)
+  function setBal(c) {
+    if (typeof c !== 'number' || !isFinite(c)) return;
+    S.bal = c; S.balReady = true; if (LIVE.me) LIVE.me.credits = c;
+    try { localStorage.setItem('st_bal', JSON.stringify({ u: window.myUid ? window.myUid() : '', c })); } catch (e) {}
+    renderBal(); try { renderBalance(); } catch (e) {}
+  }
+  LIVE.setBal = setBal;
+
   /* ── цены: каталог и формула в index.html (price), здесь только наценка ученика с сервера ── */
   window.voiceCost = voiceCost = function () {
     const n = voChars(); if (S.vo === 'model' || !n) return 0;
@@ -97,7 +119,7 @@
   }
   function whenOf(ts) { const d = (Date.now() - Date.parse(ts)) / 864e5; return d < 0.05 ? 'min_ago' : d < 1 ? 'today' : 'yest'; }
   async function loadLib() {
-    try { const j = await api('/jobs'); S.bal = j.credits; S.lib = (j.jobs || []).filter((x) => x.kind !== 'tts' && x.kind !== 'cv').map(toLib); renderLib(); renderBal(); renderBalance(); renderSummary(); } catch (e) {}
+    try { const j = await api('/jobs'); setBal(j.credits); S.lib = (j.jobs || []).filter((x) => x.kind !== 'tts' && x.kind !== 'cv').map(toLib); renderLib(); renderBal(); renderBalance(); renderSummary(); } catch (e) {}
   }
   const origRenderLib = window.renderLib;
   window.renderLib = renderLib = function () {
@@ -155,7 +177,7 @@
   const origStart = window.startGen, origCancel = window.cancelGen;
   window.startGen = startGen = async function () {
     if (S.tpl && tplSoon(S.tpl) && !(LIVE.me && LIVE.me.admin)) { toast(soonMsg()); return; }
-    if (!LIVE.on) return origStart();
+    if (!LIVE.on) { const ok = await liveReady(); if (ok === false) return origStart(); if (!ok) return; }
     const idea = $('idea').value.trim();
     if (!idea && !S.custom) { toast(t('toast_empty')); $('idea').focus(); return; }
     const X = TEMPLATES.find((z) => z.id === S.tpl);
@@ -177,14 +199,14 @@
       try { r = await api('/jobs', { body }); }
       catch (e) {
         if (e.data && e.data.error === 'blocked') { showBlocked(e.data); return; }
-        if (e.status === 402) { toast(t('toast_low')); go('balance'); return; }
+        if (e.status === 402) { if (e.data) setBal(e.data.credits); toast(t('toast_low')); go('balance'); return; }   // баланс — как на сервере
         if (e.data && e.data.error === 'consent_required') { toast(t('face_ok')); return; }
         if (e.data && e.data.error === 'real_photo') { toast(t('real_photo')); return; }
         if (e.data && ['day_limit', 'day_cap', 'paused', 'kling_low'].includes(e.data.error)) { toast(t('lim_' + e.data.error)); return; }
         if (e.status === 429) { toast(W('Уже идут 4 ролика — дождитесь готовых.', '4 ролик даярдалып жатат — күтө туруңуз.', '4 videos already in progress.')); return; }
         toast(W('Ошибка сервера: ', 'Сервер катасы: ', 'Server error: ') + e.message); return;
       }
-      S.bal = r.credits; renderBal(); renderBalance();
+      setBal(r.credits);
       S.last = { idea, img: S.photos[0] || null, tpl: S.tpl || 'copydad', title, fmt: S.fmt, len: c.len, parts: c.parts, ar: S.ar, ratio: S.ratio, m: m.id, p: r.charged, jobs: r.jobs, t0: Date.now(), audio: [] };
       $('genSub').textContent = fmtName(S.fmt) + ' · ' + lenTxt() + ' · ' + mName(m) + ' · −' + num(r.charged) + ' ' + t('cr');
       go('gen'); voiceOver(S.last); poll(S.last);
@@ -233,10 +255,10 @@
     const L0 = S.out || {};
     try {
       const r = await api('/jobs', { body: { fromDraft: jobId } });
-      S.bal = r.credits; renderBal(); renderBalance();
+      setBal(r.credits);
       S.last = { ...L0, m: 'seed25', p: r.charged, jobs: r.jobs, t0: Date.now(), audio: [], video: null, videos: null, jobId: null };
       $('genSub').textContent = 'Seedance 2.5 · 720p · −' + num(r.charged) + ' ' + t('cr'); go('gen'); poll(S.last);
-    } catch (e) { if (e.status === 402) { toast(t('toast_low')); go('balance'); } else toast(e.message); }
+    } catch (e) { if (e.status === 402) { if (e.data) setBal(e.data.credits); toast(t('toast_low')); go('balance'); } else toast(e.message); }
   };
   /* ── результат: настоящее видео, части для автомонтажа, озвучка ── */
   const origShow = window.showResult;
@@ -268,7 +290,7 @@
     for (const ln of lines) {
       if (!ln.v) continue;
       try { const r = await api('/tts', { body: { text: ln.text, voice: ln.v.id, owner: ln.v.owner || null, name: ln.v.name, lang } });
-        L.audio.push(abs(r.url)); S.bal -= r.charged; renderBal(); }
+        L.audio.push(abs(r.url)); if (typeof r.credits === 'number') setBal(r.credits); else setBal(S.bal - (r.charged || 0)); }
       catch (e) { toast(W('Озвучка не получилась, кредиты за неё вернулись.', 'Үн коштоо болгон жок, кредиттер кайтты.', 'Voice-over failed, refunded.')); }
     }
   }
@@ -430,6 +452,7 @@
   };
   const origPayDone = window.payDone;
   window.payDone = payDone = async function () {
+    if (!LIVE.on && !PROTO && !(await liveReady())) return;
     if (!payLive()) return origPayDone();
     try {
       const ts = window.AALGuard ? await window.AALGuard.token('pay') : '';   // 15.12: невидимая проверка «я не робот»
@@ -448,7 +471,7 @@
     const host = document.querySelector('#v-balance .bal-grid > div'); if (!host) return;
     host.insertAdjacentHTML('beforeend', `<div class="panel bal-card" id="myPays" style="margin-top:1rem"><div class="lbl" style="margin:0">${esc(W('Мои оплаты', 'Менин төлөмдөрүм', 'My payments'))}</div>` +
       j.list.map((o) => { const s = PST[o.status] || ['', o.status, o.status, o.status]; return `<div class="eq">${s[0]} ${num(o.amount)} сом → ${num(o.credits)} кр. · ${esc(W(s[1], s[2], s[3]))}</div>`; }).join('') + '</div>');
-    if (j.list.some((o) => o.status === 'paid')) { try { const me = await api('/me'); S.bal = me.credits; renderBal(); renderBalance(); } catch (e) {} }
+    if (j.list.some((o) => o.status === 'paid')) { try { const me = await api('/me'); setBal(me.credits); } catch (e) {} }
   }
 
   /* ── админ: заявки MBank (подтвердить / отклонить / вернуть) и реквизиты + QR ── */

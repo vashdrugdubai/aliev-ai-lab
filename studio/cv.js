@@ -792,7 +792,7 @@ async function cvxAI(mode, payload, btn){
   if (!(window.LIVE && LIVE.on && LIVE.api)) { toast(CVX_W('ИИ работает после входа в студию','ИИ студияга киргенден кийин иштейт','AI works after you sign in to the studio')); return null; }
   const b = btn && $(btn); if (b) b.classList.add('cvx-busy'); toast(CVX_W('ИИ работает… 10–30 сек','ИИ иштеп жатат… 10–30 сек','AI is working… 10–30 sec'));
   try { const j = await LIVE.api('/cv/ai', { body: { mode, lang: S.cv.lang, ...payload } });
-    if (typeof j.credits === 'number') { S.bal = j.credits; if (LIVE.me) LIVE.me.credits = j.credits; renderBal(); }
+    if (typeof j.credits === 'number') { if (LIVE.setBal) LIVE.setBal(j.credits); else { S.bal = j.credits; if (LIVE.me) LIVE.me.credits = j.credits; renderBal(); } }
     return j;
   } catch (e) {
     toast(e.message === 'low_balance' ? CVX_W('Не хватает кредитов — пополните баланс','Кредит жетпейт — балансты толуктаңыз','Not enough credits — top up') : e.message === 'no_vacancy' ? CVX_W('Вставьте текст вакансии','Вакансиянын текстин коюңуз','Paste the vacancy text') : e.message === 'empty' ? CVX_W('Вставьте текст или загрузите файл','Текст коюңуз же файл жүктөңүз','Paste text or upload a file') : CVX_W('ИИ не ответил, кредиты вернулись. Попробуйте ещё раз','ИИ жооп берген жок, кредиттер кайтты. Дагы аракет кылыңыз','AI did not answer, credits returned. Try again'));
@@ -831,7 +831,7 @@ async function cvxDownload(){
   if (!(window.LIVE && LIVE.on && LIVE.api)) { toast(CVX_W('Оплата работает после входа в студию','Төлөм студияга киргенден кийин иштейт','Payment works after you sign in')); return; }
   const b = $('cvxPdfB'); if (b) b.classList.add('cvx-busy');
   try { const j = await LIVE.api('/cv/unlock', { body: { style: s.id } });
-    if (typeof j.credits === 'number') { S.bal = j.credits; if (LIVE.me) LIVE.me.credits = j.credits; renderBal(); }
+    if (typeof j.credits === 'number') { if (LIVE.setBal) LIVE.setBal(j.credits); else { S.bal = j.credits; if (LIVE.me) LIVE.me.credits = j.credits; renderBal(); } }
     if (!CVX_UN.includes(s.id)) CVX_UN.push(s.id);
     toast(j.charged ? CVX_W(`Стиль открыт: −${j.charged} кр.`,`Стиль ачылды: −${j.charged} кр.`,`Style unlocked: −${j.charged} cr.`) : CVX_W('Стиль уже открыт','Стиль мурунтан ачык','Style already unlocked'));
     cvxDraw(); cvPdf();
