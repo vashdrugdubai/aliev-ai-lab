@@ -76,6 +76,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url === 'https://ark.ap-southeast.bytepluses.com/api/v3/images/generations') { (calls.seedream ||= []).push(JSON.parse(opt.body)); return Response.json({ data: [{ url: 'https://cdn.example/toon.jpg' }] }); }
   if (url === 'https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode') { const b = JSON.parse(opt.body); (calls.oob ||= []).push({ auth: opt.headers.Authorization, body: b });
     return Response.json({ email: b.email, oobLink: 'https://aliev-ai-lab.firebaseapp.com/__/auth/action?apiKey=AIzaTEST&mode=signIn&oobCode=CODE-1&continueUrl=https://alievai.com/ddf&lang=en' }); }
+  if (url === 'https://identitytoolkit.googleapis.com/v1/projects/aliev-ai-lab/accounts:lookup' && JSON.parse(opt.body).email) { const e = JSON.parse(opt.body).email[0]; return Response.json(e === 'known@ddf.ae' ? { users: [{ localId: 'k1', email: e }] } : {}); }
   if (url === 'https://api.resend.com/emails') { const mb = JSON.parse(opt.body); if (String(mb.to).startsWith('busy')) return Response.json({ message: 'rate limit' }, { status: 429 });
     (calls.mail ||= []).push({ auth: opt.headers.Authorization, body: mb }); return Response.json({ id: 'm1' }); }
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
@@ -1528,7 +1529,7 @@ await t('19.12 DDF: ссылка входа своим письмом (Resend) �
   const r = await W.fetch(rq({ email: ' Omar.K@DDF.ae ', ts: 'good' }), env); eq(r.status, 200);
   const o = calls.oob.at(-1); eq([o.body.email, o.body.requestType, o.body.returnOobLink, o.body.continueUrl, o.auth], ['omar.k@ddf.ae', 'EMAIL_SIGNIN', true, 'https://alievai.com/ddf', 'Bearer AT']);
   const m = calls.mail.at(-1).body; eq([m.from, m.to[0]], ['ALIEV AI LAB <noreply@alievai.com>', 'omar.k@ddf.ae']);
-  const L = 'https://alievai.com/ddf?apiKey=AIzaTEST&oobCode=CODE-1&mode=signIn&lang=en';
+  const L = 'https://alievai.com/ddf?apiKey=AIzaTEST&oobCode=CODE-1&mode=signIn&lang=en&new=1';
   eq([m.text.includes(L), m.html.includes(L), /firebaseapp/.test(m.text + m.html)], [true, true, false], 'ссылка только на alievai.com');
   for (let i = 0; i < 2; i++) eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 200, '3 письма за 10 мин на адрес — можно');
   eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 429, '4-е за 10 мин — нет');
@@ -1583,6 +1584,14 @@ await t('19.12 DDF: общий офисный IP — /auth/human не режет
   for (let i = 0; i < 12; i++) await W.fetch(rq('user'), env);
   eq((await W.fetch(rq('user'), env)).status, 429, 'обычный: лимит IP/аккаунта');
   eq((await W.fetch(rq('ddfu'), env)).status, 200, 'DDF с того же IP — пускаем');
+});
+await t('19.12 DDF: в ссылке имя и «новый» — /ddf в другом браузере спрашивает только почту', async () => {
+  reset({ RESEND_API_KEY: 're_x' }); put('students/k1', { plan: 'ddf', email: 'known@ddf.ae', status: 'active' });
+  const rq = (body) => req('/ddf/link', body, null);
+  eq((await W.fetch(rq({ email: 'new1@ddf.ae', name: 'Omar  Khan' }), env)).status, 200);
+  eq(/&new=1&n=Omar%20Khan$/.test(calls.mail.at(-1).body.text.split('\n').find((x) => x.startsWith('https://alievai.com/ddf'))), true, 'новый с именем');
+  await W.fetch(rq({ email: 'new2@ddf.ae' }), env); eq(/lang=en&new=1$/m.test(calls.mail.at(-1).body.text), true, 'новый без имени');
+  await W.fetch(rq({ email: 'known@ddf.ae', name: 'X Y' }), env); eq(/lang=en$/m.test(calls.mail.at(-1).body.text), true, 'уже есть — без new и имени');
 });
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

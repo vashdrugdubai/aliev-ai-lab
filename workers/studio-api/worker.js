@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.132';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.133';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1026,9 +1026,10 @@ export const DDF_LINK_MAIL_10M = 3, DDF_LINK_MAIL_DAY = 10, DDF_LINK_ALL_DAY = 3
 // письма со ссылкой — только на @ddf.ae (и тестовый Gmail автора), решение автора 19.12
 // 19.12 (автор, вход с главной): ссылку шлём на @ddf.ae и @dubaidutyfree.com (оба домена DDF), лимиты те же
 export const isDdfLinkMail = (e) => isDdfMail(e);
-export const ddfLinkUrl = (oobLink) => { const u = new URL(oobLink), q = u.searchParams, code = q.get('oobCode'), key = q.get('apiKey');
+// 19.12 (автор: меньше шагов по ссылке в другом браузере): в ссылку кладём имя (n) и «новый сотрудник» (new=1) — /ddf спросит только почту
+export const ddfLinkUrl = (oobLink, x = {}) => { const u = new URL(oobLink), q = u.searchParams, code = q.get('oobCode'), key = q.get('apiKey');
   if (!code || !key) throw new Error('oob link');
-  return `https://alievai.com/ddf?apiKey=${encodeURIComponent(key)}&oobCode=${encodeURIComponent(code)}&mode=signIn&lang=en`; };
+  return `https://alievai.com/ddf?apiKey=${encodeURIComponent(key)}&oobCode=${encodeURIComponent(code)}&mode=signIn&lang=en${x.isNew ? '&new=1' : ''}${x.isNew && x.name ? '&n=' + encodeURIComponent(x.name) : ''}`; };
 export const ddfLinkMail = (link) => ({
   from: 'ALIEV AI LAB <noreply@alievai.com>',
   subject: 'Your sign-in link · ALIEV AI LAB for Dubai Duty Free',
@@ -1073,13 +1074,13 @@ async function ddfLink(req, env, D, origin, ctx) {
   if (l10.over) { await mark('limit_mail_10m'); return json(429, { error: 'too_many', wait: 10 }, origin); }
   if (lday.over) { await mark('limit_mail_day'); return json(429, { error: 'too_many', wait: 1440 }, origin); }
   if (lall.over) { await mark('limit_all'); return json(503, { error: 'mail_busy', by: 'limit' }, origin); }
-  const send = ddfLinkSend(env, D, email, ms, t0);
+  const send = ddfLinkSend(env, D, email, ms, t0, cleanName(b.name));
   if (ctx?.waitUntil) ctx.waitUntil(send); else await send;
   ms.reply = Date.now() - t0;
   const r = json(200, { ok: true }, origin); r.headers.set('Server-Timing', `check;dur=${ms.check}, total;dur=${ms.reply}`); return r;
 }
 // фон: ссылка (oob) у Firebase + письмо Resend. Сбой — отметка и Telegram автору (страница уже показала «Check your inbox»)
-async function ddfLinkSend(env, D, email, ms, t0) {
+async function ddfLinkSend(env, D, email, ms, t0, name = '') {
   const fail = async (step, code) => { console.log('ddf link', step, code); await ddfLinkMark(D, step, code, ms);
     await tgCourse(env, D, `⚠️ DDF: письмо со ссылкой входа НЕ ушло (${step}: ${String(code).slice(0, 80)})\n${email}`).catch(() => {}); };
   let link;
@@ -1090,7 +1091,11 @@ async function ddfLinkSend(env, D, email, ms, t0) {
       body: JSON.stringify({ requestType: 'EMAIL_SIGNIN', email, continueUrl: 'https://alievai.com/ddf', canHandleCodeInApp: true, returnOobLink: true, targetProjectId: PROJECT_ID }) });
     const j = await r.json().catch(() => ({})); ms.oob = Date.now() - t2;
     if (!r.ok || !j.oobLink) return fail('oob', r.status + ' ' + (j.error?.message || ''));
-    link = ddfLinkUrl(j.oobLink);
+    // уже есть карточка DDF-сотрудника? (учётка Firebase по почте → students/{uid}); сбой проверки — считаем новым
+    let isNew = true;
+    try { const lr = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + at }, body: JSON.stringify({ email: [email] }) });
+      const uid = (await lr.json().catch(() => ({}))).users?.[0]?.localId; if (uid && await D.get(`students/${uid}`)) isNew = false; } catch (e) {}
+    link = ddfLinkUrl(j.oobLink, { isNew, name });
   } catch (e) { return fail('oob', e.message); }
   const t3 = Date.now(), sent = await sendMail(env, email, ddfLinkMail(link)); ms.resend = Date.now() - t3; ms.total = Date.now() - t0;
   if (sent !== 'sent') return fail('resend', sent);
