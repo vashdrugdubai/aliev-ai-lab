@@ -1,7 +1,7 @@
 /* 19.12 общий космический фон сайта (просьба автора). Одна картинка на страницу, фиксированная, без анимаций и размытия.
    <html data-kf="kurs|studio|calm"> — какая картинка; затемнение --kf-dim: на уроках, формах, оплате и списках шаблонов 0.7.
    Картинки: /bg/<имя>.webp (ПК, 16:9) и /bg/<имя>-v.webp (телефон/портрет, 9:16). */
-html[data-kf]{--kf-img:url(/bg/kurs.webp);--kf-dim:.55;background:#000}
+html[data-kf]{--kf-img:url(/bg/kurs.webp);--kf-dim:.4;background:#000}
 html[data-kf=studio]{--kf-img:url(/bg/studio.webp)}
 html[data-kf=calm]{--kf-img:url(/bg/calm.webp)}
 @media (orientation:portrait){
