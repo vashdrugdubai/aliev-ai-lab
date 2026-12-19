@@ -1565,5 +1565,16 @@ await t('19.12 DDF: обнуление подаренных кредитов п�
   eq(Object.keys(store).filter((k) => k.startsWith('studio_credit_log/')).length, 2, 'журнал');
   eq(await mod.ddfCreditsZeroTick(env, D), null, 'второй раз не трогает'); eq(cr('a2'), 50);
 });
+await t('19.12 «удаляй»: тестовый DDF-вход +ddf удаляется целиком и разово, остальных не трогаем', async () => {
+  reset();
+  put('students/t1', { plan: 'ddf', name: 'Test', email: 'aybek.alliev+ddf@gmail.com', status: 'active' }); put('consents/t1', { name: 'Test' }); put('studio_users/t1', { credits: 0 });
+  put('students/o1', { plan: 'ddf', name: 'Omar', email: 'omar@ddf.ae', status: 'active' }); put('consents/o1', { name: 'Omar' });
+  put('students/a1', { plan: 'basic', name: 'A', email: 'aybek.alliev@gmail.com' });
+  const gone = []; const D = await mkD(); const r = await mod.ddfTestDelTick(env, D, async (uid) => { gone.push(uid); });
+  eq([r.length, gone], [1, ['t1']]);
+  eq([!!store['students/t1'], !!store['consents/t1'], !!store['studio_users/t1'], !!store['students/o1'], !!store['consents/o1'], !!store['students/a1']], [false, false, false, true, true, true]);
+  eq(/тестовый вход aybek.alliev\+ddf@gmail.com удалён/.test(tg.at(-1)), true);
+  eq(await mod.ddfTestDelTick(env, D, async () => {}), null, 'второй раз ничего');
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

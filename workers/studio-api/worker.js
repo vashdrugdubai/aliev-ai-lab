@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.130';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.131';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1119,6 +1119,29 @@ export async function ddfCreditsReportTick(env, D) {
 }
 /* 19.12 11:21 «ок» автора: уже начисленные DDF-кредиты обнулить. Разово: снимаем остаток подаренных (не больше начисленного —
    если сотрудник докупил сам, купленное остаётся), запись в историю и журнал, итог автору в Telegram. */
+/* 19.12 автор «удаляй»: тестовый DDF-вход aybek.alliev+ddf@gmail.com убираем целиком — карточка ученика, подпись правил,
+   карточка студии и учётка Firebase. Только этот адрес, только plan ddf, разово (флаг studio_meta/ddftest-del), итог в TG. */
+export const DDF_TEST_DEL = 'aybek.alliev+ddf@gmail.com';
+export async function ddfTestDelTick(env, D, delAuth) {
+  if (await D.get('studio_meta/ddftest-del')) return null;
+  const st = (await D.listAll('students')).filter((s) => String(s.data.email || '').toLowerCase() === DDF_TEST_DEL && s.data.plan === 'ddf');
+  const done = [];
+  for (const s of st) {
+    const ops = [del(`students/${s.id}`)];
+    if (await D.get(`consents/${s.id}`)) ops.push(del(`consents/${s.id}`));
+    if (await D.get(`studio_users/${s.id}`)) ops.push(del(`studio_users/${s.id}`));
+    await D.commit(ops);
+    let auth = 'ok'; try { await delAuth(s.id); } catch (e) { auth = e.message.slice(0, 60); }
+    done.push({ uid: s.id, docs: ops.length, auth });
+  }
+  await D.commit([upd('studio_meta/ddftest-del', { at: new Date(), n: done.length, list: done.map((x) => `${x.uid} docs ${x.docs} auth ${x.auth}`).join('\n') })]);
+  if (done.length) await tgCourse(env, D, `🗑 DDF: тестовый вход ${DDF_TEST_DEL} удалён (${done.map((x) => 'записей ' + x.docs + ', учётка Firebase: ' + x.auth).join('; ')})`).catch(() => {});
+  return done;
+}
+async function idtDeleteUser(env, uid) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:delete`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await idtToken(env) }, body: JSON.stringify({ localId: uid }) });
+  if (!r.ok) throw new Error('idt ' + r.status);
+}
 export async function ddfCreditsZeroTick(env, D) {
   if (await D.get('studio_meta/ddfcredits-zero')) return null;
   const { rows } = await ddfCreditsReport(D), done = [], now = new Date();
@@ -2987,6 +3010,7 @@ export default {
     try { await lessonsEnTick(env, D); } catch (e) { console.log('lessons-en', e.message); }
     try { await ddfCreditsReportTick(env, D); } catch (e) { console.log('ddfcredits', e.message); }
     try { await ddfCreditsZeroTick(env, D); } catch (e) { console.log('ddfzero', e.message); }
+    try { await ddfTestDelTick(env, D, (uid) => idtDeleteUser(env, uid)); } catch (e) { console.log('ddftestdel', e.message); }
   },
 
   async fetch(req, env, ctx) {
