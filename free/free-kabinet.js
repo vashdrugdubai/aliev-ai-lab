@@ -22,6 +22,7 @@
     return fb.getDocs(fb.query(fb.collection(fb.db, 'lessons'), fb.where('free', '==', true), fb.where('hidden', '==', false))).then(function (snap) {
       var L = []; snap.forEach(function (d) { L.push(Object.assign({ id: d.id }, d.data())); });
       L = L.filter(function (l) { return !window.isIntro || !window.isIntro(l); }).sort(function (a, b) { return (a.module - b.module) || ((a.num || 0) - (b.num || 0)); });
+      if (window.KabEN) window.KabEN.lessons(L);   // 19.12: English-название урока 1 для кабинета на English
       window._freeLessons = L; return L;
     }).catch(function (e) { console.warn('Бесплатный урок не загрузился:', e.code || e.message); window._freeLessons = window._freeLessons || []; return window._freeLessons; });
   };

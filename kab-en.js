@@ -74,7 +74,7 @@
     // 19.12: бесплатный урок 1 (тариф free, пришли с английской главной)
     'Продолжить курс →': 'Continue the course →', '▶ Смотреть урок 1 бесплатно': '▶ Watch lesson 1 free', '🆓 Бесплатно · Модуль 1, урок 1': '🆓 Free · Module 1, lesson 1',
     '🆓 Бесплатный урок': '🆓 Free lesson', 'Урок скоро появится': 'The lesson is coming soon', 'Откроется после покупки курса': 'Opens after you buy the course',
-    '🔒 Откроется после покупки курса': '🔒 Opens after you buy the course', '✓ Просмотрено': '✓ Watched', 'Студия': 'Studio', 'ЛАБОРАТОРИЯ ИСКУССТВЕННОГО ИНТЕЛЛЕКТА': 'ARTIFICIAL INTELLIGENCE LABORATORY'
+    '🔒 Откроется после покупки курса': '🔒 Opens after you buy the course', '✓ Просмотрено': '✓ Watched', 'Тебе открыт': 'You have', 'урок 1 — бесплатно': 'lesson 1 for free', '. Остальные уроки откроются после покупки курса.': '. The other lessons open after you buy the course.', 'Студия': 'Studio', 'ЛАБОРАТОРИЯ ИСКУССТВЕННОГО ИНТЕЛЛЕКТА': 'ARTIFICIAL INTELLIGENCE LABORATORY'
   };
   var MISS = { 'поставьте галочку «Я прочитал(а) правила»': 'tick “I have read the rules”', 'впишите фамилию и имя (два слова)': 'enter your first and last name (two words)', 'распишитесь в белом поле': 'sign in the white box' };
   var P = [
