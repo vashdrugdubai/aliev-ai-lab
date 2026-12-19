@@ -1517,12 +1517,25 @@ await t('19.12 DDF: ссылка входа своим письмом (Resend) �
   const m = calls.mail.at(-1).body; eq([m.from, m.to[0]], ['ALIEV AI LAB <noreply@alievai.com>', 'omar.k@ddf.ae']);
   const L = 'https://alievai.com/ddf?apiKey=AIzaTEST&oobCode=CODE-1&mode=signIn&lang=en';
   eq([m.text.includes(L), m.html.includes(L), /firebaseapp/.test(m.text + m.html)], [true, true, false], 'ссылка только на alievai.com');
-  for (let i = 0; i < 4; i++) await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env);
-  eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 429, 'не больше 5 писем за 10 мин на адрес (автор: не меньше 3)');
+  for (let i = 0; i < 2; i++) eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 200, '3 письма за 10 мин на адрес — можно');
+  eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 429, '4-е за 10 мин — нет');
+  eq((await W.fetch(rq({ email: 'a@dubaidutyfree.com', ts: 'good' }), env)).status, 403, 'письма только на @ddf.ae');
+  eq((await W.fetch(rq({ email: 'a@x.ddf.ae', ts: 'good' }), env)).status, 403, 'поддомен — нет');
+  // 10 в сутки на адрес: окно 10 мин сбросили, суточный счёт = 10
+  { const ks = (p) => Object.keys(store).filter((x) => x.startsWith(p));
+    ks('rl/ddflm10_').forEach((k) => { store[k].data.n = 0; }); eq(ks('rl/ddflmday_').length >= 1, true); ks('rl/ddflmday_').forEach((k) => { store[k].data.n = mod.DDF_LINK_MAIL_DAY; });
+    const r2 = await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env); eq([r2.status, (await r2.json()).wait], [429, 1440], '11-е в сутки — нет');
+    ks('rl/ddflmday_').forEach((k) => { store[k].data.n = 0; }); }
+  // IP-лимита нет: с одного IP много разных адресов
+  for (let i = 0; i < 12; i++) eq((await W.fetch(rq({ email: 'ip' + i + '@ddf.ae', ts: 'good' }), env)).status, 200, 'один IP — разные адреса');
+  // общий лимит 300/сутки на всех
+  { const key = Object.keys(store).find((x) => x.startsWith('rl/ddflinkall_')); store[key].data.n = mod.DDF_LINK_ALL_DAY;
+    const r3 = await W.fetch(rq({ email: 'last@ddf.ae', ts: 'good' }), env); eq([r3.status, (await r3.json()).error], [503, 'mail_busy'], '300 в сутки на всех DDF'); store[key].data.n = 0; }
   eq((await W.fetch(rq({ email: 'aybek.alliev+ddf@gmail.com', ts: 'good' }), env)).status, 200, 'тестовый адрес автора');
   for (let i = 0; i < 2; i++) eq((await W.fetch(rq({ email: 'aybek.alliev+ddf@gmail.com', ts: 'good' }), env)).status, 200, '3 письма подряд на адрес — можно');
   eq((await W.fetch(rq({ email: 'zara@ddf.ae', ts: 'err:load' }), env)).status, 200, 'виджет капчи не загрузился у человека — письмо всё равно уходит');
   eq((await W.fetch(rq({ email: 'zara@ddf.ae', ts: 'bad' }), env)).status, 403, 'поддельный токен — отказ');
+  eq((await W.fetch(rq({ email: 'zara2@ddf.ae' }), env)).status, 200, 'капча вообще не загрузилась (нет токена) — письмо уходит');
   const b = await W.fetch(rq({ email: 'busy@ddf.ae', ts: 'good' }), env); eq([b.status, (await b.json()).error], [503, 'mail_busy'], 'Resend отказал → mail_busy, не too_many');
   eq(/^resend fail 429/.test(store['studio_meta/ddflink-last'].data.step + ' ' + store['studio_meta/ddflink-last'].data.code), true, 'причина видна на /health');
 });
