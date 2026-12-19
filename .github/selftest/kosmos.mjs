@@ -2,7 +2,7 @@
 // Скрины Mac (1440×900, Chromium) и iPhone 14 (WebKit) под ktest: главная, кабинет, урок, студия, баланс, окно оплаты MBank.
 // Запуск: файл .github/selftest/kosmos-check.json {"branch":"..."} в main. Без заявок и списаний (окно оплаты только открываем).
 import { chromium, webkit, devices } from 'playwright';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { call } from './oidc.mjs';
 const SITE = 'https://alievai.com';
 const BRANCH = JSON.parse(readFileSync('kosmos-check.json', 'utf8')).branch;
@@ -28,7 +28,7 @@ for (const [name, bt, opt] of [['mac', chromium, { viewport: { width: 1440, heig
   await route(ctx);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => fails.push(name + ' JS: ' + e.message.split('\n')[0].slice(0, 160)));
-  const shot = async (n) => { await page.waitForTimeout(1500); await page.screenshot({ path: `shots/kosmos-${name}-${n}.png` }).catch(() => {}); };
+  const shot = async (n) => { await page.waitForTimeout(1500); await page.screenshot({ path: `shots/kosmos-${name}-${n}.jpg`, type: 'jpeg', quality: 70 }).catch(() => {}); };
   const step = async (n, fn) => { try { await fn(); } catch (e) { fails.push(`${name} ${n}: ${String(e.message).split('\n')[0].slice(0, 200)}`); } await shot(n); };
   await step('1-glavnaya', async () => { await page.goto(SITE + '/?lang=ru', { waitUntil: 'load', timeout: 45000 }); await page.waitForTimeout(2000); await page.evaluate(() => document.getElementById('program')?.scrollIntoView()); });
   await step('2-glavnaya-tarify', async () => { await page.evaluate(() => document.getElementById('plans')?.scrollIntoView()); });
@@ -51,4 +51,6 @@ for (const [name, bt, opt] of [['mac', chromium, { viewport: { width: 1440, heig
   await page.evaluate(() => window.closePay && closePay()).catch(() => {});
   await browser.close();
 }
+// скрины в лог (base64) — артефакты из облака недоступны
+for (const f of readdirSync('shots').filter((x) => x.startsWith('kosmos-'))) { const b = readFileSync('shots/' + f).toString('base64'); for (let i = 0; i < b.length; i += 8000) console.log(`KSHOT ${f} ${i} ${b.slice(i, i + 8000)}`); }
 console.log(fails.length ? 'Замечания:\n' + fails.join('\n') : 'Скрины без ошибок');
