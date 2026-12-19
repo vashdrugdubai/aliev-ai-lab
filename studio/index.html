@@ -108,6 +108,9 @@ a{color:inherit}
 .btn:hover{border-color:rgba(115,236,255,.5);color:#fff}
 .btn-main{background:linear-gradient(135deg,rgba(78,205,196,.35),rgba(115,236,255,.18));border-color:rgba(115,236,255,.6);color:#fff;font-weight:500;box-shadow:0 0 26px rgba(78,205,196,.25)}
 .btn-main:hover{box-shadow:0 0 30px rgba(78,205,196,.5),0 0 60px rgba(78,205,196,.2)}
+.btn.busy{pointer-events:none;cursor:wait;opacity:.9}
+.btn.busy::before{content:'';display:inline-block;width:15px;height:15px;margin-right:9px;vertical-align:-3px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:auspin .7s linear infinite}
+@keyframes auspin{to{transform:rotate(360deg)}}
 .btn-gold{background:linear-gradient(135deg,rgba(243,201,105,.3),rgba(243,201,105,.1));border-color:rgba(243,201,105,.55);color:#fff}
 .btn-sm{padding:.5rem .9rem;font-size:12px;border-radius:10px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);background:#0f1f2e;border:1px solid var(--line2);color:#fff;padding:.8rem 1.2rem;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:200;max-width:calc(100% - 32px);text-align:center}
@@ -1378,7 +1381,7 @@ const I = {
 ru:{
   loading:'Загрузка…', err_t:'Не удалось загрузить', err_s:'Студия не загрузилась. Обновите страницу или выйдите и войдите снова.', err_reload:'Обновить', login_t:'Студия ИИ-видео', login_s:'Войдите тем же логином, что и в кабинет курса', pass:'Пароль', login_b:'Войти',
   back_b:'Назад', soon_t:'Скоро откроется', soon_s:'Студия ИИ-видео сейчас в разработке. Мы сообщим, когда можно будет создавать ролики.', to_site:'На главную', logout:'Выйти',
-  login_top:'Войти', auth_t:'Войдите, чтобы создавать ролики', auth_s:'Новый клиент — аккаунт за минуту. Ученики курса входят логином из кабинета.', auth_g:'Продолжить с Google', auth_or:'или по email', auth_reg:'Создать аккаунт', auth_in:'Войти', auth_have:'Уже есть аккаунт? Войти', auth_new:'Нет аккаунта? Создать', auth_forgot:'Забыли пароль?', auth_inapp:'Вход через Google не работает во встроенном браузере Instagram и TikTok. Нажмите ⋯ вверху → «Открыть в браузере» (Safari или Chrome) — или войдите по email ниже.', auth_sent:'Письмо для смены пароля отправлено на {e}', err_weak:'Пароль — минимум 6 символов', err_exists:'Этот email уже зарегистрирован — войдите', err_email:'Проверьте email', err_popup:'Окно Google закрылось. Попробуйте ещё раз.', auth_closed:'Студия скоро откроется для всех. Мы сообщим!',
+  login_top:'Войти', auth_t:'Войдите, чтобы создавать ролики', auth_s:'Новый клиент — аккаунт за минуту. Ученики курса входят логином из кабинета.', auth_g:'Продолжить с Google', auth_or:'или по email', auth_reg:'Создать аккаунт', auth_busy:'Входим…', auth_human:'Проверка «я не робот»…', auth_slow:'Вход идёт дольше обычного — похоже, медленный интернет. Подождите ещё немного или нажмите ещё раз.', auth_in:'Войти', auth_have:'Уже есть аккаунт? Войти', auth_new:'Нет аккаунта? Создать', auth_forgot:'Забыли пароль?', auth_inapp:'Вход через Google не работает во встроенном браузере Instagram и TikTok. Нажмите ⋯ вверху → «Открыть в браузере» (Safari или Chrome) — или войдите по email ниже.', auth_sent:'Письмо для смены пароля отправлено на {e}', err_weak:'Пароль — минимум 6 символов', err_exists:'Этот email уже зарегистрирован — войдите', err_email:'Проверьте email', err_popup:'Окно Google закрылось. Попробуйте ещё раз.', auth_closed:'Студия скоро откроется для всех. Мы сообщим!',
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Доступ ученика · ролики настоящие', proto_admin:'Режим админа · генерации настоящие и для вас бесплатные · студия открыта для всех клиентов', cr:'кр.', sec:'сек',
   proto:'Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые',
@@ -1420,7 +1423,7 @@ ru:{
 ky:{
   loading:'Жүктөлүүдө…', err_t:'Жүктөлгөн жок', err_s:'Студия жүктөлгөн жок. Баракты жаңыртыңыз же чыгып, кайра кириңиз.', err_reload:'Жаңыртуу', login_t:'ИИ-видео студиясы', login_s:'Курстун кабинетине кирген логин менен кириңиз', pass:'Сырсөз', login_b:'Кирүү',
   back_b:'Артка', soon_t:'Жакында ачылат', soon_s:'ИИ-видео студиясы азыр иштелип чыгууда. Ролик жасоо мүмкүн болгондо билдиребиз.', to_site:'Башкы бетке', logout:'Чыгуу',
-  login_top:'Кирүү', auth_t:'Ролик жасоо үчүн кириңиз', auth_s:'Жаңы кардар — аккаунт бир мүнөттө. Курстун окуучулары кабинеттеги логин менен киришет.', auth_g:'Google менен улантуу', auth_or:'же email менен', auth_reg:'Аккаунт түзүү', auth_in:'Кирүү', auth_have:'Аккаунтуңуз барбы? Кирүү', auth_new:'Аккаунтуңуз жокпу? Түзүү', auth_forgot:'Сырсөздү унуттуңузбу?', auth_inapp:'Google менен кирүү Instagram жана TikTok ичиндеги браузерде иштебейт. Жогору жактагы ⋯ → «Браузерде ачуу» (Safari же Chrome) басыңыз — же төмөндө email менен кириңиз.', auth_sent:'Сырсөздү алмаштыруу каты {e} дарегине жөнөтүлдү', err_weak:'Сырсөз — кеминде 6 белги', err_exists:'Бул email катталган — кириңиз', err_email:'Email туурабы, текшериңиз', err_popup:'Google терезеси жабылды. Дагы аракет кылыңыз.', auth_closed:'Студия жакында баарына ачылат. Кабарлайбыз!',
+  login_top:'Кирүү', auth_t:'Ролик жасоо үчүн кириңиз', auth_s:'Жаңы кардар — аккаунт бир мүнөттө. Курстун окуучулары кабинеттеги логин менен киришет.', auth_g:'Google менен улантуу', auth_or:'же email менен', auth_reg:'Аккаунт түзүү', auth_busy:'Кирүүдө…', auth_human:'Робот эмес экениңиз текшерилүүдө…', auth_slow:'Кирүү адаттагыдан узак — интернет жай окшойт. Бир аз күтүңүз же кайра басыңыз.', auth_in:'Кирүү', auth_have:'Аккаунтуңуз барбы? Кирүү', auth_new:'Аккаунтуңуз жокпу? Түзүү', auth_forgot:'Сырсөздү унуттуңузбу?', auth_inapp:'Google менен кирүү Instagram жана TikTok ичиндеги браузерде иштебейт. Жогору жактагы ⋯ → «Браузерде ачуу» (Safari же Chrome) басыңыз — же төмөндө email менен кириңиз.', auth_sent:'Сырсөздү алмаштыруу каты {e} дарегине жөнөтүлдү', err_weak:'Сырсөз — кеминде 6 белги', err_exists:'Бул email катталган — кириңиз', err_email:'Email туурабы, текшериңиз', err_popup:'Google терезеси жабылды. Дагы аракет кылыңыз.', auth_closed:'Студия жакында баарына ачылат. Кабарлайбыз!',
   err_cred:'Логин же сырсөз туура эмес', err_empty:'Email жана сырсөздү жазыңыз',
   t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Тил', prof_cab:'Курстун кабинетине кайтуу', prof_cv:'Резюме жана видео-визитка', prof_topup:'Балансты толуктоо', prof_hist:'Толуктоолордун тарыхы', prof_none:'Азырынча толуктоо жок', proto_beta:'Окуучунун жеткиликтүүлүгү · роликтер чыныгы', proto_admin:'Админ режими · генерациялар чыныгы жана сиз үчүн акысыз · студия бардык кардарлар үчүн ачык', cr:'кр.', sec:'сек',
   proto:'Прототип · администраторго гана көрүнөт · генерация жана төлөм туташкан эмес, маалыматтар сыноо үчүн',
@@ -1462,7 +1465,7 @@ ky:{
 en:{
   loading:'Loading…', err_t:'Could not load', err_s:'The studio did not load. Reload the page or sign out and sign in again.', err_reload:'Reload', login_t:'AI Video Studio', login_s:'Sign in with the same login you use for the course', pass:'Password', login_b:'Sign in',
   back_b:'Back', soon_t:'Coming soon', soon_s:'The AI Video Studio is in development. We will let you know when you can start creating videos.', to_site:'Back to the site', logout:'Sign out',
-  login_top:'Sign in', auth_t:'Sign in to create videos', auth_s:'New here? An account takes a minute. Course students sign in with their cabinet login.', auth_g:'Continue with Google', auth_or:'or with email', auth_reg:'Create account', auth_in:'Sign in', auth_have:'Have an account? Sign in', auth_new:'No account? Create one', auth_forgot:'Forgot password?', auth_inapp:'Google sign-in does not work inside the Instagram or TikTok browser. Tap ⋯ at the top → “Open in browser” (Safari or Chrome), or sign in with email below.', auth_sent:'Password reset email sent to {e}', err_weak:'Password: at least 6 characters', err_exists:'This email is already registered — sign in', err_email:'Check the email', err_popup:'The Google window closed. Try again.', auth_closed:'The studio opens to everyone soon. We will let you know!',
+  login_top:'Sign in', auth_t:'Sign in to create videos', auth_s:'New here? An account takes a minute. Course students sign in with their cabinet login.', auth_g:'Continue with Google', auth_or:'or with email', auth_reg:'Create account', auth_busy:'Signing in…', auth_human:'Checking you are not a robot…', auth_slow:'Signing in is taking longer than usual: the internet seems slow. Wait a little or press again.', auth_in:'Sign in', auth_have:'Have an account? Sign in', auth_new:'No account? Create one', auth_forgot:'Forgot password?', auth_inapp:'Google sign-in does not work inside the Instagram or TikTok browser. Tap ⋯ at the top → “Open in browser” (Safari or Chrome), or sign in with email below.', auth_sent:'Password reset email sent to {e}', err_weak:'Password: at least 6 characters', err_exists:'This email is already registered — sign in', err_email:'Check the email', err_popup:'The Google window closed. Try again.', auth_closed:'The studio opens to everyone soon. We will let you know!',
   err_cred:'Wrong login or password', err_empty:'Enter email and password',
   t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', t_prof:'Profile', prof_lang:'Language', prof_cab:'Back to the course account', prof_cv:'CV & video card', prof_topup:'Top up balance', prof_hist:'Top-up history', prof_none:'No top-ups yet', proto_beta:'Student access · real videos', proto_admin:'Admin mode · real generations, free for you · the studio is open to all customers', cr:'cr.', sec:'sec',
   proto:'Prototype · visible to admin only · generation and payments are not connected, test data',
@@ -2815,6 +2818,7 @@ let GUEST = false;
 const AU = { reg: false, pend: null };
 const INAPP = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent);
 function showGuest(){
+  auBusy(false);
   GUEST = true; S.balReady = true; document.body.classList.add('guest');
   S.bal = 0; S.lib = []; S.hist = []; renderAll();
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.add('has-bnav');
@@ -2825,7 +2829,15 @@ function authMode(reg){ AU.reg = !!reg; $('auGo').dataset.i = reg ? 'auth_reg' :
   $('auPass').autocomplete = reg ? 'new-password' : 'current-password'; $('auErr').textContent = ''; }
 function askLogin(pend){ AU.pend = pend || null; $('authInapp').classList.toggle('hidden', !INAPP); $('authG').classList.toggle('hidden', INAPP);
   authMode(false); $('authM').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
-function closeLogin(){ $('authM').classList.add('hidden'); document.body.style.overflow = ''; }
+function closeLogin(){ $('authM').classList.add('hidden'); document.body.style.overflow = ''; auBusy(false); }
+// 19.12 (автор): сразу после нажатия «Войти» — загрузка и блок повторных нажатий; если ждём капчу — пишем это.
+// Дольше 8 с — понятное сообщение, кнопку снова можно нажать.
+var auSlow = null;
+function auBusy(on, key){ const g = $('auGo'), b = g && g.parentElement; if (!b) return; clearTimeout(auSlow);
+  b.disabled = !!on; b.classList.toggle('busy', !!on); g.textContent = t(on ? (key || 'auth_busy') : g.dataset.i);
+  if (on) auSlow = setTimeout(() => { if (b.classList.contains('busy')) { auBusy(false); $('auErr').textContent = t('auth_slow'); } }, 8000); }
+// кнопка нажата раньше, чем загрузился Firebase: показываем загрузку и входим, как только он готов
+window.doAuth = () => { auBusy(true); window._auQueued = true; };
 function renderProfile(){
   const em = $('meEmail').textContent || '';
   $('profEmail').textContent = em;
@@ -3116,9 +3128,12 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
         setStep(4);
         const isAdmin = ADMIN_EMAILS.includes(String(u.email || '').toLowerCase());
         // 15.12 защита от ботов: после входа/регистрации — невидимая проверка «я не робот» + лимит 10 входов за 10 мин
+        // 19.12: при входе капча идёт в фоне (не задерживает вход); при регистрации ждём её — и пишем это на кнопке
         if (!isAdmin && window.AALGuard && (window._olFresh || AALGuard.needed(u))) {
-          const g = await AALGuard.human(u, AU.reg ? 'register' : 'login');
-          if (!g.ok) { settled = true; window._olFresh = false; try { await A.signOut(auth); } catch (e) {} showGuest(); return toast(g.msg); }
+          const gp = AALGuard.human(u, AU.reg ? 'register' : 'login');
+          const bad = async (g) => { settled = true; window._olFresh = false; try { window.OneLogin && OneLogin.clearSid(); } catch (e) {} try { await A.signOut(auth); } catch (e) {} closeLogin(); showGuest(); toast(g.msg); };
+          if (AU.reg) { auBusy(true, 'auth_human'); const g = await gp; if (!g.ok) return bad(g); auBusy(true); }
+          else gp.then((g) => { if (g && !g.ok) bad(g); }).catch(() => {});
         }
         // один активный вход (общий с кабинетом): вход здесь выбивает другие устройства; не больше 2 устройств (с 15.12), с 3-го — окно
         const OL = window.OneLogin;
@@ -3167,17 +3182,20 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
       try { window._olFresh = true; await stuSignIn(em, pw); } catch (e) { $('lgErr').textContent = t('err_cred') + (e.code && !/invalid|wrong|not-found/.test(e.code) ? ' (' + e.code + ')' : ''); }
     };
     // 14.12: вход и регистрация для новых клиентов — email или Google (во встроенных браузерах Instagram/TikTok Google не пускает — там подсказка)
-    const auErr = (e) => { const c = String(e && e.code || ''); $('auErr').textContent = /email-already/.test(c) ? t('err_exists') : /weak-password/.test(c) ? t('err_weak') : /invalid-email/.test(c) ? t('err_email')
+    const auErr = (e) => { auBusy(false); const c = String(e && e.code || ''); $('auErr').textContent = /email-already/.test(c) ? t('err_exists') : /weak-password/.test(c) ? t('err_weak') : /invalid-email/.test(c) ? t('err_email')
       : /popup-closed|cancelled-popup/.test(c) ? t('err_popup') : t('err_cred') + (c && !/invalid|wrong|not-found/.test(c) ? ' (' + c + ')' : ''); };
     window.doAuth = async () => {
+      if ($('auGo').parentElement.disabled) return;   // уже входим — повторные нажатия не считаем
       const em = $('auEmail').value.trim(), pw = $('auPass').value; $('auErr').textContent = '';
-      if (!em || !pw) { $('auErr').textContent = t('err_empty'); return; }
+      if (!em || !pw) { auBusy(false); $('auErr').textContent = t('err_empty'); return; }
+      auBusy(true);
       const email = em.includes('@') ? em : em + '@alievai.com';   // ученики курса: логин без домена
       try { window._olFresh = true;
-        if (AU.reg) { if (!em.includes('@')) { $('auErr').textContent = t('err_email'); return; } if (pw.length < 6) { $('auErr').textContent = t('err_weak'); return; } await A.createUserWithEmailAndPassword(auth, email, pw); }
+        if (AU.reg) { if (!em.includes('@')) { auBusy(false); $('auErr').textContent = t('err_email'); return; } if (pw.length < 6) { auBusy(false); $('auErr').textContent = t('err_weak'); return; } await A.createUserWithEmailAndPassword(auth, email, pw); }
         else await stuSignIn(em, pw);
       } catch (e) { auErr(e); }
     };
+    if (window._auQueued) { window._auQueued = false; auBusy(false); setTimeout(() => window.doAuth(), 0); }
     window.doGoogle = async () => {
       $('auErr').textContent = '';
       try { window._olFresh = true; const pr = new A.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
