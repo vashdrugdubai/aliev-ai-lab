@@ -221,6 +221,7 @@ await t('вошедший без профиля ученика НЕ читает
 await t('заблокированный НЕ читает', () => assertFails(getDoc(doc(stu('sb'), 'private', 'club'))));
 await t('удалённый НЕ читает', () => assertFails(getDoc(doc(stu('sd'), 'private', 'club'))));
 await t('неоплаченный (0 модулей) НЕ читает', () => assertFails(getDoc(doc(stu('s0'), 'private', 'club'))));
+await t('DDF Staff (все модули, не купил) НЕ читает', async () => { await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'students', 'ddf1'), { plan: 'ddf', status: 'active', unlockedModules: 4 }); }); return assertFails(getDoc(doc(stu('ddf1'), 'private', 'club'))); });
 await t('ученик не меняет ссылку', () => assertFails(setDoc(doc(stu('s1'), 'private', 'club'), { url: 'https://t.me/+evil' })));
 await t('админ читает ссылку', () => assertSucceeds(getDoc(doc(admin(), 'private', 'club'))));
 await t('админ меняет ссылку', () => assertSucceeds(setDoc(doc(admin(), 'private', 'club'), { url: 'https://t.me/+new' })));

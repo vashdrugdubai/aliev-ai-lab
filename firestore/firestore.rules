@@ -186,7 +186,8 @@ service cloud.firestore {
     // Закрытые настройки для вошедших учеников (ссылка на клуб в Telegram — private/club).
     // Читают админ и активные (не заблокированные/удалённые) ученики с открытым модулем; меняет только админ.
     match /private/{id} {
-      allow read: if isAdmin() || (isActiveStudent() && studentDoc().data.get('unlockedModules', 0) > 0);
+      allow read: if isAdmin() || (isActiveStudent() && studentDoc().data.get('unlockedModules', 0) > 0
+        && !(studentDoc().data.get('plan', 'basic') in ['free', 'ddf']));   // 19.12: клуб только купившим (не free, не DDF Staff)
       allow write: if isAdmin();
     }
   }
