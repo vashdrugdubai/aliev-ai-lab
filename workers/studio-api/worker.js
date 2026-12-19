@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.125';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.126';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1011,7 +1011,8 @@ async function ddfRegister(req, env, D, me, origin, ctx) {
 /* 19.12 (автор, выбор «Свои письма через Resend»): письмо со ссылкой входа DDF шлём сами — от noreply@alievai.com, ссылка сразу на
    alievai.com/ddf (без aliev-ai-lab.firebaseapp.com), и без дневного лимита Firebase на письма входа (Spark). Ссылку (oobCode) выдаёт
    Firebase сервисному аккаунту (returnOobLink — Firebase письмо НЕ шлёт). Нет ключа Resend / сбой → 503 mail_off: страница шлёт по-старому через Firebase. */
-export const DDF_LINK_MAIL_HOUR = 5;
+// 19.12 (автор): на один адрес не меньше 3 писем за 10 минут → 5 за 10 мин и 30 в сутки (окна ddflm10/ddflmday — новые, старые счётчики не действуют)
+export const DDF_LINK_MAIL_10M = 5, DDF_LINK_MAIL_DAY = 30;
 export const ddfLinkUrl = (oobLink) => { const u = new URL(oobLink), q = u.searchParams, code = q.get('oobCode'), key = q.get('apiKey');
   if (!code || !key) throw new Error('oob link');
   return `https://alievai.com/ddf?apiKey=${encodeURIComponent(key)}&oobCode=${encodeURIComponent(code)}&mode=signIn&lang=en`; };
@@ -1043,19 +1044,25 @@ async function ddfLink0(req, env, D, origin) {
   const email = String(b.email || '').trim().toLowerCase().slice(0, 100);
   if (!isDdfMail(email)) { await ddfLinkMark(D, 'not_ddf'); return json(403, { error: 'not_ddf' }, origin); }
   if (!env.RESEND_API_KEY || !env.FIREBASE_SA) { await ddfLinkMark(D, 'no_key'); return json(503, { error: 'mail_off' }, origin); }
-  const bad = await tsGuard(env, D, req, b.ts, 'DDF-link', origin); if (bad) { await ddfLinkMark(D, 'captcha', String(b.ts || 'missing').slice(0, 24)); return bad; }
-  if ((await rlHit(D, 'ddflink', clientIp(req), [DDF_REG_IP_DAY * 2, 86400])).over) { await ddfLinkMark(D, 'limit_ip'); return json(429, { error: 'too_many' }, origin); }
-  if ((await rlHit(D, 'ddflinkmail', email, [DDF_LINK_MAIL_HOUR, 3600])).over) { await ddfLinkMark(D, 'limit_mail'); return json(429, { error: 'too_many' }, origin); }
+  // Turnstile: ошибка загрузки виджета у человека (err:load, err:30s — сеть офиса/блокировщик) не блокирует — письмо уходит только на адрес DDF и под лимитами ниже.
+  // Поддельный/просроченный токен (провал siteverify) — блокирует, как везде.
+  const tv = await tsVerify(env, b.ts, req), errTs = /^err:/.test(String(b.ts || ''));
+  if (errTs && !tv.ok) await ddfLinkMark(D, 'captcha_soft', String(b.ts).slice(0, 24));
+  const bad = await tsGuard(env, D, req, b.ts, 'DDF-link', origin, errTs && !tv.ok ? { ok: true, off: true } : tv); if (bad) { await ddfLinkMark(D, 'captcha', String(b.ts || 'missing').slice(0, 24)); return bad; }
+  if ((await rlHit(D, 'ddflinkip', clientIp(req), [DDF_REG_IP_DAY * 2, 86400])).over) { await ddfLinkMark(D, 'limit_ip'); return json(429, { error: 'too_many' }, origin); }
+  if ((await rlHit(D, 'ddflm10', email, [DDF_LINK_MAIL_10M, 600])).over) { await ddfLinkMark(D, 'limit_mail_10m'); return json(429, { error: 'too_many', wait: 10 }, origin); }
+  if ((await rlHit(D, 'ddflmday', email, [DDF_LINK_MAIL_DAY, 86400])).over) { await ddfLinkMark(D, 'limit_mail_day'); return json(429, { error: 'too_many', wait: 1440 }, origin); }
+  // сбой Firebase (oob) или Resend → 503 mail_busy: страница честно пишет «Email service busy», в Firebase-письма не уходит
   let link;
   try {
     const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await idtToken(env) },
       body: JSON.stringify({ requestType: 'EMAIL_SIGNIN', email, continueUrl: 'https://alievai.com/ddf', canHandleCodeInApp: true, returnOobLink: true, targetProjectId: PROJECT_ID }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.oobLink) { console.log('ddf oob', r.status, JSON.stringify(j).slice(0, 200)); await ddfLinkMark(D, 'oob', r.status + ' ' + (j.error?.message || '')); return json(503, { error: 'mail_off' }, origin); }
+    if (!r.ok || !j.oobLink) { console.log('ddf oob', r.status, JSON.stringify(j).slice(0, 200)); await ddfLinkMark(D, 'oob', r.status + ' ' + (j.error?.message || '')); return json(503, { error: 'mail_busy', by: 'firebase' }, origin); }
     link = ddfLinkUrl(j.oobLink);
-  } catch (e) { console.log('ddf oob', e.message); await ddfLinkMark(D, 'oob', e.message); return json(503, { error: 'mail_off' }, origin); }
+  } catch (e) { console.log('ddf oob', e.message); await ddfLinkMark(D, 'oob', e.message); return json(503, { error: 'mail_busy', by: 'firebase' }, origin); }
   const sent = await sendMail(env, email, ddfLinkMail(link));
-  if (sent !== 'sent') { console.log('ddf mail', sent); await ddfLinkMark(D, 'resend', sent); return json(503, { error: 'mail_off' }, origin); }
+  if (sent !== 'sent') { console.log('ddf mail', sent); await ddfLinkMark(D, 'resend', sent); return json(503, { error: 'mail_busy', by: 'resend' }, origin); }
   await ddfLinkMark(D, 'ok');
   return json(200, { ok: true }, origin);
 }
@@ -3095,7 +3102,7 @@ export default {
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     // 19.12: ссылка входа DDF своим письмом — до входа (человека ещё нет)
     if (req.method === 'POST' && path === '/ddf/link') {
-      try { return await ddfLink(req, env, await getDb(), origin); } catch (e) { console.log('ddflink', e.message); return json(503, { error: 'mail_off' }, origin); }
+      try { return await ddfLink(req, env, await getDb(), origin); } catch (e) { console.log('ddflink', e.message); return json(503, { error: 'mail_busy', by: 'server' }, origin); }
     }
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     let me; try { me = /^e2e[12]?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }

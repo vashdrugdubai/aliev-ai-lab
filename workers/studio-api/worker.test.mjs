@@ -75,7 +75,8 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url === 'https://ark.ap-southeast.bytepluses.com/api/v3/images/generations') { (calls.seedream ||= []).push(JSON.parse(opt.body)); return Response.json({ data: [{ url: 'https://cdn.example/toon.jpg' }] }); }
   if (url === 'https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode') { const b = JSON.parse(opt.body); (calls.oob ||= []).push({ auth: opt.headers.Authorization, body: b });
     return Response.json({ email: b.email, oobLink: 'https://aliev-ai-lab.firebaseapp.com/__/auth/action?apiKey=AIzaTEST&mode=signIn&oobCode=CODE-1&continueUrl=https://alievai.com/ddf&lang=en' }); }
-  if (url === 'https://api.resend.com/emails') { (calls.mail ||= []).push({ auth: opt.headers.Authorization, body: JSON.parse(opt.body) }); return Response.json({ id: 'm1' }); }
+  if (url === 'https://api.resend.com/emails') { const mb = JSON.parse(opt.body); if (String(mb.to).startsWith('busy')) return Response.json({ message: 'rate limit' }, { status: 429 });
+    (calls.mail ||= []).push({ auth: opt.headers.Authorization, body: mb }); return Response.json({ id: 'm1' }); }
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
   if (url.startsWith('https://api.telegram.org/') && url.includes('/getUpdates')) { calls.tgUpd = (calls.tgUpd || 0) + 1; return Response.json({ ok: true, result: tgUpdates }); }
   if (url.startsWith('https://nominatim.openstreetmap.org/reverse')) { (calls.osm ||= []).push(url); return Response.json({ address: { village: 'Кочкор', county: 'Кочкорский район', state: 'Нарынская область', country_code: 'kg' } }); }
@@ -1517,8 +1518,13 @@ await t('19.12 DDF: ссылка входа своим письмом (Resend) �
   const L = 'https://alievai.com/ddf?apiKey=AIzaTEST&oobCode=CODE-1&mode=signIn&lang=en';
   eq([m.text.includes(L), m.html.includes(L), /firebaseapp/.test(m.text + m.html)], [true, true, false], 'ссылка только на alievai.com');
   for (let i = 0; i < 4; i++) await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env);
-  eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 429, 'не больше 5 писем в час на адрес');
+  eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 429, 'не больше 5 писем за 10 мин на адрес (автор: не меньше 3)');
   eq((await W.fetch(rq({ email: 'aybek.alliev+ddf@gmail.com', ts: 'good' }), env)).status, 200, 'тестовый адрес автора');
+  for (let i = 0; i < 2; i++) eq((await W.fetch(rq({ email: 'aybek.alliev+ddf@gmail.com', ts: 'good' }), env)).status, 200, '3 письма подряд на адрес — можно');
+  eq((await W.fetch(rq({ email: 'zara@ddf.ae', ts: 'err:load' }), env)).status, 200, 'виджет капчи не загрузился у человека — письмо всё равно уходит');
+  eq((await W.fetch(rq({ email: 'zara@ddf.ae', ts: 'bad' }), env)).status, 403, 'поддельный токен — отказ');
+  const b = await W.fetch(rq({ email: 'busy@ddf.ae', ts: 'good' }), env); eq([b.status, (await b.json()).error], [503, 'mail_busy'], 'Resend отказал → mail_busy, не too_many');
+  eq(/^resend fail 429/.test(store['studio_meta/ddflink-last'].data.step + ' ' + store['studio_meta/ddflink-last'].data.code), true, 'причина видна на /health');
 });
 await t('19.12 DDF: обнуление подаренных кредитов по «ок» автора — разово, купленное не трогаем, TG', async () => {
   reset();
