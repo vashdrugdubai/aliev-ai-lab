@@ -413,7 +413,7 @@
       <div class="eq">${st} ${esc(W(`Осталось меньше $${stop} — пауза и сообщение в Telegram. Новый месяц — счёт с нуля.`, `$${stop}дон аз калса — тыныгуу жана Telegram билдирүү. Жаңы ай — эсеп нөлдөн.`, `Less than $${stop} left — pause and Telegram alert. New month — counter resets.`))}</div>
       <div style="display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap"><input id="bpUsd" type="number" step="1" min="0" placeholder="${esc(W('Бюджет', 'Бюджет', 'Budget'))}, $" value="${b.budgetUsd != null ? b.budgetUsd : ''}" style="width:120px"><input id="bpSpent" type="number" step="0.01" min="0" placeholder="${esc(W('Уже потрачено', 'Коротулган', 'Already spent'))}, $" style="width:150px"><button class="btn btn-sm" onclick="liveSetBp()">${esc(W('Сохранить бюджет', 'Бюджетти сактоо', 'Save budget'))}</button></div>
       <div class="eq" style="margin-top:.3rem;opacity:.7">${esc(W('«Уже потрачено» — по желанию, если в счёте BytePlus за месяц больше, чем насчитала студия.', '«Коротулган» — каалоо боюнча, BytePlus эсебинде студия эсептегенден көп болсо.', '«Already spent» is optional — use it if the BytePlus bill shows more than the studio counted.'))}</div>
-      <div class="eq" style="margin-top:.4rem"><a href="${STUDIO_API}/selftest" target="_blank" rel="noopener">${esc(W('Результаты теста моделей', 'Моделдердин тести', 'Model test results'))}</a></div></div>`);
+</div>`);
   }
   window.liveSetBp = async function () {
     const usd = Number(document.getElementById('bpUsd').value), sp = document.getElementById('bpSpent').value;

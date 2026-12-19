@@ -97,7 +97,7 @@ function cvxModel(c){
 const cvxPh = (m, cls = 'ph', sil) => m.c.photo ? `<img class="${cls}" src="${m.c.photo}" alt="">` : sil ? `<div class="${cls} sil">${CVX_SIL}</div>` : `<div class="${cls} ini">${cvxE(m.ini)}</div>`;
 const cvxUl = (d, cls = '') => { const b = cvxBul(d); return b.length ? `<ul class="${cls}">${b.map((x) => `<li>${cvxE(cvxCap(x))}</li>`).join('')}</ul>` : ''; };
 const cvxBar = (s) => { let h = 0; for (const ch of String(s || 'cv')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; let x = '', px = 0;
-  for (let i = 0; i < 46; i++) { h = (h * 1103515245 + 12345) >>> 0; const w = 1 + (h >> 8) % 3, g = 1 + (h >> 12) % 3; x += `<rect x="${px}" y="0" width="${w}" height="40"/>`; px += w + g; }
+  for (let i = 0; i < 46; i++) { h = (h * 1103515245 + 12345) >>> 0; const w = 1 + (h >>> 8) % 3, g = 1 + (h >>> 12) % 3; x += `<rect x="${px}" y="0" width="${w}" height="40"/>`; px += w + g; }
   return `<svg class="bc" viewBox="0 0 ${px} 40" preserveAspectRatio="none" fill="currentColor">${x}</svg>`; };
 const cvxCode = (s) => { const w = String(s || '').replace(/[«»"'“”.,]/g, ' ').replace(/(^|\s)(ОсОО|ООО|ТОО|ЖЧК|LLC|Ltd|Inc|ТЦ|ТРЦ|СБ|Банк|банкы)(?=\s|$)/gi, ' ').split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length)[0] || '—'; return w.slice(0, 3).toUpperCase(); };
 const cvxNow = (y) => /now|сейчас|азыр|present|н\.в\./i.test(y || '');

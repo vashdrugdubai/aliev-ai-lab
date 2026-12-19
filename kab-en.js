@@ -1,5 +1,5 @@
 /* Кабинет на English для сотрудников Dubai Duty Free (тариф ddf, решение автора 18.12).
-   Работает только когда у ученика plan === 'ddf' и выбран язык English (🇬🇧 над плеером, по умолчанию для DDF).
+   Работает только когда у ученика plan === 'ddf' (с 19.12 и 'free') и выбран язык English (🇬🇧 над плеером, по умолчанию для DDF).
    Переводит готовые надписи кабинета на лету (словарь + шаблоны), названия уроков — по программе с сайта (EN),
    описание/ДЗ/шпаргалка — из полей урока descriptionEn/homeworkEn/cheatsheetEn, если они заполнены.
    Остальным ученикам ничего не меняется. */
@@ -70,7 +70,11 @@
     '⚠ Запись экрана и передача уроков запрещены': '⚠ Screen recording and sharing the lessons are not allowed', 'подробнее': 'details',
     '← Предыдущий': '← Previous', 'Все уроки': 'All lessons', 'Следующий →': 'Next →',
     'Впишите фамилию и имя — два слова, например «Алиев Айбек»': 'Enter your first and last name: two words, for example “Anna Smith”',
-    '📍 Ответьте на запрос геопозиции…': 'Saving…'
+    '📍 Ответьте на запрос геопозиции…': 'Saving…',
+    // 19.12: бесплатный урок 1 (тариф free, пришли с английской главной)
+    'Продолжить курс →': 'Continue the course →', '▶ Смотреть урок 1 бесплатно': '▶ Watch lesson 1 free', '🆓 Бесплатно · Модуль 1, урок 1': '🆓 Free · Module 1, lesson 1',
+    '🆓 Бесплатный урок': '🆓 Free lesson', 'Урок скоро появится': 'The lesson is coming soon', 'Откроется после покупки курса': 'Opens after you buy the course',
+    '🔒 Откроется после покупки курса': '🔒 Opens after you buy the course', '✓ Просмотрено': '✓ Watched', 'Студия': 'Studio', 'ЛАБОРАТОРИЯ ИСКУССТВЕННОГО ИНТЕЛЛЕКТА': 'ARTIFICIAL INTELLIGENCE LABORATORY'
   };
   var MISS = { 'поставьте галочку «Я прочитал(а) правила»': 'tick “I have read the rules”', 'впишите фамилию и имя (два слова)': 'enter your first and last name (two words)', 'распишитесь в белом поле': 'sign in the white box' };
   var P = [
@@ -123,7 +127,9 @@
   }
   function lang() { try { return localStorage.getItem('kabLang') === 'en' ? 'en' : 'ru'; } catch (e) { return 'ru'; } }
   function isDdf() { var u = window._currentUser; return !!(u && u.data && u.data.plan === 'ddf'); }
-  function on() { return isDdf() && lang() === 'en'; }
+  // 19.12: английский кабинет — DDF и бесплатный урок 1 (тариф free) при выбранном English; платные ученики — как раньше (курс на русском)
+  function isEnUi() { var u = window._currentUser; return !!(u && u.data && (u.data.plan === 'ddf' || u.data.plan === 'free')); }
+  function on() { return isEnUi() && lang() === 'en'; }
   function start() {
     if (!on() || active) return;
     active = true; document.documentElement.lang = 'en'; document.title = 'ALIEV AI LAB · My course';
@@ -152,5 +158,5 @@
     });
     return list;
   }
-  window.KabEN = { on: on, isDdf: isDdf, start: start, lessons: lessons, tr: tr };
+  window.KabEN = { on: on, isDdf: isDdf, isEnUi: isEnUi, start: start, lessons: lessons, tr: tr };
 })();

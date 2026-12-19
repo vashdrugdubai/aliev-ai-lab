@@ -124,6 +124,7 @@
     }).then(function (j) {
       if (j._status === 200) {
         btn.textContent = t('s3');
+        try { if (lang() === 'en') localStorage.setItem('kabLang', 'en'); } catch (e) {}   // 19.12: с английской главной — урок и кабинет на English
         var go = function () { location.href = '/kabinet?free=1'; };
         // сервер (с .114) сам ставит отметку «человек» — сразу в кабинет; старый сервер — как раньше, не дольше 3 сек
         if (j.human === true) { try { localStorage.setItem('aal_h_' + user.uid, '1'); } catch (e) {} go(); return; }

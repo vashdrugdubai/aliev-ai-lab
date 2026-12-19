@@ -10,10 +10,10 @@
 
 <!-- Firebase SDK -->
 <script src="onelogin.js?v=1218w"></script>
-<script src="kab-en.js?v=2"></script>
+<script src="kab-en.js?v=3"></script>
 <script src="/guard.js?v=2"></script>
-<script src="/free/free.js?v=3"></script>
-<script src="/free/free-kabinet.js?v=4"></script>
+<script src="/free/free.js?v=4"></script>
+<script src="/free/free-kabinet.js?v=5"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
 <script src="cert/cert.js?v=1"></script>
@@ -460,6 +460,7 @@
     // 18.12 DDF Staff: кабинет на English по умолчанию (переключатель 🇷🇺/🇬🇧 над плеером сохраняется)
     try { localStorage.setItem('aal_ddf', data.plan === 'ddf' ? '1' : '0'); } catch (e) {}   // Домовой (и в студии) знает, что это сотрудник DDF
     if (data.plan === 'ddf') { try { if (!localStorage.getItem('kabLang')) localStorage.setItem('kabLang', 'en'); } catch (e) {} if (window.KabEN) KabEN.start(); }
+    else if (data.plan === 'free' && window.KabEN) KabEN.start();   // 19.12: бесплатный урок с английской главной — кабинет на English
     updateStudioCard(data);
     loadClub();
     document.getElementById('userEmail').textContent = email;
@@ -2473,7 +2474,7 @@
   window.setKabLang = function (lang) {
     if (lang === kabLang()) return;
     try { localStorage.setItem('kabLang', lang === 'en' ? 'en' : 'ru'); } catch (e) {}
-    if (window.KabEN && KabEN.isDdf()) { location.reload(); return; }   // DDF: язык всего кабинета, не только видео
+    if (window.KabEN && (KabEN.isEnUi ? KabEN.isEnUi() : KabEN.isDdf())) { location.reload(); return; }   // DDF: язык всего кабинета, не только видео
     const l = window._lessons && window._lessons[window._lessonIdx];
     if (l) renderLessonVideo(l);
   };

@@ -105,6 +105,15 @@
   window.openTariffs = function () {
     close();
     var b = document.createElement('div'); b.id = 'tarBox';
+    // 19.12: английская версия курса ещё не продаётся (как на главной) — вместо русских тарифов в сомах «скоро» + лист ожидания
+    if (isEn()) {
+      b.innerHTML = '<div class="tb"><button class="tb-x" aria-label="Close" type="button">×</button><div class="fn-kick">Continue the course</div><h3>The English version is coming soon</h3>'
+        + '<div class="tb-sub">Prices in USD and card payment will appear soon. Leave your WhatsApp number and we will message you once, when the course opens. Lesson 1 stays in your account.</div>'
+        + '<a class="tb-buy" href="/?lang=en#plans">Notify me →</a></div>';
+      document.body.appendChild(b);
+      b.addEventListener('click', function (e) { if (e.target === b || e.target.classList.contains('tb-x')) close(); });
+      return;
+    }
     b.innerHTML = '<div class="tb"><button class="tb-x" aria-label="Закрыть" type="button">×</button><div class="fn-kick">Продолжить курс</div><h3>Выберите тариф</h3>'
       + '<div class="tb-sub">Разовая оплата через MBank. Курс откроется в этом же кабинете — логин и пароль прежние.</div><div class="tb-list" id="tbList"><div class="tb-load">Загружаем тарифы…</div></div>'
       + '<a class="tb-site" href="/#plans" target="_blank" rel="noopener">Подробнее о тарифах на сайте ↗</a></div>';
