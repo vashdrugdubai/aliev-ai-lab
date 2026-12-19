@@ -1867,6 +1867,7 @@ let toastT; function toast(m){ const el=$('toast'); el.textContent=m; el.classLi
 function setLang(l){
   S.lang = l; document.documentElement.lang = l; try{localStorage.setItem('lang', l);}catch(e){}
   if (window.__welPick) window.__welPick(l);
+  { const o = TEMPLATES.find(z => z.id === 'onephoto'); if (o) { const en = l === 'en'; o.video = en ? 'tpl/onephoto-en.mp4?v=1912' : 'tpl/onephoto-1.mp4'; o.poster = en ? 'tpl/onephoto-en.jpg?v=1912' : 'tpl/onephoto-1.jpg'; o.snd = en; } }   // 19.12 (автор): в EN превью «One photo — new looks» = EN-интро
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = t(e.dataset.i));
   document.querySelectorAll('[data-ih]').forEach(e => e.innerHTML = t(e.dataset.ih));
   document.querySelectorAll('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip));
