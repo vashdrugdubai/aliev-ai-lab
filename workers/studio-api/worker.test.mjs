@@ -387,7 +387,7 @@ await t('проба Kling: 3 шаблона один раз, фото из пр�
   eq(Object.values(k.cases).map((c) => [c.status, c.units]), [['succeeded', 4.5], ['succeeded', 3], ['succeeded', 4.5]]); eq(posts[1].body.settings.audio, 'off');
   eq(k.notified, true); eq(tg.some((m) => /проба Kling готова: boxing — ок, fashion — ок, love90 — ок/.test(m)), true);
   await W.scheduled({}, env, {}); eq(calls.prov.filter((c) => c.method === 'POST').length, 3, 'второй раз не запускаем');
-  const html = await (await W.fetch(req('/selftest', null), env)).text(); if (!/Проба Kling/.test(html) || !/4.5 units/.test(html)) throw new Error('нет на странице');
+  env.SELFTEST = '1'; const html = await (await W.fetch(req('/selftest', null), env)).text(); env.SELFTEST = undefined; if (!/Проба Kling/.test(html) || !/4.5 units/.test(html)) throw new Error('нет на странице');
 });
 
 await t('проба Kling: «balance not enough» → повтор через 5 минут, Fashion без звука', async () => {
@@ -1213,6 +1213,8 @@ await t('15.12 автопроверка кабинета: вход только 
     eq(await mod.ghOidcOk(rq(tok), now, keys), null, why);
   const s = mod.ktStudent('r3-2026-12-15', new Date(0));
   eq([s.plan, s.unlockedModules, s.selftest, s.consentV, s.pwAsked, s.status, s.slots.length], ['group', 3, true, 'r3-2026-12-15', true, 'active', 0]);
+  const sf = mod.ktStudent('r3', new Date(0), 'free'); eq([sf.plan, sf.unlockedModules], ['free', 0], 'ktest free');
+  eq(mod.ktStudent('r3', new Date(0), 'admin').plan, 'group', 'чужой тариф → group');
   const L = mod.loginsIn([
     { id: 'a', data: { name: 'Айгерим', email: 'aigerim@alievai.com', plan: 'basic', lastLoginAt: '2026-12-15T16:40:00Z' } },
     { id: 'b', data: { name: 'Бакыт', email: 'bakyt@alievacademy.com', plan: 'group', lastLoginAt: '2026-12-15T10:00:00Z', devices: [{ k: 'x', last: '2026-12-15T16:50:00Z' }] } },

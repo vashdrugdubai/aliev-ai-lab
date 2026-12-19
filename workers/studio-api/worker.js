@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-18.117';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.118';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -673,7 +673,8 @@ async function ktUser(sa) {
   return saSign(sa, { iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, uid: KT_UID });
 }
 // карточка тестового ученика: «С наставником», все модули, правила подписаны текущей версией, места устройств пустые
-export const ktStudent = (consentV, now = new Date(), plan = 'group') => ({ name: 'Автотест кабинета', email: KT_EMAIL, plan: plan === 'basic' ? 'basic' : 'group', status: 'active', unlockedModules: 3, selftest: true, payType: 'free',
+export const ktStudent = (consentV, now = new Date(), plan = 'group') => ({ name: 'Автотест кабинета', email: KT_EMAIL, plan: plan === 'basic' || plan === 'free' ? plan : 'group', status: 'active', unlockedModules: plan === 'free' ? 0 : 3,   // 19.12: free — путь нового ученика (бесплатный урок 1)
+  selftest: true, payType: 'free',
   consentAt: now, consentV: String(consentV || '').slice(0, 40) || null, consentName: 'Автотест кабинета', consentSignedAt: now, pwAsked: true,
   slots: [], devices: [], loginLog: [], limitLog: [], sessionId: '', createdAt: now });
 // кто открывал кабинет в окне [from, to]: последний вход и устройства (lastLogin, devices[].last)
@@ -881,7 +882,7 @@ async function freeRoutes(req, env, D, me, path, origin, ctx) {
     const s = await D.get(`students/${me.uid}`); if (!s || s.data.plan !== 'free') return json(200, { ok: true, skip: true }, origin);
     if (s.data.freeViewedAt) return json(200, { ok: true, viewedAt: s.data.freeViewedAt }, origin);
     const now = new Date();
-    await D.commit([upd(`students/${me.uid}`, { freeViewedAt: now }, { merge: true }), upd(`free_leads/${me.uid}`, { viewedAt: now }, { merge: true })]);
+    await D.commit([upd(`students/${me.uid}`, { freeViewedAt: now }, { merge: true }), ...(s.data.selftest ? [] : [upd(`free_leads/${me.uid}`, { viewedAt: now }, { merge: true })])]);   // ktest не попадает в «бесплатные регистрации»
     return json(200, { ok: true, viewedAt: now.toISOString() }, origin);
   }
   if (path === '/free/remind-seen') {   // ученик закрыл плашку «Продолжим?» в кабинете
@@ -2800,6 +2801,7 @@ export default {
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
     }
     if (req.method === 'GET' && path === '/selftest') {
+      if (env.SELFTEST !== '1') return new Response('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });   // 19.12 перед запуском: страница результатов тестов видна только при SELFTEST="1"
       let s = null, vs = null, cur = null; try { const D0 = await getDb(); s = (await D0.get('studio_meta/selftest'))?.data; vs = (await D0.get('studio_meta/voice_samples'))?.data; cur = (await D0.get('studio_meta/voices'))?.data.list; } catch (e) {}
       let ft = null; try { ft = (await (await getDb()).get('studio_meta/facetest'))?.data; } catch (e) {}
       let kt = null; try { kt = (await (await getDb()).get('studio_meta/klingtest'))?.data; } catch (e) {}
