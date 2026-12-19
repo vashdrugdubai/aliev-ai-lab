@@ -893,6 +893,12 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   .welv + .home-hero .h-title{text-shadow:0 2px 24px rgba(0,0,0,.5)}
   .welv + .home-hero .h-label{color:#e8e8ed;opacity:.85}
   .welsnd.sndb{top:18px!important;right:max(18px,calc((100vw - 1080px)/2))!important}
+  /* 19.12 (автор): EN на ПК — вертикальное интро по высоте, края уходят в тёмный фон, текст и поиск в нижней части на затемнении */
+  .welv.wel-en-pc{background:radial-gradient(ellipse at 50% 35%,#101822 0%,#05080c 60%,rgb(6,13,20) 100%)}
+  .welv.wel-en-pc video{--vh:112%;left:50%;right:auto;bottom:auto;top:-2%;height:var(--vh);width:auto;aspect-ratio:9/16;max-width:none;transform:translateX(-50%) translateZ(0);-webkit-transform:translateX(-50%) translateZ(0);object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 22%,#000 78%,transparent 100%)}
+  .welv.wel-en-pc::after{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 48%,rgba(6,13,20,.6) 62%,rgba(6,13,20,.92) 76%,rgb(6,13,20) 100%)!important}
+  .welv.wel-en-pc + .home-hero{margin-top:calc(-.33 * max(520px,100vh - 64px))!important}
+  .welv.wel-en-pc + .home-hero .h-title{font-size:clamp(40px,4.4vw,68px)}
 }
 @media (max-width:720px){
   /* интро на телефоне: 9:16 по ширине экрана без доп. увеличения (лицо целиком), заголовок ниже лица — не поверх рта */
@@ -1004,7 +1010,9 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
         (function(){ var v = document.getElementById('welV'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
           var ph = matchMedia('(max-width:720px)').matches;
           /* 19.12 (автор): в режиме EN — английское интро ../intro-en*.mp4, в RU/KY — русское tpl/welcome*.mp4 */
-          function pick(l){ var en = l === 'en'; v.poster = en ? (ph ? '../intro-en-v.jpg?v=1912' : '../intro-en.jpg?v=1912') : (ph ? 'tpl/welcome-v.jpg' : 'tpl/welcome.jpg'); v.dataset.src = en ? (ph ? '../intro-en-v.mp4?v=1912' : '../intro-en.mp4?v=1912') : (ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'); }
+          /* 19.12 (автор): EN на компьютере — как главная EN: вертикальное интро по высоте, лицо открыто, текст внизу на затемнении (класс wel-en-pc), без размытых полос */
+          var sec = document.getElementById('welSec');
+          function pick(l){ var en = l === 'en'; if (sec) sec.classList.toggle('wel-en-pc', en && !ph); v.poster = en ? '../intro-en-v.jpg?v=1912' : (ph ? 'tpl/welcome-v.jpg' : 'tpl/welcome.jpg'); v.dataset.src = en ? '../intro-en-v.mp4?v=1912' : (ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'); }
           var lg = 'ru'; try { lg = localStorage.getItem('lang') || 'ru'; } catch (e) {} pick(lg);
           window.__welPick = function (l) { pick(l); if (v.getAttribute('src') && v.getAttribute('src') !== v.dataset.src) { v.src = v.dataset.src; var q = v.play(); if (q && q.catch) q.catch(function(){}); } };
           /* 18.12 скорость: открыли сразу «Баланс», «Мои ролики» и т. п. — ролик главной (1,9 МБ) не качаем, пока не вернутся на главную (go('home')) */
@@ -1859,6 +1867,7 @@ let toastT; function toast(m){ const el=$('toast'); el.textContent=m; el.classLi
 function setLang(l){
   S.lang = l; document.documentElement.lang = l; try{localStorage.setItem('lang', l);}catch(e){}
   if (window.__welPick) window.__welPick(l);
+  { const o = TEMPLATES.find(z => z.id === 'onephoto'); if (o) { const en = l === 'en'; o.video = en ? 'tpl/onephoto-en.mp4?v=1912' : 'tpl/onephoto-1.mp4'; o.poster = en ? 'tpl/onephoto-en.jpg?v=1912' : 'tpl/onephoto-1.jpg'; o.snd = en; } }   // 19.12 (автор): в EN превью «One photo — new looks» = EN-интро
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = t(e.dataset.i));
   document.querySelectorAll('[data-ih]').forEach(e => e.innerHTML = t(e.dataset.ih));
   document.querySelectorAll('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip));
@@ -2226,7 +2235,8 @@ const NEW_TPLS = [
     photos:[{l:L3('Он','Ал (эркек)','Him')},{l:L3('Она','Ал (аял)','Her')}], fields:[]},
 ];
 NEW_TPLS.forEach(x => { x.videos = Array.from({length:x.pv}, (_, i) => 'tpl/' + x.id + '-' + (i + 1)); if (x.pv) { x.video = x.videos[0] + '.mp4'; x.poster = x.videos[0] + '.jpg'; } });
-TEMPLATES.push(...NEW_TPLS);
+const HIDE_TPL = ['sparring','weddingdance'];   // скрыты по слову автора 19.12, файлы и промпты остаются
+TEMPLATES.push(...NEW_TPLS.filter(x => !HIDE_TPL.includes(x.id)));
 // 17.12 решение автора: превью со звуком (пересобраны из оригиналов на Mac) — звук на странице шаблона
 const SND_PV = ['boxing','copydad','doctor','evil','fantasy','fashion','fish','football','friends90','ghost','homeland','legend','love90','makeup','mystic','penalty','puppets','retro','seatbelt','slowdance','warrior','witch','witchhunt','brothers','court','roof','witchwolf','creepydoll','butterflies','bwduo','familybrand','lookbook'];
 TEMPLATES.forEach(x => { if (SND_PV.includes(x.id)) x.snd = true; });
@@ -2272,7 +2282,7 @@ const exHtml = id => STUDIO_EX[id] ? `<div class="stex"><small>${esc(tr(L3('Пр
 // 14.12 черновики шаблонов (draft:true) видит только админ (/me.draftTpl); локально — с ?drafts
 const tplVis = x => !x.draft || (typeof LIVE !== 'undefined' && LIVE.me && (LIVE.me.draftTpl || []).includes(x.id)) || /[?&]drafts\b/.test(location.search);
 // 16.12 решение автора: 6 шаблонов «перенос движения» — популярные тренды, всегда в самом верху
-const MOTION_TOP = ['lezginka','sirena','fireice','indiadance','selfiedance','robedance','alpsdance','sparring','grannydance','weddingdance','marbleface','battle','toddance','parkdance','palacepiano','celldance','camodance','kidsfilm','carprank'];
+const MOTION_TOP = ['lezginka','sirena','fireice','indiadance','selfiedance','robedance','alpsdance','grannydance','marbleface','battle','toddance','parkdance','palacepiano','celldance','camodance','kidsfilm','carprank'];
 const POPULAR = ['fashion','legend','witch','football','love90','homeland','doctor','retro','ghost','slowdance','evil'];
 const NEW_T = ['retro','mystic','ghost','puppets'];
 /* 14.12 правка автора: названия шаблонов в стиле Higgsfield — понятно, что получится, с эмоцией (RU, EN; KY — после «ок» автора). Старые: см. историю. */
@@ -2578,9 +2588,21 @@ const MNAME = {kling30o:L3('Мультик с вашим лицом','Сизди
 // фон карточки модели: короткий пример 3 сек без звука (previews/models/<id>.mp4, до 160 КБ); на телефоне и при «меньше движения» — только первый кадр
 const MCARD_LITE = matchMedia('(max-width:720px), (hover:none), (prefers-reduced-motion:reduce)').matches;
 const MPA = {flash25:'9/16', seed2:'9/16', seed25:'16/9', draft25:'9/16', fast2:'9/16', mini:'426/640', kling30o:'9/16', kling30:'16/9'};   // пропорции роликов карточек (previews/models-ar)
+// 19.12 (автор: «почему не играют до конца»): фон карточки — ПОЛНЫЙ ролик-пример (models-ar/*.mp4 были обрезки по 3 сек тех же роликов)
+const MFULL = {fast2:'../previews/ar/slowdance.mp4', flash25:'../previews/ar/fashion.mp4', kling30:'../previews/ar/boxing.mp4', kling30o:'../previews/ar/homeland.mp4',
+  mini:'../previews/ar/retro.mp4', seed2:'../previews/ar/doctor.mp4', draft25:'tpl/lightdance-1.mp4', seed25:'../previews/models-ar/seed25-full.mp4'};
 function mcardBg(id){ const b = '../previews/models-ar/' + id;
   return MCARD_LITE ? `<img class="mbg" src="${b}.jpg" alt="" loading="lazy" decoding="async">`
-    : `<video class="mbg" src="${b}.mp4" poster="${b}.jpg" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>`; }
+    : `<video class="mbg" data-msrc="${MFULL[id] || b + '.mp4'}" poster="${b}.jpg" loop muted playsinline preload="none" aria-hidden="true"></video>`; }
+// ролики карточек грузятся и играют, только когда карточка рядом с экраном; ушла — пауза (продолжит с того же места)
+let mObs = null;
+function mcardPlay(root){
+  const vs = [...root.querySelectorAll('video.mbg[data-msrc]')];
+  if (!('IntersectionObserver' in window)) { vs.forEach(v => { v.src = v.dataset.msrc; v.play().catch(()=>{}); }); return; }
+  if (!mObs) mObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
+    if (e.isIntersecting) { if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = v.dataset.msrc; } v.muted = true; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }), {rootMargin:'200px'});
+  vs.forEach(v => mObs.observe(v));
+}
 function renderModelsHome(){
   renderPriceFact();
   const el = $('mdlCards'); if (!el) return;
@@ -2589,7 +2611,7 @@ function renderModelsHome(){
     return {r: paR(MPA[id]), html: `<div class="mcard mv rv ${ok?'':'off'}${paR(MPA[id]) < 1 ? ' wd' : ''}" style="aspect-ratio:${MPA[id] || '9/16'}" onclick="homeModel('${id}')">${mcardBg(id)}${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
       <span class="ic">${CATALOG[id].prov === 'kling' ? '✦' : '◆'}</span><b>${esc(nm)}</b><span class="v">${esc(ver)}</span><span class="c">${esc(t('cap_'+id))}</span>
       ${ok?`<span class="p">${t('m_from15',{p:'<em>'+dualP(() => price(m,15,'720p','9:16'))+'</em>'})}</span>`:''}</div>`}; }).filter(Boolean);
-  rhythm(el, items, {after: reveal});
+  rhythm(el, items, {after: (r) => { reveal(r); mcardPlay(el); }});
 }
 function homeModel(id){ if (!usable(id)) { toast(t('soon_b')); return; } clearTpl(); go('create'); pickModel(id); }
 let TREND = null, SHOW = null;

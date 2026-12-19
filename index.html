@@ -109,7 +109,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .hero-copy .lead{color:#e8e8ed;margin:22px auto 34px;max-width:640px}
 .hero-btns{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;justify-content:center}
 /* 18.12 (автор): EN на компьютере — вертикальное интро на весь экран, кадр под лицо, текст и кнопки внизу на тёмном затемнении (не на лице) */
-.hero.hero-en-pc .hero-media video{object-position:50% 46%}
+/* 19.12 (автор): отдалить до уровня причёски — ролик не на всю ширину, а по высоте (видно ~48% кадра от линии волос), края плавно уходят в тёмный фон, без размытых полос */
+.hero.hero-en-pc .hero-media{background:radial-gradient(ellipse at 50% 35%,#101822 0%,#05080c 60%,#000 100%)}
+.hero.hero-en-pc .hero-media video,.hero.hero-en-pc .hero-media .vimg{--vh:calc(100% / .48);left:50%;right:auto;bottom:auto;top:calc(var(--vh) * -.15);height:var(--vh);width:auto;aspect-ratio:9/16;max-width:none;transform:translateX(-50%) translateZ(0);-webkit-transform:translateX(-50%) translateZ(0);object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 22%,#000 78%,transparent 100%)}
 .hero.hero-en-pc::after{background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 50%,rgba(0,0,0,.6) 66%,rgba(0,0,0,.9) 80%,#000 100%)}
 .hero.hero-en-pc .hero-copy{justify-content:flex-end;padding-bottom:clamp(28px,5vh,56px)}
 .hero.hero-en-pc .hero-copy .eyebrow{font-size:11px}
