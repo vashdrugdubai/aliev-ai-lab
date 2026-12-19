@@ -1520,5 +1520,18 @@ await t('19.12 DDF: ссылка входа своим письмом (Resend) �
   eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 429, 'не больше 5 писем в час на адрес');
   eq((await W.fetch(rq({ email: 'aybek.alliev+ddf@gmail.com', ts: 'good' }), env)).status, 200, 'тестовый адрес автора');
 });
+await t('19.12 DDF: обнуление подаренных кредитов по «ок» автора — разово, купленное не трогаем, TG', async () => {
+  reset();
+  put('students/a1', { plan: 'ddf', name: 'Anna Smith', email: 'anna@dubaidutyfree.com', status: 'active' });
+  put('studio_users/a1', { credits: 60 }); put('studio_users/a1/history/c1', { credits: 100, by: 'ddf' });
+  put('students/a2', { plan: 'ddf', name: 'Raj', email: 'raj@ddf.ae', status: 'active' });
+  put('studio_users/a2', { credits: 150 }); put('studio_users/a2/history/c2', { credits: 100, by: 'ddf' });
+  put('students/a3', { plan: 'basic', name: 'X', email: 'x@x.com' }); put('studio_users/a3', { credits: 100 }); put('studio_users/a3/history/c3', { credits: 100, by: 'admin' });
+  const D = await mkD(); const r = await mod.ddfCreditsZeroTick(env, D);
+  eq([cr('a1'), cr('a2'), cr('a3')], [0, 50, 100], 'снято только подаренное');
+  eq(r.length, 2); eq(/Anna Smith · anna@dubaidutyfree.com — снято 60, осталось 0/.test(tg.at(-1)), true);
+  eq(Object.keys(store).filter((k) => k.startsWith('studio_credit_log/')).length, 2, 'журнал');
+  eq(await mod.ddfCreditsZeroTick(env, D), null, 'второй раз не трогает'); eq(cr('a2'), 50);
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

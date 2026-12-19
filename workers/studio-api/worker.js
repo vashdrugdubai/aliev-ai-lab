@@ -1076,6 +1076,26 @@ export async function ddfCreditsReportTick(env, D) {
   if (r.total) await tgCourse(env, D, text);   // сотрудников DDF нет — писать нечего
   return r;
 }
+/* 19.12 11:21 «ок» автора: уже начисленные DDF-кредиты обнулить. Разово: снимаем остаток подаренных (не больше начисленного —
+   если сотрудник докупил сам, купленное остаётся), запись в историю и журнал, итог автору в Telegram. */
+export async function ddfCreditsZeroTick(env, D) {
+  if (await D.get('studio_meta/ddfcredits-zero')) return null;
+  const { rows } = await ddfCreditsReport(D), done = [], now = new Date();
+  for (const r of rows) {
+    const u = await D.get(`studio_users/${r.uid}`); const bal = Number(u?.data?.credits || 0), take = Math.min(bal, r.got);
+    if (take <= 0) { done.push({ ...r, take: 0, after: bal }); continue; }
+    const cid = newId('c');
+    try {
+      await D.commit([upd(`studio_users/${r.uid}`, { credits: bal - take }, { merge: true, updateTime: u.updateTime }),
+        upd(`studio_users/${r.uid}/history/${cid}`, { kind: 'admin_credit', credits: -take, note: 'DDF Staff: кредиты больше не даём (решение автора 19.12)', by: 'ddf-zero', at: now }),
+        upd(`studio_credit_log/${cid}`, { uid: r.uid, amount: -take, before: bal, after: bal - take, by: 'ddf-zero', note: 'DDF Staff: обнуление подаренных кредитов', at: now })]);
+      done.push({ ...r, take, after: bal - take });
+    } catch (e) { console.log('ddfzero', r.uid, e.message); done.push({ ...r, take: 0, after: bal, err: true }); }
+  }
+  await D.commit([upd('studio_meta/ddfcredits-zero', { at: now, n: done.filter((x) => x.take > 0).length, list: done.map((x) => `${x.email} −${x.take} → ${x.after}`).join('\n').slice(0, 9000) })]);
+  if (done.length) await tgCourse(env, D, '🛍 DDF Staff: подаренные кредиты обнулены\n' + done.map((x, i) => `${i + 1}. ${x.name} · ${x.email} — снято ${x.take}, осталось ${x.after}${x.err ? ' (ошибка, не снято)' : ''}`).join('\n'));
+  return done;
+}
 /* 18.12 (решение автора): English для сотрудников DDF — описание, ДЗ и шпаргалку урока переводит Claude (Haiku) прямо из базы.
    Раз в 10 мин до 4 уроков: перевод нужен, если EN-поля пустые или русский текст изменился (enAuto = хэш русского).
    Поправил English руками в /dubai → enManual: true, автоперевод этот урок больше не трогает. */
@@ -2925,6 +2945,7 @@ export default {
     try { await freeSeedTick(D); } catch (e) { console.log('freeseed', e.message); }
     try { await lessonsEnTick(env, D); } catch (e) { console.log('lessons-en', e.message); }
     try { await ddfCreditsReportTick(env, D); } catch (e) { console.log('ddfcredits', e.message); }
+    try { await ddfCreditsZeroTick(env, D); } catch (e) { console.log('ddfzero', e.message); }
   },
 
   async fetch(req, env, ctx) {
