@@ -7,7 +7,7 @@
   var API = 'https://api.alievai.com';
   var DAY = 24 * 3600e3;
   var CLIP = '/free/urok5-geroy.mp4', POSTER = '/free/urok5-geroy.jpg';
-  var CLIP_EN = '/free/urok5-hero-en.mp4?v=1219', POSTER_EN = '/free/urok5-hero-en.jpg?v=1219';   // EN-режим кабинета: английский отрывок урока 5 (26 сек)
+  var CLIP_EN = '/free/urok5-hero-en.mp4?v=1912', POSTER_EN = '/free/urok5-hero-en.jpg?v=1912';   // EN-режим кабинета: английский отрывок урока 5 (26 сек)
   function isEn() { try { return localStorage.getItem('kabLang') === 'en'; } catch (e) { return false; } }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ms(v) { if (!v) return 0; if (typeof v.toMillis === 'function') return v.toMillis(); if (v.seconds) return v.seconds * 1000; var n = Date.parse(v); return isNaN(n) ? 0 : n; }
