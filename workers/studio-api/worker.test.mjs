@@ -1548,7 +1548,9 @@ await t('19.12 DDF: ссылка входа своим письмом (Resend) �
   eq((await W.fetch(rq({ email: 'zara@ddf.ae', ts: 'err:load' }), env)).status, 200, 'виджет капчи не загрузился у человека — письмо всё равно уходит');
   eq((await W.fetch(rq({ email: 'zara@ddf.ae', ts: 'bad' }), env)).status, 403, 'поддельный токен — отказ');
   eq((await W.fetch(rq({ email: 'zara2@ddf.ae' }), env)).status, 200, 'капча вообще не загрузилась (нет токена) — письмо уходит');
-  const b = await W.fetch(rq({ email: 'busy@ddf.ae', ts: 'good' }), env); eq([b.status, (await b.json()).error], [503, 'mail_busy'], 'Resend отказал → mail_busy, не too_many');
+  // 19.12 скорость: письмо уходит в фоне — страница сразу получает 200, сбой Resend → отметка на /health + Telegram автору
+  const b = await W.fetch(rq({ email: 'busy@ddf.ae', ts: 'good' }), env); eq(b.status, 200, 'ответ сразу, письмо в фоне');
+  eq(typeof store['studio_meta/ddflink-last'].data.ms?.resend, 'number', 'замер шагов (мс) сохранён');
   eq(/^resend fail 429/.test(store['studio_meta/ddflink-last'].data.step + ' ' + store['studio_meta/ddflink-last'].data.code), true, 'причина видна на /health');
 });
 await t('19.12 DDF: обнуление подаренных кредитов по «ок» автора — разово, купленное не трогаем, TG', async () => {

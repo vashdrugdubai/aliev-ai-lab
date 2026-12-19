@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.128';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.129';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -992,26 +992,29 @@ async function ddfRegister(req, env, D, me, origin, ctx) {
   if (s) {
     if (s.data.plan !== 'ddf') return json(409, { error: 'student', plan: s.data.plan || '' }, origin);
     if (s.data.status === 'blocked' || s.data.status === 'deleted') return json(403, { error: 'disabled' }, origin);
-    return json(200, { ok: true, already: true }, origin);
+    return json(200, { ok: true, already: true, human: !!(await D.get(`bot_human/${me.uid}`).catch(() => null)) }, origin);
   }
   const name = cleanName(b.name);
   if (name.length < 2) return json(400, { error: 'bad_name' }, origin);
-  const bad = await tsGuard(env, D, req, b.ts, 'DDF', origin); if (bad) return bad;
+  // 19.12 (скорость): почта DDF уже подтверждена ссылкой из письма — капча не загрузилась/не успела (err:*, пусто) не блокирует; поддельный токен — блокирует
+  const tv = await tsVerify(env, b.ts, req), errTs = !b.ts || /^err:/.test(String(b.ts));
+  const bad = await tsGuard(env, D, req, b.ts, 'DDF', origin, errTs && !tv.ok ? { ok: true, off: true } : tv, ctx); if (bad) return bad;
   if ((await rlHit(D, 'ddfreg', clientIp(req), [DDF_REG_IP_DAY, 86400])).over) {
     await botAlert(env, D, 'ddfreg', req, `больше ${DDF_REG_IP_DAY} регистраций DDF за сутки с одного IP (${me.email})`); return json(429, { error: 'too_many' }, origin); }
   const now = new Date(), cid = newId('c');
   try {
     await D.commit([upd(`students/${me.uid}`, { name, email: me.email, plan: 'ddf', status: 'active', unlockedModules: DDF_MODULES, payType: 'free', ddfAt: now, createdAt: now, pwAsked: true, source: 'ddf', lang: 'en', noGeo: true }, { mustNotExist: true }),
       inc('studio_meta/ddf', 'n', 1),
+      // подтвердил рабочую почту DDF ссылкой — «человек» сразу (иначе студия не даст новому аккаунту делать ролики); странице не нужен второй /auth/human
+      upd(`bot_human/${me.uid}`, { at: now, ip: await ipHash(clientIp(req)), fresh: true, ddf: true, ts: !errTs }),
       ...(DDF_CREDITS > 0 ? [inc(`studio_users/${me.uid}`, 'credits', DDF_CREDITS),
         upd(`studio_users/${me.uid}/history/${cid}`, { kind: 'admin_credit', credits: DDF_CREDITS, note: 'DDF Staff: пробные кредиты', by: 'ddf', at: now }),
         upd(`studio_credit_log/${cid}`, { uid: me.uid, amount: DDF_CREDITS, before: 0, after: DDF_CREDITS, by: 'ddf', note: 'DDF Staff: пробные кредиты', at: now })] : [])]);
   } catch (e) { if (e.status === 400 || e.status === 409) return json(200, { ok: true, already: true }, origin); throw e; }
-  // прошёл Turnstile и подтвердил почту — «человек» (иначе новому аккаунту студия не даст создавать ролики)
-  try { if (!(await D.get(`bot_human/${me.uid}`))) await D.commit([upd(`bot_human/${me.uid}`, { at: now, ip: await ipHash(clientIp(req)), fresh: true, ddf: true })]); } catch (e) {}
-  const n = Number((await D.get('studio_meta/ddf').catch(() => null))?.data.n || 0);
-  await tgCourse(env, D, ddfRegText(name, me.email, n), ctx);
-  return json(200, { ok: true, credits: DDF_CREDITS }, origin);
+  // счётчик и Telegram — в фоне, ответ странице сразу (19.12 скорость)
+  const tg = (async () => { const n = Number((await D.get('studio_meta/ddf').catch(() => null))?.data.n || 0); await tgCourse(env, D, ddfRegText(name, me.email, n)); })().catch(() => {});
+  if (ctx?.waitUntil) ctx.waitUntil(tg); else await tg;
+  return json(200, { ok: true, credits: DDF_CREDITS, human: true }, origin);
 }
 /* 19.12 (автор, выбор «Свои письма через Resend»): письмо со ссылкой входа DDF шлём сами — от noreply@alievai.com, ссылка сразу на
    alievai.com/ddf (без aliev-ai-lab.firebaseapp.com), и без дневного лимита Firebase на письма входа (Spark). Ссылку (oobCode) выдаёт
@@ -1033,45 +1036,62 @@ export const ddfLinkMail = (link) => ({
     + `<p style="margin:0 0 22px"><a href="${link}" style="display:inline-block;background:#f5f5f7;color:#000;text-decoration:none;font-weight:600;font-size:16px;padding:14px 26px;border-radius:999px">Sign in to ALIEV AI LAB</a></p>`
     + `<p style="font-size:13px;line-height:1.5;color:#a1a1a6;margin:0">Open it on the same device and browser where you requested it. The link works once. If you did not request it, just ignore this email.</p>`
     + `</div><p style="text-align:center;font-size:12px;color:#6e6e73;margin:16px 0 0">alievai.com</p></div>` });
+let idtCache = null;   // 19.12 скорость: токен Google для ссылок DDF живёт 10 мин — не просим каждый раз
 async function idtToken(env) {
+  if (idtCache && idtCache.exp > Date.now()) return idtCache.t;
   const sa = JSON.parse(env.FIREBASE_SA), now = Math.floor(Date.now() / 1000);
   const as = await saSign(sa, { iss: sa.client_email, aud: sa.token_uri || 'https://oauth2.googleapis.com/token', scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform', iat: now, exp: now + 600 });
   const tr = await fetch(sa.token_uri || 'https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${as}` });
   if (!tr.ok) throw new Error('idt token ' + tr.status);
-  return (await tr.json()).access_token;
+  const t = (await tr.json()).access_token; idtCache = { t, exp: Date.now() + 480e3 }; return t;
 }
 // 19.12: что было с последним запросом ссылки (видно в /health как ddfLink) — без почты, только шаг и код
-const ddfLinkMark = (D, step, code = '') => D.commit([upd('studio_meta/ddflink-last', { step, code: String(code).slice(0, 80), at: new Date() })]).catch(() => {});
-async function ddfLink(req, env, D, origin) {
-  const r0 = await ddfLink0(req, env, D, origin);
-  return r0;
-}
-async function ddfLink0(req, env, D, origin) {
+const ddfLinkMark = (D, step, code = '', ms) => D.commit([upd('studio_meta/ddflink-last', { step, code: String(code).slice(0, 80), at: new Date(), ...(ms ? { ms } : {}) })]).catch(() => {});
+/* 19.12 (автор, скорость: «Check your inbox» за 1–2 с): проверки (домен, капча, лимиты) — сразу и параллельно, ответ 200;
+   ссылка Firebase (oob) и письмо Resend — в фоне (ctx.waitUntil). Сбой фоновой отправки → ddflink-last + Telegram автору.
+   Замеры (мс) — в studio_meta/ddflink-last.ms (видно в /health ddfLink) и заголовке Server-Timing. */
+async function ddfLink(req, env, D, origin, ctx) {
+  const t0 = Date.now(), ms = {};
   const b = await req.json().catch(() => ({}));
   const email = String(b.email || '').trim().toLowerCase().slice(0, 100);
-  if (!isDdfLinkMail(email)) { await ddfLinkMark(D, 'not_ddf'); return json(403, { error: 'not_ddf' }, origin); }
-  if (!env.RESEND_API_KEY || !env.FIREBASE_SA) { await ddfLinkMark(D, 'no_key'); return json(503, { error: 'mail_off' }, origin); }
-  // Turnstile: ошибка загрузки виджета у человека (err:load, err:30s — сеть офиса/блокировщик) не блокирует — письмо уходит только на адрес DDF и под лимитами ниже.
-  // Поддельный/просроченный токен (провал siteverify) — блокирует, как везде.
-  const tv = await tsVerify(env, b.ts, req), errTs = !b.ts || /^err:/.test(String(b.ts));   // нет токена = капча не загрузилась (19.12 автор: пускать)
-  if (errTs && !tv.ok) await ddfLinkMark(D, 'captcha_soft', String(b.ts).slice(0, 24));
-  const bad = await tsGuard(env, D, req, b.ts, 'DDF-link', origin, errTs && !tv.ok ? { ok: true, off: true } : tv); if (bad) { await ddfLinkMark(D, 'captcha', String(b.ts || 'missing').slice(0, 24)); return bad; }
-  if ((await rlHit(D, 'ddflm10', email, [DDF_LINK_MAIL_10M, 600])).over) { await ddfLinkMark(D, 'limit_mail_10m'); return json(429, { error: 'too_many', wait: 10 }, origin); }
-  if ((await rlHit(D, 'ddflmday', email, [DDF_LINK_MAIL_DAY, 86400])).over) { await ddfLinkMark(D, 'limit_mail_day'); return json(429, { error: 'too_many', wait: 1440 }, origin); }
-  if ((await rlHit(D, 'ddflinkall', 'all', [DDF_LINK_ALL_DAY, 86400])).over) { await ddfLinkMark(D, 'limit_all'); return json(503, { error: 'mail_busy', by: 'limit' }, origin); }
-  // сбой Firebase (oob) или Resend → 503 mail_busy: страница честно пишет «Email service busy», в Firebase-письма не уходит
+  const cap = Number(b.tm?.cap); if (cap >= 0 && cap < 60000) ms.capWait = Math.round(cap);   // сколько страница ждала капчу
+  const mark = (step, code, wait) => { const p = ddfLinkMark(D, step, code, ms); if (!wait && ctx?.waitUntil) { ctx.waitUntil(p); return Promise.resolve(); } return p; };
+  if (!isDdfLinkMail(email)) { await mark('not_ddf'); return json(403, { error: 'not_ddf' }, origin); }
+  if (!env.RESEND_API_KEY || !env.FIREBASE_SA) { await mark('no_key'); return json(503, { error: 'mail_off' }, origin); }
+  // Turnstile и лимиты — параллельно. Ошибка загрузки виджета (err:*, пусто) не блокирует — письмо уходит только на адрес DDF и под лимитами.
+  // Поддельный/просроченный токен (провал siteverify) — блокирует, как везде. Счётчики лимитов растут и при отказе капчи (как раньше — капча шла первой, теперь параллельно).
+  const errTs = !b.ts || /^err:/.test(String(b.ts));
+  idtToken(env).catch(() => {});   // заранее, пока проверяем
+  const [tv, l10, lday, lall] = await Promise.all([tsVerify(env, b.ts, req), rlHit(D, 'ddflm10', email, [DDF_LINK_MAIL_10M, 600]),
+    rlHit(D, 'ddflmday', email, [DDF_LINK_MAIL_DAY, 86400]), rlHit(D, 'ddflinkall', 'all', [DDF_LINK_ALL_DAY, 86400])]);
+  ms.check = Date.now() - t0;
+  if (errTs && !tv.ok) mark('captcha_soft', String(b.ts).slice(0, 24));
+  const bad = await tsGuard(env, D, req, b.ts, 'DDF-link', origin, errTs && !tv.ok ? { ok: true, off: true } : tv, ctx); if (bad) { await mark('captcha', String(b.ts || 'missing').slice(0, 24)); return bad; }
+  if (l10.over) { await mark('limit_mail_10m'); return json(429, { error: 'too_many', wait: 10 }, origin); }
+  if (lday.over) { await mark('limit_mail_day'); return json(429, { error: 'too_many', wait: 1440 }, origin); }
+  if (lall.over) { await mark('limit_all'); return json(503, { error: 'mail_busy', by: 'limit' }, origin); }
+  const send = ddfLinkSend(env, D, email, ms, t0);
+  if (ctx?.waitUntil) ctx.waitUntil(send); else await send;
+  ms.reply = Date.now() - t0;
+  const r = json(200, { ok: true }, origin); r.headers.set('Server-Timing', `check;dur=${ms.check}, total;dur=${ms.reply}`); return r;
+}
+// фон: ссылка (oob) у Firebase + письмо Resend. Сбой — отметка и Telegram автору (страница уже показала «Check your inbox»)
+async function ddfLinkSend(env, D, email, ms, t0) {
+  const fail = async (step, code) => { console.log('ddf link', step, code); await ddfLinkMark(D, step, code, ms);
+    await tgCourse(env, D, `⚠️ DDF: письмо со ссылкой входа НЕ ушло (${step}: ${String(code).slice(0, 80)})\n${email}`).catch(() => {}); };
   let link;
   try {
-    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await idtToken(env) },
+    const t1 = Date.now(), at = await idtToken(env); ms.gtoken = Date.now() - t1;
+    const t2 = Date.now();
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + at },
       body: JSON.stringify({ requestType: 'EMAIL_SIGNIN', email, continueUrl: 'https://alievai.com/ddf', canHandleCodeInApp: true, returnOobLink: true, targetProjectId: PROJECT_ID }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.oobLink) { console.log('ddf oob', r.status, JSON.stringify(j).slice(0, 200)); await ddfLinkMark(D, 'oob', r.status + ' ' + (j.error?.message || '')); return json(503, { error: 'mail_busy', by: 'firebase' }, origin); }
+    const j = await r.json().catch(() => ({})); ms.oob = Date.now() - t2;
+    if (!r.ok || !j.oobLink) return fail('oob', r.status + ' ' + (j.error?.message || ''));
     link = ddfLinkUrl(j.oobLink);
-  } catch (e) { console.log('ddf oob', e.message); await ddfLinkMark(D, 'oob', e.message); return json(503, { error: 'mail_busy', by: 'firebase' }, origin); }
-  const sent = await sendMail(env, email, ddfLinkMail(link));
-  if (sent !== 'sent') { console.log('ddf mail', sent); await ddfLinkMark(D, 'resend', sent); return json(503, { error: 'mail_busy', by: 'resend' }, origin); }
-  await ddfLinkMark(D, 'ok');
-  return json(200, { ok: true }, origin);
+  } catch (e) { return fail('oob', e.message); }
+  const t3 = Date.now(), sent = await sendMail(env, email, ddfLinkMail(link)); ms.resend = Date.now() - t3; ms.total = Date.now() - t0;
+  if (sent !== 'sent') return fail('resend', sent);
+  await ddfLinkMark(D, 'ok', '', ms);
 }
 /* 19.12 (автор): 100 кредитов DDF больше не даём. Тем, кому уже начислили, НЕ обнуляем без «ок» автора —
    один раз после выкладки присылаем автору в Telegram список: имя, почта, начислено, сейчас на балансе, потрачено. */
@@ -3040,7 +3060,7 @@ export default {
       let k45 = null; try { k45 = (await (await getDb()).get(K45DOC))?.data; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), ddfLink: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ddflink-last'))?.data; return x ? x.step + (x.code ? ' ' + x.code : '') + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', bg: env.BG_GEN === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/bggen'))?.data; return x ? Object.entries(x.cases || {}).map(([k, c]) => k + ':' + c.status + (c.error ? ' ' + c.error.slice(0, 120) : '')).join(' | ') : 'wait'; } catch (e) { return '?'; } })() : undefined, danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), ddfLink: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ddflink-last'))?.data; return x ? x.step + (x.code ? ' ' + x.code : '') + ' ' + String(x.at).slice(11, 19) + (x.ms ? ' ' + Object.entries(x.ms).map(([k, v]) => k + '=' + v).join(' ') : '') : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', bg: env.BG_GEN === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/bggen'))?.data; return x ? Object.entries(x.cases || {}).map(([k, c]) => k + ':' + c.status + (c.error ? ' ' + c.error.slice(0, 120) : '')).join(' | ') : 'wait'; } catch (e) { return '?'; } })() : undefined, danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
     // покупка курса: картинка QR MBank открыта (её показывают покупателю до входа), остальное — только с сайта
     if (req.method === 'GET' && path === '/course/qr') {
@@ -3109,7 +3129,7 @@ export default {
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
     // 19.12: ссылка входа DDF своим письмом — до входа (человека ещё нет)
     if (req.method === 'POST' && path === '/ddf/link') {
-      try { return await ddfLink(req, env, await getDb(), origin); } catch (e) { console.log('ddflink', e.message); return json(503, { error: 'mail_busy', by: 'server' }, origin); }
+      try { return await ddfLink(req, env, await getDb(), origin, ctx); } catch (e) { console.log('ddflink', e.message); return json(503, { error: 'mail_busy', by: 'server' }, origin); }
     }
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     let me; try { me = /^e2e[12]?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
