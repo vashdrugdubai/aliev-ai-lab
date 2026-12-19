@@ -171,6 +171,7 @@ const MSG = {
   net: 'No connection. Please try again.', many: 'Too many attempts. Please wait a few minutes and try again.', off: 'Email sign-in is not switched on yet. Please message us on WhatsApp.',
   expired: 'This link has expired or was already used. Enter your email to get a new one.', wrong: 'This email does not match the link. Use the same work email.',
   student: 'This email already has course access. Please sign in at alievai.com/kabinet.', disabled: 'Access for this email is switched off. Please message us on WhatsApp.',
+  quota: 'Sign-in emails are temporarily unavailable. Please try again in an hour or message us on WhatsApp.',
   bot: 'Could not confirm you are not a robot. Refresh the page and try again.', server: 'Something went wrong. Please try again in a minute.'
 };
 function show(st) { ['stForm', 'stSent', 'stConfirm', 'stBusy'].forEach((s) => { $(s).hidden = s !== st; }); if (st !== 'stForm') { const r = $('card').getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) $('card').scrollIntoView({ block: 'center' }); } }
@@ -185,9 +186,11 @@ async function sendLink(name, mail, errEl, btn, label) {
     // 19.12: письмо шлёт наш сервер (Resend, от noreply@alievai.com, ссылка сразу на alievai.com/ddf). Сервер не может (нет ключа/сбой) — по-старому через Firebase
     let viaSrv = false;
     try {
-      const ts = window.AALGuard ? await window.AALGuard.token('ddf').catch(() => '') : '';
-      const r = await fetch(API + '/ddf/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail, name, ts }) });
-      const j = await r.json().catch(() => ({}));
+      const ask = async () => { const ts = window.AALGuard ? await window.AALGuard.token('ddf').catch((e) => 'err:' + String(e && e.message || e).slice(0, 20)) : 'err:noguard';
+        const r = await fetch(API + '/ddf/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail, name, ts }) });
+        return [r, await r.json().catch(() => ({}))]; };
+      let [r, j] = await ask();
+      if (r.status === 403 && j.error === 'bot') [r, j] = await ask();   // капча не успела — ещё раз со свежим токеном
       if (r.status === 200) viaSrv = true;
       else if (r.status !== 503) { errEl.textContent = j.error === 'not_ddf' ? MSG.domain : j.error === 'too_many' ? MSG.many : j.error === 'bot' ? MSG.bot : MSG.server; busy(btn, false, label); return; }
     } catch (e) {}
@@ -196,7 +199,7 @@ async function sendLink(name, mail, errEl, btn, label) {
     $('sMail').textContent = mail; show('stSent'); tickAgain();
   } catch (e) {
     const c = e && e.code || '';
-    errEl.textContent = c === 'auth/operation-not-allowed' ? MSG.off : c === 'auth/too-many-requests' || c === 'auth/quota-exceeded' ? MSG.many : c === 'auth/invalid-email' ? MSG.mail : MSG.net;
+    errEl.textContent = c === 'auth/operation-not-allowed' ? MSG.off : c === 'auth/quota-exceeded' ? MSG.quota : c === 'auth/too-many-requests' ? MSG.many : c === 'auth/invalid-email' ? MSG.mail : MSG.net;
   }
   busy(btn, false, label);
 }
