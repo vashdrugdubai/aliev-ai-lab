@@ -1,0 +1,31 @@
+/* 19.12 общий космический фон сайта (просьба автора). Одна картинка на страницу, фиксированная, без анимаций и размытия.
+   <html data-kf="kurs|studio|calm"> — какая картинка; затемнение --kf-dim: на уроках, формах, оплате и списках шаблонов 0.7.
+   Картинки: /bg/<имя>.webp (ПК, 16:9) и /bg/<имя>-v.webp (телефон/портрет, 9:16). */
+html[data-kf]{--kf-img:url(/bg/kurs.webp);--kf-dim:.55;background:#000}
+html[data-kf=studio]{--kf-img:url(/bg/studio.webp)}
+html[data-kf=calm]{--kf-img:url(/bg/calm.webp)}
+@media (orientation:portrait){
+  html[data-kf]{--kf-img:url(/bg/kurs-v.webp)}
+  html[data-kf=studio]{--kf-img:url(/bg/studio-v.webp)}
+  html[data-kf=calm]{--kf-img:url(/bg/calm-v.webp)}
+}
+html[data-kf] body{background:transparent!important}
+html[data-kf] body::before,html[data-kf] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+html[data-kf] body::before{background:#000 var(--kf-img) center/cover no-repeat}
+html[data-kf] body::after{background:rgba(0,0,0,var(--kf-dim))}
+/* приглушённый режим: уроки, формы, оплата, списки шаблонов */
+html[data-kf].kf-dim{--kf-dim:.7}
+
+/* ── Главная ── секции прозрачные, видно общий фон; hero и интро не трогаем (свой фон) */
+html[data-kf] .about,html[data-kf] .works,html[data-kf] .program,html[data-kf] .club,html[data-kf] .author,html[data-kf] .plans,html[data-kf] .faq,html[data-kf] footer,html[data-kf] .story{background:transparent}
+html[data-kf] .story-bg{display:none}   /* у блока был свой фон-картинка — теперь она общая для всей страницы; звёзды остаются */
+
+/* ── Кабинет ── вход и урок — спокойный фон и затемнение; программа — курс */
+html[data-kf] .page,html[data-kf] #dashboardPage{background:transparent!important}
+html[data-kf]:has(#coursePage.active){--kf-img:url(/bg/calm.webp);--kf-dim:.7}
+html[data-kf]:has(#loginPage.active),html[data-kf]:has(#welcomePage.active),html[data-kf]:has(#blockedPage.active),html[data-kf]:has(#inappPage.active){--kf-dim:.7}
+@media (orientation:portrait){html[data-kf]:has(#coursePage.active){--kf-img:url(/bg/calm-v.webp)}}
+
+/* ── Студия ── главная студии — тёплый фон; остальные экраны (шаблоны, создание, баланс, оплата, профиль) — спокойный и затемнение */
+html[data-kf=studio]:has(#v-home.hidden){--kf-img:url(/bg/calm.webp);--kf-dim:.7}
+@media (orientation:portrait){html[data-kf=studio]:has(#v-home.hidden){--kf-img:url(/bg/calm-v.webp)}}
