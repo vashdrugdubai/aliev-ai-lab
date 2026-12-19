@@ -83,6 +83,10 @@ input.bad{border-color:var(--bad)}
 @media (min-width:901px){.brand{left:var(--g);right:22px}}
 
 </style>
+<!-- 19.12 скорость: заранее соединения и модули Firebase (шаг 2 — вход по ссылке) -->
+<link rel="preconnect" href="https://api.alievai.com" crossorigin><link rel="preconnect" href="https://challenges.cloudflare.com">
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin><link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js">
 </head>
 <body>
 <section class="top">
@@ -180,6 +184,17 @@ function show(st) { ['stForm', 'stSent', 'stConfirm', 'stBusy'].forEach((s) => {
 function busy(btn, on, text) { btn.disabled = on; btn.innerHTML = on ? '<span class="spin"></span> Sending…' : text; }
 // капча и сервер не могут держать кнопку вечно: капча максимум 12 с (сервер пускает и без неё — err:*), запрос 20 с
 const capTok = () => !window.AALGuard ? Promise.resolve('err:noguard') : Promise.race([window.AALGuard.token('ddf').catch((e) => 'err:' + String(e && e.message || e).slice(0, 20)), new Promise((res) => setTimeout(() => res('err:12s'), 12000))]);
+/* 19.12 (автор, скорость 1–2 с): капчу проходим ЗАРАНЕЕ, в фоне — при открытии страницы и когда вводят имя/почту.
+   По нажатию берём готовый токен (живёт 5 мин, одноразовый); не готов за 1,5 с — отправляем без него (сервер пускает err:*, но только на @ddf.ae и под лимитами). */
+let capP = null, capAt = 0;
+function capStart() { if (!window.AALGuard || !window.AALGuard.on) return; if (capP && Date.now() - capAt < 240000) return; capAt = Date.now(); capP = capTok(); }
+function capTake(ms) {
+  if (!window.AALGuard || !window.AALGuard.on) return Promise.resolve('err:noguard');
+  if (!capP || Date.now() - capAt > 280000) { capP = null; capStart(); }
+  const p = capP; capP = null;   // токен одноразовый — следующий запрос (повтор, «Resend») возьмёт новый
+  p.then(() => setTimeout(capStart, 50));   // следующий токен — после этого (два виджета разом не держим)
+  return Promise.race([p, new Promise((res) => setTimeout(() => res('err:slow'), ms))]);
+}
 async function post(url, data) { const ac = window.AbortController ? new AbortController() : null, t = setTimeout(() => ac && ac.abort(), 20000);
   try { return await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: ac ? ac.signal : undefined }); } finally { clearTimeout(t); } }
 const linkUrl = () => location.origin + location.pathname.replace(/\.html$/, '');
@@ -193,11 +208,11 @@ async function sendLink(name, mail, errEl, btn, label) {
     // Письмо ВСЕГДА через наш сервер (Resend), Firebase-письма не шлём (19.12 автор). Любой сбой — «Email service busy»; «Too many» — только наш лимит
     let r, j;
     try {
-      const ask = async () => { const ts = await capTok();
-        const x = await post(API + '/ddf/link', { email: mail, name, ts });
+      const ask = async (slow) => { const t0 = Date.now(), ts = slow ? await capTok() : await capTake(1500);
+        const x = await post(API + '/ddf/link', { email: mail, name, ts, tm: { cap: Date.now() - t0 } });
         return [x, await x.json().catch(() => ({}))]; };
       [r, j] = await ask();
-      if (r.status === 403 && j.error === 'bot') [r, j] = await ask();   // капча не успела — ещё раз со свежим токеном
+      if (r.status === 403 && j.error === 'bot') [r, j] = await ask(true);   // токен не принят — ещё раз со свежим (тут ждём капчу дольше)
     } catch (e) { errEl.textContent = MSG.net; busy(btn, false, label); return; }
     if (r.status !== 200) {
       errEl.textContent = j.error === 'not_ddf' ? MSG.domain + ' (' + mail + ')' : j.error === 'too_many' ? (j.wait > 10 ? MSG.many.replace('10 minutes', 'until tomorrow') : MSG.many) : j.error === 'bot' ? MSG.bot : r.status >= 500 ? MSG.busy : MSG.server;
@@ -228,14 +243,17 @@ $('dGo').onclick = () => {
 $('sAgain').onclick = () => { if (Date.now() - lastSent < 60000) return; sendLink(ls.get('ddfName'), ls.get('ddfEmail'), $('dErr'), $('sAgain'), 'Resend the link'); };
 $('sBack').onclick = () => { show('stForm'); $('dMail').focus(); };
 $('dName').value = ls.get('ddfName'); $('dMail').value = ls.get('ddfEmail');
+// капча заранее: при открытии страницы (и вход по ссылке — ей нужен токен для новой регистрации) и при вводе
+['dName', 'dMail'].forEach((id) => { $(id).addEventListener('focus', capStart); $(id).addEventListener('input', capStart); });
+if (document.readyState === 'complete') capStart(); else addEventListener('load', capStart, { once: true });
 
-window.DDF = { API, $, ls, isDdf, cleanName, MSG, show, linkUrl };
+window.DDF = { API, $, ls, isDdf, cleanName, MSG, show, linkUrl, capTake, capStart };
 })();
 </script>
 <script type="module">
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getAuth, isSignInWithEmailLink, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-const { API, $, ls, isDdf, cleanName, MSG, show, linkUrl } = window.DDF;
+const { API, $, ls, isDdf, cleanName, MSG, show, linkUrl, capTake, capStart } = window.DDF;
 const CFG = { apiKey: 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs', authDomain: 'aliev-ai-lab.firebaseapp.com', projectId: 'aliev-ai-lab',
   storageBucket: 'aliev-ai-lab.firebasestorage.app', messagingSenderId: '719055180114', appId: '1:719055180114:web:c0eff9d99e0386ceed6a8b' };
 const app = getApps().length ? getApp() : initializeApp(CFG), auth = getAuth(app);
@@ -257,7 +275,8 @@ async function finish(mail, name) {
 async function register(user, name) {
   show('stBusy');
   try {
-    const [tk, ts] = await Promise.all([user.getIdToken(), window.AALGuard ? window.AALGuard.token('ddf').catch(() => '') : '']);
+    // 19.12 скорость: капчу начали проходить при открытии страницы; ждём её не больше 1,5 с (почта уже подтверждена ссылкой — сервер пускает и без неё)
+    const [tk, ts] = await Promise.all([user.getIdToken(), capTake(1500)]);
     const r = await fetch(API + '/ddf/register', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ name, ts }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 200) {
@@ -265,8 +284,10 @@ async function register(user, name) {
       ls.set('kabLang', 'en'); ls.set('kabPick', '1'); ls.set('lang', 'en'); ls.set('langPick', '1'); ls.set('csGeoLang', 'en'); ls.set('aal_ddf', '1');   // кабинет, сайт и окно правил — на English
       $('bMsg').textContent = 'Opening your course…';
       const go = () => { location.href = '/kabinet?ddf=1'; };
+      // 19.12 скорость: сервер уже отметил «человек» при регистрации — второй проверки (капча + /auth/human, до 3 с) не нужно
+      if (j.human) { ls.set('aal_h_' + user.uid, '1'); go(); return; }
       let h = null; try { h = window.AALGuard && window.AALGuard.human ? window.AALGuard.human(user, 'register') : null; } catch (e) {}
-      Promise.race([Promise.resolve(h).catch(() => {}), new Promise((res) => setTimeout(res, 3000))]).then(go, go);
+      Promise.race([Promise.resolve(h).catch(() => {}), new Promise((res) => setTimeout(res, 1500))]).then(go, go);
       return;
     }
     if (j.error === 'bad_name') {   // новый сотрудник, имени нет (ссылку открыли в другом браузере) — спрашиваем имя, вход уже есть
