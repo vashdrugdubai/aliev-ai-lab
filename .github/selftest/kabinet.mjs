@@ -14,7 +14,7 @@ try {
   const cv = (html.match(/const CONSENT_V = '([^']+)'/) || [])[1];
   await step('версия правил в кабинете', async () => must(cv, 'не нашёл CONSENT_V'));
   const { token } = await call('/ktest/start', { consentV: cv });
-  browser = await chromium.launch(); page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  browser = await chromium.launch(); page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'ru-RU' });   // 19.12: язык сайта по браузеру — проверяем русский кабинет, English отдельно ниже
   page.on('pageerror', (e) => errs.push(e.message.split('\n')[0]));
   await page.goto(SITE + '/kabinet?nocache=' + Date.now(), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window._fb, null, { timeout: 30000 });
@@ -52,17 +52,25 @@ try {
     await page.waitForSelector('#lessonVideo iframe[src*="mediadelivery.net"]', { timeout: 30000 });
     const title = await page.textContent('#lessonTitle'); must(title && !/Загрузка/.test(title), 'заголовок урока: ' + title);
   });
-  await step('язык видео 🇷🇺/🇬🇧: English и обратно', async () => {
-    const r = await page.evaluate(async () => {
-      const l = window._lessons[window._lessonIdx], src = () => document.querySelector('#lessonVideo iframe')?.src || '';
-      window.setKabLang('en'); const en = { src: src(), note: document.getElementById('langNote').textContent, on: document.querySelector('#langBar button.on')?.dataset.l };
-      window.setKabLang('ru'); const ru = { src: src(), note: document.getElementById('langNote').textContent, on: document.querySelector('#langBar button.on')?.dataset.l };
-      return { en, ru, videoId: l.videoId, videoEn: l.videoEn || '' };
-    });
-    must(r.en.on === 'en' && r.ru.on === 'ru', 'кнопки: ' + r.en.on + '/' + r.ru.on);
-    if (r.videoEn) must(r.en.src.includes(r.videoEn), 'English: не английское видео');
-    else must(r.en.src.includes(r.videoId) && /captions=en/.test(r.en.src) && /coming soon/.test(r.en.note), 'English без EN-видео: нет русского видео/пометки');
-    must(r.ru.src.includes(r.videoId) && !/captions=en/.test(r.ru.src) && !r.ru.note, 'Русский: не то видео или осталась пометка');
+  // 19.12: переключатель языка (🇷🇺/🇬🇧 над плеером и RU/EN в шапке) переводит весь кабинет — страница перезагружается
+  await step('язык кабинета: English (видео, шапка) и обратно', async () => {
+    const l = await page.evaluate(() => { const x = window._lessons[window._lessonIdx]; return { mod: window._currentModule, idx: window._lessonIdx, videoId: x.videoId, videoEn: x.videoEn || '' }; });
+    const reopen = async () => {
+      await page.waitForFunction(() => document.querySelector('#modulesGrid > *'), null, { timeout: 30000 });
+      await page.evaluate(({ mod, idx }) => window.goLesson ? window.goLesson(mod, idx) : window.openCourse(mod), l);
+      await page.waitForSelector('#lessonVideo iframe[src*="mediadelivery.net"]', { timeout: 30000 }); await page.waitForTimeout(800);
+      return page.evaluate(() => ({ src: document.querySelector('#lessonVideo iframe')?.src || '', note: document.getElementById('langNote').textContent, on: document.querySelector('#langBar button.on')?.dataset.l,
+        out: document.querySelector('.fu-logout-btn')?.textContent.trim(), hdr: [...document.querySelectorAll('.kab-lang button.on')].map((b) => b.dataset.l).join() }));
+    };
+    await Promise.all([page.waitForNavigation({ timeout: 30000 }), page.evaluate(() => window.setKabLang('en'))]);
+    const en = await reopen();
+    must(en.on === 'en' && en.hdr === 'en' && en.out === 'Log out', 'English: кнопки ' + en.on + '/' + en.hdr + ', «' + en.out + '»');
+    if (l.videoEn) must(en.src.includes(l.videoEn), 'English: не английское видео');
+    else must(en.src.includes(l.videoId) && /captions=en/.test(en.src) && /coming soon/.test(en.note), 'English без EN-видео: нет русского видео/пометки');
+    await Promise.all([page.waitForNavigation({ timeout: 30000 }), page.evaluate(() => window.setKabLang('ru'))]);
+    const ru = await reopen();
+    must(ru.on === 'ru' && ru.hdr === 'ru' && ru.out === 'Выйти', 'Русский: кнопки ' + ru.on + '/' + ru.hdr + ', «' + ru.out + '»');
+    must(ru.src.includes(l.videoId) && !/captions=en/.test(ru.src) && !ru.note, 'Русский: не то видео или осталась пометка');
   });
   await page.screenshot({ path: 'shots/urok.png' });
   await step('нет ошибок JavaScript', async () => must(!errs.length, errs.slice(0, 3).join(' | ')));
