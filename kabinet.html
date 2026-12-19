@@ -14,6 +14,7 @@
 <script src="onelogin.js?v=1219d"></script>
 <script src="kab-en.js?v=8"></script>
 <script src="/guard.js?v=3"></script>
+<script src="/js/ddf-login.js?v=1"></script>
 <script src="/js/tapplay.js?v=1" defer></script>
 <script src="/free/free.js?v=5"></script>
 <script src="/free/free-kabinet.js?v=7"></script>
@@ -950,6 +951,16 @@
   .login-footer { margin-top: 1.5rem; font-size: 12px; color: #444; text-align: center; }
   .login-footer a { color: #666; text-decoration: none; }
   .login-footer a:hover { color: #fff; }
+  /* 19.12 вход DDF по ссылке на почту (js/ddf-login.js) */
+  .ddf-hint { margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: #9fe8e4; }
+  .login-box.ddf-done > :not(#ddfSent):not(.login-logo):not(.login-logo-sub) { display: none !important; }
+  .ddf-sent { display: none; text-align: center; padding: 6px 0 4px; }
+  .login-box.ddf-done .ddf-sent { display: block; }
+  .ddf-sent .ic { font-size: 40px; margin: 8px 0 6px; }
+  .ddf-sent .t { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+  .ddf-sent p { font-size: 14px; line-height: 1.5; color: #cfd6da; margin: 0 0 10px; word-break: break-word; }
+  .ddf-sent p.dim { color: #7d8a90; font-size: 13px; }
+  .ddf-sent .ddf-back { background: none; border: 0; color: #4ecdc4; font-size: 14px; cursor: pointer; padding: 8px; text-decoration: underline; }
 
   /* ── DASHBOARD ── */
   #dashboardPage { flex-direction: column; }

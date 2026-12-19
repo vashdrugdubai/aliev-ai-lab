@@ -107,8 +107,8 @@ input.bad{border-color:var(--bad)}
       <div id="stForm">
         <h2>Get free access</h2>
         <div class="sub">Sign in with your work email. No password: we email you a secure login link.</div>
-        <label for="dName">Full name</label>
-        <input type="text" id="dName" autocomplete="name" maxlength="60" placeholder="First and last name">
+        <div id="dNameWrap"><label for="dName">Full name <small style="color:var(--dim);font-weight:400">(first time only)</small></label>
+        <input type="text" id="dName" autocomplete="name" maxlength="60" placeholder="First and last name"></div>
         <label for="dMail">Work email</label>
         <input type="email" id="dMail" autocomplete="email" inputmode="email" maxlength="100" placeholder="name@ddf.ae">
         <div class="hint">Use your DDF work email (@ddf.ae).</div>
@@ -129,7 +129,7 @@ input.bad{border-color:var(--bad)}
       <div id="stConfirm" hidden>
         <h2>Confirm your email</h2>
         <div class="sub">You opened the link in a different browser. Enter the same work email to finish signing in.</div>
-        <div id="cNameWrap"><label for="cName">Full name</label>
+        <div id="cNameWrap" hidden><label for="cName">Full name</label>
         <input type="text" id="cName" autocomplete="name" maxlength="60" placeholder="First and last name"></div>
         <label for="cMail">Work email</label>
         <input type="email" id="cMail" autocomplete="email" inputmode="email" maxlength="100" placeholder="name@ddf.ae">
@@ -168,7 +168,8 @@ const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (
 const TEST = [];   // 19.12 тестовый вход автора удалён по слову «удаляй» (и на сервере DDF_TEST_EMAILS)
 const isDdf = (e) => { const x = String(e || '').trim().toLowerCase(), m = /^[^@\s]+@([^@\s]+)$/.exec(x); return !!m && (DOMAINS.includes(m[1]) || TEST.includes(x)); };
 // письма со ссылкой — только на @ddf.ae (+ тестовый адрес автора), 19.12 решение автора
-const isLinkMail = (e) => { const x = String(e || '').trim().toLowerCase(); return /^[^@\s]+@ddf\.ae$/.test(x) || TEST.includes(x); };
+// 19.12 (автор, вход с главной): ссылку шлём на @ddf.ae и @dubaidutyfree.com
+const isLinkMail = (e) => isDdf(e);
 const cleanName = (v) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 const MSG = {
   name: 'Please enter your full name.', mail: 'Please enter your work email.', domain: 'This page is only for Dubai Duty Free staff: use your DDF work email (@ddf.ae).',
@@ -233,8 +234,8 @@ function tickAgain() {
 }
 $('dGo').onclick = () => {
   const name = cleanName($('dName').value), mail = $('dMail').value.trim().toLowerCase(), err = $('dErr');
-  $('dName').classList.toggle('bad', name.length < 2); $('dMail').classList.toggle('bad', !isLinkMail(mail));
-  if (name.length < 2) { err.textContent = MSG.name; $('dName').focus(); return; }
+  // 19.12 (автор): повторный вход — только почта. Имя необязательно: новому сотруднику сервер ответит bad_name, и имя спросим после ссылки
+  $('dMail').classList.toggle('bad', !isLinkMail(mail));
   if (!mail) { err.textContent = MSG.mail; $('dMail').focus(); return; }
   if (!isLinkMail(mail)) { err.textContent = MSG.domain + ' (' + mail + ')'; $('dMail').focus(); return; }
   sendLink(name, mail, err, $('dGo'), 'Send me a login link');
@@ -243,6 +244,7 @@ $('dGo').onclick = () => {
 $('sAgain').onclick = () => { if (Date.now() - lastSent < 60000) return; sendLink(ls.get('ddfName'), ls.get('ddfEmail'), $('dErr'), $('sAgain'), 'Resend the link'); };
 $('sBack').onclick = () => { show('stForm'); $('dMail').focus(); };
 $('dName').value = ls.get('ddfName'); $('dMail').value = ls.get('ddfEmail');
+if (ls.get('aal_ddf') === '1') $('dNameWrap').hidden = true;   // уже входил с этого браузера — только почта
 // капча заранее: при открытии страницы (и вход по ссылке — ей нужен токен для новой регистрации) и при вводе
 ['dName', 'dMail'].forEach((id) => { $(id).addEventListener('focus', capStart); $(id).addEventListener('input', capStart); });
 if (document.readyState === 'complete') capStart(); else addEventListener('load', capStart, { once: true });
@@ -285,7 +287,9 @@ async function register(user, name) {
       $('bMsg').textContent = 'Opening your course…';
       const go = () => { location.href = '/kabinet?ddf=1'; };
       // 19.12 скорость: сервер уже отметил «человек» при регистрации — второй проверки (капча + /auth/human, до 3 с) не нужно
-      if (j.human) { ls.set('aal_h_' + user.uid, '1'); go(); return; }
+      // 19.12 (автор: сессия DDF не слетает при переходе курс↔студия): почта DDF подтверждена ссылкой — отдельная проверка «человек» в студии не нужна
+      ls.set('aal_h_' + user.uid, '1');
+      if (j.human || j.already) { go(); return; }
       let h = null; try { h = window.AALGuard && window.AALGuard.human ? window.AALGuard.human(user, 'register') : null; } catch (e) {}
       Promise.race([Promise.resolve(h).catch(() => {}), new Promise((res) => setTimeout(res, 1500))]).then(go, go);
       return;
@@ -309,7 +313,7 @@ if (isSignInWithEmailLink(auth, location.href)) {
 }
 $('cGo').onclick = () => {
   const mail = $('cMail').value.trim().toLowerCase(), name = cleanName($('cName').value), err = $('cErr');
-  if (name.length < 2) { err.textContent = MSG.name; $('cName').focus(); return; }
+  if (!$('cNameWrap').hidden && name.length < 2) { err.textContent = MSG.name; $('cName').focus(); return; }   // имя — только новому сотруднику (bad_name)
   if (!isDdf(mail)) { err.textContent = MSG.domain; $('cMail').focus(); return; }
   err.textContent = '';
   if (window._pendingUser) { const u = window._pendingUser; window._pendingUser = null; register(u, name); return; }
