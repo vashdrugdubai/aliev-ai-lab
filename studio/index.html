@@ -893,6 +893,12 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   .welv + .home-hero .h-title{text-shadow:0 2px 24px rgba(0,0,0,.5)}
   .welv + .home-hero .h-label{color:#e8e8ed;opacity:.85}
   .welsnd.sndb{top:18px!important;right:max(18px,calc((100vw - 1080px)/2))!important}
+  /* 19.12 (автор): EN на ПК — вертикальное интро по высоте, края уходят в тёмный фон, текст и поиск в нижней части на затемнении */
+  .welv.wel-en-pc{background:radial-gradient(ellipse at 50% 35%,#101822 0%,#05080c 60%,rgb(6,13,20) 100%)}
+  .welv.wel-en-pc video{--vh:112%;left:50%;right:auto;bottom:auto;top:-2%;height:var(--vh);width:auto;aspect-ratio:9/16;max-width:none;transform:translateX(-50%) translateZ(0);-webkit-transform:translateX(-50%) translateZ(0);object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 22%,#000 78%,transparent 100%)}
+  .welv.wel-en-pc::after{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 48%,rgba(6,13,20,.6) 62%,rgba(6,13,20,.92) 76%,rgb(6,13,20) 100%)!important}
+  .welv.wel-en-pc + .home-hero{margin-top:calc(-.33 * max(520px,100vh - 64px))!important}
+  .welv.wel-en-pc + .home-hero .h-title{font-size:clamp(40px,4.4vw,68px)}
 }
 @media (max-width:720px){
   /* интро на телефоне: 9:16 по ширине экрана без доп. увеличения (лицо целиком), заголовок ниже лица — не поверх рта */
@@ -1004,7 +1010,9 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
         (function(){ var v = document.getElementById('welV'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
           var ph = matchMedia('(max-width:720px)').matches;
           /* 19.12 (автор): в режиме EN — английское интро ../intro-en*.mp4, в RU/KY — русское tpl/welcome*.mp4 */
-          function pick(l){ var en = l === 'en'; v.poster = en ? (ph ? '../intro-en-v.jpg?v=1912' : '../intro-en.jpg?v=1912') : (ph ? 'tpl/welcome-v.jpg' : 'tpl/welcome.jpg'); v.dataset.src = en ? (ph ? '../intro-en-v.mp4?v=1912' : '../intro-en.mp4?v=1912') : (ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'); }
+          /* 19.12 (автор): EN на компьютере — как главная EN: вертикальное интро по высоте, лицо открыто, текст внизу на затемнении (класс wel-en-pc), без размытых полос */
+          var sec = document.getElementById('welSec');
+          function pick(l){ var en = l === 'en'; if (sec) sec.classList.toggle('wel-en-pc', en && !ph); v.poster = en ? '../intro-en-v.jpg?v=1912' : (ph ? 'tpl/welcome-v.jpg' : 'tpl/welcome.jpg'); v.dataset.src = en ? '../intro-en-v.mp4?v=1912' : (ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'); }
           var lg = 'ru'; try { lg = localStorage.getItem('lang') || 'ru'; } catch (e) {} pick(lg);
           window.__welPick = function (l) { pick(l); if (v.getAttribute('src') && v.getAttribute('src') !== v.dataset.src) { v.src = v.dataset.src; var q = v.play(); if (q && q.catch) q.catch(function(){}); } };
           /* 18.12 скорость: открыли сразу «Баланс», «Мои ролики» и т. п. — ролик главной (1,9 МБ) не качаем, пока не вернутся на главную (go('home')) */
