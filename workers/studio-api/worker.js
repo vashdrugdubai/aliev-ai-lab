@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.122';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.123';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2715,7 +2715,7 @@ async function bgGenTick(env, D) {
   g.cases ||= {};
   // модель не активирована в консоли Ark → ждём активации автором, пробуем раз в 5 минут (отказ бесплатный)
   if (g.waitAct && Date.now() - Date.parse(g.waitAct) < 300e3) return;
-  const id = Object.keys(BG_CASES).find((k) => !g.cases[k] || (g.cases[k].status !== 'ok' && (g.cases[k].tries || 0) < 3));
+  const id = Object.keys(BG_CASES).find((k) => !g.cases[k] || (g.cases[k].status !== 'ok' && ((g.cases[k].tries || 0) < 3 || /not activated/i.test(g.cases[k].error || ''))));
   if (!id) { if (!g.notified) { g.notified = true; await D.commit([upd('studio_meta/bggen', g)]); await notify(env, 'фоны сайта готовы: ' + Object.entries(g.cases).map(([k, c]) => `${k} — ${c.status}`).join(', ') + '. Файлы /m/bg/<id>.jpg'); } return; }
   const c = BG_CASES[id], tries = (g.cases[id]?.tries || 0) + 1;
   try {
