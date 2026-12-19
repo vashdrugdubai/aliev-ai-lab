@@ -1292,6 +1292,8 @@ await t('18.12/19.12 DDF Staff: только подтверждённая поч
   eq((await W.fetch(req('/ddf/register', { name: 'X Y' }, 'ddfAeSub'), env)).status, 403, 'ddf.ae.evil.io');
   eq((await W.fetch(req('/ddf/register', { name: 'X Y' }, 'ddfAeSub2'), env)).status, 403, 'поддомен ddf.ae');
   eq((await W.fetch(req('/ddf/register', { name: 'Omar K' }, 'ddfAe'), env)).status, 200, '@ddf.ae принят');
+  // временный тестовый вход автора: только +ddf, сам админский адрес и другие gmail — нет
+  eq([mod.isDdfMail('Aybek.Alliev+ddf@gmail.com'), mod.isDdfMail('aybek.alliev@gmail.com'), mod.isDdfMail('aybek.alliev+x@gmail.com'), mod.isDdfMail('a@gmail.com')], [true, false, false, false]);
   eq([store['students/da'].data.plan, store['students/da'].data.email], ['ddf', 'omar.k@ddf.ae']);
   eq((await W.fetch(req('/ddf/register', { name: 'Raj Kumar' }, 'ddf2'), env)).status, 200); eq(/Всего зарегистрировались: 3/.test(tg.at(-1)), true, 'счётчик 3');
   store['students/d2'].data.status = 'blocked'; eq((await W.fetch(req('/ddf/register', { name: 'Raj Kumar' }, 'ddf2'), env)).status, 403, 'отключён админом');

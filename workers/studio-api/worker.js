@@ -912,7 +912,10 @@ async function freeRoutes(req, env, D, me, path, origin, ctx) {
    цены студии как ученикам. 19.12 (автор): 100 кредитов студии DDF больше НЕ начисляем (DDF_CREDITS = 0). Место (город/страна по IP, геопозиция) для DDF не определяем и не храним (noGeo).
    Уволился — админ блокирует в /dubai («Отключить»), вход и уроки закрываются. */
 export const DDF_DOMAINS = ['ddf.ae', 'dubaidutyfree.com'], DDF_CREDITS = 0, DDF_MODULES = 3, DDF_REG_IP_DAY = 60;   // общий офисный IP — лимит выше обычного
-export const isDdfMail = (e) => { const m = /^[^@\s]+@([^@\s]+)$/.exec(String(e || '').trim().toLowerCase()); return !!m && DDF_DOMAINS.includes(m[1]); };
+// 19.12 (автор): ВРЕМЕННО, пока IT DDF не пропускает письма, — тестовый вход автора. Отдельная учётка (+ddf), чтобы не трогать админа
+// aybek.alliev@gmail.com. Письмо приходит в тот же ящик Gmail. УДАЛИТЬ после проверки.
+export const DDF_TEST_EMAILS = ['aybek.alliev+ddf@gmail.com'];
+export const isDdfMail = (e) => { const x = String(e || '').trim().toLowerCase(), m = /^[^@\s]+@([^@\s]+)$/.exec(x); return !!m && (DDF_DOMAINS.includes(m[1]) || DDF_TEST_EMAILS.includes(x)); };
 export const noGeo = (st) => !!st && (st.plan === 'ddf' || st.noGeo === true);
 export const ddfRegText = (name, email, n) => `🛍 DDF Staff: новый сотрудник\n${name || '—'} · ${email}\nВсего зарегистрировались: ${n}`;
 async function ddfRegister(req, env, D, me, origin, ctx) {
