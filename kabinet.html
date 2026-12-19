@@ -1082,7 +1082,19 @@
     font-size: 13px; color: rgba(255,255,255,.85); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 20px; padding: 6px 14px; white-space: nowrap; }
   @media (orientation: portrait) { .lesson-video.fake-fs .fs-rotate { display: block; } }
   .video-wm-layer { position: absolute; z-index: 6; pointer-events: none; overflow: hidden; }
-  .video-fs-trap { position: absolute; right: 0; bottom: 0; width: 56px; height: 64px; z-index: 5; cursor: pointer; background: transparent; }
+  /* 19.12: ловушка только над самой кнопкой ⛶ Bunny (крайняя справа), шестерёнка рядом нажимается */
+  .video-fs-trap { position: absolute; right: 0; bottom: 0; width: 40px; height: 52px; z-index: 5; cursor: pointer; background: transparent; }
+  /* 19.12: боковые зоны двойного тапа ±10 сек — не закрывают центр (кнопка ▶ плеера) и нижнюю панель с меню ⚙ */
+  .video-zone { position: absolute; top: 0; bottom: 38%; width: 30%; z-index: 3; background: transparent; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
+  .video-zone.l { left: 0; } .video-zone.r { right: 0; }
+  .lesson-video.zones-off .video-zone { pointer-events: none; }
+  .video-skip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; gap: 8px; opacity: .0; transition: opacity .25s; }
+  .lesson-video:hover .video-skip, .lesson-video.fake-fs .video-skip { opacity: .85; }
+  @media (hover: none) { .video-skip { opacity: .75; } }
+  .video-skip button { font: 600 13px/1 -apple-system, Inter, sans-serif; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 7px 12px; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); touch-action: manipulation; }
+  .video-skip button:hover { background: rgba(0,0,0,.65); }
+  .video-flash { position: absolute; top: 40%; z-index: 7; pointer-events: none; font: 700 16px -apple-system, Inter, sans-serif; color: #fff; background: rgba(0,0,0,.5); border-radius: 999px; padding: 8px 14px; opacity: 0; transition: opacity .2s; }
+  .video-flash.on { opacity: 1; } .video-flash.l { left: 8%; } .video-flash.r { right: 8%; }
   .video-fs {
     position: absolute; z-index: 4; right: 10px; top: 10px; width: 32px; height: 32px;
     border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.45);
@@ -2473,6 +2485,9 @@
     return window._pjsLoading;
   }
   // правый клик, долгое нажатие и перетаскивание на видео урока — запрещены
+  // 19.12: ←/→ — перемотка на 10 сек, когда открыт урок (фокус не в поле ввода)
+  document.addEventListener('keydown', (e) => { if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !window._lessonSeekBy || !document.getElementById('coursePage')?.classList.contains('active')) return;
+    const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; e.preventDefault(); window._lessonSeekBy(e.key === 'ArrowLeft' ? -10 : 10); });
   ['contextmenu', 'dragstart', 'selectstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#lessonVideo')) e.preventDefault(); }));
   // ── 18.12: остановка видео урока при уходе (кнопка «Назад», назад в браузере/жест, другой урок, свёрнутая вкладка) ──
   function getPos(k) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && v.s > 0 ? v.s : 0; } catch (e) { return 0; } }
@@ -2515,11 +2530,31 @@
   addEventListener('pageshow', (e) => { if (e.persisted) restoreLessonVideo(); });
 
   function addVideoShield(box, iframe, lesson) {
-    const sh = document.createElement('div');
-    sh.className = 'video-shield';
-    sh.style.cssText = 'position:absolute;left:0;right:0;top:0;bottom:64px;z-index:3;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:transparent';
-    box.appendChild(sh);
-    let player = null, playing = false;
+    // 19.12 (автор): элементы плеера (ползунок, громкость, ⚙ скорость/качество, полный экран) нажимаются сами — сплошного слоя поверх видео больше нет.
+    // Наши только две боковые зоны (двойной тап/клик: −10 / +10 сек, одиночный — пауза/плей), они выключаются, пока ученик пользуется меню плеера
+    const zones = ['l', 'r'].map(side => { const z = document.createElement('div'); z.className = 'video-zone ' + side; z.dataset.side = side; box.appendChild(z); return z; });
+    const skip = document.createElement('div'); skip.className = 'video-skip';
+    skip.innerHTML = '<button type="button" data-d="-10" aria-label="−10 сек">⟲ 10</button><button type="button" data-d="10" aria-label="+10 сек">10 ⟳</button>';
+    box.appendChild(skip);
+    const flash = document.createElement('div'); flash.className = 'video-flash'; box.appendChild(flash);
+    let player = null, playing = false, pos = 0, dur = 0, flashT = 0;
+    const seekBy = (d) => { if (!player) return; const go = (t) => { const to = Math.max(0, Math.min((dur || t + d + 1) - 0.5, t + d)); pos = to; try { player.setCurrentTime(to); } catch (e) {} };
+      if (pos > 0 || !player.getCurrentTime) go(pos); else player.getCurrentTime(go);
+      const sec = (typeof kabLang === 'function' && kabLang() === 'en') ? 'sec' : 'сек'; flash.textContent = d < 0 ? '⟲ 10 ' + sec : '10 ' + sec + ' ⟳'; flash.className = 'video-flash on ' + (d < 0 ? 'l' : 'r'); clearTimeout(flashT); flashT = setTimeout(() => { flash.className = 'video-flash'; }, 650); };
+    window._lessonSeekBy = seekBy;
+    skip.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); seekBy(+b.dataset.d); } });
+    zones.forEach(z => { let tapT = 0, last = 0;
+      z.addEventListener('click', (e) => { e.preventDefault(); const now = Date.now();
+        if (now - last < 320) { clearTimeout(tapT); last = 0; seekBy(z.dataset.side === 'l' ? -10 : 10); return; }
+        last = now; tapT = setTimeout(() => { if (player) playing ? player.pause() : player.play(); }, 330); });
+      z.addEventListener('dblclick', (e) => e.preventDefault()); });
+    // ученик нажал внутри плеера (⚙ меню, громкость, ползунок) — боковые зоны не мешают; вернутся при пуске/паузе/перемотке, уходе фокуса из плеера или через 10 сек
+    let zoneT = 0; const zonesOn = (on) => { clearTimeout(zoneT); box.classList.toggle('zones-off', !on); };
+    window._lessonZonesOn = () => zonesOn(true);
+    const onBlur = () => setTimeout(() => { if (document.activeElement === iframe) { zonesOn(false); zoneT = setTimeout(() => { zonesOn(true); }, 10000); } }, 0);
+    const onFocus = () => { clearTimeout(zoneT); zonesOn(true); };
+    if (window._lessonBlurH) { removeEventListener('blur', window._lessonBlurH); removeEventListener('focus', window._lessonFocusH); }
+    window._lessonBlurH = onBlur; window._lessonFocusH = onFocus; addEventListener('blur', onBlur); addEventListener('focus', onFocus);
     const posKey = 'kabPos:' + (iframe.dataset.vid || lesson.id);
     window._lessonPlayer = { iframe, lesson, posKey, get player() { return player; } };
     loadPlayerJs().then(() => {
@@ -2532,19 +2567,18 @@
         resume();
         player.on('play', () => { if (!resumed) resume(); if (window._lessonPlayer?.iframe !== iframe || !iframe.isConnected || document.hidden || !document.getElementById('coursePage').classList.contains('active')) try { player.pause(); } catch (e) {} });
         let lastSave = 0;
-        player.on('timeupdate', (t) => { if (t && t.seconds > 0) { window._lessonPos = { key: posKey, s: t.seconds, d: t.duration }; if (Date.now() - lastSave > 3000) { lastSave = Date.now(); setPos(posKey, t.seconds, t.duration); } } });
+        player.on('timeupdate', (t) => { if (t) { pos = t.seconds || 0; dur = t.duration || dur; } if (t && t.seconds > 0) { window._lessonPos = { key: posKey, s: t.seconds, d: t.duration }; if (Date.now() - lastSave > 3000) { lastSave = Date.now(); setPos(posKey, t.seconds, t.duration); } } });
         player.on('ended', () => setPos(posKey, 0, 0));
         clearTimeout(window._viewFallback);
         // «Просмотрен» — когда досмотрел ~90%
         player.on('timeupdate', (t) => { if (t && t.duration > 0 && t.seconds / t.duration >= 0.9 && window._lessons && window._lessons[window._lessonIdx] === lesson) markViewed(lesson.id); });
         player.on('ended', () => { if (window._lessons && window._lessons[window._lessonIdx] === lesson) { markViewed(lesson.id); if (lesson.free && window.onFreeLessonEnded) window.onFreeLessonEnded(); } });
-        player.on('play', () => { playing = true; });
-        player.on('pause', () => { playing = false; });
+        player.on('play', () => { playing = true; zonesOn(true); });
+        player.on('pause', () => { playing = false; zonesOn(true); });
+        player.on('seeked', () => zonesOn(true));
         player.on('ended', () => { playing = false; });
       });
     });
-    sh.addEventListener('click', () => { if (player) { playing ? player.pause() : player.play(); } });
-    sh.addEventListener('dblclick', (e) => { e.preventDefault(); if (window._videoFsToggle) window._videoFsToggle(); });
   }
 
   function renderHomework(l, list, idx) {
@@ -2614,8 +2648,10 @@
     document.querySelectorAll('#langBar .lang-sw button').forEach(b => b.classList.toggle('on', b.dataset.l === (en ? 'en' : 'ru')));
     const note = document.getElementById('langNote'); if (note) note.textContent = en && !l.videoEn && l.videoId ? '🇬🇧 English version coming soon' : '';
     if (vid && l.libraryId) {
+      // 19.12: в Safari (iPhone, iPad, Mac) — родной HLS: через hls.js звук там заикается на стыках кусков видео
+      const NATIVE_HLS = /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|Chromium|Edg|FxiOS|Firefox|Android/.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
       const f = document.createElement('iframe');
-      f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(vid)}?autoplay=false&preload=true&responsive=true&playsinline=true&disableIosPlayer=true&disableAirPlay=true&nativeHls=off${en && !l.videoEn ? '&captions=en' : ''}`;
+      f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(vid)}?autoplay=false&preload=true&responsive=true&playsinline=true&disableIosPlayer=true&disableAirPlay=true${NATIVE_HLS ? '' : '&nativeHls=off'}${en && !l.videoEn ? '&captions=en' : ''}`;
       // Полноэкранный режим делаем у контейнера (кнопка ⛶), чтобы водяной знак оставался поверх видео
       // Без picture-in-picture и fullscreen в allow и без allowfullscreen: плеер не может сам уйти в полный экран
       // или «картинку в картинке» (там водяного знака нет). iPhone: playsinline + disableIosPlayer — без нативного плеера iOS.
