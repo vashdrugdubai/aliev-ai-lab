@@ -114,7 +114,8 @@ for (const lang of ['ru', 'en']) {
     await page.goto(SITE + '/studio/#/profile', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !document.getElementById('app')?.classList.contains('hidden') && !document.body.classList.contains('guest'), null, { timeout: 30000 });
     await page.waitForTimeout(1500);
-    await page.evaluate(() => doLogout());
+    await page.evaluate(() => { setTimeout(() => doLogout(), 0); }).catch(() => {});   // «Выйти» перезагружает страницу
+    await page.waitForTimeout(1500);
     await page.waitForLoadState('domcontentloaded'); await page.waitForTimeout(4000);
     const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => /^firebase:|^st_bal|^_asid|^aal_order/.test(k)));
     must(!left.length, 'после «Выйти» остались ключи: ' + left.join(', '));
