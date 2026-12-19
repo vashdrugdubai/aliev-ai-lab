@@ -2234,7 +2234,8 @@ const NEW_TPLS = [
     photos:[{l:L3('Он','Ал (эркек)','Him')},{l:L3('Она','Ал (аял)','Her')}], fields:[]},
 ];
 NEW_TPLS.forEach(x => { x.videos = Array.from({length:x.pv}, (_, i) => 'tpl/' + x.id + '-' + (i + 1)); if (x.pv) { x.video = x.videos[0] + '.mp4'; x.poster = x.videos[0] + '.jpg'; } });
-TEMPLATES.push(...NEW_TPLS);
+const HIDE_TPL = ['sparring','weddingdance'];   // скрыты по слову автора 19.12, файлы и промпты остаются
+TEMPLATES.push(...NEW_TPLS.filter(x => !HIDE_TPL.includes(x.id)));
 // 17.12 решение автора: превью со звуком (пересобраны из оригиналов на Mac) — звук на странице шаблона
 const SND_PV = ['boxing','copydad','doctor','evil','fantasy','fashion','fish','football','friends90','ghost','homeland','legend','love90','makeup','mystic','penalty','puppets','retro','seatbelt','slowdance','warrior','witch','witchhunt','brothers','court','roof','witchwolf','creepydoll','butterflies','bwduo','familybrand','lookbook'];
 TEMPLATES.forEach(x => { if (SND_PV.includes(x.id)) x.snd = true; });
@@ -2280,7 +2281,7 @@ const exHtml = id => STUDIO_EX[id] ? `<div class="stex"><small>${esc(tr(L3('Пр
 // 14.12 черновики шаблонов (draft:true) видит только админ (/me.draftTpl); локально — с ?drafts
 const tplVis = x => !x.draft || (typeof LIVE !== 'undefined' && LIVE.me && (LIVE.me.draftTpl || []).includes(x.id)) || /[?&]drafts\b/.test(location.search);
 // 16.12 решение автора: 6 шаблонов «перенос движения» — популярные тренды, всегда в самом верху
-const MOTION_TOP = ['lezginka','sirena','fireice','indiadance','selfiedance','robedance','alpsdance','sparring','grannydance','weddingdance','marbleface','battle','toddance','parkdance','palacepiano','celldance','camodance','kidsfilm','carprank'];
+const MOTION_TOP = ['lezginka','sirena','fireice','indiadance','selfiedance','robedance','alpsdance','grannydance','marbleface','battle','toddance','parkdance','palacepiano','celldance','camodance','kidsfilm','carprank'];
 const POPULAR = ['fashion','legend','witch','football','love90','homeland','doctor','retro','ghost','slowdance','evil'];
 const NEW_T = ['retro','mystic','ghost','puppets'];
 /* 14.12 правка автора: названия шаблонов в стиле Higgsfield — понятно, что получится, с эмоцией (RU, EN; KY — после «ок» автора). Старые: см. историю. */
