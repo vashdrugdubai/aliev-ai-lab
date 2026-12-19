@@ -195,6 +195,19 @@ function db(token) {
       if (!r.ok) throw new Error('fs list ' + r.status);
       return ((await r.json()).documents || []).map((d) => ({ data: fromFields(d.fields), updateTime: d.updateTime, id: d.name.split('/').pop() }));
     },
+    // все страницы (nextPageToken), не больше 20 страниц
+    async listAll(path, q = '?pageSize=300') {
+      const out = []; let tok = '';
+      for (let i = 0; i < 20; i++) {
+        const r = await fetch(`${FS}/${path}${q}${tok ? (q ? '&' : '?') + 'pageToken=' + encodeURIComponent(tok) : ''}`, { headers: h });
+        if (r.status === 404) break;
+        if (!r.ok) throw new Error('fs list ' + r.status);
+        const j = await r.json();
+        for (const d of j.documents || []) out.push({ data: fromFields(d.fields), updateTime: d.updateTime, id: d.name.split('/').pop() });
+        if (!j.nextPageToken) break; tok = j.nextPageToken;
+      }
+      return out;
+    },
     async commit(writes) {
       const r = await fetch(`${FS}:commit`, { method: 'POST', headers: h, body: JSON.stringify({ writes }) });
       if (!r.ok) { const e = new Error('fs commit ' + r.status); e.status = r.status; throw e; }
@@ -894,12 +907,12 @@ async function freeRoutes(req, env, D, me, path, origin, ctx) {
 }
 /* ───────── DDF Staff (решение автора 18.12) ─────────
    Бесплатный доступ сотрудникам Dubai Duty Free: страница alievai.com/ddf → вход по ссылке на рабочую почту (Firebase email link,
-   без пароля) → POST /ddf/register. Ученика создаём ТОЛЬКО если почта подтверждена ссылкой (emailVerified) и на @dubaidutyfree.com —
+   без пароля) → POST /ddf/register. Ученика создаём ТОЛЬКО если почта подтверждена ссылкой (emailVerified) и на рабочем домене DDF (@ddf.ae — основной, @dubaidutyfree.com) —
    аккаунт с паролем на такую почту (не подтверждённый) не пройдёт. Тариф 'ddf': все модули (14 уроков), кабинет на English,
-   100 кредитов студии один раз, цены студии как ученикам. Место (город/страна по IP, геопозиция) для DDF не определяем и не храним (noGeo).
+   цены студии как ученикам. 19.12 (автор): 100 кредитов студии DDF больше НЕ начисляем (DDF_CREDITS = 0). Место (город/страна по IP, геопозиция) для DDF не определяем и не храним (noGeo).
    Уволился — админ блокирует в /dubai («Отключить»), вход и уроки закрываются. */
-export const DDF_DOMAIN = 'dubaidutyfree.com', DDF_CREDITS = 100, DDF_MODULES = 3, DDF_REG_IP_DAY = 60;   // общий офисный IP — лимит выше обычного
-export const isDdfMail = (e) => new RegExp('^[^@\\s]+@' + DDF_DOMAIN.replace(/\./g, '\\.') + '$', 'i').test(String(e || '').trim());
+export const DDF_DOMAINS = ['ddf.ae', 'dubaidutyfree.com'], DDF_CREDITS = 0, DDF_MODULES = 3, DDF_REG_IP_DAY = 60;   // общий офисный IP — лимит выше обычного
+export const isDdfMail = (e) => { const m = /^[^@\s]+@([^@\s]+)$/.exec(String(e || '').trim().toLowerCase()); return !!m && DDF_DOMAINS.includes(m[1]); };
 export const noGeo = (st) => !!st && (st.plan === 'ddf' || st.noGeo === true);
 export const ddfRegText = (name, email, n) => `🛍 DDF Staff: новый сотрудник\n${name || '—'} · ${email}\nВсего зарегистрировались: ${n}`;
 async function ddfRegister(req, env, D, me, origin, ctx) {
@@ -920,15 +933,39 @@ async function ddfRegister(req, env, D, me, origin, ctx) {
   try {
     await D.commit([upd(`students/${me.uid}`, { name, email: me.email, plan: 'ddf', status: 'active', unlockedModules: DDF_MODULES, payType: 'free', ddfAt: now, createdAt: now, pwAsked: true, source: 'ddf', lang: 'en', noGeo: true }, { mustNotExist: true }),
       inc('studio_meta/ddf', 'n', 1),
-      inc(`studio_users/${me.uid}`, 'credits', DDF_CREDITS),
-      upd(`studio_users/${me.uid}/history/${cid}`, { kind: 'admin_credit', credits: DDF_CREDITS, note: 'DDF Staff: пробные кредиты', by: 'ddf', at: now }),
-      upd(`studio_credit_log/${cid}`, { uid: me.uid, amount: DDF_CREDITS, before: 0, after: DDF_CREDITS, by: 'ddf', note: 'DDF Staff: пробные кредиты', at: now })]);
+      ...(DDF_CREDITS > 0 ? [inc(`studio_users/${me.uid}`, 'credits', DDF_CREDITS),
+        upd(`studio_users/${me.uid}/history/${cid}`, { kind: 'admin_credit', credits: DDF_CREDITS, note: 'DDF Staff: пробные кредиты', by: 'ddf', at: now }),
+        upd(`studio_credit_log/${cid}`, { uid: me.uid, amount: DDF_CREDITS, before: 0, after: DDF_CREDITS, by: 'ddf', note: 'DDF Staff: пробные кредиты', at: now })] : [])]);
   } catch (e) { if (e.status === 400 || e.status === 409) return json(200, { ok: true, already: true }, origin); throw e; }
   // прошёл Turnstile и подтвердил почту — «человек» (иначе новому аккаунту студия не даст создавать ролики)
   try { if (!(await D.get(`bot_human/${me.uid}`))) await D.commit([upd(`bot_human/${me.uid}`, { at: now, ip: await ipHash(clientIp(req)), fresh: true, ddf: true })]); } catch (e) {}
   const n = Number((await D.get('studio_meta/ddf').catch(() => null))?.data.n || 0);
   await tgCourse(env, D, ddfRegText(name, me.email, n), ctx);
   return json(200, { ok: true, credits: DDF_CREDITS }, origin);
+}
+/* 19.12 (автор): 100 кредитов DDF больше не даём. Тем, кому уже начислили, НЕ обнуляем без «ок» автора —
+   один раз после выкладки присылаем автору в Telegram список: имя, почта, начислено, сейчас на балансе, потрачено. */
+export async function ddfCreditsReport(D) {
+  const st = (await D.listAll('students')).filter((s) => s.data.plan === 'ddf' && !s.data.selftest);
+  const rows = [];
+  for (const s of st) {
+    const u = await D.get(`studio_users/${s.id}`).catch(() => null), bal = Number(u?.data?.credits || 0);
+    const h = await D.list(`studio_users/${s.id}/history`, '?pageSize=300').catch(() => []);
+    const got = h.filter((x) => x.data.by === 'ddf').reduce((a, x) => a + Number(x.data.credits || 0), 0);
+    if (got > 0) rows.push({ uid: s.id, name: s.data.name || '—', email: s.data.email || '—', got, bal, status: s.data.status || '' });
+  }
+  return { total: st.length, rows };
+}
+export const ddfCreditsText = ({ total, rows }) => rows.length
+  ? `🛍 DDF Staff: 100 кредитов больше не начисляем.\nУже получили (${rows.length} из ${total}), баланс НЕ обнулял — жду «ок»:\n`
+    + rows.map((r, i) => `${i + 1}. ${r.name} · ${r.email} — начислено ${r.got}, сейчас ${r.bal}${r.bal < r.got ? ` (потрачено ${r.got - r.bal})` : ''}${r.status === 'blocked' ? ' · отключён' : ''}`).join('\n')
+  : `🛍 DDF Staff: 100 кредитов больше не начисляем. Сотрудников DDF: ${total}, кредиты ранее не получал никто.`;
+export async function ddfCreditsReportTick(env, D) {
+  if (await D.get('studio_meta/ddfcredits-report')) return null;
+  const r = await ddfCreditsReport(D), text = ddfCreditsText(r);
+  await D.commit([upd('studio_meta/ddfcredits-report', { at: new Date(), n: r.rows.length, total: r.total, list: r.rows.map((x) => `${x.name} · ${x.email} · ${x.got}/${x.bal}`).join('\n').slice(0, 9000) })]);
+  if (r.total) await tgCourse(env, D, text);   // сотрудников DDF нет — писать нечего
+  return r;
 }
 /* 18.12 (решение автора): English для сотрудников DDF — описание, ДЗ и шпаргалку урока переводит Claude (Haiku) прямо из базы.
    Раз в 10 мин до 4 уроков: перевод нужен, если EN-поля пустые или русский текст изменился (enAuto = хэш русского).
@@ -2617,14 +2654,14 @@ Rules:
 KNOWLEDGE BASE
 ${DMV_KB}`;
 // 18.12 DDF Staff (решение автора): сотруднику Dubai Duty Free Домовой отвечает на English, без тарифов, оплаты и MBank
-export const DMV_KB_DDF = `- Who is this for? Dubai Duty Free staff with a work email @dubaidutyfree.com. For DDF staff the course is free.
-- What is included? All 14 video lessons (module 1: a 15–30 second cartoon in a week; module 2: a 1–2 minute film; bonus: explainer videos and presentations), 100 free credits in ALIEV AI Studio, a certificate (PDF) after all lessons are watched. Access does not expire while you work at Dubai Duty Free.
+export const DMV_KB_DDF = `- Who is this for? Dubai Duty Free staff with a DDF work email (@ddf.ae; @dubaidutyfree.com also works). For DDF staff the course is free.
+- What is included? All 14 video lessons (module 1: a 15–30 second cartoon in a week; module 2: a 1–2 minute film; bonus: explainer videos and presentations) and a certificate (PDF) after all lessons are watched. Access does not expire while you work at Dubai Duty Free.
 - Payment, prices, plans, MBank, cards, refunds: «For DDF staff the course is free.» Never mention prices, plans or MBank.
-- How do I sign in? Open alievai.com/ddf, enter your @dubaidutyfree.com email and open the login link from the email. No password. Open the link on the same device and browser; if it is not in the inbox, check Junk. Already registered staff use the same page to get a new link. Other emails are not accepted.
+- How do I sign in? Open alievai.com/ddf, enter your DDF work email (@ddf.ae) and open the login link from the email. No password. Open the link on the same device and browser; if it is not in the inbox, check Junk. Already registered staff use the same page to get a new link. Other emails are not accepted.
 - How many devices? Up to 2 devices (for example a phone and a laptop). To use a new one, log out of an old one in «My devices» in your account.
 - How do I change the language? Open any lesson and tap 🇬🇧 English or 🇷🇺 Russian above the video; the account switches too. Lessons 2–14 have English videos; a lesson without an English version plays in Russian with English subtitles («English version coming soon»).
 - Course rules: tick the box, type your full name and sign with your finger once; your location is not requested.
-- The studio (ALIEV AI Studio): AI video generation, templates, characters and voices right on the site; the «Studio» button in the account, same login. 100 free credits for DDF staff; extra credits are not needed for the course.
+- The studio (ALIEV AI Studio): AI video generation, templates, characters and voices right on the site; the «Studio» button in the account, same login. Studio credits are not included in the free DDF access; the course itself does not need them.
 - Certificate: electronic ALIEV AI LAB certificate (PDF) after all lessons are watched, in the account.
 - Homework: every lesson has a short task for your own practice; mark it as done in the lesson.
 - Do I need experience or a powerful computer? No: the course starts from zero, everything runs in the cloud, every tool is shown on a screen recording.
@@ -2778,6 +2815,7 @@ export default {
     try { await freeRemindTick(env, D); } catch (e) { console.log('freeremind', e.message); }
     try { await freeSeedTick(D); } catch (e) { console.log('freeseed', e.message); }
     try { await lessonsEnTick(env, D); } catch (e) { console.log('lessons-en', e.message); }
+    try { await ddfCreditsReportTick(env, D); } catch (e) { console.log('ddfcredits', e.message); }
   },
 
   async fetch(req, env, ctx) {

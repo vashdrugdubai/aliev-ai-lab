@@ -1265,7 +1265,7 @@ await t('16.12: проба Kling 4.5 — черновик 480p 5 сек, оди�
   reset({ KLING_API_KEY: 'ak:sk' }); await mod.kling45ProbeTick(env, await mkD()); eq(calls.prov, undefined, 'без флага — ничего');
 });
 
-await t('18.12 DDF Staff: только подтверждённая почта @dubaidutyfree.com → тариф ddf, все модули, 100 кредитов, TG со счётчиком; без города/IP/GPS', async () => {
+await t('18.12/19.12 DDF Staff: только подтверждённая почта @ddf.ae или @dubaidutyfree.com → тариф ddf, все модули, без кредитов (19.12), TG со счётчиком; без города/IP/GPS', async () => {
   reset();
   TOKENS.ddf1 = { localId: 'd1', email: 'Anna.Smith@dubaidutyfree.com', emailVerified: true };
   TOKENS.ddf2 = { localId: 'd2', email: 'raj@dubaidutyfree.com', emailVerified: true };
@@ -1280,12 +1280,20 @@ await t('18.12 DDF Staff: только подтверждённая почта @
   const r = await W.fetch(req('/ddf/register', { name: 'Anna Smith' }, 'ddf1'), env); eq(r.status, 200);
   const st = store['students/d1'].data;
   eq([st.plan, st.unlockedModules, st.status, st.email, st.payType, st.lang, st.noGeo, st.pwAsked], ['ddf', 3, 'active', 'anna.smith@dubaidutyfree.com', 'free', 'en', true, true]);
-  eq(store['studio_users/d1'].data.credits, 100, '100 кредитов');
-  eq(Object.keys(store).some((k) => k.startsWith('studio_users/d1/history/') && store[k].data.credits === 100), true, 'история начисления');
+  eq(store['studio_users/d1']?.data?.credits ?? 0, 0, '19.12: кредиты DDF не начисляются');
+  eq(Object.keys(store).some((k) => k.startsWith('studio_users/d1/history/')), false, 'нет записи начисления');
   eq(!!store['bot_human/d1'], true, 'отметка «человек»');
   eq(tg.at(-1), '🛍 DDF Staff: новый сотрудник\nAnna Smith · anna.smith@dubaidutyfree.com\nВсего зарегистрировались: 1');
-  eq((await (await W.fetch(req('/ddf/register', { name: 'Anna Smith' }, 'ddf1'), env)).json()).already, true, 'повтор'); eq(store['studio_users/d1'].data.credits, 100, 'кредиты не дублируются');
-  eq((await W.fetch(req('/ddf/register', { name: 'Raj Kumar' }, 'ddf2'), env)).status, 200); eq(/Всего зарегистрировались: 2/.test(tg.at(-1)), true, 'счётчик 2');
+  eq((await (await W.fetch(req('/ddf/register', { name: 'Anna Smith' }, 'ddf1'), env)).json()).already, true, 'повтор'); eq(store['studio_users/d1']?.data?.credits ?? 0, 0, 'и при повторе');
+  // 19.12: основной домен DDF — @ddf.ae; похожие домены не проходят
+  TOKENS.ddfAe = { localId: 'da', email: 'Omar.K@DDF.ae', emailVerified: true };
+  TOKENS.ddfAeSub = { localId: 'db', email: 'x@ddf.ae.evil.io', emailVerified: true };
+  TOKENS.ddfAeSub2 = { localId: 'dc', email: 'x@mail.ddf.ae', emailVerified: true };
+  eq((await W.fetch(req('/ddf/register', { name: 'X Y' }, 'ddfAeSub'), env)).status, 403, 'ddf.ae.evil.io');
+  eq((await W.fetch(req('/ddf/register', { name: 'X Y' }, 'ddfAeSub2'), env)).status, 403, 'поддомен ddf.ae');
+  eq((await W.fetch(req('/ddf/register', { name: 'Omar K' }, 'ddfAe'), env)).status, 200, '@ddf.ae принят');
+  eq([store['students/da'].data.plan, store['students/da'].data.email], ['ddf', 'omar.k@ddf.ae']);
+  eq((await W.fetch(req('/ddf/register', { name: 'Raj Kumar' }, 'ddf2'), env)).status, 200); eq(/Всего зарегистрировались: 3/.test(tg.at(-1)), true, 'счётчик 3');
   store['students/d2'].data.status = 'blocked'; eq((await W.fetch(req('/ddf/register', { name: 'Raj Kumar' }, 'ddf2'), env)).status, 403, 'отключён админом');
   // уже ученик с другим тарифом
   TOKENS.ddf3 = { localId: 's7', email: 'b@dubaidutyfree.com', emailVerified: true }; put('students/s7', { plan: 'basic', status: 'active' });
@@ -1446,6 +1454,20 @@ await t('18.12 «Безлимит устройств» для «Базового
   // не basic — купить нельзя
   put('students/s1', { status: 'active', plan: 'free' }); eq((await W.fetch(req('/devplus/order', {}, 'stu'), env)).status, 403);
   put('students/s1', { status: 'active', plan: 'group' }); eq((await (await W.fetch(req('/devplus/order', {}, 'stu'), env)).json()).already, true);
+});
+await t('19.12 DDF: кредиты больше не даём — один раз список уже получивших автору в Telegram, балансы не трогаем', async () => {
+  reset();
+  put('students/a1', { plan: 'ddf', name: 'Anna Smith', email: 'anna@dubaidutyfree.com', status: 'active' });
+  put('studio_users/a1', { credits: 60 }); put('studio_users/a1/history/c1', { kind: 'admin_credit', credits: 100, by: 'ddf' });
+  put('students/a2', { plan: 'ddf', name: 'Omar K', email: 'omar@ddf.ae', status: 'active' });
+  put('students/a3', { plan: 'basic', name: 'Not Ddf', email: 'n@x.com' }); put('studio_users/a3/history/c3', { credits: 100, by: 'admin' });
+  const D = await mkD();
+  const r = await mod.ddfCreditsReportTick(env, D);
+  eq([r.total, r.rows.length, r.rows[0].email, r.rows[0].got, r.rows[0].bal], [2, 1, 'anna@dubaidutyfree.com', 100, 60]);
+  eq(store['studio_users/a1'].data.credits, 60, 'баланс не обнулён');
+  eq(/Anna Smith · anna@dubaidutyfree.com — начислено 100, сейчас 60 \(потрачено 40\)/.test(tg.at(-1)), true, 'TG список');
+  const n = tg.length; eq(await mod.ddfCreditsReportTick(env, D), null, 'второй раз не шлёт'); eq(tg.length, n);
+  eq(mod.ddfCreditsText({ total: 3, rows: [] }), '🛍 DDF Staff: 100 кредитов больше не начисляем. Сотрудников DDF: 3, кредиты ранее не получал никто.');
 });
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
