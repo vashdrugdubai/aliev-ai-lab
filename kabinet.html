@@ -1075,10 +1075,11 @@
     transition: left 2.5s ease-in-out, top 2.5s ease-in-out; text-shadow: 0 0 2px rgba(0,0,0,0.5); z-index: 6;
     display: flex; align-items: center; gap: 6px;
   }
-  .video-wm span { opacity: .22; }
+  .video-id { position: absolute; right: 1.2%; top: 46%; z-index: 6; pointer-events: none; user-select: none; font: 500 9px/1 -apple-system, Inter, sans-serif; letter-spacing: .04em; color: #fff; opacity: .13; white-space: nowrap; }
   .video-wm canvas { flex: 0 0 auto; image-rendering: pixelated; opacity: .18; }   /* размер — 6,5% ширины кадра (JS), без подложки */
   .lesson-video:fullscreen .video-wm, .lesson-video:-webkit-full-screen .video-wm, .lesson-video.fake-fs .video-wm { font-size: 12.5px; }
-  .fs-rotate { display: none; position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); z-index: 7; pointer-events: none;
+  /* 19.12: подсказка ниже кнопок ±10 (они сверху по центру), не наезжает */
+  .fs-rotate { display: none; position: absolute; left: 50%; transform: translateX(-50%); top: calc(max(12px, env(safe-area-inset-top)) + 46px); z-index: 7; pointer-events: none;
     font-size: 13px; color: rgba(255,255,255,.85); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 20px; padding: 6px 14px; white-space: nowrap; }
   @media (orientation: portrait) { .lesson-video.fake-fs .fs-rotate { display: block; } }
   .video-wm-layer { position: absolute; z-index: 6; pointer-events: none; overflow: hidden; }
@@ -1088,7 +1089,7 @@
   .video-zone { position: absolute; top: 0; bottom: 38%; width: 30%; z-index: 3; background: transparent; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
   .video-zone.l { left: 0; } .video-zone.r { right: 0; }
   .lesson-video.zones-off .video-zone { pointer-events: none; }
-  .video-skip { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; gap: 8px; opacity: .0; transition: opacity .25s; }
+  .video-skip { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 7; display: flex; gap: 8px; opacity: .0; transition: opacity .25s; }
   .lesson-video:hover .video-skip, .lesson-video.fake-fs .video-skip { opacity: .85; }
   @media (hover: none) { .video-skip { opacity: .75; } }
   .video-skip button { font: 600 13px/1 -apple-system, Inter, sans-serif; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 7px 12px; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); touch-action: manipulation; }
@@ -2354,16 +2355,17 @@
     const code = 'ID ' + String(u.uid || '').slice(0, 6).toUpperCase();                    // код ученика (начало uid — по нему найдём в админке)
     const wm = document.createElement('div');
     wm.className = 'video-wm';
-    // маленький QR: ID ученика, логин и время просмотра (обновляется при каждом переезде)
+    // 19.12 (автор): по кадру «гуляет» только маленький QR (внутри — ID ученика и время), почту на видео не показываем;
+    // ID отдельно — мелко и едва заметно у правого края кадра
     const qrC = document.createElement('canvas'); qrC.width = qrC.height = 1;
-    const txt = document.createElement('span'); txt.textContent = login + ' · ' + code;
-    wm.append(qrC, txt);
+    wm.append(qrC);
+    const idTag = document.createElement('div'); idTag.className = 'video-id'; idTag.textContent = code;
     const drawQr = () => {
       if (!window.qrcode) { qrC.style.display = 'none'; return; }
       const t = new Date(), pad = n => String(n).padStart(2, '0');
       const when = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes());
       try {
-        const q = qrcode(0, 'L'); q.addData('ALIEV AI LAB|' + (u.uid || '') + '|' + login + '|' + when); q.make();
+        const q = qrcode(0, 'L'); q.addData('ALIEV AI LAB|' + (u.uid || '') + '|' + when); q.make();
         const n = q.getModuleCount(), sc = 3, m = 2; qrC.width = qrC.height = (n + m * 2) * sc;
         const g = qrC.getContext('2d'); g.clearRect(0, 0, qrC.width, qrC.height); g.fillStyle = '#fff';   // светлые модули без подложки (инвертированный QR читается сканерами)
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + m) * sc, (r + m) * sc, sc, sc);
@@ -2373,7 +2375,7 @@
     // слой ровно по кадру 16:9 внутри обёртки: в полном экране на телефоне вертикально знак не уезжает на чёрные поля
     const layer = document.createElement('div');
     layer.className = 'video-wm-layer';
-    layer.appendChild(wm);
+    layer.appendChild(wm); layer.appendChild(idTag);
     box.appendChild(layer);
     const fit = () => { const W = box.clientWidth, H = box.clientHeight; let w = W, h = W * 9 / 16; if (h > H) { h = H; w = H * 16 / 9; }
       layer.style.width = w + 'px'; layer.style.height = h + 'px'; layer.style.left = (W - w) / 2 + 'px'; layer.style.top = (H - h) / 2 + 'px';
@@ -2404,7 +2406,7 @@
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, label));
     if (!window._fakeFsEsc) { window._fakeFsEsc = true; document.addEventListener('keydown', e => { const b = document.querySelector('.lesson-video.fake-fs'); if (e.key === 'Escape' && b) { b.classList.remove('fake-fs'); document.body.classList.remove('fs-lock'); const f = b.querySelector('.video-fs'); if (f) f.textContent = '⛶'; } }); }
     box.appendChild(fs);
-    const rot = document.createElement('div'); rot.className = 'fs-rotate'; rot.textContent = '↻ Поверните телефон'; box.appendChild(rot);
+    const rot = document.createElement('div'); rot.className = 'fs-rotate'; rot.textContent = (typeof kabLang === 'function' && kabLang() === 'en') ? '↻ Rotate your phone' : '↻ Поверните телефон'; box.appendChild(rot);
     // Ловушка над кнопкой полного экрана самого плеера Bunny (правый край нижней панели): разворачивает обёртку, а не видео
     const trap = document.createElement('div');
     trap.className = 'video-fs-trap'; trap.title = 'Во весь экран';
@@ -2422,7 +2424,7 @@
     const move = () => { drawQr(); place(true); };   // плавно переезжает (transition left/top)
     requestAnimationFrame(() => { fit(); place(true); });
     clearTimeout(window._wmTimer);
-    const loop = () => { window._wmTimer = setTimeout(() => { move(); loop(); }, 15000 + Math.random() * 5000); };
+    const loop = () => { window._wmTimer = setTimeout(() => { move(); loop(); }, 20000 + Math.random() * 10000); };   // 19.12: раз в 20–30 сек
     loop();
   }
 
