@@ -97,6 +97,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* 15.12: кнопка ▶, если браузер не дал запустить ролик сам (Safari: режим энергосбережения, запрет автовоспроизведения) */
 .hero-play{position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;padding-left:5px;cursor:pointer;display:none}
 .hero-play.show{display:flex;align-items:center;justify-content:center}
+/* 19.12 (автор): при запрете автозапуска — только первый кадр (poster), без ▶ */
+.hero-play,.hero-play.show{display:none!important}
 .hero-play{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-color:rgba(255,255,255,.35);background:rgba(10,20,30,.45);font-size:24px}
 /* 15.12: без системной большой кнопки ▶ Safari/iOS поверх интро — только наша */
 .vimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -117,6 +119,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .hero.hero-en-pc .hero-copy .eyebrow{font-size:11px}
 .hero.hero-en-pc .hero-copy .h-xl{font-size:clamp(40px,4.4vw,68px)}
 .hero.hero-en-pc .hero-copy .lead{margin:12px auto 20px;max-width:900px;font-size:clamp(16px,1.35vw,20px)}
+/* 19.12 (автор): EN на компьютере шире 900px — две колонки: слева заголовок, подзаголовок, кнопки; справа вертикальное интро 9:16 целиком, скруглённые углы, тёмный фон сайта. Телефон и RU не трогаем */
+@media (min-width:901px){
+  .hero.hero-en-pc{--g:max(22px,calc((100vw - 1080px) / 2));--vh2:min(calc(max(100svh,560px) - 150px),820px);--vw2:calc(var(--vh2) * 9 / 16)}
+  .hero.hero-en-pc .hero-media{background:#000}
+  .hero.hero-en-pc .hero-media video,.hero.hero-en-pc .hero-media .vimg{left:auto;right:var(--g);bottom:auto;top:calc(50% + 26px);height:var(--vh2);width:var(--vw2);aspect-ratio:9/16;max-width:none;transform:translateY(-50%) translateZ(0);-webkit-transform:translateY(-50%) translateZ(0);object-fit:cover;object-position:50% 50%;border-radius:24px;-webkit-mask-image:none;mask-image:none;box-shadow:0 30px 80px -30px rgba(0,0,0,.9)}
+  .hero.hero-en-pc::after{background:none}
+  .hero.hero-en-pc .hero-copy{align-items:flex-start;justify-content:center;text-align:left;padding:52px calc(var(--g) + var(--vw2) + 56px) 0 var(--g)}
+  .hero.hero-en-pc .hero-copy .eyebrow{font-size:12px}
+  .hero.hero-en-pc .hero-copy .h-xl{font-size:clamp(44px,4.6vw,80px)}
+  .hero.hero-en-pc .hero-copy .lead{margin:20px 0 30px;max-width:560px;font-size:clamp(17px,1.4vw,22px)}
+  .hero.hero-en-pc .hero-btns{justify-content:flex-start}
+  .hero.hero-en-pc .hero-play{left:auto;right:calc(var(--g) + var(--vw2) / 2);top:calc(50% + 26px);transform:translate(50%,-50%)}
+  .hero.hero-en-pc .hero-media .sound{top:calc(50% + 26px - var(--vh2) / 2 + 14px);right:calc(var(--g) + 14px)}
+}
 /* 18.12 (автор): телефон (портрет, RU и EN) — текст и кнопки в нижней трети на затемнении, лицо сверху открыто, без надписи ARTIFICIAL INTELLIGENCE LABORATORY. Компьютер не трогаем */
 @media (orientation: portrait) and (max-width: 820px){
   .hero::after{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 14%,rgba(0,0,0,0) 52%,rgba(0,0,0,.6) 62%,#000 71%,#000 100%)}
@@ -1628,7 +1644,7 @@ btn.disabled=false;show(j.error==='bad_phone'?'Please enter your number with cou
 .catch(function(){btn.disabled=false;show('No connection to the server. Please try again.','err');});});})();</script>
 
 <script src="/js/receipt.js?v=2"></script>
-<script src="buy.js?v=sales8"></script>
+<script src="buy.js?v=sales9"></script>
 <script src="/free/free.js?v=4"></script>
 <script>
 /* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */

@@ -62,7 +62,7 @@ input.bad{border-color:var(--bad)}
 .dvw{position:relative;width:min(100%,calc(min(52svh,460px) * 9 / 16));aspect-ratio:9/16;margin:0 auto 18px;border-radius:18px;overflow:hidden;background:#000}
 .dvw{isolation:isolate}
 .top .dvw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block!important;z-index:0;opacity:1}   /* перебивает правило фонового ролика .top video (z-index:-2, opacity:.55) */
-.dvw video::-webkit-media-controls{display:none!important}
+.dvw video::-webkit-media-controls,.dvw video::-webkit-media-controls-start-playback-button,.dvw video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}   /* 19.12 (автор): без значка ▶ — только первый кадр */
 .dvs{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:13px;font-weight:600}
 @media (max-width:860px){.wrap{grid-template-columns:1fr;gap:0;padding-top:84px}.intro{display:contents}.intro>*{order:1}.card{order:2;margin:4px 0 26px}.intro .pts{order:3}.eyebrow{justify-self:start}.lead{margin:16px 0 22px}.top{align-items:flex-start}}
 @media (prefers-reduced-motion:reduce){.top video{display:none}}

@@ -914,6 +914,20 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   .bnav{background:rgba(6,13,20,.95)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:90!important;isolation:isolate}
   body.has-bnav{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
 }
+/* 19.12 (автор): EN на компьютере шире 900px — две колонки: слева заголовок, подзаголовок, поиск и «From scratch»; справа вертикальное интро 9:16 целиком, скруглённые углы, тёмный фон. RU и телефон не трогаем */
+@media (min-width:901px){
+  .welv.wel-en-pc{--g:calc(max(0px,(100vw - 1800px) / 2) + clamp(16px,2.6vw,48px));--vh2:min(calc(max(520px,100vh - 64px) - 72px),820px);--vw2:calc(var(--vh2) * 9 / 16);background:transparent!important}
+  .welv.wel-en-pc video,.welv.wel-en-pc .vimg{left:auto!important;right:var(--g)!important;bottom:auto!important;top:50%!important;height:var(--vh2)!important;width:var(--vw2)!important;aspect-ratio:9/16;max-width:none;transform:translateY(-50%) translateZ(0)!important;-webkit-transform:translateY(-50%) translateZ(0)!important;object-fit:cover;object-position:50% 50%;border-radius:24px;-webkit-mask-image:none!important;mask-image:none!important;box-shadow:0 30px 80px -30px rgba(0,0,0,.9)}
+  .welv.wel-en-pc::after{display:none!important}
+  .welv.wel-en-pc .welsnd.sndb{top:calc(50% - var(--vh2) / 2 + 14px)!important;right:calc(var(--g) + 14px)!important}
+  .welv.wel-en-pc .welplay{left:auto;right:calc(var(--g) + var(--vw2) / 2);transform:translate(50%,-50%)}
+  .welv.wel-en-pc + .home-hero{margin-top:calc(-1 * max(520px,100vh - 64px))!important;min-height:max(520px,100vh - 64px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left!important;padding:0!important;--vw2:calc(min(calc(max(520px,100vh - 64px) - 72px),820px) * 9 / 16);--colw:calc(min(100vw,1800px) - 2 * clamp(16px,2.6vw,48px) - var(--vw2) - 72px);pointer-events:none}
+  .welv.wel-en-pc + .home-hero > *{max-width:var(--colw)!important;box-sizing:border-box}
+  .welv.wel-en-pc + .home-hero > *{pointer-events:auto}
+  .welv.wel-en-pc + .home-hero .h-title{font-size:clamp(44px,4.6vw,76px);margin:.7rem 0 .8rem;text-shadow:none}
+  .welv.wel-en-pc + .home-hero > p,.welv.wel-en-pc + .home-hero .pfact{margin-left:0!important;margin-right:0!important;max-width:560px!important}
+  .welv.wel-en-pc + .home-hero .searchrow{margin:1.4rem 0 0;width:100%;max-width:min(660px,var(--colw))!important}
+}
 /* 19.12 (автор): телефон (RU и EN) — как главная курса: лицо сверху открыто, ролик в верхних ~62% экрана (без mask — в Safari iOS она даёт пустой кадр), ниже затемнение; заголовок, цены, поиск и «С нуля» — внизу на тёмном. Подпись «Студия ИИ-видео» и длинный подзаголовок на телефоне скрыты. ПК не трогаем */
 @media (max-width:720px){
   .welv video,.welv .vimg{height:62%!important;bottom:auto!important;object-position:50% 12%!important}
@@ -923,6 +937,10 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   .welv + .home-hero .h-title{margin-top:0!important}
   .welplay{top:31%!important}
 }
+/* 19.12 (автор): если автозапуск запрещён (энергосбережение iPhone) — только первый кадр (poster), без нашей кнопки ▶ и без системной */
+.welplay,.welplay.show{display:none!important}
+/* 19.12 (автор): Домовой не закрывает «С нуля / From scratch» — на телефоне на первом экране главной студии его нет, появляется после прокрутки */
+@media (max-width:720px){html.dmv-away #dmv{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .3s}}
 .usd{font-size:.72em;color:var(--muted,#8a8f98);font-weight:400;margin-left:.25em;white-space:nowrap}
 .home-hero .pfact,.pfact{font-size:14px!important;line-height:1.45;max-width:640px;margin-left:auto!important;margin-right:auto!important;color:var(--muted,#a1a1a6);margin:.2rem 0 .9rem}.pfact b{color:#f5f5f7;font-weight:600}
 .gonly{display:none}body.guest .gonly{display:block}body.guest .gno{display:none!important}
@@ -1863,7 +1881,7 @@ const $ = id => document.getElementById(id);
 const usd = n => '≈ $' + (Math.round(n / USD * 10) / 10).toLocaleString(S.lang === 'en' ? 'en-US' : 'ru-RU');
 const usdS = n => `<small class="usd">${usd(n)}</small>`;
 function minFrom15(){ const ps = Object.keys(CATALOG).filter(id => usable(id) && !CATALOG[id].hidden && model(id)).map(id => { try { return price(model(id), 15, '720p', '9:16'); } catch (e) { return 0; } }).filter(x => x > 0); return ps.length ? Math.min(...ps) : 0; }
-function renderPriceFact(){ const el = $('pFact'); if (!el) return; const p = minFrom15(); el.innerHTML = p ? t('price_fact', {p: num(p)}) : ''; }
+function renderPriceFact(){ const el = $('pFact'); if (!el) return; if (S.lang === 'en') { el.innerHTML = ''; el.style.display = 'none'; return; } el.style.display = ''; const p = minFrom15();   /* 19.12 (автор): в EN строку «From 169 KGS…» не показываем, в RU/KY остаётся */ el.innerHTML = p ? t('price_fact', {p: num(p)}) : ''; }
 const t = (k, o) => { let s = (I[S.lang][k] ?? I.ru[k] ?? k); if (o) for (const x in o) s = s.replace('{'+x+'}', o[x]); return s; };
 const tr = o => o[S.lang] || o.ru;
 const num = n => Number(n).toLocaleString(S.lang==='en'?'en-US':'ru-RU').replace(/ /g,' ');
@@ -3183,5 +3201,9 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="/domovoy/domovoy.js?v=6" defer></script>
+<script>/* 19.12 (автор): Домовой не на кнопке «С нуля» — первый экран главной студии на телефоне */
+(function(){ var de = document.documentElement, hv = document.getElementById('v-home');
+  function upd(){ var onHome = hv && hv.offsetParent !== null && getComputedStyle(hv).display !== 'none'; de.classList.toggle('dmv-away', !!(onHome && innerWidth <= 720 && scrollY < Math.max(260, innerHeight * .55))); }
+  addEventListener('scroll', upd, {passive:true}); addEventListener('resize', upd); addEventListener('hashchange', function(){ setTimeout(upd, 60); }); setInterval(upd, 1500); upd(); })();</script>
 </body>
 </html>
