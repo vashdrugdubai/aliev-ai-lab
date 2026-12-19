@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.131';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.132';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -613,7 +613,9 @@ export async function needHuman(env, D, me, req, path) {
 // POST /auth/human {ts, kind:'login'|'register'} — после входа/регистрации на сайте
 async function authHuman(env, D, me, req, origin) {
   const b = await req.json().catch(() => ({})); const ip = clientIp(req);
-  const a = await rlHit(D, 'auth', ip), u = await rlHit(D, 'authu', me.uid);
+  // 19.12 (автор: сессия DDF не должна слетать): у DDF общий офисный IP — лимит по IP не считаем, только на аккаунт
+  const ddf = !!me.verified && isDdfMail(me.email);
+  const a = ddf ? { over: false } : await rlHit(D, 'auth', ip), u = await rlHit(D, 'authu', me.uid);
   if (a.over || u.over) {
     await botAlert(env, D, 'authlim', req, `больше ${RL.auth[0]} входов/регистраций за 10 мин (${me.email || me.uid})`);
     return json(429, { error: 'too_many', wait: 600 }, origin);
@@ -1022,7 +1024,8 @@ async function ddfRegister(req, env, D, me, origin, ctx) {
 // 19.12 (автор): на один адрес не меньше 3 писем за 10 минут → 5 за 10 мин и 30 в сутки (окна ddflm10/ddflmday — новые, старые счётчики не действуют)
 export const DDF_LINK_MAIL_10M = 3, DDF_LINK_MAIL_DAY = 10, DDF_LINK_ALL_DAY = 300;   // 19.12 (автор): на адрес 3 за 10 мин и 10 в сутки, на всех DDF — 300 в сутки
 // письма со ссылкой — только на @ddf.ae (и тестовый Gmail автора), решение автора 19.12
-export const isDdfLinkMail = (e) => { const x = String(e || '').trim().toLowerCase(); return /^[^@\s]+@ddf\.ae$/.test(x) || DDF_TEST_EMAILS.includes(x); };
+// 19.12 (автор, вход с главной): ссылку шлём на @ddf.ae и @dubaidutyfree.com (оба домена DDF), лимиты те же
+export const isDdfLinkMail = (e) => isDdfMail(e);
 export const ddfLinkUrl = (oobLink) => { const u = new URL(oobLink), q = u.searchParams, code = q.get('oobCode'), key = q.get('apiKey');
   if (!code || !key) throw new Error('oob link');
   return `https://alievai.com/ddf?apiKey=${encodeURIComponent(key)}&oobCode=${encodeURIComponent(code)}&mode=signIn&lang=en`; };

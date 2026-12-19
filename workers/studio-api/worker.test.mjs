@@ -13,6 +13,7 @@ const TOKENS = {
   stu: { localId: 's1', email: 'aigerim@alievacademy.com', emailVerified: false },
   fresh: { localId: 'n1', email: 'new@example.com', emailVerified: false, createdAt: String(Date.now()) },
   freeu: { localId: 'f1', email: 'dana@gmail.com', emailVerified: false },
+  ddfu: { localId: 'd1', email: 'omar@ddf.ae', emailVerified: true },
 };
 
 /* ── поддельный Firestore ── */
@@ -1531,7 +1532,7 @@ await t('19.12 DDF: ссылка входа своим письмом (Resend) �
   eq([m.text.includes(L), m.html.includes(L), /firebaseapp/.test(m.text + m.html)], [true, true, false], 'ссылка только на alievai.com');
   for (let i = 0; i < 2; i++) eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 200, '3 письма за 10 мин на адрес — можно');
   eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 429, '4-е за 10 мин — нет');
-  eq((await W.fetch(rq({ email: 'a@dubaidutyfree.com', ts: 'good' }), env)).status, 403, 'письма только на @ddf.ae');
+  eq((await W.fetch(rq({ email: 'a@dubaidutyfree.com', ts: 'good' }), env)).status, 200, '@dubaidutyfree.com тоже (19.12, вход с главной)');
   eq((await W.fetch(rq({ email: 'a@x.ddf.ae', ts: 'good' }), env)).status, 403, 'поддомен — нет');
   // 10 в сутки на адрес: окно 10 мин сбросили, суточный счёт = 10
   { const ks = (p) => Object.keys(store).filter((x) => x.startsWith(p));
@@ -1575,6 +1576,13 @@ await t('19.12 «удаляй»: тестовый DDF-вход +ddf удаляе
   eq([!!store['students/t1'], !!store['consents/t1'], !!store['studio_users/t1'], !!store['students/o1'], !!store['consents/o1'], !!store['students/a1']], [false, false, false, true, true, true]);
   eq(/тестовый вход aybek.alliev\+ddf@gmail.com удалён/.test(tg.at(-1)), true);
   eq(await mod.ddfTestDelTick(env, D, async () => {}), null, 'второй раз ничего');
+});
+await t('19.12 DDF: общий офисный IP — /auth/human не режет по IP (только на аккаунт), обычных — как раньше', async () => {
+  reset();
+  const rq = (tok) => new Request('https://studio.example/auth/human', { method: 'POST', headers: { Origin: O, 'Content-Type': 'application/json', 'CF-Connecting-IP': '5.5.5.5', Authorization: 'Bearer ' + tok }, body: '{}' });
+  for (let i = 0; i < 12; i++) await W.fetch(rq('user'), env);
+  eq((await W.fetch(rq('user'), env)).status, 429, 'обычный: лимит IP/аккаунта');
+  eq((await W.fetch(rq('ddfu'), env)).status, 200, 'DDF с того же IP — пускаем');
 });
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
