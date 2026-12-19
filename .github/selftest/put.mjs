@@ -71,7 +71,7 @@ for (const lang of ['ru', 'en']) {
     await page.locator('#freeNext .fn-go').click(); await page.waitForSelector('#tarBox', { timeout: 8000 }); await page.waitForTimeout(2500);
     const t = await txt('#tarBox');
     if (lang === 'ru') must(await page.locator('#tarBox [data-buy]').count() >= 2, 'кнопок «Купить» мало: ' + t.slice(0, 160));
-    else must(!cyr(t), 'русский в EN: ' + t.slice(0, 160));
+    else must(!cyr(t) && /coming soon/i.test(t), 'EN тарифы: ' + t.slice(0, 160));
   });
   if (lang === 'ru') {
     await step('тариф → форма оплаты (имя подставлено)', async () => {
