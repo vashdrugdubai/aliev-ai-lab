@@ -10,7 +10,9 @@ html[data-kf=calm]{--kf-img:url(/bg/calm.webp)}
   html[data-kf=calm]{--kf-img:url(/bg/calm-v.webp)}
 }
 html[data-kf] body{background:transparent!important}
-html[data-kf] body::before,html[data-kf] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+html[data-kf] body::before,/* картинка ставится после загрузки страницы (класс kf-on), чтобы не мешать первой отрисовке */
+html[data-kf]:not(.kf-on) body::before{background-image:none}
+html[data-kf] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
 html[data-kf] body::before{background:#000 var(--kf-img) center/cover no-repeat}
 html[data-kf] body::after{background:rgba(0,0,0,var(--kf-dim))}
 /* приглушённый режим: уроки, формы, оплата, списки шаблонов */
