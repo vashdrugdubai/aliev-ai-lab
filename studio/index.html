@@ -2586,9 +2586,21 @@ const MNAME = {kling30o:L3('Мультик с вашим лицом','Сизди
 // фон карточки модели: короткий пример 3 сек без звука (previews/models/<id>.mp4, до 160 КБ); на телефоне и при «меньше движения» — только первый кадр
 const MCARD_LITE = matchMedia('(max-width:720px), (hover:none), (prefers-reduced-motion:reduce)').matches;
 const MPA = {flash25:'9/16', seed2:'9/16', seed25:'16/9', draft25:'9/16', fast2:'9/16', mini:'426/640', kling30o:'9/16', kling30:'16/9'};   // пропорции роликов карточек (previews/models-ar)
+// 19.12 (автор: «почему не играют до конца»): фон карточки — ПОЛНЫЙ ролик-пример (models-ar/*.mp4 были обрезки по 3 сек тех же роликов)
+const MFULL = {fast2:'../previews/ar/slowdance.mp4', flash25:'../previews/ar/fashion.mp4', kling30:'../previews/ar/boxing.mp4', kling30o:'../previews/ar/homeland.mp4',
+  mini:'../previews/ar/retro.mp4', seed2:'../previews/ar/doctor.mp4', draft25:'tpl/lightdance-1.mp4', seed25:'../previews/models-ar/seed25-full.mp4'};
 function mcardBg(id){ const b = '../previews/models-ar/' + id;
   return MCARD_LITE ? `<img class="mbg" src="${b}.jpg" alt="" loading="lazy" decoding="async">`
-    : `<video class="mbg" src="${b}.mp4" poster="${b}.jpg" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>`; }
+    : `<video class="mbg" data-msrc="${MFULL[id] || b + '.mp4'}" poster="${b}.jpg" loop muted playsinline preload="none" aria-hidden="true"></video>`; }
+// ролики карточек грузятся и играют, только когда карточка рядом с экраном; ушла — пауза (продолжит с того же места)
+let mObs = null;
+function mcardPlay(root){
+  const vs = [...root.querySelectorAll('video.mbg[data-msrc]')];
+  if (!('IntersectionObserver' in window)) { vs.forEach(v => { v.src = v.dataset.msrc; v.play().catch(()=>{}); }); return; }
+  if (!mObs) mObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
+    if (e.isIntersecting) { if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = v.dataset.msrc; } v.muted = true; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }), {rootMargin:'200px'});
+  vs.forEach(v => mObs.observe(v));
+}
 function renderModelsHome(){
   renderPriceFact();
   const el = $('mdlCards'); if (!el) return;
@@ -2597,7 +2609,7 @@ function renderModelsHome(){
     return {r: paR(MPA[id]), html: `<div class="mcard mv rv ${ok?'':'off'}${paR(MPA[id]) < 1 ? ' wd' : ''}" style="aspect-ratio:${MPA[id] || '9/16'}" onclick="homeModel('${id}')">${mcardBg(id)}${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
       <span class="ic">${CATALOG[id].prov === 'kling' ? '✦' : '◆'}</span><b>${esc(nm)}</b><span class="v">${esc(ver)}</span><span class="c">${esc(t('cap_'+id))}</span>
       ${ok?`<span class="p">${t('m_from15',{p:'<em>'+dualP(() => price(m,15,'720p','9:16'))+'</em>'})}</span>`:''}</div>`}; }).filter(Boolean);
-  rhythm(el, items, {after: reveal});
+  rhythm(el, items, {after: (r) => { reveal(r); mcardPlay(el); }});
 }
 function homeModel(id){ if (!usable(id)) { toast(t('soon_b')); return; } clearTpl(); go('create'); pickModel(id); }
 let TREND = null, SHOW = null;
