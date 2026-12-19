@@ -44,7 +44,17 @@
   }
   function needed(user) { try { return !localStorage.getItem('aal_h_' + user.uid); } catch (e) { return true; } }
   // {ok:true} — пускаем; {ok:false, msg} — выйти из аккаунта и показать msg. Нет связи с сервером — пускаем (сервер всё равно проверит).
+  // 19.12 (автор): тестовый ученик автопроверки (браузер-робот на GitHub) капчу не проходит — не дёргаем её, чтобы не было ложных тревог.
+  // Пропуск НЕ по логину/почте: только вход по одноразовому токену сервера (sign_in_provider = custom), который сервер выдаёт
+  // лишь автопроверке из main по OIDC-токену GitHub, и только для uid ktest-bot. Пароля у ktest нет — войти логином нельзя.
+  function isSelftest(user) {
+    if (!user || user.uid !== 'ktest-bot' || !user.getIdTokenResult) return Promise.resolve(false);
+    return user.getIdTokenResult().then(function (r) { return !!(r && r.signInProvider === 'custom'); }).catch(function () { return false; });
+  }
   function human(user, kind) {
+    return isSelftest(user).then(function (t) { return t ? { ok: true, test: true } : human2(user, kind); });
+  }
+  function human2(user, kind) {
     return Promise.all([user.getIdToken(), token(kind || 'login')]).then(function (a) {
       return fetch(API + '/auth/human', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a[0] }, body: JSON.stringify({ ts: a[1], kind: kind || 'login' }) });
     }).then(function (r) {
@@ -54,5 +64,7 @@
       return { ok: true, soft: true };
     }).catch(function () { return { ok: true, soft: true }; });
   }
-  window.AALGuard = { token: token, human: human, needed: needed, msg: msg, on: !!SITEKEY };
+  // 19.12: warm() — заранее загрузить скрипт капчи (кабинет зовёт, пока вводят логин и пароль)
+  function warm() { if (SITEKEY) load().catch(function () {}); }
+  window.AALGuard = { token: token, human: human, needed: needed, msg: msg, warm: warm, on: !!SITEKEY };
 })();

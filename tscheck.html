@@ -6,7 +6,7 @@
 #r{margin-top:22px;font-size:22px;font-weight:700}.ok{color:#4ade80}.bad{color:#f87171}small{display:block;margin-top:10px;color:#889;font-size:13px}</style></head>
 <body><div class="box"><h2>Проверка «я не робот»</h2><p>Нажмите кнопку. Ничего не покупается и не создаётся — сервер только проверяет, что защита пропускает живого человека.</p>
 <button id="go">Проверить</button><div id="r"></div><small id="d"></small></div>
-<script src="/guard.js?v=2"></script>
+<script src="/guard.js?v=3"></script>
 <script>
 document.getElementById('go').onclick=function(){var b=this,r=document.getElementById('r'),d=document.getElementById('d');b.disabled=true;r.className='';r.textContent='Проверяем…';d.textContent='';
  AALGuard.token('check').then(function(ts){return fetch('https://api.alievai.com/public/tscheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ts:ts})}).then(function(x){return x.json()}).then(function(j){

@@ -13,7 +13,7 @@
 <script src="/js/lang.js?v=2"></script>
 <script src="onelogin.js?v=1218w"></script>
 <script src="kab-en.js?v=7"></script>
-<script src="/guard.js?v=2"></script>
+<script src="/guard.js?v=3"></script>
 <script src="/js/tapplay.js?v=1" defer></script>
 <script src="/free/free.js?v=4"></script>
 <script src="/free/free-kabinet.js?v=7"></script>
@@ -122,51 +122,94 @@
     const errEl = document.getElementById('loginError');
     errEl.textContent = '';
     if (!email || !pass) { errEl.textContent = 'Введите логин и пароль'; return; }
-    document.getElementById('btn-login-text').textContent = 'Входим…';
-    window._loginInProgress = true;
-
-    try {
-      let cred;
-      if (email.includes('@')) cred = await signInWithEmailAndPassword(auth, email, pass);
-      else {   // можно ввести только имя
-        for (let i = 0; i < LOGIN_DOMAINS.length; i++) {
-          try { cred = await signInWithEmailAndPassword(auth, email + '@' + LOGIN_DOMAINS[i], pass); break; }
-          catch (e) { if (i === LOGIN_DOMAINS.length - 1 || !/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code || '')) throw e; }
-        }
+    return loginFlow(async () => {
+      if (email.includes('@')) return signInWithEmailAndPassword(auth, email, pass);
+      // можно ввести только имя. 19.12: домен, с которым этот логин уже входил, пробуем первым (без лишней попытки)
+      let doms = LOGIN_DOMAINS.slice(); try { const d = localStorage.getItem('kab_dom_' + email); if (d && doms.includes(d)) doms = [d, ...doms.filter(x => x !== d)]; } catch (e) {}
+      for (let i = 0; i < doms.length; i++) {
+        try { const c = await signInWithEmailAndPassword(auth, email + '@' + doms[i], pass); try { localStorage.setItem('kab_dom_' + email, doms[i]); } catch (e) {} return c; }
+        catch (e) { if (i === doms.length - 1 || !/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code || '')) throw e; }
       }
-      // 15.12 защита от ботов: невидимая проверка «я не робот» + не больше 10 входов за 10 мин с одного IP
-      if (window.AALGuard) { const g = await AALGuard.human(cred.user, 'login');
-        if (!g.ok) { try { await signOut(auth); } catch (x) {} const er = new Error(g.msg); er.code = 'aal/guard'; throw er; } }
-      await handleDeviceCheck(cred.user);
+    });
+  };
+
+  // 19.12 (просьба автора: вход за 1–2 с): капча «я не робот» шла 3–4 с ДО всего остального. Теперь она в фоне
+  // (сервер вход по ней не блокирует), карточка ученика и сервер «один вход» — параллельно, кабинет показывается сразу.
+  // Шаги и время — в window._loginT (замер автопроверки). Дольше 8 с — понятное сообщение вместо вечного «Входим…».
+  async function loginFlow(getCred) {
+    const errEl = document.getElementById('loginError'), btnT = document.getElementById('btn-login-text');
+    const T = window._loginT = {}, t0 = performance.now(); let last = t0;
+    const lap = (k) => { const n = performance.now(); T[k] = Math.round(n - last); last = n; T.total = Math.round(n - t0); };
+    const myTry = window._loginTry = (window._loginTry || 0) + 1;
+    errEl.textContent = '';
+    btnT.textContent = 'Входим…';
+    window._loginInProgress = true;
+    const slow = setTimeout(() => {
+      if (window._loginTry !== myTry || !window._loginInProgress) return;
+      errEl.textContent = navigator.onLine === false ? 'Нет интернета. Подключитесь и нажмите «Войти» ещё раз.'
+        : 'Вход идёт дольше обычного — похоже, медленный интернет. Подождите ещё немного или нажмите «Войти» ещё раз.';
+      btnT.textContent = 'Войти';
+    }, 8000);
+    try {
+      const cred = await getCred(); lap('firebase');
+      if (window.AALGuard) {
+        AALGuard.human(cred.user, 'login').then((g) => {
+          T.guardBg = Math.round(performance.now() - t0);
+          if (g && !g.ok && g.wait) {   // больше 10 входов за 10 мин с одного адреса — выходим и объясняем
+            const m = g.msg; Promise.resolve(window.doLogout && window.doLogout()).finally(() => { document.getElementById('loginError').textContent = m; });
+          }
+        }).catch(() => {});
+      }
+      await handleDeviceCheck(cred.user, lap);
     } catch(e) {
+      if (window._loginTry !== myTry) return;
       window._loginInProgress = false;
-      document.getElementById('btn-login-text').textContent = 'Войти';
+      btnT.textContent = 'Войти';
       if (e.code === 'aal/guard') {
         errEl.textContent = e.message;
       } else if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/user-not-found') {
         errEl.textContent = 'Неверный логин или пароль';
+      } else if (e.code === 'auth/too-many-requests') {
+        errEl.textContent = 'Слишком много попыток входа. Подождите несколько минут и попробуйте снова.';
       } else if (e.code === 'permission-denied') {
         errEl.textContent = 'Вход прервался. Нажмите «Войти» ещё раз. Если не помогает — свяжитесь с администратором.';
       } else if (e.code === 'auth/network-request-failed' || e.code === 'unavailable') {
         errEl.textContent = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
       } else {
-        errEl.textContent = 'Ошибка: ' + e.message;
+        errEl.textContent = 'Не удалось войти: ' + (e.message || e.code || 'ошибка') + '. Попробуйте ещё раз.';
       }
-    }
-  };
+    } finally { clearTimeout(slow); }
+  }
+  window._kabLoginFlow = (getCred) => loginFlow(getCred);
+
+  // 19.12: пока человек вводит логин и пароль — заранее открываем соединения и грузим капчу
+  (function warmLogin() {
+    const go = () => {
+      if (auth.currentUser || !document.getElementById('loginPage')?.classList.contains('active')) return;
+      try { if (window.AALGuard && AALGuard.warm) AALGuard.warm(); } catch (e) {}
+      ['https://identitytoolkit.googleapis.com', 'https://firestore.googleapis.com', 'https://api.alievai.com', 'https://securetoken.googleapis.com'].forEach((h) => {
+        if (document.querySelector('link[rel=preconnect][href="' + h + '"]')) return;
+        const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
+    };
+    setTimeout(go, 1200);
+    document.addEventListener('focusin', (e) => { if (e.target && (e.target.id === 'loginEmail' || e.target.id === 'loginPass')) go(); });
+  })();
 
   // ── Проверка лимита устройств ──
-  async function handleDeviceCheck(user) {
+  async function handleDeviceCheck(user, lap = () => {}) {
     if (PREVIEW && ADMIN_EMAILS.includes(user.email)) { window._loginInProgress = false; return startPreview(user); }
     const ref = doc(db, 'students', user.uid);
+    // 19.12: карточка ученика и сервер «один вход» — одновременно (раньше по очереди)
+    const lrP = OL.login(user);
     let snap;
     try { snap = await getDoc(ref); }
     catch (e) {
       // Токен входа мог ещё не дойти до базы: обновляем и пробуем ещё раз
-      if (e.code !== 'permission-denied' || !auth.currentUser) throw e;
+      if (e.code !== 'permission-denied' || !auth.currentUser) { lrP.catch(() => {}); throw e; }
       await auth.currentUser.getIdToken(true);
       snap = await getDoc(ref);
     }
+    lap('card');
 
     if (!snap.exists()) {
       // Профиль ученика создаёт только админ
@@ -193,7 +236,7 @@
       return;
     }
     // Один активный вход: новая сессия выбивает прежнюю, сервер считает устройства (3+ за сутки — блок)
-    const lr = await OL.login(user);
+    const lr = await lrP; lap('server');
     if (lr.limit) {   // 3-е устройство (лимит 2): не пускаем, показываем окно с устройствами и WhatsApp
       await signOut(auth); OL.clearSid();
       window._loginInProgress = false;
@@ -211,15 +254,14 @@
       return;
     }
 
-    // Успешный вход — свежие данные и одна активная сессия
-    const freshSnap = await getDoc(ref);
-    const freshData = freshSnap.data();
+    // Успешный вход — кабинет сразу по карточке ученика; свежие данные (новая сессия) — следом, потом слежение за сессией
     window._loginInProgress = false;
-    window._currentUser = { uid: user.uid, email: user.email, data: freshData };
+    window._currentUser = { uid: user.uid, email: user.email, data };
     window._freshLogin = true;
-    await claimSession(user, lr.offline);
-    loadDashboard(user.email, freshData);
+    loadDashboard(user.email, data); lap('dashboard');
     if (lr.warn) OL.show('warn');
+    try { const fresh = await getDoc(ref); if (fresh.exists() && window._currentUser) window._currentUser.data = fresh.data(); } catch (e) {}
+    await claimSession(user, lr.offline);
   }
 
   // ── Одна активная сессия: вход в другом браузере/на другом устройстве завершает эту (вкладки одного браузера — одна сессия) ──
@@ -1553,8 +1595,11 @@
     'Смотреть урок 1 бесплатно': 'Watch lesson 1 for free', 'Свяжитесь с нами': 'Contact us', 'Введите логин и пароль': 'Enter your login and password',
     'Неверный логин или пароль': 'Wrong login or password', 'Аккаунт не найден. Обратитесь к администратору.': 'Account not found. Please contact the administrator.',
     'Вход прервался. Нажмите «Войти» ещё раз. Если не помогает — свяжитесь с администратором.': 'Sign-in was interrupted. Press “Sign in” again. If it does not help, contact the administrator.',
-    'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.': 'No connection to the server. Check your internet and try again.' };
-  function tr(v) { var t = String(v).trim(); if (D[t]) return v.replace(t, D[t]); return /^Ошибка: /.test(t) ? v.replace('Ошибка: ', 'Error: ') : v; }
+    'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.': 'No connection to the server. Check your internet and try again.',
+    'Вход идёт дольше обычного — похоже, медленный интернет. Подождите ещё немного или нажмите «Войти» ещё раз.': 'Signing in is taking longer than usual: the internet seems slow. Wait a little more or press “Sign in” again.',
+    'Нет интернета. Подключитесь и нажмите «Войти» ещё раз.': 'No internet. Connect and press “Sign in” again.',
+    'Слишком много попыток входа. Подождите несколько минут и попробуйте снова.': 'Too many sign-in attempts. Please wait a few minutes and try again.' };
+  function tr(v) { var t = String(v).trim(); if (D[t]) return v.replace(t, D[t]); return /^Ошибка: /.test(t) ? v.replace('Ошибка: ', 'Error: ') : /^Не удалось войти: /.test(t) ? v.replace('Не удалось войти: ', 'Could not sign in: ').replace('. Попробуйте ещё раз.', '. Please try again.') : v; }
   var box = document.getElementById('loginPage'); if (!box) return;
   function walk(r) { var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT), x; while ((x = w.nextNode())) { var n = tr(x.nodeValue); if (n !== x.nodeValue) x.nodeValue = n; } }
   walk(box); var em = document.getElementById('loginEmail'); if (em) em.placeholder = 'login (e.g. akmaral) or email';
