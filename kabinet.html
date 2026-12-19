@@ -11,7 +11,7 @@
 
 <!-- Firebase SDK -->
 <script src="/js/lang.js?v=2"></script>
-<script src="onelogin.js?v=1218w"></script>
+<script src="onelogin.js?v=1219d"></script>
 <script src="kab-en.js?v=8"></script>
 <script src="/guard.js?v=3"></script>
 <script src="/js/tapplay.js?v=1" defer></script>
@@ -460,7 +460,7 @@
   }
   function renderDevices(data) {
     const box = document.getElementById('devList'); if (!box) return;
-    const u = window._currentUser; if (u && u.preview) { document.getElementById('devicesSection').style.display = 'none'; return; }
+    const u = window._currentUser; if (u && (u.preview || u.data?.plan === 'ddf')) { document.getElementById('devicesSection').style.display = 'none'; return; }   // DDF: блока «Мои устройства» нет (19.12 автор)
     const me = OL.deviceKey(), slots = Array.isArray(data?.slots) ? data.slots : [], max = OL.maxOf(data);
     document.getElementById('devCount').textContent = slots.length + ' из ' + max;
     document.getElementById('devSub').innerHTML = OL.plusOn(data)
@@ -2090,7 +2090,7 @@
   document.getElementById('consentText').textContent = PROTECT_TEXT;
   // 18.12 DDF Staff: правила те же, но место (город по IP, геопозиция) не определяем — строки про геопозицию нет; на English по умолчанию
   const isDdfC = () => window._currentUser?.data?.plan === 'ddf';
-  const PROTECT_TEXT_EN = 'Course access is for you only.\n• Do not share your login with other people.\n• The course works on a limited number of devices: the system sees every sign-in and device.\n• Do not copy, download, screen-record or publish the lessons.\n• Your login is visible on every video.\n• If the rules are broken, access is closed.';
+  const PROTECT_TEXT_EN = 'Course access is for you only.\n• Do not share your login with other people.\n• You can sign in from any of your devices with your work email.\n• Do not copy, download, screen-record or publish the lessons.\n• Your login is visible on every video.\n• If the rules are broken, access is closed.';
   const WARN_TEXT_EN = '⚠ Please note: all course materials are protected by copyright © 2026 ALIEV AI LAB.\nEvery frame carries your personal QR code and login. Any screen recording, screenshot or repost can be traced back to your account within minutes.\nSharing access, copying or publishing the lessons means your access is closed and legal action may follow.';
   // 19.12: правила на English для платных тарифов (перевод русских правил целиком, с геопозицией и «без возврата денег»)
   const PROTECT_TEXT_EN_PAID = 'Course access is for you only.\n• Do not share your login and password with other people.\n• Only one device can be signed in at a time: the system sees every sign-in and device.\n• Do not copy, download, screen-record or publish the lessons.\n• Your login is visible on every video.\n• If the rules are broken, access is closed without a refund.\n• When you sign, the course asks for access to your location to see where the rules were signed and to protect the course from access sharing. You can say no: you will keep access to the lessons.';
@@ -2098,7 +2098,7 @@
   function consentTexts() {
     if (!isDdfC()) return kabLang() === 'en' && window.KabEN && KabEN.on() ? { p: PROTECT_TEXT_EN_PAID, w: WARN_TEXT_EN_PAID } : { p: PROTECT_TEXT, w: WARN_TEXT };
     if (kabLang() === 'en') return { p: PROTECT_TEXT_EN, w: WARN_TEXT_EN };
-    return { p: PROTECT_TEXT.split('\n').filter(x => !/геопозици/.test(x)).join('\n'), w: WARN_TEXT };
+    return { p: PROTECT_TEXT.split('\n').filter(x => !/геопозици|одного устройства/.test(x)).join('\n'), w: WARN_TEXT };   // DDF: без лимита устройств (19.12)
   }
   let _consentMod = null, _sigInk = 0;
   const needConsent = () => !window._currentUser?.preview && !!window._currentUser?.data && window._currentUser.data.consentV !== CONSENT_V;

@@ -43,9 +43,11 @@
   const t = (k) => String((T[L] || T.ru)[k] || '').replace(/\{n1\}/g, MAX + 1).replace(/\{n\}/g, MAX);
   // вход sid ещё жив? (как на сервере: обычный режим — последний вход; с опцией — любой из students.sessions)
   const PLUS_PLANS = ['mentor', 'group'];
-  const plusOn = (d) => !!d && !d.devPlusOff && (d.devPlus === true || PLUS_PLANS.includes(d.plan));
-  const maxOf = (d) => (plusOn(d) ? 3 : 2);
-  function alive(d, s) { s = s || sid(); if (!s) return false; if (d.sessionId === s) return true; return plusOn(d) && !!d.sessions && Object.values(d.sessions).includes(s); }
+  // 19.12 (автор): у DDF лимита устройств нет — входы не выбивают друг друга (как на сервере devNoLimit)
+  const noLim = (d) => !!d && d.plan === 'ddf';
+  const plusOn = (d) => !!d && (noLim(d) || (!d.devPlusOff && (d.devPlus === true || PLUS_PLANS.includes(d.plan))));
+  const maxOf = (d) => (noLim(d) ? 20 : plusOn(d) ? 3 : 2);
+  function alive(d, s) { s = s || sid(); if (!s) return false; if (noLim(d)) return true; if (d.sessionId === s) return true; return plusOn(d) && !!d.sessions && Object.values(d.sessions).includes(s); }
 
   function info() {
     const ua = navigator.userAgent;
