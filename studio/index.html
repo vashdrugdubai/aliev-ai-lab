@@ -914,6 +914,15 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   .bnav{background:rgba(6,13,20,.95)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:90!important;isolation:isolate}
   body.has-bnav{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
 }
+/* 19.12 (автор): телефон (RU и EN) — как главная курса: лицо сверху открыто, ролик в верхних ~62% экрана (без mask — в Safari iOS она даёт пустой кадр), ниже затемнение; заголовок, цены, поиск и «С нуля» — внизу на тёмном. Подпись «Студия ИИ-видео» и длинный подзаголовок на телефоне скрыты. ПК не трогаем */
+@media (max-width:720px){
+  .welv video,.welv .vimg{height:62%!important;bottom:auto!important;object-position:50% 12%!important}
+  .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 14%,rgba(0,0,0,0) 42%,rgba(6,13,20,.65) 52%,rgb(6,13,20) 61%,rgb(6,13,20) 100%)!important}
+  .welv + .home-hero{margin-top:calc(-.40 * max(460px,100svh - 128px))!important}
+  .welv + .home-hero .h-label,.welv + .home-hero > p[data-i="hero_s"]{display:none!important}
+  .welv + .home-hero .h-title{margin-top:0!important}
+  .welplay{top:31%!important}
+}
 .usd{font-size:.72em;color:var(--muted,#8a8f98);font-weight:400;margin-left:.25em;white-space:nowrap}
 .home-hero .pfact,.pfact{font-size:14px!important;line-height:1.45;max-width:640px;margin-left:auto!important;margin-right:auto!important;color:var(--muted,#a1a1a6);margin:.2rem 0 .9rem}.pfact b{color:#f5f5f7;font-weight:600}
 .gonly{display:none}body.guest .gonly{display:block}body.guest .gno{display:none!important}
