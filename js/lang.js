@@ -16,7 +16,8 @@
   }
   // переход со старой схемы: раньше 'ru' писалось само по умолчанию, а ky/en — только выбором или ссылкой
   if (get('langPick') === null) { var o = get('lang'); set('langPick', (o === 'ky' || o === 'en') ? '1' : '0'); }
-  if (get('kabPick') === null) set('kabPick', get('kabLang') ? '1' : '0');
+  // 19.12 v2: кабинет теперь целиком на English — прежний выбор языка видео не держим, кабинет один раз следует языку сайта
+  if (get('langV') !== '2') { set('kabPick', '0'); set('langV', '2'); }
   var m = /[?&]lang=(ru|ky|en)\b/.exec(location.search);
   if (m) {
     set('lang', m[1]); set('langPick', '1');
@@ -29,7 +30,12 @@
   // ручной выбор: кнопки RU/KY/EN сайта и студии, окна входа; 🇷🇺/🇬🇧 кабинета
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
-    if (t.closest('[onclick*="setLang("], .ol-l [data-l]')) set('langPick', '1');
+    var sw = t.closest('[onclick*="setLang("], .ol-l [data-l]');
+    if (sw) {   // выбор языка на сайте/в студии — кабинет следует ему (EN → English, иначе русский)
+      set('langPick', '1');
+      var m2 = /setLang\('(ru|ky|en)'\)/.exec(sw.getAttribute('onclick') || ''), l2 = m2 ? m2[1] : sw.getAttribute('data-l');
+      if (l2) { set('kabLang', l2 === 'en' ? 'en' : 'ru'); set('kabPick', '1'); }
+    }
     if (t.closest('[onclick*="setKabLang("]')) set('kabPick', '1');
   }, true);
   window.AALLang = { detect: detect };

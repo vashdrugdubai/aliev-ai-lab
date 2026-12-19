@@ -9,9 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&display=swap" rel="stylesheet">
 
 <!-- Firebase SDK -->
-<script src="/js/lang.js?v=1"></script>
+<script src="/js/lang.js?v=2"></script>
 <script src="onelogin.js?v=1218w"></script>
-<script src="kab-en.js?v=6"></script>
+<script src="kab-en.js?v=7"></script>
 <script src="/guard.js?v=2"></script>
 <script src="/js/tapplay.js?v=1" defer></script>
 <script src="/free/free.js?v=4"></script>
@@ -399,7 +399,7 @@
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('.dd-out'); if (!b) return;
     const cur = !!b.dataset.cur, msg = document.getElementById('devMsg');
-    if (!confirm(cur ? 'Выйти на этом устройстве? Место освободится, войти снова можно логином и паролем.' : `Выйти на устройстве «${b.dataset.name}»? Место освободится для нового устройства.`)) return;
+    if (!confirm(kabT(cur ? 'Выйти на этом устройстве? Место освободится, войти снова можно логином и паролем.' : `Выйти на устройстве «${b.dataset.name}»? Место освободится для нового устройства.`))) return;
     msg.textContent = ''; b.disabled = true; b.textContent = 'Выходим…';
     const r = await OL.release(auth.currentUser, b.dataset.k);
     if (!r.ok) { b.disabled = false; b.textContent = 'Выйти на этом устройстве';
@@ -462,7 +462,7 @@
     // 18.12 DDF Staff: кабинет на English по умолчанию (переключатель 🇷🇺/🇬🇧 над плеером сохраняется)
     try { localStorage.setItem('aal_ddf', data.plan === 'ddf' ? '1' : '0'); } catch (e) {}   // Домовой (и в студии) знает, что это сотрудник DDF
     if (data.plan === 'ddf') { try { if (localStorage.getItem('kabPick') !== '1') localStorage.setItem('kabLang', 'en'); } catch (e) {} if (window.KabEN) KabEN.start(); }
-    else if (data.plan === 'free' && window.KabEN) KabEN.start();   // 19.12: бесплатный урок с английской главной — кабинет на English
+    else if (window.KabEN) KabEN.start();   // 19.12: кабинет на English для всех тарифов, если выбран English (RU/EN в шапке, EN-главная, ?lang=en)
     updateStudioCard(data);
     loadClub();
     document.getElementById('userEmail').textContent = email;
@@ -671,7 +671,7 @@
         window._certData = c;
       }
       await AlievCert.pdf({ no: c.no || d.certNo, name: c.name || d.certName, plan: c.plan || d.plan, issuedAt: c.issuedAt || d.certAt, course: c.course });
-    } catch (e) { alert('Не получилось сделать PDF. Попробуйте ещё раз или откройте кабинет на компьютере.'); console.warn(e); }
+    } catch (e) { alert(kabT('Не получилось сделать PDF. Попробуйте ещё раз или откройте кабинет на компьютере.')); console.warn(e); }
     finally { if (b) { b.disabled = false; b.textContent = 'Скачать PDF'; } }
   };
   window.updateCert = updateCert;
@@ -1201,6 +1201,10 @@
   .fu-user-email { font-size: 12px; color: #3a5a68; }
   .fu-logout-btn { font-size: 12px; color: #4a6a78; background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: color 0.2s; }
   .fu-logout-btn:hover { color: #c0dce4; }
+  .kab-lang { display: inline-flex; gap: 2px; }
+  .kab-lang button { background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #6e6e73; padding: 6px 7px; }
+  .kab-lang button.on { color: #f5f5f7; }
+  .kab-lang button:hover { color: #c0dce4; }
   .fu-studio-btn { background: linear-gradient(135deg, #4ecdc4, #2a9d95); color: #031012; border: none; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; box-shadow: 0 0 18px rgba(78,205,196,.25); }
   .fu-studio-btn.sm { padding: 6px 12px; font-size: 12px; }
   .fu-club-btn { color: #c0f0ec; border: 1px solid rgba(78,205,196,.45); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; font-family: inherit; }
@@ -1638,6 +1642,7 @@
       <a class="fu-club-btn" data-club href="#" target="_blank" rel="noopener" style="display:none">💬 Клуб</a>
       <button class="fu-studio-btn" onclick="openStudio()">🎬 Студия</button>
       <span id="userEmail" class="fu-user-email"></span>
+      <div class="kab-lang ken-skip" role="group" aria-label="Language"><button type="button" data-l="ru" onclick="setKabLang('ru')">RU</button><button type="button" data-l="en" onclick="setKabLang('en')">EN</button></div>
       <button class="fu-logout-btn" onclick="doLogout()">Выйти</button>
     </div>
   </nav>
@@ -1983,8 +1988,11 @@
   const isDdfC = () => window._currentUser?.data?.plan === 'ddf';
   const PROTECT_TEXT_EN = 'Course access is for you only.\n• Do not share your login with other people.\n• The course works on a limited number of devices: the system sees every sign-in and device.\n• Do not copy, download, screen-record or publish the lessons.\n• Your login is visible on every video.\n• If the rules are broken, access is closed.';
   const WARN_TEXT_EN = '⚠ Please note: all course materials are protected by copyright © 2026 ALIEV AI LAB.\nEvery frame carries your personal QR code and login. Any screen recording, screenshot or repost can be traced back to your account within minutes.\nSharing access, copying or publishing the lessons means your access is closed and legal action may follow.';
+  // 19.12: правила на English для платных тарифов (перевод русских правил целиком, с геопозицией и «без возврата денег»)
+  const PROTECT_TEXT_EN_PAID = 'Course access is for you only.\n• Do not share your login and password with other people.\n• Only one device can be signed in at a time: the system sees every sign-in and device.\n• Do not copy, download, screen-record or publish the lessons.\n• Your login is visible on every video.\n• If the rules are broken, access is closed without a refund.\n• When you sign, the course asks for access to your location to see where the rules were signed and to protect the course from access sharing. You can say no: you will keep access to the lessons.';
+  const WARN_TEXT_EN_PAID = '⚠ Please note: all course materials are protected by copyright © 2026 ALIEV AI LAB.\nEvery frame carries your personal QR code and login. Any screen recording, screenshot or repost can be traced back to your account within minutes.\nSharing access, copying or publishing the lessons means blocking without a refund and legal action.';
   function consentTexts() {
-    if (!isDdfC()) return { p: PROTECT_TEXT, w: WARN_TEXT };
+    if (!isDdfC()) return kabLang() === 'en' && window.KabEN && KabEN.on() ? { p: PROTECT_TEXT_EN_PAID, w: WARN_TEXT_EN_PAID } : { p: PROTECT_TEXT, w: WARN_TEXT };
     if (kabLang() === 'en') return { p: PROTECT_TEXT_EN, w: WARN_TEXT_EN };
     return { p: PROTECT_TEXT.split('\n').filter(x => !/геопозици/.test(x)).join('\n'), w: WARN_TEXT };
   }
@@ -1995,7 +2003,7 @@
   const GEO_TEXT = {
     ru: '📍 <b>Геопозиция.</b> После нажатия «Принимаю» телефон или браузер спросит доступ к местоположению. Это нужно, чтобы защитить курс от передачи доступа: мы видим, из какого места подписаны правила. Видит это только автор курса. Можно нажать «Запретить» — доступ к урокам всё равно откроется.',
     ky: '📍 <b>Геопозиция.</b> «Принимаю» баскычын баскандан кийин телефон же браузер жайгашкан жериңизге уруксат сурайт. Бул курсту жеткини башкага берүүдөн коргоо үчүн керек: эрежелерге кайсы жерден кол коюлганын көрөбүз. Муну курстун автору гана көрөт. «Запретить» (тыюу салуу) бассаңыз да, сабактар ачылат.',
-    en: '📍 <b>Location.</b> After you tap «Принимаю» (Accept), your phone or browser will ask for access to your location. This protects the course from access sharing: we see where the rules were signed. Only the course author sees it. You can tap «Don\'t Allow» — the lessons will open anyway.'
+    en: '📍 <b>Location.</b> After you tap “I accept”, your phone or browser will ask for access to your location. This protects the course from access sharing: we see where the rules were signed. Only the course author sees it. You can tap «Don\'t Allow» — the lessons will open anyway.'
   };
   window.csGeoLang = function (l) {
     l = GEO_TEXT[l] ? l : 'ru'; try { localStorage.setItem('csGeoLang', l); } catch (e) {}
@@ -2067,7 +2075,7 @@
     document.getElementById('consentOverlay').style.display = 'flex';
     document.getElementById('consentText').textContent = consentTexts().p;
     const geoBox = document.getElementById('csGeo'); if (geoBox) geoBox.style.display = isDdfC() ? 'none' : '';
-    if (isDdfC() && kabLang() === 'en') nm.placeholder = 'First and last name';
+    if (kabLang() === 'en' && window.KabEN && KabEN.on()) nm.placeholder = isDdfC() ? 'First and last name' : 'Full name';
     csGeoLang(csGeoDefault());
     requestAnimationFrame(() => { csResize(); csCheck(); });
   };
@@ -2130,7 +2138,7 @@
       await fb.updatePassword(cu, a);
       await pwMark(true);
       document.getElementById('pwOverlay').style.display = 'none';
-      alert('Пароль изменён ✓ Запомните его: в следующий раз входите с новым паролем.');
+      alert(kabT('Пароль изменён ✓ Запомните его: в следующий раз входите с новым паролем.'));
       pwDone();
     } catch (e) {
       if (e.code === 'auth/requires-recent-login') { document.getElementById('pwOldWrap').style.display = ''; err.textContent = 'Для смены введите ещё и текущий пароль (из сообщения в WhatsApp).'; }
@@ -2491,10 +2499,15 @@
   // 16.12: язык курса для видео (🇷🇺/🇬🇧 над плеером). Запоминается в браузере; тексты кабинета пока русские.
   function kabLang() { try { return localStorage.getItem('kabLang') === 'en' ? 'en' : 'ru'; } catch (e) { return 'ru'; } }
   window.kabLang = kabLang;
+  // окна confirm/alert браузера — на языке кабинета
+  window.kabT = (t) => (window.KabEN && KabEN.on && KabEN.on()) ? KabEN.tr(t) : t;
+  document.querySelectorAll('.kab-lang button').forEach(b => b.classList.toggle('on', b.dataset.l === kabLang()));
   window.setKabLang = function (lang) {
+    try { localStorage.setItem('kabPick', '1'); } catch (e) {}
     if (lang === kabLang()) return;
     try { localStorage.setItem('kabLang', lang === 'en' ? 'en' : 'ru'); } catch (e) {}
-    if (window.KabEN && (KabEN.isEnUi ? KabEN.isEnUi() : KabEN.isDdf())) { location.reload(); return; }   // DDF: язык всего кабинета, не только видео
+    try { const sl = localStorage.getItem('lang'); if (lang === 'en') localStorage.setItem('lang', 'en'); else if (sl === 'en' || !sl) localStorage.setItem('lang', 'ru'); } catch (e) {}   // 19.12: студия и Домовой — на том же языке
+    if (window.KabEN && (KabEN.isEnUi ? KabEN.isEnUi() : KabEN.isDdf())) { location.reload(); return; }   // язык всего кабинета, не только видео
     const l = window._lessons && window._lessons[window._lessonIdx];
     if (l) renderLessonVideo(l);
   };
@@ -2815,6 +2828,6 @@
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="/js/receipt.js?v=2" defer></script>
-<script src="/domovoy/domovoy.js?v=7" defer></script>
+<script src="/domovoy/domovoy.js?v=8" defer></script>
 </body>
 </html>

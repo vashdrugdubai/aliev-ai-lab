@@ -74,7 +74,45 @@
     // 19.12: бесплатный урок 1 (тариф free, пришли с английской главной)
     'Продолжить курс →': 'Continue the course →', '▶ Смотреть урок 1 бесплатно': '▶ Watch lesson 1 free', '🆓 Бесплатно · Модуль 1, урок 1': '🆓 Free · Module 1, lesson 1',
     '🆓 Бесплатный урок': '🆓 Free lesson', 'Урок скоро появится': 'The lesson is coming soon', 'Откроется после покупки курса': 'Opens after you buy the course',
-    '🔒 Откроется после покупки курса': '🔒 Opens after you buy the course', '✓ Просмотрено': '✓ Watched', 'Курс открыт на 2 устройствах — например, телефон и ноутбук. Одновременно работает один вход: вход на другом устройстве закрывает этот. Чтобы войти с нового, выйдите здесь на одном из старых.': 'The course works on 2 devices, for example a phone and a laptop. One sign-in works at a time: signing in on another device closes this one. To sign in on a new device, log out of an old one here.', 'Выходим…': 'Logging out…', 'Вы вошли на другом устройстве — обновите страницу.': 'You signed in on another device. Please refresh the page.', 'Не получилось. Проверьте интернет и попробуйте ещё раз.': 'Something went wrong. Check your internet connection and try again.', 'Мои устройства': 'My devices', '🔐 Мои устройства': '🔐 My devices', 'Баланс студии:': 'Studio balance:', 'Пополнить баланс': 'Top up', 'кр.': 'cr.', '🔒 Закрыт': '🔒 Locked', 'Тебе открыт': 'You have', 'урок 1 — бесплатно': 'lesson 1 for free', '. Остальные уроки откроются после покупки курса.': '. The other lessons open after you buy the course.', 'Студия': 'Studio', 'ЛАБОРАТОРИЯ ИСКУССТВЕННОГО ИНТЕЛЛЕКТА': 'ARTIFICIAL INTELLIGENCE LABORATORY'
+    '🔒 Откроется после покупки курса': '🔒 Opens after you buy the course', '✓ Просмотрено': '✓ Watched', 'Курс открыт на 2 устройствах — например, телефон и ноутбук. Одновременно работает один вход: вход на другом устройстве закрывает этот. Чтобы войти с нового, выйдите здесь на одном из старых.': 'The course works on 2 devices, for example a phone and a laptop. One sign-in works at a time: signing in on another device closes this one. To sign in on a new device, log out of an old one here.', 'Выходим…': 'Logging out…', 'Вы вошли на другом устройстве — обновите страницу.': 'You signed in on another device. Please refresh the page.', 'Не получилось. Проверьте интернет и попробуйте ещё раз.': 'Something went wrong. Check your internet connection and try again.', 'Мои устройства': 'My devices', '🔐 Мои устройства': '🔐 My devices', 'Баланс студии:': 'Studio balance:', 'Пополнить баланс': 'Top up', 'кр.': 'cr.', '🔒 Закрыт': '🔒 Locked', 'Тебе открыт': 'You have', 'урок 1 — бесплатно': 'lesson 1 for free', '. Остальные уроки откроются после покупки курса.': '. The other lessons open after you buy the course.', 'Студия': 'Studio', 'ЛАБОРАТОРИЯ ИСКУССТВЕННОГО ИНТЕЛЛЕКТА': 'ARTIFICIAL INTELLIGENCE LABORATORY',
+    // 19.12: кабинет на English для всех тарифов — недостающие надписи
+    '💬 Клуб': '💬 Club', '💬 Клуб ALIEV AI в Telegram →': '💬 ALIEV AI Club on Telegram →', 'В процессе': 'In progress', '✓ Пройден': '✓ Completed', '🔒 Закрыт': '🔒 Locked',
+    '↺ Пересмотреть': '↺ Watch again', 'Откроется после оплаты': 'Opens after payment', '🔒 Откроется после оплаты': '🔒 Opens after payment',
+    'Доступно в тарифе Мини-группа / С наставником': 'Available in the Mini-group / With mentor plans', '🔒 Доступно в тарифе Мини-группа / С наставником': '🔒 Available in the Mini-group / With mentor plans',
+    'Видео скоро появится': 'The video is coming soon', '📎 Материалы урока': '📎 Lesson materials', 'Урок не найден': 'Lesson not found',
+    'Выдаётся после всех уроков тарифа и принятия всех домашних заданий.': 'Issued after you complete all the lessons and all your homework is accepted.',
+    'Генерация видео, озвучка героев и монтаж — в одном месте, с тем же логином.': 'Video generation, character voices and editing in one place, with the same login.',
+    'Скоро откроется для учеников. Мы сообщим, когда можно будет создавать ролики.': 'Opening to students soon. We will let you know when you can create videos.',
+    'Курс открыт на': 'The course is open on', '— телефон, ноутбук и планшет работают вместе, без выхода. Чтобы войти с нового, выйдите здесь на одном из старых.': '— phone, laptop and tablet work together, no need to log out. To sign in on a new one, log out here on one of the old ones.',
+    'Безлимит устройств включён': 'Unlimited devices is on', '— до 3 устройств одновременно (входит в ваш тариф).': '— up to 3 devices at once (included in your plan).', '— до 3 устройств одновременно.': '— up to 3 devices at once.',
+    '📲 Безлимит устройств': '📲 Unlimited devices', 'До 3 устройств одновременно, без выхода на других. Оплата один раз.': 'Up to 3 devices at once, without logging out on others. One-time payment.',
+    'До 3 устройств одновременно: телефон, ноутбук и планшет работают вместе, без выхода на других. Оплата один раз.': 'Up to 3 devices at once: phone, laptop and tablet work together, without logging out on others. One-time payment.',
+    '1. Отсканируйте QR в приложении MBank': '1. Scan the QR code in the MBank app', '2. Сумма': '2. Amount', 'Получатель': 'Recipient', '3. В комментарии к переводу укажите код': '3. Put this code in the transfer comment',
+    'Я оплатил': 'I have paid', 'Не получилось отправить заявку. Проверьте интернет и попробуйте ещё раз.': 'Could not send the request. Check your internet and try again.',
+    'Если оплата была — напишите нам в WhatsApp.': 'If you have paid, message us on WhatsApp.',
+    '🧾 Подтверждение оплаты': '🧾 Payment confirmation', 'Скачать подтверждение (PDF)': 'Download confirmation (PDF)',
+    'Не получилось сделать PDF. Попробуйте ещё раз или откройте кабинет на компьютере.': 'Could not create the PDF. Try again or open your course on a computer.',
+    'Ссылка на ролик или файл (Google Drive, YouTube, Telegram…)': 'Link to your video or file (Google Drive, YouTube, Telegram…)', 'Комментарий (необязательно)': 'Comment (optional)',
+    'Сдать ДЗ': 'Submit homework', 'Сдать заново': 'Submit again', 'Уходит Айбеку на личный разбор.': 'Goes to Aibek for a personal review.', 'Уходит Айбеку на разбор.': 'Goes to Aibek for review.',
+    'Ответ появится здесь, под уроком.': 'The reply will appear here, under the lesson.', 'Уходит Айбеку на личный разбор. Ответ появится здесь, под уроком.': 'Goes to Aibek for a personal review. The reply will appear here, under the lesson.',
+    'Уходит Айбеку на разбор. Ответ появится здесь, под уроком.': 'Goes to Aibek for review. The reply will appear here, under the lesson.',
+    'Разбор ДЗ есть в тарифах «Мини-группа» и «С наставником».': 'Homework review is included in the Mini-group and With mentor plans.',
+    'ДЗ проверено': 'Homework checked', 'ДЗ сдано': 'Homework submitted', 'Язык видео': 'Video language', 'Домовой': 'Domovoy', 'Language': 'Language',
+    'Что получилось, что понравилось, что было сложно (от 20 символов)': 'What worked, what you liked, what was hard (20+ characters)', 'Как подписать отзыв (например: Айгуль, Бишкек)': 'How to sign the review (for example: Anna, Dubai)',
+    'Добро пожаловать! 🎬': 'Welcome! 🎬', 'Вы вошли с паролем, который вам прислали. Хотите поставить свой? Так надёжнее: новый пароль будете знать только вы.': 'You signed in with the password we sent you. Want to set your own? It is safer: only you will know the new password.',
+    'Новый пароль (от 8 символов, буквы и цифры)': 'New password (8+ characters, letters and digits)', 'Повторите новый пароль': 'Repeat the new password', 'Текущий пароль': 'Current password',
+    'Сменить пароль': 'Change password', 'Оставить как есть': 'Keep it as is', 'Пароль — минимум 8 символов.': 'The password must be at least 8 characters.',
+    'Добавьте в пароль и буквы, и цифры.': 'Use both letters and digits.', 'Пароли не совпадают.': 'The passwords do not match.',
+    'Пароль изменён ✓ Запомните его: в следующий раз входите с новым паролем.': 'Password changed ✓ Remember it: next time sign in with the new password.',
+    'Для смены введите ещё и текущий пароль (из сообщения в WhatsApp).': 'To change it, also enter your current password (from the WhatsApp message).',
+    'Текущий пароль неверный.': 'The current password is wrong.', 'Слишком простой пароль.': 'The password is too simple.',
+    'Выйти на этом устройстве? Место освободится, войти снова можно логином и паролем.': 'Log out on this device? The slot will be freed; you can sign in again with your login and password.',
+    'Курс открыт на другом устройстве': 'The course is open on another device', 'Курс уже открыт на другом устройстве или браузере. Откройте в том же браузере или напишите в поддержку.': 'The course is already open on another device or browser. Open it in the same browser or contact support.',
+    'Написать администратору': 'Message the administrator', 'Загружаем платформу': 'Loading the platform', 'ДОБРО ПОЖАЛОВАТЬ': 'WELCOME',
+    'Откройте курс в Safari или Chrome': 'Open the course in Safari or Chrome', 'Открыть в Chrome': 'Open in Chrome', 'Скопировать ссылку': 'Copy link',
+    'Ссылка скопирована ✓': 'Link copied ✓', 'Ссылка скопирована ✓ Вставьте её в Safari или Chrome': 'Link copied ✓ Paste it into Safari or Chrome', 'Скопируйте ссылку ниже': 'Copy the link below',
+    'Аккаунт создан. Модули откроются после оплаты —': 'Account created. The modules will open after payment:', 'напишите нам в WhatsApp': 'message us on WhatsApp',
+    'Аккаунт не найден. Обратитесь к администратору.': 'Account not found. Please contact the administrator.',
   };
   var MISS = { 'поставьте галочку «Я прочитал(а) правила»': 'tick “I have read the rules”', 'впишите фамилию и имя (два слова)': 'enter your first and last name (two words)', 'распишитесь в белом поле': 'sign in the white box' };
   var P = [
@@ -100,6 +138,22 @@
     [/^Отзыв не прошёл проверку(.*)\. Можно исправить и отправить снова\.$/, 'The review was not approved$1. You can edit it and send it again.'],
     [/^Не получилось отправить: (.+)$/, 'Could not send: $1'],
     [/^Не удалось сохранить, попробуйте ещё раз\. (.+)$/, 'Could not save, please try again. $1'],
+    [/^(\d+) устройствах одновременно$/, '$1 devices at once'],
+    [/^(\d+:\d+) · ✓ Просмотрено$/, '$1 · ✓ Watched'],
+    [/^(\d+:\d+) · 🔒 (.+)$/, function (m, a, x) { return a + ' · 🔒 ' + tr(x); }],
+    [/^Выдаётся после (всех уроков тарифа и принятия всех домашних заданий|прохождения всех уроков тарифа)\. Осталось: (.+)\.$/, function (m, a, x) {
+      var head = a.indexOf('домашних') >= 0 ? 'Issued after you complete all the lessons and all your homework is accepted.' : 'Issued after you complete all the lessons.';
+      return head + ' Left: ' + x.replace(/посмотреть (\d+) урок(?:а|ов)?/, function (q, n) { return 'watch ' + n + (n === '1' ? ' lesson' : ' lessons'); })
+        .replace(/сдать на проверку (\d+) (?:домашнее задание|домашних задания|домашних заданий) и дождаться, когда их примут/, function (q, n) { return 'submit ' + n + (n === '1' ? ' homework' : ' homework assignments') + ' and wait until they are accepted'; }) + '.'; }],
+    [/^Выйти на устройстве «(.+)»\? Место освободится для нового устройства\.$/, 'Log out on “$1”? The slot will be freed for a new device.'],
+    [/^Не получилось, попробуйте ещё раз\. \((.+)\)$/, 'That did not work, please try again. ($1)'],
+    [/^Не удалось отправить, попробуйте ещё раз\. \((.+)\)$/, 'Could not send, please try again. ($1)'],
+    [/^📲 Безлимит устройств — (\d+) сом$/, '📲 Unlimited devices: $1 KGS'],
+    [/^(\d[\d\s ]*) сом$/, '$1 KGS'],
+    [/^\) на проверке\. Опция включится сама после подтверждения оплаты\.$/, ') is being checked. The option turns on by itself once the payment is confirmed.'],
+    [/^⏳ Заявка на «Безлимит устройств» \((\d+) сом, код$/, '⏳ Request for “Unlimited devices” ($1 KGS, code'],
+    [/^Прошлая заявка отклонена(.*)\. Если оплата была — напишите нам в WhatsApp\.$/, 'The previous request was declined$1. If you have paid, message us on WhatsApp.'],
+    [/^Оплачено (.+) сом · (.+?)( · код (.+))?\. Получатель платежа в MBank: (.+)$/, function (m, a, d, c, code, r) { return 'Paid ' + a + ' KGS · ' + d + (code ? ' · code ' + code : '') + '. MBank payment recipient: ' + r; }],
     [/^Чтобы продолжить: (.+)\.$/, function (m, x) { return 'To continue: ' + x.split(', ').map(function (y) { return MISS[y] || y; }).join(', ') + '.'; }]
   ];
   function tr(s) {
@@ -116,7 +170,8 @@
   function walk(root) {
     if (!root) return;
     if (root.nodeType === 3) { var v = root.nodeValue, n = tr(v); if (n !== v) root.nodeValue = n; return; }
-    if (root.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(root.tagName)) return;
+    if (root.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(root.tagName)) return;
+    if (root.tagName === 'TEXTAREA') { var ph = root.getAttribute('placeholder'); if (ph) { var nph = tr(ph); if (nph !== ph) root.setAttribute('placeholder', nph); } return; }
     if (root.closest && root.closest('#consentText, .ken-skip')) return;
     ['placeholder', 'title', 'aria-label'].forEach(function (a) { var v = root.getAttribute && root.getAttribute(a); if (v) { var n = tr(v); if (n !== v) root.setAttribute(a, n); } });
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null), x;
@@ -128,7 +183,8 @@
   function lang() { try { return localStorage.getItem('kabLang') === 'en' ? 'en' : 'ru'; } catch (e) { return 'ru'; } }
   function isDdf() { var u = window._currentUser; return !!(u && u.data && u.data.plan === 'ddf'); }
   // 19.12: английский кабинет — DDF и бесплатный урок 1 (тариф free) при выбранном English; платные ученики — как раньше (курс на русском)
-  function isEnUi() { var u = window._currentUser; return !!(u && u.data && (u.data.plan === 'ddf' || u.data.plan === 'free')); }
+  // 19.12 (автор): английский кабинет — для всех тарифов, если выбран English (переключатель RU/EN в шапке, EN-главная, ?lang=en)
+  function isEnUi() { var u = window._currentUser; return !!(u && u.data); }
   function on() { return isEnUi() && lang() === 'en'; }
   function start() {
     if (!on() || active) return;

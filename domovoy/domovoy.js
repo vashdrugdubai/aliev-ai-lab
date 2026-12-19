@@ -21,7 +21,9 @@
     if (navigator.connection && navigator.connection.saveData) return;
     setTimeout(function nx() { var k = q.shift(); if (!k) return; var i = new Image(); i.src = src(k); setTimeout(nx, 2500); }, 3500); })();
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function lang() { try { var l = localStorage.getItem('lang'); return (l === 'ky' || l === 'en') ? l : 'ru'; } catch (e) { return 'ru'; } }
+  function lang() { try { var l = localStorage.getItem('lang');
+    if (/^\/kabinet/.test(location.pathname)) return localStorage.getItem('kabLang') === 'en' ? 'en' : (l === 'ky' ? 'ky' : 'ru');   // 19.12: в кабинете — язык кабинета
+    return (l === 'ky' || l === 'en') ? l : 'ru'; } catch (e) { return 'ru'; } }
   // 18.12 DDF Staff: сотрудник Dubai Duty Free (тариф ddf) — Домовой на English, без тарифов, оплаты и MBank.
   // Флаг aal_ddf ставит кабинет (kab-en.js) и страница /ddf; на сервере тариф проверяется по входу (токен), флаг только для текстов.
   function ddf() { try { var u = window._currentUser; if (u && u.data && u.data.plan) return u.data.plan === 'ddf'; return localStorage.getItem('aal_ddf') === '1'; } catch (e) { return false; } }
