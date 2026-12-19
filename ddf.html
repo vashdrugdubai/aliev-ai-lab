@@ -213,7 +213,7 @@ async function register(user, name) {
     const j = await r.json().catch(() => ({}));
     if (r.status === 200) {
       ls.del('ddfEmail'); ls.del('ddfName');
-      ls.set('kabLang', 'en'); ls.set('lang', 'en'); ls.set('csGeoLang', 'en'); ls.set('aal_ddf', '1');   // кабинет, сайт и окно правил — на English
+      ls.set('kabLang', 'en'); ls.set('kabPick', '1'); ls.set('lang', 'en'); ls.set('langPick', '1'); ls.set('csGeoLang', 'en'); ls.set('aal_ddf', '1');   // кабинет, сайт и окно правил — на English
       $('bMsg').textContent = 'Opening your course…';
       const go = () => { location.href = '/kabinet?ddf=1'; };
       let h = null; try { h = window.AALGuard && window.AALGuard.human ? window.AALGuard.human(user, 'register') : null; } catch (e) {}

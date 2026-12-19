@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&display=swap" rel="stylesheet">
 
 <!-- Firebase SDK -->
+<script src="/js/lang.js?v=1"></script>
 <script src="onelogin.js?v=1218w"></script>
 <script src="kab-en.js?v=6"></script>
 <script src="/guard.js?v=2"></script>
@@ -459,7 +460,7 @@
   function loadDashboard(email, data) {
     // 18.12 DDF Staff: кабинет на English по умолчанию (переключатель 🇷🇺/🇬🇧 над плеером сохраняется)
     try { localStorage.setItem('aal_ddf', data.plan === 'ddf' ? '1' : '0'); } catch (e) {}   // Домовой (и в студии) знает, что это сотрудник DDF
-    if (data.plan === 'ddf') { try { if (!localStorage.getItem('kabLang')) localStorage.setItem('kabLang', 'en'); } catch (e) {} if (window.KabEN) KabEN.start(); }
+    if (data.plan === 'ddf') { try { if (localStorage.getItem('kabPick') !== '1') localStorage.setItem('kabLang', 'en'); } catch (e) {} if (window.KabEN) KabEN.start(); }
     else if (data.plan === 'free' && window.KabEN) KabEN.start();   // 19.12: бесплатный урок с английской главной — кабинет на English
     updateStudioCard(data);
     loadClub();
@@ -1534,6 +1535,24 @@
     <div class="login-footer" style="margin-top:8px">🛍 Dubai Duty Free staff: <a href="/ddf">sign in with your work email</a></div>
   </div>
 </div>
+
+<script>/* 19.12: экран входа на English, если язык кабинета English (по браузеру, ?lang=en или выбор 🇬🇧) */
+(function () {
+  try { if (localStorage.getItem('kabLang') !== 'en') return; } catch (e) { return; }
+  var D = { 'Visual Lab — Войдите в систему': 'Visual Lab: sign in', 'Добро пожаловать': 'Welcome', 'Войдите в аккаунт чтобы продолжить': 'Sign in to your account to continue',
+    'Логин или почта': 'Login or email', 'Пароль': 'Password', 'Войти': 'Sign in', 'Входим…': 'Signing in…', 'Нет доступа?': 'No access yet?',
+    'Смотреть урок 1 бесплатно': 'Watch lesson 1 for free', 'Свяжитесь с нами': 'Contact us', 'Введите логин и пароль': 'Enter your login and password',
+    'Неверный логин или пароль': 'Wrong login or password', 'Аккаунт не найден. Обратитесь к администратору.': 'Account not found. Please contact the administrator.',
+    'Вход прервался. Нажмите «Войти» ещё раз. Если не помогает — свяжитесь с администратором.': 'Sign-in was interrupted. Press “Sign in” again. If it does not help, contact the administrator.',
+    'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.': 'No connection to the server. Check your internet and try again.' };
+  function tr(v) { var t = String(v).trim(); if (D[t]) return v.replace(t, D[t]); return /^Ошибка: /.test(t) ? v.replace('Ошибка: ', 'Error: ') : v; }
+  var box = document.getElementById('loginPage'); if (!box) return;
+  function walk(r) { var w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT), x; while ((x = w.nextNode())) { var n = tr(x.nodeValue); if (n !== x.nodeValue) x.nodeValue = n; } }
+  walk(box); var em = document.getElementById('loginEmail'); if (em) em.placeholder = 'login (e.g. akmaral) or email';
+  new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'characterData') { var n = tr(m.target.nodeValue); if (n !== m.target.nodeValue) m.target.nodeValue = n; } else walk(m.target); }); })
+    .observe(box, { childList: true, subtree: true, characterData: true });
+})();
+</script>
 
 <!-- ═══ ВСТРОЕННЫЙ БРАУЗЕР ═══ -->
 <div class="page" id="inappPage">
