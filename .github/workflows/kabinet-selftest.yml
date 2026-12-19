@@ -14,6 +14,7 @@ on:
       logins_to: { description: 'Список входов: по (ISO, UTC)', required: false }
       logins_why: { description: 'Подпись к списку', required: false }
       perf: { description: 'Замер скорости: 1 — переходы, login — вход в кабинет', required: false }
+      audio: { description: 'Диагностика звука уроков из Bunny: all, en или ru (только чтение)', required: false }
 
 permissions:
   contents: read
@@ -25,7 +26,7 @@ concurrency:
 
 jobs:
   check:
-    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'github-pages')
+    if: (github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'github-pages')) && (github.event_name != 'workflow_dispatch' || inputs.audio == '')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # готовый образ с браузером: установка за секунды вместо ~12 минут (версия npm-пакета ниже должна совпадать)
@@ -99,3 +100,28 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with: { name: kabinet-selftest, path: .github/selftest/shots, retention-days: 7, if-no-files-found: ignore }
+
+  # 20.12: диагностика звука уроков (обрывки начала фраз, паузы, длина звука/видео) прямо из Bunny, по кнопке audio=all|en|ru.
+  # Только чтение: список видео из Firestore под ktest, HLS из плеера Bunny, распознавание faster-whisper. Итог и фрагменты — в логе.
+  audio:
+    if: github.event_name == 'workflow_dispatch' && inputs.audio != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { lang: [en, ru] }
+    steps:
+      - uses: actions/checkout@v5
+        if: inputs.audio == 'all' || inputs.audio == matrix.lang
+        with: { sparse-checkout: .github }
+      - name: ffmpeg и faster-whisper
+        if: inputs.audio == 'all' || inputs.audio == matrix.lang
+        run: (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)) && pip install -q faster-whisper
+      - name: Список уроков и HLS
+        if: inputs.audio == 'all' || inputs.audio == matrix.lang
+        working-directory: .github/audio
+        run: node list.mjs
+      - name: Диагностика звука
+        if: inputs.audio == 'all' || inputs.audio == matrix.lang
+        working-directory: .github/audio
+        run: python3 check.py ${{ matrix.lang }}
