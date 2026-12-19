@@ -1032,24 +1032,31 @@ async function idtToken(env) {
   if (!tr.ok) throw new Error('idt token ' + tr.status);
   return (await tr.json()).access_token;
 }
+// 19.12: что было с последним запросом ссылки (видно в /health как ddfLink) — без почты, только шаг и код
+const ddfLinkMark = (D, step, code = '') => D.commit([upd('studio_meta/ddflink-last', { step, code: String(code).slice(0, 80), at: new Date() })]).catch(() => {});
 async function ddfLink(req, env, D, origin) {
+  const r0 = await ddfLink0(req, env, D, origin);
+  return r0;
+}
+async function ddfLink0(req, env, D, origin) {
   const b = await req.json().catch(() => ({}));
   const email = String(b.email || '').trim().toLowerCase().slice(0, 100);
-  if (!isDdfMail(email)) return json(403, { error: 'not_ddf' }, origin);
-  if (!env.RESEND_API_KEY || !env.FIREBASE_SA) return json(503, { error: 'mail_off' }, origin);
-  const bad = await tsGuard(env, D, req, b.ts, 'DDF-link', origin); if (bad) return bad;
-  if ((await rlHit(D, 'ddflink', clientIp(req), [DDF_REG_IP_DAY * 2, 86400])).over) return json(429, { error: 'too_many' }, origin);
-  if ((await rlHit(D, 'ddflinkmail', email, [DDF_LINK_MAIL_HOUR, 3600])).over) return json(429, { error: 'too_many' }, origin);
+  if (!isDdfMail(email)) { await ddfLinkMark(D, 'not_ddf'); return json(403, { error: 'not_ddf' }, origin); }
+  if (!env.RESEND_API_KEY || !env.FIREBASE_SA) { await ddfLinkMark(D, 'no_key'); return json(503, { error: 'mail_off' }, origin); }
+  const bad = await tsGuard(env, D, req, b.ts, 'DDF-link', origin); if (bad) { await ddfLinkMark(D, 'captcha', String(b.ts || 'missing').slice(0, 24)); return bad; }
+  if ((await rlHit(D, 'ddflink', clientIp(req), [DDF_REG_IP_DAY * 2, 86400])).over) { await ddfLinkMark(D, 'limit_ip'); return json(429, { error: 'too_many' }, origin); }
+  if ((await rlHit(D, 'ddflinkmail', email, [DDF_LINK_MAIL_HOUR, 3600])).over) { await ddfLinkMark(D, 'limit_mail'); return json(429, { error: 'too_many' }, origin); }
   let link;
   try {
     const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await idtToken(env) },
       body: JSON.stringify({ requestType: 'EMAIL_SIGNIN', email, continueUrl: 'https://alievai.com/ddf', canHandleCodeInApp: true, returnOobLink: true, targetProjectId: PROJECT_ID }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.oobLink) { console.log('ddf oob', r.status, JSON.stringify(j).slice(0, 200)); return json(503, { error: 'mail_off' }, origin); }
+    if (!r.ok || !j.oobLink) { console.log('ddf oob', r.status, JSON.stringify(j).slice(0, 200)); await ddfLinkMark(D, 'oob', r.status + ' ' + (j.error?.message || '')); return json(503, { error: 'mail_off' }, origin); }
     link = ddfLinkUrl(j.oobLink);
-  } catch (e) { console.log('ddf oob', e.message); return json(503, { error: 'mail_off' }, origin); }
+  } catch (e) { console.log('ddf oob', e.message); await ddfLinkMark(D, 'oob', e.message); return json(503, { error: 'mail_off' }, origin); }
   const sent = await sendMail(env, email, ddfLinkMail(link));
-  if (sent !== 'sent') { console.log('ddf mail', sent); return json(503, { error: 'mail_off' }, origin); }
+  if (sent !== 'sent') { console.log('ddf mail', sent); await ddfLinkMark(D, 'resend', sent); return json(503, { error: 'mail_off' }, origin); }
+  await ddfLinkMark(D, 'ok');
   return json(200, { ok: true }, origin);
 }
 /* 19.12 (автор): 100 кредитов DDF больше не даём. Тем, кому уже начислили, НЕ обнуляем без «ок» автора —
@@ -1156,7 +1163,7 @@ async function sendMail(env, to, m) {
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: m.from || env.MAIL_FROM || 'ALIEV AI LAB <hello@alievai.com>', to: [to], subject: m.subject, text: m.text, html: m.html, reply_to: 'aybek.alliev@gmail.com' }) });
-    return r.ok ? 'sent' : 'fail ' + r.status;
+    return r.ok ? 'sent' : 'fail ' + r.status + ' ' + (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120);
   } catch (e) { return 'fail'; }
 }
 // cron раз в 10 мин: через 24 ч после просмотра урока 1 — письмо (один раз). Купившие и удалённые — пропускаем
@@ -3019,7 +3026,7 @@ export default {
       let k45 = null; try { k45 = (await (await getDb()).get(K45DOC))?.data; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', bg: env.BG_GEN === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/bggen'))?.data; return x ? Object.entries(x.cases || {}).map(([k, c]) => k + ':' + c.status + (c.error ? ' ' + c.error.slice(0, 120) : '')).join(' | ') : 'wait'; } catch (e) { return '?'; } })() : undefined, danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), ddfLink: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ddflink-last'))?.data; return x ? x.step + (x.code ? ' ' + x.code : '') + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', bg: env.BG_GEN === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/bggen'))?.data; return x ? Object.entries(x.cases || {}).map(([k, c]) => k + ':' + c.status + (c.error ? ' ' + c.error.slice(0, 120) : '')).join(' | ') : 'wait'; } catch (e) { return '?'; } })() : undefined, danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
     // покупка курса: картинка QR MBank открыта (её показывают покупателю до входа), остальное — только с сайта
     if (req.method === 'GET' && path === '/course/qr') {
