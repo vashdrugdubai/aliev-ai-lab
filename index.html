@@ -128,7 +128,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   /* края видео: левый — маской на контейнере (не на video: Safari), верх/низ — слоем; без ровных границ */
   .hero.hero-en-pc .hero-media{background:transparent;-webkit-mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55));mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55))}
   .hero.hero-en-pc .hero-media::after{content:'';position:absolute;top:0;bottom:0;right:0;width:calc(min(var(--vw2),60vw) + 2px);z-index:1;pointer-events:none;background:linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 78%,#000 100%)}
-  .hero.hero-en-pc .hero-copy{min-width:0;overflow-wrap:break-word}
+  .hero.hero-en-pc .hero-copy{min-width:0;overflow-wrap:break-word;pointer-events:none}
+  /* маска делает .hero-media отдельным слоем — блок текста (z-index 2) лёг поверх кнопки звука и забирал нажатия; пропускаем нажатия сквозь пустое место блока текста */
+  .hero.hero-en-pc .hero-copy > *{pointer-events:auto}
   .hero.hero-en-pc::after{background:none}
   .hero.hero-en-pc .hero-copy{align-items:flex-start;justify-content:center;text-align:left;padding:52px calc(min(var(--vw2),60vw) * .8 + 24px) 0 var(--g);box-sizing:border-box}
   .hero.hero-en-pc .hero-copy > *{max-width:100%}
