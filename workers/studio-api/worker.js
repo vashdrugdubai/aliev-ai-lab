@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.118';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.119';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -3371,6 +3371,27 @@ export default {
         return await courseAdmin(req, env, D, me, path, url, origin);
       }
       // 18.12: смена пароля ученика из /dubai (раньше отдельный воркер aliev-admin на workers.dev; решение автора — всё через api.alievai.com)
+      // 19.12 перед запуском: уборка тестовых записей по «ок» автора. GET — кандидаты (клиенты студии, бесплатные регистрации),
+      // POST — удалить только переданные id: заявки на курс, пополнения, клиентов студии e2e-* (с подколлекциями jobs/history), free_leads.
+      if (path === '/admin/test-candidates' || path === '/admin/cleanup-test') {
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        if (req.method === 'GET') {
+          const su = (await D.list('studio_users', '?pageSize=300')).map((o) => ({ id: o.id, email: o.data.email || '', name: o.data.name || '', credits: Number(o.data.credits || 0) }));
+          const fl = (await D.list('free_leads', '?pageSize=300')).map((o) => ({ id: o.id, name: o.data.name || '', email: o.data.email || '', at: String(o.data.at || o.data.createdAt || '').slice(0, 10) }));
+          return json(200, { su, fl }, origin);
+        }
+        const b = await req.json().catch(() => ({})), arr = (x) => (Array.isArray(x) ? x : []).map(String).filter((v) => /^[A-Za-z0-9_-]{3,60}$/.test(v)).slice(0, 50);
+        const w = [], done = { course: 0, pay: 0, su: 0, leads: 0, sub: 0 };
+        for (const id of arr(b.course)) if (await D.get(`course_orders/${id}`)) { w.push(del(`course_orders/${id}`)); done.course++; }
+        for (const id of arr(b.pay)) if (await D.get(`studio_payments/${id}`)) { w.push(del(`studio_payments/${id}`)); done.pay++; }
+        for (const id of arr(b.leads)) if (await D.get(`free_leads/${id}`)) { w.push(del(`free_leads/${id}`)); done.leads++; }
+        for (const id of arr(b.su).filter((v) => /^e2e-/.test(v))) {
+          for (const sub of ['jobs', 'history']) for (const d of await D.list(`studio_users/${id}/${sub}`, '?pageSize=300')) { w.push(del(`studio_users/${id}/${sub}/${d.id}`)); done.sub++; }
+          if (await D.get(`studio_users/${id}`)) { w.push(del(`studio_users/${id}`)); done.su++; }
+        }
+        for (let i = 0; i < w.length; i += 400) await D.commit(w.slice(i, i + 400));
+        return json(200, { ok: true, done }, origin);
+      }
       if (req.method === 'POST' && path === '/admin/set-password') {
         if (!me.admin) return json(403, { ok: false, error: 'not_admin' }, origin);
         const b = await req.json().catch(() => ({})); const uid = String(b.uid || '').replace(/[^\w-]/g, '').slice(0, 128), password = String(b.password || '');
