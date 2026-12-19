@@ -61,7 +61,7 @@
     + '#buyBox .err{color:#ff6b6b;font-size:14px;min-height:18px;margin-top:10px}#buyBox .step{font-size:14px;color:#d2d2d7;line-height:1.5;margin:8px 0}'
     + '#buyBox .acc{background:#1c1c1f;border-radius:14px;padding:6px 14px;margin:14px 0}#buyBox .acc .row:last-child{border:0}#buyBox .acc code{font-size:16px;user-select:all;color:#fff}'
     + '#buyBox .spin{width:34px;height:34px;border:3px solid #333;border-top-color:#2dd4bf;border-radius:50%;margin:10px auto 14px;animation:bspin 1s linear infinite}@keyframes bspin{to{transform:rotate(360deg)}}'
-    + '#buyBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;background:#1c1c1f;border:1px solid #333;color:#f5f5f7;border-radius:999px;padding:11px 18px;font-size:14px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap}';
+    + '#buyBar{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9998;background:#1c1c1f;border:1px solid #333;color:#f5f5f7;border-radius:999px;padding:11px 18px;font-size:14px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap}@media(max-width:480px){#buyBar{left:10px;bottom:auto;top:calc(62px + env(safe-area-inset-top));font-size:13px;padding:8px 14px}}';
   function box(html) {
     if (!document.getElementById('buyCss')) { var st = document.createElement('style'); st.id = 'buyCss'; st.textContent = css; document.head.appendChild(st); }
     var b = document.getElementById('buyBox'); if (!b) { b = document.createElement('div'); b.id = 'buyBox'; document.body.appendChild(b); }
