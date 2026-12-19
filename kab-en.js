@@ -102,7 +102,7 @@
     'Добро пожаловать! 🎬': 'Welcome! 🎬', 'Вы вошли с паролем, который вам прислали. Хотите поставить свой? Так надёжнее: новый пароль будете знать только вы.': 'You signed in with the password we sent you. Want to set your own? It is safer: only you will know the new password.',
     'Новый пароль (от 8 символов, буквы и цифры)': 'New password (8+ characters, letters and digits)', 'Повторите новый пароль': 'Repeat the new password', 'Текущий пароль': 'Current password',
     'Сменить пароль': 'Change password', 'Оставить как есть': 'Keep it as is', 'Пароль — минимум 8 символов.': 'The password must be at least 8 characters.',
-    'Добавьте в пароль и буквы, и цифры.': 'Use both letters and digits.', 'Пароли не совпадают.': 'The passwords do not match.',
+    'Добавьте в пароль и буквы, и цифры.': 'Use both letters and digits.', 'Пароли не совпадают.': 'The passwords do not match.', 'Пароль не должен совпадать с логином или содержать его.': 'The password must not match or contain your login.',
     'Пароль изменён ✓ Запомните его: в следующий раз входите с новым паролем.': 'Password changed ✓ Remember it: next time sign in with the new password.',
     'Для смены введите ещё и текущий пароль (из сообщения в WhatsApp).': 'To change it, also enter your current password (from the WhatsApp message).',
     'Текущий пароль неверный.': 'The current password is wrong.', 'Слишком простой пароль.': 'The password is too simple.',

@@ -12,17 +12,17 @@
   var T = {
     ru: { title: 'Первый урок — бесплатно', sub: 'Зарегистрируйтесь, и урок 1 откроется в кабинете сразу. Без оплаты.', name: 'Имя и фамилия', phone: 'WhatsApp', email: 'Почта (будет вашим логином)', pass: 'Пароль (не меньше 8 символов)',
       agree: 'Соглашаюсь с <a href="/oferta" target="_blank" rel="noopener">офертой</a> и <a href="/privacy" target="_blank" rel="noopener">политикой конфиденциальности</a>', go: 'Смотреть урок 1', busy: 'Создаём доступ…', s1: 'Проверяем…', s2: 'Создаём аккаунт…', s3: 'Открываем урок…', login: 'Уже есть доступ? Войти в кабинет',
-      eName: 'Введите имя', ePhone: 'Введите номер WhatsApp', eMail: 'Проверьте почту', ePass: 'Пароль — минимум 8 символов', eAgree: 'Отметьте согласие с офертой',
+      eName: 'Введите имя', ePhone: 'Введите номер WhatsApp', eMail: 'Проверьте почту', ePass: 'Пароль — минимум 8 символов', ePass2: 'Пароль не должен совпадать с почтой или содержать её', eAgree: 'Отметьте согласие с офертой',
       eExists: 'Эта почта уже зарегистрирована. Введите пароль от неё — или войдите в кабинет.', eStudent: 'У вас уже есть доступ к курсу — входите в кабинет.', eMany: 'Слишком много регистраций. Напишите нам в WhatsApp.',
       eNet: 'Нет связи с сервером. Попробуйте ещё раз.', eWeak: 'Пароль слишком простой — добавьте цифры и буквы.', eInApp: 'Откройте сайт в Safari или Chrome: во встроенном браузере Instagram/TikTok вход не сохраняется.' },
     ky: { title: 'Биринчи сабак — акысыз', sub: 'Катталыңыз — 1-сабак кабинетте дароо ачылат. Төлөмсүз.', name: 'Атыңыз жана фамилияңыз', phone: 'WhatsApp', email: 'Почта (логиниңиз болот)', pass: 'Сырсөз (кеминде 8 белги)',
       agree: '<a href="/oferta" target="_blank" rel="noopener">Оферта</a> жана <a href="/privacy" target="_blank" rel="noopener">купуялык саясаты</a> менен макулмун', go: '1-сабакты көрүү', busy: 'Кирүү түзүлүүдө…', s1: 'Текшерүүдө…', s2: 'Аккаунт түзүлүүдө…', s3: 'Сабак ачылууда…', login: 'Кирүү бар болсо — кабинетке кирүү',
-      eName: 'Атыңызды жазыңыз', ePhone: 'WhatsApp номериңизди жазыңыз', eMail: 'Почтаны текшериңиз', ePass: 'Сырсөз — кеминде 8 белги', eAgree: 'Оферта менен макулдукту белгилеңиз',
+      eName: 'Атыңызды жазыңыз', ePhone: 'WhatsApp номериңизди жазыңыз', eMail: 'Почтаны текшериңиз', ePass: 'Сырсөз — кеминде 8 белги', ePass2: 'Сырсөз почта менен дал келбеши керек', eAgree: 'Оферта менен макулдукту белгилеңиз',
       eExists: 'Бул почта катталган. Анын сырсөзүн жазыңыз же кабинетке кириңиз.', eStudent: 'Сизде курска кирүү бар — кабинетке кириңиз.', eMany: 'Каттоолор өтө көп. WhatsApp аркылуу жазыңыз.',
       eNet: 'Сервер менен байланыш жок. Кайра аракет кылыңыз.', eWeak: 'Сырсөз өтө жөнөкөй — сан жана тамга кошуңуз.', eInApp: 'Сайтты Safari же Chrome аркылуу ачыңыз: Instagram/TikTok браузеринде кирүү сакталбайт.' },
     en: { title: 'Lesson 1 is free', sub: 'Sign up and lesson 1 opens in your account right away. No payment.', name: 'Full name', phone: 'WhatsApp', email: 'Email (your login)', pass: 'Password (8+ characters)',
       agree: 'I agree to the <a href="/oferta" target="_blank" rel="noopener">terms</a> and <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>', go: 'Watch lesson 1', busy: 'Creating your access…', s1: 'Checking…', s2: 'Creating account…', s3: 'Opening lesson…', login: 'Already have access? Sign in',
-      eName: 'Enter your name', ePhone: 'Enter your WhatsApp number', eMail: 'Check your email', ePass: 'Password must be at least 8 characters', eAgree: 'Please accept the terms',
+      eName: 'Enter your name', ePhone: 'Enter your WhatsApp number', eMail: 'Check your email', ePass: 'Password must be at least 8 characters', ePass2: 'Password must not match or contain your email name', eAgree: 'Please accept the terms',
       eExists: 'This email is already registered. Enter its password, or sign in.', eStudent: 'You already have course access — please sign in.', eMany: 'Too many sign-ups. Please message us on WhatsApp.',
       eNet: 'No connection to the server. Please try again.', eWeak: 'Password is too weak — add letters and numbers.', eInApp: 'Open the site in Safari or Chrome: sign-in is not saved in the Instagram/TikTok browser.' }
   };
@@ -102,6 +102,7 @@
     if (phone.replace(/\D/g, '').length < 9) { err.textContent = t('ePhone'); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)) { err.textContent = t('eMail'); return; }
     if (pass.length < 8) { err.textContent = t('ePass'); return; }
+    if (pass.toLowerCase().includes(mail.split('@')[0])) { err.textContent = t('ePass2'); return; }
     if (!q('#fAgree').checked) { err.textContent = t('eAgree'); return; }
     btn.disabled = true; btn.textContent = t('s1');
     // кабинет на время регистрации не должен выкинуть «аккаунт не найден» (профиля ещё нет)

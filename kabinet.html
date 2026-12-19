@@ -12,17 +12,17 @@
 <!-- Firebase SDK -->
 <script src="/js/lang.js?v=2"></script>
 <script src="onelogin.js?v=1218w"></script>
-<script src="kab-en.js?v=7"></script>
+<script src="kab-en.js?v=8"></script>
 <script src="/guard.js?v=3"></script>
 <script src="/js/tapplay.js?v=1" defer></script>
-<script src="/free/free.js?v=4"></script>
+<script src="/free/free.js?v=5"></script>
 <script src="/free/free-kabinet.js?v=7"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
 <script src="cert/cert.js?v=1"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
+  import { getAuth, signInWithEmailAndPassword, signInWithCustomToken, signOut, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, setDoc, serverTimestamp, onSnapshot }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -122,7 +122,7 @@
     const errEl = document.getElementById('loginError');
     errEl.textContent = '';
     if (!email || !pass) { errEl.textContent = 'Введите логин и пароль'; return; }
-    return loginFlow(async () => {
+    const direct = async () => {
       if (email.includes('@')) return signInWithEmailAndPassword(auth, email, pass);
       // можно ввести только имя. 19.12: домен, с которым этот логин уже входил, пробуем первым (без лишней попытки)
       let doms = LOGIN_DOMAINS.slice(); try { const d = localStorage.getItem('kab_dom_' + email); if (d && doms.includes(d)) doms = [d, ...doms.filter(x => x !== d)]; } catch (e) {}
@@ -130,8 +130,39 @@
         try { const c = await signInWithEmailAndPassword(auth, email + '@' + doms[i], pass); try { localStorage.setItem('kab_dom_' + email, doms[i]); } catch (e) {} return c; }
         catch (e) { if (i === doms.length - 1 || !/invalid-credential|wrong-password|user-not-found|invalid-email/.test(e.code || '')) throw e; }
       }
-    });
+    };
+    return loginFlow(() => pwLogin(email, pass, direct));
   };
+
+  // 19.12 (просьба автора): вход паролем идёт через сервер — он считает неверные пароли на логин и IP:
+  // после 3 следующая попытка только с капчей «я не робот», после 10 — вход закрыт на 15 мин (+ Telegram автору).
+  // Сервер недоступен (нет связи, сбой) — входим напрямую в Firebase, как раньше, чтобы ученики не остались без кабинета.
+  let pwNeedTs = false;
+  const pwErr = (code, msg) => Object.assign(new Error(msg || code), { code });
+  async function pwLogin(login, pass, direct) {
+    const bare = !login.includes('@');
+    let dom = ''; try { if (bare) dom = localStorage.getItem('kab_dom_' + login) || ''; } catch (e) {}
+    for (let k = 0; k < 2; k++) {
+      const ts = pwNeedTs && window.AALGuard ? await AALGuard.token('pwlogin') : '';
+      let r, j;
+      try {
+        r = await fetch('https://api.alievai.com/auth/pwlogin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, password: pass, dom, ts }) });
+        j = await r.json().catch(() => ({}));
+      } catch (e) { return direct(); }
+      if (r.ok && j.token) {
+        pwNeedTs = false;
+        if (bare && j.dom) try { localStorage.setItem('kab_dom_' + login, j.dom); } catch (e) {}
+        return signInWithCustomToken(auth, j.token);
+      }
+      if (j.error === 'captcha') { if (!pwNeedTs) { pwNeedTs = true; continue; } throw pwErr('aal/bot'); }
+      if (j.error === 'wrong') { pwNeedTs = !!j.captcha; throw pwErr(j.locked ? 'aal/locked' : j.captcha ? 'aal/wrong-ts' : 'auth/invalid-credential'); }
+      if (j.error === 'locked') throw pwErr('aal/locked');
+      if (j.error === 'disabled') throw pwErr('auth/user-disabled');
+      if (j.error === 'firebase_many') throw pwErr('auth/too-many-requests');
+      if (r.status === 400) throw pwErr('auth/invalid-credential');
+      return direct();
+    }
+  }
 
   // 19.12 (просьба автора: вход за 1–2 с): капча «я не робот» шла 3–4 с ДО всего остального. Теперь она в фоне
   // (сервер вход по ней не блокирует), карточка ученика и сервер «один вход» — параллельно, кабинет показывается сразу.
@@ -167,6 +198,14 @@
       btnT.textContent = 'Войти';
       if (e.code === 'aal/guard') {
         errEl.textContent = e.message;
+      } else if (e.code === 'aal/locked') {
+        errEl.textContent = 'Слишком много неверных паролей. Вход закрыт на 15 минут. Попробуйте позже или напишите администратору.';
+      } else if (e.code === 'aal/bot') {
+        errEl.textContent = 'Не удалось подтвердить, что вы не робот. Обновите страницу и попробуйте снова.';
+      } else if (e.code === 'aal/wrong-ts') {
+        errEl.textContent = 'Неверный логин или пароль. Следующая попытка — с проверкой «я не робот».';
+      } else if (e.code === 'auth/user-disabled') {
+        errEl.textContent = 'Аккаунт отключён. Обратитесь к администратору.';
       } else if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/user-not-found') {
         errEl.textContent = 'Неверный логин или пароль';
       } else if (e.code === 'auth/too-many-requests') {
@@ -1598,6 +1637,10 @@
     'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.': 'No connection to the server. Check your internet and try again.',
     'Вход идёт дольше обычного — похоже, медленный интернет. Подождите ещё немного или нажмите «Войти» ещё раз.': 'Signing in is taking longer than usual: the internet seems slow. Wait a little more or press “Sign in” again.',
     'Нет интернета. Подключитесь и нажмите «Войти» ещё раз.': 'No internet. Connect and press “Sign in” again.',
+    'Слишком много неверных паролей. Вход закрыт на 15 минут. Попробуйте позже или напишите администратору.': 'Too many wrong passwords. Sign-in is closed for 15 minutes. Try again later or contact the administrator.',
+    'Не удалось подтвердить, что вы не робот. Обновите страницу и попробуйте снова.': 'Could not confirm you are not a robot. Refresh the page and try again.',
+    'Неверный логин или пароль. Следующая попытка — с проверкой «я не робот».': 'Wrong login or password. The next attempt will include a robot check.',
+    'Аккаунт отключён. Обратитесь к администратору.': 'Account disabled. Please contact the administrator.',
     'Слишком много попыток входа. Подождите несколько минут и попробуйте снова.': 'Too many sign-in attempts. Please wait a few minutes and try again.' };
   function tr(v) { var t = String(v).trim(); if (D[t]) return v.replace(t, D[t]); return /^Ошибка: /.test(t) ? v.replace('Ошибка: ', 'Error: ') : /^Не удалось войти: /.test(t) ? v.replace('Не удалось войти: ', 'Could not sign in: ').replace('. Попробуйте ещё раз.', '. Please try again.') : v; }
   var box = document.getElementById('loginPage'); if (!box) return;
@@ -2179,6 +2222,7 @@
     err.textContent = '';
     if (a.length < 8) { err.textContent = 'Пароль — минимум 8 символов.'; return; }
     if (!/[A-Za-zА-Яа-я]/.test(a) || !/[0-9]/.test(a)) { err.textContent = 'Добавьте в пароль и буквы, и цифры.'; return; }
+    { const lg = String(fb.auth.currentUser?.email || '').toLowerCase().replace(/@.*$/, ''); if (lg && a.toLowerCase().includes(lg)) { err.textContent = 'Пароль не должен совпадать с логином или содержать его.'; return; } }
     if (a !== b) { err.textContent = 'Пароли не совпадают.'; return; }
     btn.disabled = true; btn.textContent = 'Сохраняю…';
     try {

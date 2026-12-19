@@ -1063,6 +1063,7 @@ window.saveStudent = async function() {
       const password = $('sPass').value.trim();
       if (!/^[a-z0-9][a-z0-9._-]{1,40}$/.test(login)) { alert('Логин: латинские буквы, цифры, точка, минус. Например: aigerim.t'); busy('sSave', false, 'Сохранить'); return; }
       if (password.length < 8) { alert('Пароль — минимум 8 символов'); busy('sSave', false, 'Сохранить'); return; }
+      if (password.toLowerCase().includes(login)) { alert('Пароль не должен совпадать с логином или содержать его'); busy('sSave', false, 'Сохранить'); return; }
       const email = `${login}@${LOGIN_DOMAIN}`;
       const old = S.students.find(s => (s.email || '').toLowerCase() === email);
       if (!old && loginTaken(login)) { alert('Такой логин уже есть (на старом домене @alievacademy.com). Добавьте цифру, например ' + login + '2'); busy('sSave', false, 'Сохранить'); return; }
@@ -1597,6 +1598,7 @@ window.changePassword = async function() {
   const id = S.pwId, u = S.students.find(s => s.id === id); if (!u) return;
   const password = $('pwNew').value.trim();
   if (password.length < 8 || password.length > 64) { $('pwErr').textContent = 'Пароль — от 8 до 64 символов'; return; }
+  if (password.toLowerCase().includes(String(u.email || '').toLowerCase().replace(/@.*$/, '') || '\u0000')) { $('pwErr').textContent = 'Пароль не должен совпадать с логином или содержать его'; return; }
   if (!WORKER_URL.startsWith('https://')) { $('pwErr').textContent = 'Сервер смены пароля ещё не подключён (Cloudflare Worker).'; return; }
   busy('pwSave', true, 'Меняю…'); $('pwErr').textContent = '';
   try {
