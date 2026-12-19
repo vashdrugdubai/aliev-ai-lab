@@ -165,7 +165,7 @@ input.bad{border-color:var(--bad)}
 const API = 'https://api.alievai.com', DOMAINS = ['ddf.ae', 'dubaidutyfree.com'];   // 19.12 (автор): основной домен DDF — @ddf.ae
 const $ = (id) => document.getElementById(id);
 const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
-const TEST = ['aybek.alliev+ddf@gmail.com'];   // 19.12 ВРЕМЕННО: тестовый вход автора, пока IT DDF не пропускает письма. УДАЛИТЬ после проверки (и на сервере DDF_TEST_EMAILS)
+const TEST = [];   // 19.12 тестовый вход автора удалён по слову «удаляй» (и на сервере DDF_TEST_EMAILS)
 const isDdf = (e) => { const x = String(e || '').trim().toLowerCase(), m = /^[^@\s]+@([^@\s]+)$/.exec(x); return !!m && (DOMAINS.includes(m[1]) || TEST.includes(x)); };
 // письма со ссылкой — только на @ddf.ae (+ тестовый адрес автора), 19.12 решение автора
 const isLinkMail = (e) => { const x = String(e || '').trim().toLowerCase(); return /^[^@\s]+@ddf\.ae$/.test(x) || TEST.includes(x); };
