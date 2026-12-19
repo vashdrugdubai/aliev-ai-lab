@@ -928,14 +928,18 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   .welv.wel-en-pc + .home-hero > p,.welv.wel-en-pc + .home-hero .pfact{margin-left:0!important;margin-right:0!important;max-width:560px!important}
   .welv.wel-en-pc + .home-hero .searchrow{margin:1.4rem 0 0;width:100%;max-width:min(660px,var(--colw))!important}
 }
-/* 19.12 (автор): телефон (RU и EN) — как главная курса: лицо сверху открыто, ролик в верхних ~62% экрана (без mask — в Safari iOS она даёт пустой кадр), ниже затемнение; заголовок, цены, поиск и «С нуля» — внизу на тёмном. Подпись «Студия ИИ-видео» и длинный подзаголовок на телефоне скрыты. ПК не трогаем */
+/* 19.12 (автор): телефон (RU и EN) — как главная курса: ролик крупно сверху, голова целиком, ниже затемнение; заголовок, поиск и «С нуля» — внизу на тёмном (над нижним меню). Без mask (Safari iOS). Подпись «Студия ИИ-видео» и подзаголовок скрыты. ПК не трогаем */
 @media (max-width:720px){
-  .welv video,.welv .vimg{height:62%!important;bottom:auto!important;object-position:50% 12%!important}
-  .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 14%,rgba(0,0,0,0) 42%,rgba(6,13,20,.65) 52%,rgb(6,13,20) 61%,rgb(6,13,20) 100%)!important}
-  .welv + .home-hero{margin-top:calc(-.40 * max(460px,100svh - 128px))!important}
+  .welv{height:calc(100svh - 64px)!important;min-height:520px!important}
+  .welv video,.welv .vimg{height:72%!important;bottom:auto!important;object-position:50% 16%!important}
+  .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 12%,rgba(0,0,0,0) 50%,rgba(6,13,20,.65) 60%,rgb(6,13,20) 70%,rgb(6,13,20) 100%)!important}
+  .welv + .home-hero{margin-top:calc(-1 * (max(520px,100svh - 64px) - max(520px,100svh - 64px) * .58))!important;padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
   .welv + .home-hero .h-label,.welv + .home-hero > p[data-i="hero_s"]{display:none!important}
-  .welv + .home-hero .h-title{margin-top:0!important}
-  .welplay{top:31%!important}
+  .welv + .home-hero .h-title{margin:0 0 .9rem!important;font-size:clamp(30px,8.4vw,38px)!important;line-height:1.08}
+  .welv + .home-hero .pfact{font-size:13px!important;margin:-.3rem auto .8rem!important}
+  .welv + .home-hero .searchrow{gap:.5rem!important;margin-top:0!important}
+  .welv + .home-hero .search input{padding-top:.7rem;padding-bottom:.7rem}
+  .welv + .home-hero .btn-scratch{padding:.62rem 1rem!important}
 }
 /* 19.12 (автор): если автозапуск запрещён (энергосбережение iPhone) — только первый кадр (poster), без нашей кнопки ▶ и без системной */
 .welplay,.welplay.show{display:none!important}
