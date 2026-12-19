@@ -122,17 +122,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .hero.hero-en-pc .hero-copy .lead{margin:12px auto 20px;max-width:900px;font-size:clamp(16px,1.35vw,20px)}
 /* 19.12 (автор): EN на компьютере шире 900px — две колонки: слева заголовок, подзаголовок, кнопки; справа вертикальное интро 9:16 целиком, скруглённые углы, тёмный фон сайта. Телефон и RU не трогаем */
 @media (min-width:901px){
-  .hero.hero-en-pc{--g:max(22px,calc((100vw - 1080px) / 2));--vh2:min(calc(max(100svh,560px) - 150px),820px);--vw2:calc(var(--vh2) * 9 / 16)}
+  /* 19.12 (автор, правка): видео справа у самого края и на всю высоту блока, левый/верхний/нижний края растворены в фон градиентом (слой поверх, не mask); текст слева с отступом как у логотипа и не заходит на лицо */
+  .hero.hero-en-pc{--g:max(22px,calc((100vw - 1080px) / 2));--vw2:calc(max(100vh,560px) * 9 / 16)}
   .hero.hero-en-pc .hero-media{background:#000}
-  .hero.hero-en-pc .hero-media video,.hero.hero-en-pc .hero-media .vimg{left:auto;right:var(--g);bottom:auto;top:calc(50% + 26px);height:var(--vh2);width:var(--vw2);aspect-ratio:9/16;max-width:none;transform:translateY(-50%) translateZ(0);-webkit-transform:translateY(-50%) translateZ(0);object-fit:cover;object-position:50% 50%;border-radius:24px;-webkit-mask-image:none;mask-image:none;box-shadow:0 30px 80px -30px rgba(0,0,0,.9)}
+  .hero.hero-en-pc .hero-media video,.hero.hero-en-pc .hero-media .vimg{left:auto;right:0;top:0;bottom:0;height:100%;width:var(--vw2);max-width:60vw;aspect-ratio:auto;transform:translateZ(0);-webkit-transform:translateZ(0);object-fit:cover;object-position:50% 30%;border-radius:0;box-shadow:none;-webkit-mask-image:none;mask-image:none}
+  .hero.hero-en-pc .hero-media::after{content:'';position:absolute;top:0;bottom:0;right:0;width:calc(min(var(--vw2),60vw) + 2px);z-index:1;pointer-events:none;background:linear-gradient(90deg,#000 0%,rgba(0,0,0,.9) 12%,rgba(0,0,0,.45) 28%,rgba(0,0,0,0) 46%),linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 78%,#000 100%)}
   .hero.hero-en-pc::after{background:none}
-  .hero.hero-en-pc .hero-copy{align-items:flex-start;justify-content:center;text-align:left;padding:52px calc(var(--g) + var(--vw2) + 56px) 0 var(--g)}
+  .hero.hero-en-pc .hero-copy{align-items:flex-start;justify-content:center;text-align:left;padding:52px calc(min(var(--vw2),60vw) * .8 + 24px) 0 var(--g);box-sizing:border-box}
+  .hero.hero-en-pc .hero-copy > *{max-width:100%}
   .hero.hero-en-pc .hero-copy .eyebrow{font-size:12px}
-  .hero.hero-en-pc .hero-copy .h-xl{font-size:clamp(44px,4.6vw,80px)}
+  .hero.hero-en-pc .hero-copy .h-xl{font-size:clamp(40px,4.4vw,76px)}
   .hero.hero-en-pc .hero-copy .lead{margin:20px 0 30px;max-width:560px;font-size:clamp(17px,1.4vw,22px)}
   .hero.hero-en-pc .hero-btns{justify-content:flex-start}
-  .hero.hero-en-pc .hero-play{left:auto;right:calc(var(--g) + var(--vw2) / 2);top:calc(50% + 26px);transform:translate(50%,-50%)}
-  .hero.hero-en-pc .hero-media .sound{top:calc(50% + 26px - var(--vh2) / 2 + 14px);right:calc(var(--g) + 14px)}
+  .hero.hero-en-pc .hero-media .sound{top:66px;right:16px}
 }
 /* 18.12 (автор): телефон (портрет, RU и EN) — текст и кнопки в нижней трети на затемнении, лицо сверху открыто, без надписи ARTIFICIAL INTELLIGENCE LABORATORY. Компьютер не трогаем */
 @media (orientation: portrait) and (max-width: 820px){

@@ -917,16 +917,16 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
 }
 /* 19.12 (автор): EN на компьютере шире 900px — две колонки: слева заголовок, подзаголовок, поиск и «From scratch»; справа вертикальное интро 9:16 целиком, скруглённые углы, тёмный фон. RU и телефон не трогаем */
 @media (min-width:901px){
-  .welv.wel-en-pc{--g:calc(max(0px,(100vw - 1800px) / 2) + clamp(16px,2.6vw,48px));--vh2:min(calc(max(520px,100vh - 64px) - 72px),820px);--vw2:calc(var(--vh2) * 9 / 16);background:transparent!important}
-  .welv.wel-en-pc video,.welv.wel-en-pc .vimg{left:auto!important;right:var(--g)!important;bottom:auto!important;top:50%!important;height:var(--vh2)!important;width:var(--vw2)!important;aspect-ratio:9/16;max-width:none;transform:translateY(-50%) translateZ(0)!important;-webkit-transform:translateY(-50%) translateZ(0)!important;object-fit:cover;object-position:50% 50%;border-radius:24px;-webkit-mask-image:none!important;mask-image:none!important;box-shadow:0 30px 80px -30px rgba(0,0,0,.9)}
-  .welv.wel-en-pc::after{display:none!important}
-  .welv.wel-en-pc .welsnd.sndb{top:calc(50% - var(--vh2) / 2 + 14px)!important;right:calc(var(--g) + 14px)!important}
-  .welv.wel-en-pc .welplay{left:auto;right:calc(var(--g) + var(--vw2) / 2);transform:translate(50%,-50%)}
-  .welv.wel-en-pc + .home-hero{margin-top:calc(-1 * max(520px,100vh - 64px))!important;min-height:max(520px,100vh - 64px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left!important;padding:0!important;--vw2:calc(min(calc(max(520px,100vh - 64px) - 72px),820px) * 9 / 16);--colw:calc(min(100vw,1800px) - 2 * clamp(16px,2.6vw,48px) - var(--vw2) - 72px);pointer-events:none}
-  .welv.wel-en-pc + .home-hero > *{max-width:var(--colw)!important;box-sizing:border-box}
-  .welv.wel-en-pc + .home-hero > *{pointer-events:auto}
-  .welv.wel-en-pc + .home-hero .h-title{font-size:clamp(44px,4.6vw,76px);margin:.7rem 0 .8rem;text-shadow:none}
-  .welv.wel-en-pc + .home-hero > p,.welv.wel-en-pc + .home-hero .pfact{margin-left:0!important;margin-right:0!important;max-width:560px!important}
+  /* 19.12 (автор, правка): видео справа у самого края и на всю высоту блока, края растворены в фон градиентом (слой поверх, не mask); текст слева от края как логотип, не заходит на лицо */
+  .welv.wel-en-pc{--g:calc(max(0px,(100vw - 1800px) / 2) + clamp(16px,2.6vw,48px));--vw2:calc(max(520px,100vh - 64px) * 9 / 16);background:transparent!important}
+  .welv.wel-en-pc video,.welv.wel-en-pc .vimg{left:auto!important;right:0!important;top:0!important;bottom:0!important;height:100%!important;width:var(--vw2)!important;max-width:60vw;aspect-ratio:auto;transform:translateZ(0)!important;-webkit-transform:translateZ(0)!important;object-fit:cover;object-position:50% 30%;border-radius:0;box-shadow:none;-webkit-mask-image:none!important;mask-image:none!important}
+  .welv.wel-en-pc::after{display:block!important;content:'';position:absolute;inset:0 0 0 auto!important;width:calc(min(var(--vw2),60vw) + 2px);z-index:1;pointer-events:none;background:linear-gradient(90deg,rgb(6,13,20) 0%,rgba(6,13,20,.9) 12%,rgba(6,13,20,.45) 28%,rgba(6,13,20,0) 46%),linear-gradient(180deg,rgb(6,13,20) 0%,rgba(6,13,20,0) 16%,rgba(6,13,20,0) 78%,rgb(6,13,20) 100%)!important}
+  .welv.wel-en-pc .welsnd.sndb{top:14px!important;right:16px!important}
+  .welv.wel-en-pc + .home-hero{margin-top:calc(-1 * max(520px,100vh - 64px))!important;min-height:max(520px,100vh - 64px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left!important;padding:0!important;--vw2:calc(max(520px,100vh - 64px) * 9 / 16);--g:calc(max(0px,(100vw - 1800px) / 2) + clamp(16px,2.6vw,48px));--colw:calc(100vw - var(--g) - min(var(--vw2),60vw) * .8 - 24px);pointer-events:none}
+  .welv.wel-en-pc + .home-hero > *{pointer-events:auto;max-width:var(--colw)!important;box-sizing:border-box}
+  .welv.wel-en-pc + .home-hero .h-title{font-size:clamp(40px,4.4vw,76px);margin:.7rem 0 .8rem;text-shadow:none}
+  .welv.wel-en-pc + .home-hero > p,.welv.wel-en-pc + .home-hero .pfact{margin-left:0!important;margin-right:0!important}
+  .welv.wel-en-pc + .home-hero > p{max-width:min(560px,var(--colw))!important}
   .welv.wel-en-pc + .home-hero .searchrow{margin:1.4rem 0 0;width:100%;max-width:min(660px,var(--colw))!important}
 }
 /* 19.12 (автор): телефон (RU и EN) — как главная курса: ролик крупно сверху, голова целиком, ниже затемнение; заголовок, поиск и «С нуля» — внизу на тёмном (над нижним меню). Без mask (Safari iOS). Подпись «Студия ИИ-видео» и подзаголовок скрыты. ПК не трогаем */
