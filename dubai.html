@@ -81,6 +81,12 @@ nav{flex:1;padding:1rem 0}
 .order-box .ob-code{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;color:var(--cyan);letter-spacing:.04em}
 .order-box .ob-grid{display:grid;grid-template-columns:auto 1fr;gap:.25rem .8rem;margin-top:.6rem;font-size:13px}
 .order-box .ob-grid span:nth-child(odd){color:var(--muted)}
+.toast-box{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
+.toast{pointer-events:auto;padding:.75rem 1.1rem;border-radius:12px;font-size:14px;font-weight:600;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.45);background:#10352f;border:1px solid var(--green);color:#bff5e3;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;max-width:520px;white-space:pre-line}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:#3a1420;border-color:var(--red);color:#ffd0da}
+.btn.btn-done{background:rgba(78,204,163,.2)!important;border-color:var(--green)!important;color:var(--green)!important}
+.btn.btn-fail{background:rgba(255,77,106,.18)!important;border-color:var(--red)!important;color:var(--red)!important}
 .club-box{margin-top:1.2rem;padding:1rem;border:1px solid var(--border);border-radius:12px;background:rgba(78,205,196,0.03)}
 .btn:not(.btn-cyan):not(.btn-red):not(.btn-wa){background:rgba(255,255,255,0.04);border-color:var(--border);color:var(--muted)}
 .btn:not(.btn-cyan):not(.btn-red):hover:not(:disabled){color:var(--text);border-color:rgba(78,205,196,0.35)}
@@ -583,7 +589,7 @@ button:disabled{opacity:.35;cursor:default}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, collection, getDocs, getDoc, doc, addDoc, updateDoc, setDoc, writeBatch, query, orderBy, limit, serverTimestamp, deleteField }
+import { getFirestore, collection, getDocs, getDoc, getDocFromServer, doc, addDoc, updateDoc, setDoc, writeBatch, query, orderBy, limit, serverTimestamp, deleteField }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const ADMIN_EMAILS = ['aybek.alliev@gmail.com'];   // 15.12: один админ (решение автора)
@@ -642,7 +648,21 @@ function viewedText(u) {
 window.openModal = id => $(id).classList.add('open');
 window.closeModal = id => $(id).classList.remove('open');
 async function logActivity(msg) { try { await addDoc(collection(db, 'activity'), { msg, ts: serverTimestamp() }); } catch(e) {} }
-function busy(btnId, on, text) { const b = $(btnId); if (!b) return; b.disabled = on; if (text) b.textContent = text; }
+function busy(btnId, on, text) { const b = $(btnId); if (!b) return; clearTimeout(b._doneT); b.classList.remove('btn-done', 'btn-fail'); b.disabled = on; if (text) b.textContent = text; }
+// 19.12: понятный итог каждого «Сохранить»: всплывашка внизу экрана + кнопка на 2,5 с «✓ Сохранено» / «✕ Не сохранено»
+function toast(text, ok = true) {
+  let box = $('toastBox'); if (!box) { box = document.createElement('div'); box.id = 'toastBox'; box.className = 'toast-box'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'toast' + (ok ? '' : ' err'); t.textContent = text; box.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  const hide = () => { t.classList.remove('show'); setTimeout(() => t.remove(), 250); };
+  t.addEventListener('click', hide); setTimeout(hide, ok ? 3500 : 9000);
+}
+function saved(btnId, ok, idleText, note) {
+  toast(note || (ok ? '✓ Сохранено' : '✕ Не сохранено'), ok);
+  const b = $(btnId); if (!b) return;
+  busy(btnId, false); b.textContent = ok ? '✓ Сохранено' : '✕ Не сохранено'; b.classList.add(ok ? 'btn-done' : 'btn-fail');
+  b._doneT = setTimeout(() => { b.classList.remove('btn-done', 'btn-fail'); b.textContent = idleText; }, 2500);
+}
 
 // ── AUTH ──────────────────────────────────────────────
 onAuthStateChanged(auth, user => {
@@ -833,11 +853,22 @@ async function loadClub() {
 }
 window.saveClub = async function() {
   const url = $('clubUrl').value.trim();
-  if (url && !/^https:\/\/t\.me\/\S+$/.test(url)) { $('clubMsg').textContent = 'Нужна ссылка вида https://t.me/+…'; return; }
+  if (url && !/^https:\/\/t\.me\/\S+$/.test(url)) { $('clubMsg').textContent = 'Нужна ссылка вида https://t.me/+…'; $('clubMsg').style.color = 'var(--red)'; toast('✕ Не сохранено: нужна ссылка вида https://t.me/+…', false); return; }
   busy('clubSave', true, 'Сохраняю…');
-  try { await setDoc(doc(db, 'private', 'club'), { url, updatedAt: serverTimestamp() }); logActivity('Ссылка на клуб учеников обновлена'); $('clubMsg').textContent = url ? 'Сохранено — кнопка «Клуб» в кабинете ведёт сюда.' : 'Ссылка убрана — кнопка «Клуб» скрыта.'; }
-  catch (e) { $('clubMsg').textContent = 'Ошибка: ' + (e.code || e.message); }
-  busy('clubSave', false, 'Сохранить');
+  try {
+    await setDoc(doc(db, 'private', 'club'), { url, updatedAt: serverTimestamp() });
+    // проверка: читаем обратно с сервера (не из кэша браузера)
+    const chk = await getDocFromServer(doc(db, 'private', 'club'));
+    if ((chk.data()?.url || '') !== url) throw new Error('в базе другая ссылка: ' + (chk.data()?.url || 'пусто'));
+    logActivity('Ссылка на клуб учеников обновлена');
+    const note = url ? '✓ Сохранено в базе — кнопка «Клуб» в кабинете ведёт сюда.' : '✓ Ссылка убрана — кнопка «Клуб» скрыта.';
+    $('clubMsg').textContent = note; $('clubMsg').style.color = 'var(--green)';
+    saved('clubSave', true, 'Сохранить', note);
+  } catch (e) {
+    const note = '✕ Не сохранилось: ' + (e.code || e.message);
+    $('clubMsg').textContent = note; $('clubMsg').style.color = 'var(--red)';
+    saved('clubSave', false, 'Сохранить', note);
+  }
 };
 
 async function loadPlans() {
@@ -912,9 +943,9 @@ window.savePlan = async function() {
     await setDoc(doc(db, 'plans', id), data);
     logActivity(`Тариф «${data.name.ru}»: ${money(data.price)} сом`);
     closeModal('modalPlan');
+    saved('pSave', true, 'Сохранить', `✓ Тариф «${data.name.ru}» сохранён — на сайте уже новая цена`);
     await loadPlans(); renderStudents(); renderDashboard();
-  } catch(e) { alert('Ошибка: ' + e.message); }
-  busy('pSave', false, 'Сохранить');
+  } catch(e) { saved('pSave', false, 'Сохранить', '✕ Тариф не сохранён: ' + e.message); }
 };
 
 // ── STUDENTS ─────────────────────────────────────────
@@ -1042,7 +1073,7 @@ window.saveStudent = async function() {
       const prevPlan = S.students.find(s => s.id === S.editStudentId)?.plan;
       await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, unlockedModules, payType, phone: phoneN ? '+' + phoneN : deleteField() });
       logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модули: ${modsText(unlockedModules)}, ${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'}`);
-      closeModal('modalStudent');
+      closeModal('modalStudent'); toast('✓ Ученик сохранён');
       // 18.12: смена тарифа вручную → кредиты студии по тарифу (сервер начисляет ОДИН раз на тариф; при заявке начислит «Подтвердить оплату»)
       if (!S.pendingOrder && plan !== prevPlan && COURSE_CREDITS[plan]) {
         const uid = S.editStudentId, email = $('sLogin').value;
@@ -1071,7 +1102,7 @@ window.saveStudent = async function() {
         if (old.status !== 'deleted') { alert('Такой логин уже занят'); busy('sSave', false, 'Сохранить'); return; }
         await updateDoc(doc(db, 'students', old.id), { name, plan, status: 'active', unlockedModules, payType, deletedAt: deleteField(), ...(phoneN ? { phone: '+' + phoneN } : {}) });
         logActivity(`Восстановлен ученик ${email}`);
-        closeModal('modalStudent');
+        closeModal('modalStudent'); toast('✓ Ученик восстановлен');
         alert('Этот ученик был удалён, карточка восстановлена с прежним паролем. Новый можно задать кнопкой «Сменить пароль».');
         await loadStudents(); renderDashboard(); openStudentDetail(old.id);
       } else {
@@ -1085,7 +1116,7 @@ window.saveStudent = async function() {
           try { await studioApi('/admin/credits', { uid, amount: addCredits, note: `При добавлении, тариф «${planName(plan)}»` }); logActivity(`Студия: +${addCredits} кредитов — ${email} (при добавлении)`); }
           catch (e) { alert('Ученик добавлен, но кредиты не начислились: ' + e.message + '\nНачислите кнопкой «Начислить кредиты» в карточке.'); }
         }
-        closeModal('modalStudent');
+        closeModal('modalStudent'); toast('✓ Ученик добавлен');
         let doneNote = '';
         if (S.pendingOrder) doneNote = await finishOrder(uid, email, password);
         else {
@@ -1099,7 +1130,9 @@ window.saveStudent = async function() {
     }
   } catch(e) {
     const msgs = { 'auth/email-already-in-use': 'Такой логин уже есть в Firebase, но карточки ученика нет. Выберите другой логин или удалите аккаунт в Firebase Console → Authentication.', 'auth/invalid-email': 'Неверный логин', 'auth/weak-password': 'Слишком простой пароль' };
-    alert(msgs[e.code] || ('Ошибка: ' + e.message));
+    const note = msgs[e.code] || ('Ошибка: ' + e.message);
+    saved('sSave', false, 'Сохранить', '✕ Не сохранено. ' + note); alert(note);
+    return;
   }
   busy('sSave', false, 'Сохранить');
 };
@@ -1617,9 +1650,9 @@ window.changePassword = async function() {
     // Выкидываем ученика со старой сессии
     try { await updateDoc(doc(db, 'students', id), { sessionId: deleteField() }); } catch(e) {}
     logActivity(`Сменён пароль: ${u.email}`);
-    closeModal('modalPassword');
+    closeModal('modalPassword'); toast('✓ Пароль сменён');
     openStudentDetail(id);
-  } catch(e) { $('pwErr').textContent = 'Не получилось: ' + e.message; }
+  } catch(e) { $('pwErr').textContent = 'Не получилось: ' + e.message; toast('✕ Пароль не сменён: ' + e.message, false); }
   busy('pwSave', false, 'Сменить');
 };
 
@@ -1687,8 +1720,8 @@ window.saveBlock = async function() {
   try {
     await updateDoc(doc(db, 'students', id), { status: 'blocked', blockReason: reason, blockedAt: serverTimestamp(), blockAuto: deleteField(), sessionId: deleteField() });
     logActivity(`Заблокирован: ${u.email} — ${reason}`);
-    closeModal('modalBlock'); await loadStudents(); renderDashboard(); openStudentDetail(id);
-  } catch(e) { alert('Ошибка: ' + e.message); }
+    closeModal('modalBlock'); toast('✓ Ученик заблокирован'); await loadStudents(); renderDashboard(); openStudentDetail(id);
+  } catch(e) { saved('blkSave', false, 'Заблокировать', '✕ Не заблокирован: ' + e.message); return; }
   busy('blkSave', false, 'Заблокировать');
 };
 
@@ -1845,12 +1878,12 @@ window.saveLesson = async function() {
       await addDoc(collection(db, 'lessons'), data);
       logActivity(`Добавлен урок: ${data.title}${data.hidden ? ' (скрыт)' : ''}`);
     }
-    closeModal('modalLesson');
+    closeModal('modalLesson'); toast(`✓ Урок «${data.title}» сохранён`);
     await loadLessons();
     // после переноса в другой модуль выравниваем номера во всех модулях
     const b = writeBatch(db); [...new Set(S.lessons.map(l => l.module))].forEach(m => renumber(m, b)); await b.commit();
     renderLessons(); renderStudents();
-  } catch(e) { alert('Ошибка: ' + e.message); }
+  } catch(e) { saved('lSave', false, 'Сохранить', '✕ Урок не сохранён: ' + e.message); return; }
   busy('lSave', false, 'Сохранить');
 };
 
