@@ -1425,6 +1425,18 @@ await t('18.12 «Безлимит устройств»: mentor/group — авт�
   eq((await (await W.fetch(req('/auth/check?sid=A', null, 'stu'), env)).json()).kicked, true);
   eq((await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3' }, 'stu'), env)).json()).limit, true);
 });
+await t('19.12 DDF: без лимита устройств — любое число входов, никто не выбит, Telegram о лимите нет', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active', plan: 'ddf', name: 'Omar', email: 'omar@ddf.ae', devPlusOff: true });
+  const n0 = tg.length;
+  for (let i = 1; i <= 25; i++) { const j = await (await W.fetch(req('/auth/login', { sid: 'S' + i, k: 'k' + i, os: 'iPhone', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.limit, j.warn, j.nolimit], [true, undefined, false, true], 'вход ' + i); }
+  for (const sid of ['S1', 'S5', 'S25']) eq((await (await W.fetch(req('/auth/check?sid=' + sid, null, 'stu'), env)).json()).kicked, false, 'жив ' + sid);
+  eq(store['students/s1'].data.slots.length, mod.DEV_MAX_DDF, 'хранится не больше 20 устройств');
+  eq(tg.length, n0, 'без Telegram «Лимит устройств»');
+  // обычный ученик — как было
+  put('students/s1', { status: 'active', plan: 'basic', slots: [], sessions: {} });
+  await W.fetch(req('/auth/login', { sid: 'A', k: 'k1' }, 'stu'), env); await W.fetch(req('/auth/login', { sid: 'B', k: 'k2' }, 'stu'), env);
+  eq((await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3' }, 'stu'), env)).json()).limit, true);
+});
 await t('18.12 «Безлимит устройств» для «Базового»: заявка 990 → подтверждение в /dubai → опция; выключить; возврат', async () => {
   reset({ OPEN: '0' }); put('students/s1', { status: 'active', plan: 'basic', name: 'Айгерим', email: 'aigerim@alievacademy.com' });
   let i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq([i.on, i.canBuy, i.price, i.max, i.pending], [false, true, 990, 2, null]);

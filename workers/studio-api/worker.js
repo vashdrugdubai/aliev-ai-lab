@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.127';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.128';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -383,11 +383,15 @@ export const DEV_MAX = 2, LIMIT_TG_MS = 30 * 60e3;
    Живые входы при опции: students.sessions {ключ устройства: sid}; sessionId/sessionDev — последний вход (для старых страниц и админки). */
 export const DEV_MAX_PLUS = 3, DEVPLUS_PRICE = 990, DEVPLUS_PLANS = ['mentor', 'group'];
 export const devPlusAuto = (st) => !!st && DEVPLUS_PLANS.includes(st.plan);
-export const devPlusOn = (st) => !!st && !st.devPlusOff && (st.devPlus === true || devPlusAuto(st));
-export const devMaxOf = (st) => (devPlusOn(st) ? DEV_MAX_PLUS : DEV_MAX);
+// 19.12 (автор): у DDF лимита устройств нет — вход только через рабочую почту. Входы не выбивают друг друга, 3-е устройство не блокируем;
+// в slots храним до DEV_MAX_DDF последних устройств (старое вытесняется, а не блокирует)
+export const DEV_MAX_DDF = 20;
+export const devNoLimit = (st) => !!st && st.plan === 'ddf';
+export const devPlusOn = (st) => !!st && (devNoLimit(st) || (!st.devPlusOff && (st.devPlus === true || devPlusAuto(st))));
+export const devMaxOf = (st) => (devNoLimit(st) ? DEV_MAX_DDF : devPlusOn(st) ? DEV_MAX_PLUS : DEV_MAX);
 const sessMap = (st) => (st && st.sessions && typeof st.sessions === 'object' && !Array.isArray(st.sessions) ? st.sessions : {});
 // вход sid ещё жив? Обычный режим — только последний вход; с опцией — любой из живых входов
-export const sessAlive = (st, sid) => !!sid && (st.sessionId === sid || (devPlusOn(st) && Object.values(sessMap(st)).includes(sid)));
+export const sessAlive = (st, sid) => !!sid && (devNoLimit(st) || st.sessionId === sid || (devPlusOn(st) && Object.values(sessMap(st)).includes(sid)));
 const clean = (v, n) => String(v || '').replace(/[^\p{L}\p{N} ._·:-]/gu, '').slice(0, n);
 const asDate = (v) => (v && !isNaN(Date.parse(v)) ? new Date(v) : v);
 export const devType = (t, os) => (['phone', 'tablet', 'pc'].includes(t) ? t : /iPhone|Android/.test(os || '') ? 'phone' : /iPad/.test(os || '') ? 'tablet' : 'pc');
@@ -401,10 +405,11 @@ export function mergeDevices(list, dev, where, now = Date.now()) {
   return arr.slice(0, 10);
 }
 // места (не больше DEV_MAX): {ok, slots} — устройство есть или есть свободное место; {limit:true} — 3-е устройство
-export function slotStep(list, dev, where, now = Date.now(), max = DEV_MAX) {
-  const slots = (Array.isArray(list) ? list : []).filter((d) => d && d.k).map((d) => ({ ...d, first: asDate(d.first), last: asDate(d.last) }));
+export function slotStep(list, dev, where, now = Date.now(), max = DEV_MAX, evict = false) {
+  let slots = (Array.isArray(list) ? list : []).filter((d) => d && d.k).map((d) => ({ ...d, first: asDate(d.first), last: asDate(d.last) }));
   const i = slots.findIndex((d) => d.k === dev.k);
-  if (i < 0 && slots.length >= max) return { limit: true, slots };
+  if (i < 0 && slots.length >= max && evict) slots = slots.sort((a, b) => String(b.last instanceof Date ? b.last.toISOString() : b.last).localeCompare(String(a.last instanceof Date ? a.last.toISOString() : a.last))).slice(0, max - 1);   // DDF: вытесняем самое старое
+  else if (i < 0 && slots.length >= max) return { limit: true, slots };
   const cur = { k: dev.k, t: dev.t, os: dev.os, br: dev.br, city: where.city, country: where.country, first: i >= 0 ? slots[i].first : new Date(now), last: new Date(now) };
   if (i >= 0) slots[i] = cur; else slots.push(cur);
   return { ok: true, slots, added: i < 0, n: slots.length };
@@ -465,8 +470,8 @@ async function authLogin(env, D, me, b, cf, ctx) {
     if (s.data.status === 'deleted') return { status: 200, body: { deleted: true } };
     // 18.12 (решение автора): сотрудникам DDF место по IP не определяем и не храним (noGeo)
     const now = Date.now(), where = noGeo(s.data) ? {} : { city: clean(cf?.city, 40), country: clean(cf?.country, 4), ...(cf?.asOrganization ? { isp: clean(cf.asOrganization, 60) } : {}), ...(Number(cf?.asn) ? { asn: Number(cf.asn) } : {}) };
-    const plus = devPlusOn(s.data), max = plus ? DEV_MAX_PLUS : DEV_MAX;
-    const st = slotStep(s.data.slots, dev, where, now, max);
+    const plus = devPlusOn(s.data), max = devMaxOf(s.data), nolim = devNoLimit(s.data);
+    const st = slotStep(s.data.slots, dev, where, now, max, nolim);
     if (st.limit) {
       // 3-е устройство: не пускаем, сессию не трогаем; пишем попытку и (не чаще раза в 30 мин) — автору в Telegram
       const tgDue = me.uid !== KT_UID && (!s.data.limitTgAt || now - Date.parse(s.data.limitTgAt) > LIMIT_TG_MS);   // автопроверка — без Telegram
@@ -486,7 +491,7 @@ async function authLogin(env, D, me, b, cf, ctx) {
     try { await D.commit([upd(`students/${me.uid}`, f, { merge: true, updateTime: s.updateTime })]); }
     catch (e) { if (e.status === 400 || e.status === 409) continue; throw e; }
     // warn: только что заняли последнее место — ученик видит «это 2-е из 2»
-    return { status: 200, body: { ok: true, warn: st.added && st.n === max, n: st.n, max, plus } };
+    return { status: 200, body: { ok: true, warn: !nolim && st.added && st.n === max, n: st.n, max, plus, ...(nolim ? { nolimit: true } : {}) } };
   }
   return { status: 503, body: { error: 'busy' } };
 }
