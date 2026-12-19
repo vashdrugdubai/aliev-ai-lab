@@ -115,7 +115,7 @@ input.bad{border-color:var(--bad)}
       <!-- 2. письмо отправлено -->
       <div id="stSent" class="sent" hidden>
         <div class="ic">📩</div>
-        <h2>Check your inbox</h2>
+        <h2>Check your email</h2>
         <p>We sent a login link to<br><b id="sMail"></b></p>
         <p style="color:var(--dim);font-size:14px">Open it on this device. It can take a minute; check the Junk folder too.</p>
         <button class="link" id="sAgain" type="button">Resend the link</button><br>
@@ -151,16 +151,14 @@ input.bad{border-color:var(--bad)}
 <div class="foot">Questions? WhatsApp <a href="https://wa.me/971589300286" target="_blank" rel="noopener">+971 589 300 286</a> · © 2026 ALIEV AI LAB</div>
 
 <script src="/guard.js?v=3"></script>
-<script type="module">
+<script>
 /* DDF Staff (18.12): вход по ссылке на рабочую почту (Firebase email link, без пароля).
    1) имя + почта @ddf.ae или @dubaidutyfree.com → сервер POST /ddf/link (своё письмо, Resend), без запасного пути через Firebase (ссылка ведёт обратно сюда);
    2) по ссылке: signInWithEmailLink → сервер POST /ddf/register (проверяет подтверждённую почту и домен, создаёт тариф ddf) → кабинет на English. */
-import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getAuth, isSignInWithEmailLink, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+/* 19.12: форма отправки ссылки — в ОБЫЧНОМ скрипте, не ждёт модулей Firebase (на iPhone они могут грузиться долго/не загрузиться,
+   и кнопка «Send me a login link» молчала). Firebase нужен только шагу 2 (вход по ссылке) — модуль ниже берёт общее из window.DDF. */
+(function () {
 const API = 'https://api.alievai.com', DOMAINS = ['ddf.ae', 'dubaidutyfree.com'];   // 19.12 (автор): основной домен DDF — @ddf.ae
-const CFG = { apiKey: 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs', authDomain: 'aliev-ai-lab.firebaseapp.com', projectId: 'aliev-ai-lab',
-  storageBucket: 'aliev-ai-lab.firebasestorage.app', messagingSenderId: '719055180114', appId: '1:719055180114:web:c0eff9d99e0386ceed6a8b' };
-const app = getApps().length ? getApp() : initializeApp(CFG), auth = getAuth(app);
 const $ = (id) => document.getElementById(id);
 const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
 const TEST = ['aybek.alliev+ddf@gmail.com'];   // 19.12 ВРЕМЕННО: тестовый вход автора, пока IT DDF не пропускает письма. УДАЛИТЬ после проверки (и на сервере DDF_TEST_EMAILS)
@@ -178,7 +176,12 @@ const MSG = {
   bot: 'Could not confirm you are not a robot. Refresh the page and try again.', server: 'Something went wrong. Please try again in a minute.'
 };
 function show(st) { ['stForm', 'stSent', 'stConfirm', 'stBusy'].forEach((s) => { $(s).hidden = s !== st; }); if (st !== 'stForm') { const r = $('card').getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) $('card').scrollIntoView({ block: 'center' }); } }
-function busy(btn, on, text) { btn.disabled = on; btn.innerHTML = on ? '<span class="spin"></span>' : text; }
+// 19.12: кнопка сразу показывает «Sending…» (со спиннером), пока ждём капчу и сервер
+function busy(btn, on, text) { btn.disabled = on; btn.innerHTML = on ? '<span class="spin"></span> Sending…' : text; }
+// капча и сервер не могут держать кнопку вечно: капча максимум 12 с (сервер пускает и без неё — err:*), запрос 20 с
+const capTok = () => !window.AALGuard ? Promise.resolve('err:noguard') : Promise.race([window.AALGuard.token('ddf').catch((e) => 'err:' + String(e && e.message || e).slice(0, 20)), new Promise((res) => setTimeout(() => res('err:12s'), 12000))]);
+async function post(url, data) { const ac = window.AbortController ? new AbortController() : null, t = setTimeout(() => ac && ac.abort(), 20000);
+  try { return await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: ac ? ac.signal : undefined }); } finally { clearTimeout(t); } }
 const linkUrl = () => location.origin + location.pathname.replace(/\.html$/, '');
 
 let lastSent = 0;
@@ -190,8 +193,8 @@ async function sendLink(name, mail, errEl, btn, label) {
     // Письмо ВСЕГДА через наш сервер (Resend), Firebase-письма не шлём (19.12 автор). Любой сбой — «Email service busy»; «Too many» — только наш лимит
     let r, j;
     try {
-      const ask = async () => { const ts = window.AALGuard ? await window.AALGuard.token('ddf').catch((e) => 'err:' + String(e && e.message || e).slice(0, 20)) : 'err:noguard';
-        const x = await fetch(API + '/ddf/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail, name, ts }) });
+      const ask = async () => { const ts = await capTok();
+        const x = await post(API + '/ddf/link', { email: mail, name, ts });
         return [x, await x.json().catch(() => ({}))]; };
       [r, j] = await ask();
       if (r.status === 403 && j.error === 'bot') [r, j] = await ask();   // капча не успела — ещё раз со свежим токеном
@@ -226,6 +229,16 @@ $('sAgain').onclick = () => { if (Date.now() - lastSent < 60000) return; sendLin
 $('sBack').onclick = () => { show('stForm'); $('dMail').focus(); };
 $('dName').value = ls.get('ddfName'); $('dMail').value = ls.get('ddfEmail');
 
+window.DDF = { API, $, ls, isDdf, cleanName, MSG, show, linkUrl };
+})();
+</script>
+<script type="module">
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, isSignInWithEmailLink, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+const { API, $, ls, isDdf, cleanName, MSG, show, linkUrl } = window.DDF;
+const CFG = { apiKey: 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs', authDomain: 'aliev-ai-lab.firebaseapp.com', projectId: 'aliev-ai-lab',
+  storageBucket: 'aliev-ai-lab.firebasestorage.app', messagingSenderId: '719055180114', appId: '1:719055180114:web:c0eff9d99e0386ceed6a8b' };
+const app = getApps().length ? getApp() : initializeApp(CFG), auth = getAuth(app);
 // ── 2. пришли по ссылке из письма ──
 async function finish(mail, name) {
   show('stBusy');
