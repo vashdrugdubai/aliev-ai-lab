@@ -75,10 +75,10 @@
     hi: ['Oh, a new face from Dubai Duty Free! Go on, surprise me…', 'Why just stand there? Your cartoon won’t make itself!', 'I’ve lived here for 300 years and you’re still thinking… Just ask!', 'AI video? I could teach even grandpa. Well, almost.', 'Lesson 1 is waiting. I’ll keep an eye on you 👀'],
     first: 'Well, hello! I’m Domovoy: 300 years in this house, I know everything about the course. Tap a question or type your own: lessons, the studio, signing in, language.',
     chips: [
-      ['What do I get?', 'For Dubai Duty Free staff the course is free: all 14 lessons (a 15–30 sec cartoon, a 1–2 minute film and a bonus on explainer videos), 100 free credits in ALIEV AI Studio and a certificate after all lessons.'],
-      ['How do I sign in?', 'Go to alievai.com/ddf, enter your @dubaidutyfree.com email and open the login link we send you. No password needed. Open the link on the same device; if it’s not in your inbox, check Junk. The course works on up to 2 devices.'],
+      ['What do I get?', 'For Dubai Duty Free staff the course is free: all 14 lessons (a 15–30 sec cartoon, a 1–2 minute film and a bonus on explainer videos) and a certificate after all lessons.'],
+      ['How do I sign in?', 'Go to alievai.com/ddf, enter your DDF work email (@ddf.ae) and open the login link we send you. No password needed. Open the link on the same device; if it’s not in your inbox, check Junk. The course works on up to 2 devices.'],
       ['How do I change the language?', 'Open any lesson and tap 🇬🇧 English or 🇷🇺 Russian above the video. The lessons and the account switch together. A few lessons may play in Russian with English subtitles until the English version is ready.'],
-      ['What is the studio?', 'ALIEV AI Studio is our AI video studio right on the site: templates, your own characters and voices. You have 100 free credits; tap “Studio” at the top of your account. Same login.'],
+      ['What is the studio?', 'ALIEV AI Studio is our AI video studio right on the site: templates, your own characters and voices. Tap “Studio” at the top of your account. Same login.'],
       ['Do I need experience?', 'No. The course starts from zero: every tool is shown on a screen recording.'],
       ['Is it really free?', 'Yes. For DDF staff the course is free: no payment, no card.']] });
 

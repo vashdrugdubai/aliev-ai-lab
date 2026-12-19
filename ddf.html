@@ -21,11 +21,32 @@ html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
 a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
-.top{position:relative;min-height:100svh;display:flex;align-items:center;overflow:hidden;isolation:isolate}
-.top video,.top .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.55}
-.top::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 80% at 20% 30%,rgba(0,0,0,.25),rgba(0,0,0,.85) 70%),linear-gradient(180deg,rgba(0,0,0,.2),#000 98%)}
-.wrap{width:100%;max-width:1120px;margin:0 auto;padding:88px 22px 56px;display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
-.brand{position:absolute;top:22px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center;font-weight:600;letter-spacing:.02em;font-size:15px}
+/* 19.12 (автор): интро как на главной — видео на всю ширину сверху, без карточки/рамки/скруглений, низ плавно уходит в фон;
+   заголовок и форма ниже на тёмном. Компьютер (шире 900px) — как главная EN: видео справа у края на всю высоту, края растворены. */
+.top{position:relative;overflow:hidden;isolation:isolate;background:#000}
+.vmedia{position:relative;width:100%;height:min(66svh,calc(100vw * 16 / 9));min-height:400px;background:#000;cursor:pointer}
+.vmedia video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block;transform:translateZ(0);-webkit-transform:translateZ(0)}
+.vmedia::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 15%,rgba(0,0,0,0) 62%,rgba(0,0,0,.65) 82%,#000 100%)}
+#dVid::-webkit-media-controls,#dVid::-webkit-media-controls-start-playback-button,#dVid::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}   /* без значка ▶ — только первый кадр */
+.vimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block;pointer-events:none}
+.dvs{position:absolute;right:16px;top:60px;z-index:3;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:13px;font-weight:600}
+.wrap{position:relative;z-index:2;width:100%;max-width:560px;margin:-56px auto 0;padding:0 22px 40px;display:grid;gap:22px}
+.more{max-width:1120px;margin:0 auto;padding:8px 22px 24px}
+.more .pts{max-width:none;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+@media (min-width:901px){
+  .top{min-height:max(100vh,640px);display:flex;align-items:center;--g:max(22px,calc((100vw - 1080px) / 2));--vw2:min(calc(max(100vh,640px) * 9 / 16),60vw)}
+  .vmedia{position:absolute;top:0;bottom:0;right:0;left:auto;width:var(--vw2);height:auto;min-height:0}
+  .vmedia video,.vimg{object-position:50% 30%}
+  /* левый край — маской на контейнере (не на video: Safari iOS даёт пустой кадр), верх/низ — слоем */
+  .vmedia{-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 45%);mask-image:linear-gradient(90deg,transparent 0%,#000 45%)}
+  .vmedia::after{background:linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 78%,#000 100%)}
+  .dvs{top:66px}
+  .wrap{max-width:none;margin:0;padding:84px calc(var(--vw2) * .8 + 24px) 40px var(--g);grid-template-columns:minmax(0,560px);gap:26px}
+  h1{font-size:clamp(40px,4vw,60px)}
+  .lead{margin:18px 0 0}
+  .card{max-width:460px}
+}
+.brand{position:absolute;z-index:3;top:22px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center;font-weight:600;letter-spacing:.02em;font-size:15px}
 .brand small{font-weight:500;color:var(--dim);font-size:13px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--acc);border:1px solid rgba(95,225,230,.35);border-radius:999px;padding:6px 12px;margin-bottom:22px;background:rgba(0,0,0,.35)}
 h1{font-size:clamp(40px,6.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1.02;text-wrap:balance}
@@ -58,45 +79,34 @@ input.bad{border-color:var(--bad)}
 .spin{width:18px;height:18px;border:2px solid rgba(0,0,0,.25);border-top-color:#000;border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
-/* 18.12 (автор): английское интро над кнопкой входа — без рамок, ровно 9:16, звук по нажатию. */
-.dvw{position:relative;width:min(100%,calc(min(52svh,460px) * 9 / 16));aspect-ratio:9/16;margin:0 auto 18px;border-radius:18px;overflow:hidden;background:#000}
-.dvw{isolation:isolate}
-.top .dvw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block!important;z-index:0;opacity:1}   /* перебивает правило фонового ролика .top video (z-index:-2, opacity:.55) */
-.dvw video::-webkit-media-controls,.dvw video::-webkit-media-controls-start-playback-button,.dvw video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}   /* 19.12 (автор): без значка ▶ — только первый кадр */
-.dvs{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:13px;font-weight:600}
-@media (max-width:860px){.wrap{grid-template-columns:1fr;gap:0;padding-top:84px}.intro{display:contents}.intro>*{order:1}.card{order:2;margin:4px 0 26px}.intro .pts{order:3}.eyebrow{justify-self:start}.lead{margin:16px 0 22px}.top{align-items:flex-start}}
-@media (prefers-reduced-motion:reduce){.top video{display:none}}
+@media (min-width:901px){.brand{left:var(--g);right:22px}}
+
 </style>
 </head>
 <body>
 <section class="top">
-  <img class="poster" src="/hero.jpg" alt="" aria-hidden="true">
-  <video autoplay muted loop playsinline preload="metadata" poster="/hero.jpg" aria-hidden="true"><source src="/hero.mp4" type="video/mp4"></video>
   <div class="brand"><span>ALIEV AI LAB</span><small>for Dubai Duty Free</small></div>
+  <div class="vmedia" id="dMedia">
+    <video id="dVid" src="/intro-en-v.mp4?v=1912" poster="/intro-en-v.jpg?v=1912" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+    <button class="dvs" id="dVs" type="button" aria-pressed="false">🔈 Sound on</button>
+  </div>
   <div class="wrap">
     <div class="intro">
       <div class="eyebrow">🛍 Free for Dubai Duty Free staff</div>
       <h1>Make your own <span>AI&nbsp;cartoon</span>.</h1>
       <p class="lead">An online course of 14 short video lessons. Write a story, create a hero, bring it to life, give it a voice and edit the film — with the AI tools real videos are made with.</p>
-      <ul class="pts">
-        <li><i>🎬</i><div><b>Week 1 · a 15–30 second cartoon</b><small>Idea, hero, animation, voice and editing.</small></div></li>
-        <li><i>🎞</i><div><b>Week 2 · a 1–2 minute film</b><small>Scenes, dialogue, music and the final cut.</small></div></li>
-        <li><i>✨</i><div><b>Bonus · explainer videos and presentations</b><small>Plus 100 free credits in ALIEV AI Studio and a certificate.</small></div></li>
-      </ul>
     </div>
 
     <div class="card" id="card">
       <!-- 1. форма -->
       <div id="stForm">
-        <div class="dvw"><video id="dVid" src="/intro-en-v.mp4?v=1912" poster="/intro-en-v.jpg?v=1912" muted autoplay loop playsinline webkit-playsinline preload="metadata" disablepictureinpicture></video>
-          <button class="dvs" id="dVs" type="button" aria-pressed="false">🔈 Sound on</button></div>
         <h2>Get free access</h2>
         <div class="sub">Sign in with your work email. No password: we email you a secure login link.</div>
         <label for="dName">Full name</label>
         <input type="text" id="dName" autocomplete="name" maxlength="60" placeholder="First and last name">
         <label for="dMail">Work email</label>
-        <input type="email" id="dMail" autocomplete="email" inputmode="email" maxlength="100" placeholder="name@dubaidutyfree.com">
-        <div class="hint">Only @dubaidutyfree.com addresses are accepted.</div>
+        <input type="email" id="dMail" autocomplete="email" inputmode="email" maxlength="100" placeholder="name@ddf.ae">
+        <div class="hint">Use your DDF work email (@ddf.ae).</div>
         <div class="err" id="dErr" role="alert"></div>
         <button class="btn" id="dGo" type="button">Send me a login link</button>
         <div class="fine">Already registered? Enter the same email — we'll send a new link.<br>By continuing you agree to the <a href="/oferta?lang=en" target="_blank" rel="noopener">terms</a> and <a href="/privacy?lang=en" target="_blank" rel="noopener">privacy policy</a>.</div>
@@ -117,7 +127,7 @@ input.bad{border-color:var(--bad)}
         <div id="cNameWrap"><label for="cName">Full name</label>
         <input type="text" id="cName" autocomplete="name" maxlength="60" placeholder="First and last name"></div>
         <label for="cMail">Work email</label>
-        <input type="email" id="cMail" autocomplete="email" inputmode="email" maxlength="100" placeholder="name@dubaidutyfree.com">
+        <input type="email" id="cMail" autocomplete="email" inputmode="email" maxlength="100" placeholder="name@ddf.ae">
         <div class="err" id="cErr" role="alert"></div>
         <button class="btn" id="cGo" type="button">Continue</button>
       </div>
@@ -130,25 +140,32 @@ input.bad{border-color:var(--bad)}
     </div>
   </div>
 </section>
+<section class="more">
+  <ul class="pts">
+    <li><i>🎬</i><div><b>Week 1 · a 15–30 second cartoon</b><small>Idea, hero, animation, voice and editing.</small></div></li>
+    <li><i>🎞</i><div><b>Week 2 · a 1–2 minute film</b><small>Scenes, dialogue, music and the final cut.</small></div></li>
+    <li><i>✨</i><div><b>Bonus · explainer videos and presentations</b><small>And a certificate.</small></div></li>
+  </ul>
+</section>
 <div class="foot">Questions? WhatsApp <a href="https://wa.me/971589300286" target="_blank" rel="noopener">+971 589 300 286</a> · © 2026 ALIEV AI LAB</div>
 
 <script src="/guard.js?v=2"></script>
 <script type="module">
 /* DDF Staff (18.12): вход по ссылке на рабочую почту (Firebase email link, без пароля).
-   1) имя + почта @dubaidutyfree.com → sendSignInLinkToEmail (ссылка ведёт обратно сюда);
+   1) имя + почта @ddf.ae или @dubaidutyfree.com → sendSignInLinkToEmail (ссылка ведёт обратно сюда);
    2) по ссылке: signInWithEmailLink → сервер POST /ddf/register (проверяет подтверждённую почту и домен, создаёт тариф ddf) → кабинет на English. */
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-const API = 'https://api.alievai.com', DOMAIN = 'dubaidutyfree.com';
+const API = 'https://api.alievai.com', DOMAINS = ['ddf.ae', 'dubaidutyfree.com'];   // 19.12 (автор): основной домен DDF — @ddf.ae
 const CFG = { apiKey: 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs', authDomain: 'aliev-ai-lab.firebaseapp.com', projectId: 'aliev-ai-lab',
   storageBucket: 'aliev-ai-lab.firebasestorage.app', messagingSenderId: '719055180114', appId: '1:719055180114:web:c0eff9d99e0386ceed6a8b' };
 const app = getApps().length ? getApp() : initializeApp(CFG), auth = getAuth(app);
 const $ = (id) => document.getElementById(id);
 const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
-const isDdf = (e) => new RegExp('^[^@\\s]+@' + DOMAIN.replace(/\./g, '\\.') + '$', 'i').test(e);
+const isDdf = (e) => { const m = /^[^@\s]+@([^@\s]+)$/.exec(String(e || '').trim().toLowerCase()); return !!m && DOMAINS.includes(m[1]); };
 const cleanName = (v) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 const MSG = {
-  name: 'Please enter your full name.', mail: 'Please enter your work email.', domain: 'This page is only for Dubai Duty Free staff: use your @dubaidutyfree.com email.',
+  name: 'Please enter your full name.', mail: 'Please enter your work email.', domain: 'This page is only for Dubai Duty Free staff: use your DDF work email (@ddf.ae).',
   net: 'No connection. Please try again.', many: 'Too many attempts. Please wait a few minutes and try again.', off: 'Email sign-in is not switched on yet. Please message us on WhatsApp.',
   expired: 'This link has expired or was already used. Enter your email to get a new one.', wrong: 'This email does not match the link. Use the same work email.',
   student: 'This email already has course access. Please sign in at alievai.com/kabinet.', disabled: 'Access for this email is switched off. Please message us on WhatsApp.',
@@ -247,12 +264,24 @@ $('cGo').onclick = () => {
 };
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
-<script>/* 18.12: интро — без звука по кругу, кнопка включает звук с начала */
-(function () { var v = document.getElementById('dVid'), b = document.getElementById('dVs'); if (!v || !b) return;
-  v.muted = true; v.defaultMuted = true; var p = v.play(); if (p && p.catch) p.catch(function () {});
+<script src="/js/tapplay.js?v=1"></script>
+<script>/* 18.12: интро — без звука по кругу, кнопка включает звук с начала.
+   19.12 (автор): iPhone не запустил сам (энергосбережение) — нажатие в любое место видео запускает его, без ▶ */
+(function () { var v = document.getElementById('dVid'), b = document.getElementById('dVs'), m = document.getElementById('dMedia'); if (!v || !b) return;
+  v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
+  function go() { if (!v.paused || document.hidden) return; var p = v.play(); if (p && p.catch) p.catch(function () { imgFb(); }); }
+  // Safari в энергосбережении не даёт запустить <video>, но mp4 в <img> играет без звука сам; первое нажатие — запускаем настоящее видео
+  function imgFb() { if (v.__img || !v.paused || document.hidden) return; var im = new Image(); im.className = 'vimg'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); v.__img = im;
+    im.onload = function () { if (!v.paused) { v.__img = null; return; } v.after(im); }; im.onerror = function () { v.__img = null; }; im.src = v.currentSrc || v.src; }
+  v.addEventListener('playing', function () { if (v.__img && v.__img.parentNode) v.__img.remove(); v.__img = null; });
+  go(); v.addEventListener('loadedmetadata', go, { once: true }); v.addEventListener('canplay', go);
+  setTimeout(function () { if (v.paused && !document.hidden) imgFb(); }, 2500);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) v.pause(); else go(); });
   function ui() { b.textContent = v.muted ? '🔈 Sound on' : '🔊 Sound off'; b.setAttribute('aria-pressed', String(!v.muted)); }
-  b.addEventListener('click', function () { if (v.muted) { v.muted = false; v.currentTime = 0; } else v.muted = true; v.play().catch(function () { v.muted = true; ui(); }); ui(); });
-  v.addEventListener('click', function () { b.click(); });
+  b.addEventListener('click', function (e) { e.stopPropagation(); if (v.muted) { v.muted = false; v.currentTime = 0; } else v.muted = true; v.play().catch(function () { v.muted = true; ui(); }); ui(); });
+  // нажатие на видео: стоит — запускаем (без звука); идёт — включаем/выключаем звук, как кнопка
+  m.addEventListener('pointerdown', function () { v.__pd = v.paused; }, true); m.addEventListener('touchstart', function () { v.__pd = v.paused; }, { capture: true, passive: true });
+  m.addEventListener('click', function () { var was = v.__pd; v.__pd = false; if (was || v.paused) { v.muted = true; v.play().catch(function () {}); ui(); } else b.click(); });
 })();</script>
 </body>
 </html>
