@@ -2557,8 +2557,12 @@ function tplMatch(x, q){
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
 let vObs = null, pObs = null;
+// 19.12 (автор: нижние шаблоны грузились ~5 с): ролик ушёл с экрана, не догрузившись, — обрываем загрузку (обложка остаётся),
+// иначе десятки пролистанных роликов качаются дальше и забирают интернет у карточек, до которых человек долистал
+function vUnload(v){ try { if (!v.src) return; const b = v.buffered, d = v.duration;
+  if (b.length && d && b.end(b.length - 1) >= d - 0.3) return; v.removeAttribute('src'); v.load(); } catch (e) {} }
 // 19.12 (автор: шаблоны < 1 с): обложки карточек — маленькие WebP (360 px, ~10 КБ вместо ~35 КБ jpg), рядом с jpg
-const pWebp = u => /^(tpl\/|\.\.\/previews\/(ar|ex)\/)[^/]+\.jpg$/.test(u || '') ? u.replace(/\.jpg$/, '.webp') : u;
+const pWebp = u => /^(tpl\/|\.\.\/previews\/(ar|ex)\/)[^/?]+\.jpg(\?[^/]*)?$/.test(u || '') ? u.replace(/\.jpg(?=\?|$)/, '.webp') : u;
 let rvObs = null;
 function reveal(root){ // мягкое появление карточек: по очереди в пределах ряда, только transform/opacity (60 fps)
   const els = [...root.querySelectorAll('.rv:not(.in)')];
@@ -2594,7 +2598,7 @@ function wireVideos(root){
   if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src; v.play().catch(()=>{}); }); return; }
   // телефон: играет только то, что реально видно (≥60 % карточки), остальное на паузе и не грузится
   if (!vObs) vObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
-    if (e.isIntersecting && e.intersectionRatio >= (TOUCH ? .6 : 0)) { if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }),
+    if (e.isIntersecting && e.intersectionRatio >= (TOUCH ? .6 : 0)) { if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{}); } else { if (!v.paused) v.pause(); if (!e.isIntersecting) vUnload(v); } }),
     TOUCH ? {threshold:[0, .6, 1]} : {rootMargin:'120px'});
   // 19.12: первые 1,2 с после открытия — только обложки (ролики не отбирают у них интернет), потом ролики у экрана
   const startV = () => vids.forEach(v => vObs.observe(v));
