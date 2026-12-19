@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.123';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.124';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2700,10 +2700,10 @@ async function dmvRoute(req, env, D, origin) {
 
 /* 19.12 «ок» автора: 3 космических фона сайта (курс/студия/спокойный) × 16:9 и 9:16 в Seedream 4.5, по одной картинке за тик, $0,04 каждая.
    Включается BG_GEN="1", итог studio_meta/bggen, файлы /m/bg/<id>.jpg (публично), Telegram по готовности. Повтор: удалить studio_meta/bggen. */
-const BG_BASE = 'Dark deep space background, soft nebula haze and dark volumetric clouds along the top and bottom edges, tiny distant stars, thin glowing golden constellation lines connecting small bright star points, cinematic, minimal, large calm empty dark area in the center for text, no text, no letters, no people, no planets, no logos, ultra detailed';
+const BG_BASE = 'Dark deep space background, no planets, no rings, no arcs, no horizon glow, soft nebula haze and dark volumetric clouds along the top and bottom edges, tiny distant stars, thin glowing golden constellation lines connecting small bright star points, cinematic, minimal, large calm empty dark area in the center for text, no text, no letters, no people, no planets, no logos, ultra detailed';
 export const BG_CASES = {
   'kurs-16x9': { size: '2560x1440', p: 'cool palette: teal and deep blue, cyan rim light on the clouds, small golden constellation points as accents' },
-  'kurs-9x16': { size: '1440x2560', p: 'vertical composition, cool palette: teal and deep blue, cyan rim light on the clouds, small golden constellation points as accents' },
+  'kurs-9x16': { v: 2, size: '1440x2560', p: 'vertical composition, cool palette: teal and deep blue, cyan rim light on the clouds, small golden constellation points as accents' },
   'studio-16x9': { size: '2560x1440', p: 'warm palette: golden and amber haze, warm gold glow on the cloud edges, golden constellation lines' },
   'studio-9x16': { size: '1440x2560', p: 'vertical composition, warm palette: golden and amber haze, warm gold glow on the cloud edges, golden constellation lines' },
   'calm-16x9': { size: '2560x1440', p: 'very dark and calm, almost black, minimal details, only faint navy haze in the corners, very few stars, nothing in the center, desaturated' },
@@ -2715,7 +2715,7 @@ async function bgGenTick(env, D) {
   g.cases ||= {};
   // модель не активирована в консоли Ark → ждём активации автором, пробуем раз в 5 минут (отказ бесплатный)
   if (g.waitAct && Date.now() - Date.parse(g.waitAct) < 300e3) return;
-  const id = Object.keys(BG_CASES).find((k) => !g.cases[k] || (g.cases[k].status !== 'ok' && ((g.cases[k].tries || 0) < 3 || /not activated/i.test(g.cases[k].error || ''))));
+  const id = Object.keys(BG_CASES).find((k) => !g.cases[k] || (g.cases[k].status !== 'ok' && ((g.cases[k].tries || 0) < 3 || /not activated/i.test(g.cases[k].error || ''))) || (BG_CASES[k].v || 1) !== (g.cases[k].v || 1));
   if (!id) { if (!g.notified) { g.notified = true; await D.commit([upd('studio_meta/bggen', g)]); await notify(env, 'фоны сайта готовы: ' + Object.entries(g.cases).map(([k, c]) => `${k} — ${c.status}`).join(', ') + '. Файлы /m/bg/<id>.jpg'); } return; }
   const c = BG_CASES[id], tries = (g.cases[id]?.tries || 0) + 1;
   try {
@@ -2724,8 +2724,8 @@ async function bgGenTick(env, D) {
     const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {}
     if (!r.ok || !j.data?.[0]?.url) throw new Error('seedream ' + r.status + ' ' + (j.error?.message || t.slice(0, 200)));
     const ir = await fetch(j.data[0].url); if (!ir.ok) throw new Error('img ' + ir.status);
-    const key = `bg/${id}.jpg`; await env.MEDIA.put(key, await ir.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } });
-    g.cases[id] = { status: 'ok', key, tries, costUsd: 0.04, at: new Date().toISOString() };
+    const key = `bg/${id}${c.v ? '-v' + c.v : ''}.jpg`; await env.MEDIA.put(key, await ir.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } });
+    g.cases[id] = { status: 'ok', key, v: c.v || 1, tries, costUsd: 0.04, at: new Date().toISOString() };
     delete g.waitAct;
   } catch (e) {
     if (/not activated/i.test(e.message)) { g.waitAct = new Date().toISOString(); g.cases[id] = { status: 'wait_activation', tries: 0, error: e.message.slice(0, 160), at: g.waitAct };
