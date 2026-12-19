@@ -163,7 +163,8 @@ const CFG = { apiKey: 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs', authDomain: 'al
 const app = getApps().length ? getApp() : initializeApp(CFG), auth = getAuth(app);
 const $ = (id) => document.getElementById(id);
 const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
-const isDdf = (e) => { const m = /^[^@\s]+@([^@\s]+)$/.exec(String(e || '').trim().toLowerCase()); return !!m && DOMAINS.includes(m[1]); };
+const TEST = ['aybek.alliev+ddf@gmail.com'];   // 19.12 ВРЕМЕННО: тестовый вход автора, пока IT DDF не пропускает письма. УДАЛИТЬ после проверки (и на сервере DDF_TEST_EMAILS)
+const isDdf = (e) => { const x = String(e || '').trim().toLowerCase(), m = /^[^@\s]+@([^@\s]+)$/.exec(x); return !!m && (DOMAINS.includes(m[1]) || TEST.includes(x)); };
 const cleanName = (v) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 const MSG = {
   name: 'Please enter your full name.', mail: 'Please enter your work email.', domain: 'This page is only for Dubai Duty Free staff: use your DDF work email (@ddf.ae).',
