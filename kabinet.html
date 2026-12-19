@@ -462,7 +462,9 @@
   function loadDashboard(email, data) {
     // 18.12 DDF Staff: кабинет на English по умолчанию (переключатель 🇷🇺/🇬🇧 над плеером сохраняется)
     try { localStorage.setItem('aal_ddf', data.plan === 'ddf' ? '1' : '0'); } catch (e) {}   // Домовой (и в студии) знает, что это сотрудник DDF
-    if (data.plan === 'ddf') { try { if (localStorage.getItem('kabPick') !== '1') localStorage.setItem('kabLang', 'en'); } catch (e) {} if (window.KabEN) KabEN.start(); }
+    if (data.plan === 'ddf') {   // 19.12 (автор): DDF — только English, переключателей RU/EN нет
+      try { localStorage.setItem('kabLang', 'en'); localStorage.setItem('kabPick', '1'); } catch (e) {}
+      document.body.classList.add('kab-ddf'); if (window.KabEN) KabEN.start(); }
     else if (window.KabEN) KabEN.start();   // 19.12: кабинет на English для всех тарифов, если выбран English (RU/EN в шапке, EN-главная, ?lang=en)
     updateStudioCard(data);
     loadClub();
@@ -1203,6 +1205,7 @@
   .fu-logout-btn { font-size: 12px; color: #4a6a78; background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: color 0.2s; }
   .fu-logout-btn:hover { color: #c0dce4; }
   .kab-lang { display: inline-flex; gap: 2px; }
+  body.kab-ddf .kab-lang, body.kab-ddf #langBar .lang-sw { display: none !important; }
   .kab-lang button { background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #6e6e73; padding: 6px 7px; }
   .kab-lang button.on { color: #f5f5f7; }
   .kab-lang button:hover { color: #c0dce4; }
@@ -2504,6 +2507,7 @@
   window.kabT = (t) => (window.KabEN && KabEN.on && KabEN.on()) ? KabEN.tr(t) : t;
   document.querySelectorAll('.kab-lang button').forEach(b => b.classList.toggle('on', b.dataset.l === kabLang()));
   window.setKabLang = function (lang) {
+    if (window._currentUser?.data?.plan === 'ddf') lang = 'en';   // DDF — только English
     try { localStorage.setItem('kabPick', '1'); } catch (e) {}
     if (lang === kabLang()) return;
     try { localStorage.setItem('kabLang', lang === 'en' ? 'en' : 'ru'); } catch (e) {}
