@@ -73,6 +73,8 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url.startsWith('https://cdn.example/')) return new Response(new Uint8Array([0, 0, 0, 1, 2, 3]));
   if (url === 'https://alievai.com/previews/boxing.jpg') return new Response(new Uint8Array([255, 216, 255]), { headers: { 'content-type': 'image/jpeg' } });
   if (url === 'https://ark.ap-southeast.bytepluses.com/api/v3/images/generations') { (calls.seedream ||= []).push(JSON.parse(opt.body)); return Response.json({ data: [{ url: 'https://cdn.example/toon.jpg' }] }); }
+  if (url === 'https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode') { const b = JSON.parse(opt.body); (calls.oob ||= []).push({ auth: opt.headers.Authorization, body: b });
+    return Response.json({ email: b.email, oobLink: 'https://aliev-ai-lab.firebaseapp.com/__/auth/action?apiKey=AIzaTEST&mode=signIn&oobCode=CODE-1&continueUrl=https://alievai.com/ddf&lang=en' }); }
   if (url === 'https://api.resend.com/emails') { (calls.mail ||= []).push({ auth: opt.headers.Authorization, body: JSON.parse(opt.body) }); return Response.json({ id: 'm1' }); }
   if (url === 'https://api.anthropic.com/v1/messages') { calls.claude.push({ headers: opt.headers, body: JSON.parse(opt.body) }); return claudeReply(); }
   if (url.startsWith('https://api.telegram.org/') && url.includes('/getUpdates')) { calls.tgUpd = (calls.tgUpd || 0) + 1; return Response.json({ ok: true, result: tgUpdates }); }
@@ -1501,6 +1503,22 @@ await t('19.12 вход паролем через сервер: после 3 н�
   { const k = Object.keys(store).find((x) => x.startsWith('rl/pwf_i_')); store[k].data.first = new Date(Date.now() - 20 * 60e3).toISOString(); store[k].data.lockUntil = new Date(Date.now() - 60e3).toISOString();
     const r = await go({ login: 'old', password: 'Old12345' }, '3.3.3.3'); eq(r.s, 200, 'через 15 мин'); }
   eq((await go({ login: '', password: 'x' })).s, 400);
+});
+await t('19.12 DDF: ссылка входа своим письмом (Resend) от noreply@alievai.com, ссылка на alievai.com/ddf; без ключа — mail_off', async () => {
+  reset({ TURNSTILE_SECRET: 's' });
+  const rq = (body) => { const r = req('/ddf/link', body, null); return r; };
+  eq((await W.fetch(rq({ email: 'a@ddf.ae', ts: 'good' }), env)).status, 503, 'нет ключа Resend → mail_off');
+  env.RESEND_API_KEY = 're_x';
+  eq((await W.fetch(rq({ email: 'a@gmail.com', ts: 'good' }), env)).status, 403, 'чужой домен');
+  eq((await W.fetch(rq({ email: 'a@ddf.ae', ts: 'bad' }), env)).status, 403, 'капча не прошла');
+  const r = await W.fetch(rq({ email: ' Omar.K@DDF.ae ', ts: 'good' }), env); eq(r.status, 200);
+  const o = calls.oob.at(-1); eq([o.body.email, o.body.requestType, o.body.returnOobLink, o.body.continueUrl, o.auth], ['omar.k@ddf.ae', 'EMAIL_SIGNIN', true, 'https://alievai.com/ddf', 'Bearer AT']);
+  const m = calls.mail.at(-1).body; eq([m.from, m.to[0]], ['ALIEV AI LAB <noreply@alievai.com>', 'omar.k@ddf.ae']);
+  const L = 'https://alievai.com/ddf?apiKey=AIzaTEST&oobCode=CODE-1&mode=signIn&lang=en';
+  eq([m.text.includes(L), m.html.includes(L), /firebaseapp/.test(m.text + m.html)], [true, true, false], 'ссылка только на alievai.com');
+  for (let i = 0; i < 4; i++) await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env);
+  eq((await W.fetch(rq({ email: 'omar.k@ddf.ae', ts: 'good' }), env)).status, 429, 'не больше 5 писем в час на адрес');
+  eq((await W.fetch(rq({ email: 'aybek.alliev+ddf@gmail.com', ts: 'good' }), env)).status, 200, 'тестовый адрес автора');
 });
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

@@ -1008,6 +1008,50 @@ async function ddfRegister(req, env, D, me, origin, ctx) {
   await tgCourse(env, D, ddfRegText(name, me.email, n), ctx);
   return json(200, { ok: true, credits: DDF_CREDITS }, origin);
 }
+/* 19.12 (автор, выбор «Свои письма через Resend»): письмо со ссылкой входа DDF шлём сами — от noreply@alievai.com, ссылка сразу на
+   alievai.com/ddf (без aliev-ai-lab.firebaseapp.com), и без дневного лимита Firebase на письма входа (Spark). Ссылку (oobCode) выдаёт
+   Firebase сервисному аккаунту (returnOobLink — Firebase письмо НЕ шлёт). Нет ключа Resend / сбой → 503 mail_off: страница шлёт по-старому через Firebase. */
+export const DDF_LINK_MAIL_HOUR = 5;
+export const ddfLinkUrl = (oobLink) => { const u = new URL(oobLink), q = u.searchParams, code = q.get('oobCode'), key = q.get('apiKey');
+  if (!code || !key) throw new Error('oob link');
+  return `https://alievai.com/ddf?apiKey=${encodeURIComponent(key)}&oobCode=${encodeURIComponent(code)}&mode=signIn&lang=en`; };
+export const ddfLinkMail = (link) => ({
+  from: 'ALIEV AI LAB <noreply@alievai.com>',
+  subject: 'Your sign-in link · ALIEV AI LAB for Dubai Duty Free',
+  text: `Hello,\n\nUse this link to sign in to the ALIEV AI LAB course for Dubai Duty Free staff:\n\n${link}\n\nOpen it on the same device and browser where you requested it. The link works once.\nIf you did not request it, just ignore this email.\n\nALIEV AI LAB · alievai.com`,
+  html: `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#07070c;color:#f5f5f7;padding:28px"><div style="max-width:520px;margin:0 auto;background:#111113;border:1px solid #2a2a2e;border-radius:18px;padding:26px">`
+    + `<div style="font-weight:700;font-size:15px;letter-spacing:.02em;margin-bottom:18px">ALIEV AI LAB <span style="color:#a1a1a6;font-weight:500">for Dubai Duty Free</span></div>`
+    + `<p style="font-size:16px;line-height:1.5;margin:0 0 20px">Hello! Tap the button to sign in to your free course.</p>`
+    + `<p style="margin:0 0 22px"><a href="${link}" style="display:inline-block;background:#f5f5f7;color:#000;text-decoration:none;font-weight:600;font-size:16px;padding:14px 26px;border-radius:999px">Sign in to ALIEV AI LAB</a></p>`
+    + `<p style="font-size:13px;line-height:1.5;color:#a1a1a6;margin:0">Open it on the same device and browser where you requested it. The link works once. If you did not request it, just ignore this email.</p>`
+    + `</div><p style="text-align:center;font-size:12px;color:#6e6e73;margin:16px 0 0">alievai.com</p></div>` });
+async function idtToken(env) {
+  const sa = JSON.parse(env.FIREBASE_SA), now = Math.floor(Date.now() / 1000);
+  const as = await saSign(sa, { iss: sa.client_email, aud: sa.token_uri || 'https://oauth2.googleapis.com/token', scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform', iat: now, exp: now + 600 });
+  const tr = await fetch(sa.token_uri || 'https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${as}` });
+  if (!tr.ok) throw new Error('idt token ' + tr.status);
+  return (await tr.json()).access_token;
+}
+async function ddfLink(req, env, D, origin) {
+  const b = await req.json().catch(() => ({}));
+  const email = String(b.email || '').trim().toLowerCase().slice(0, 100);
+  if (!isDdfMail(email)) return json(403, { error: 'not_ddf' }, origin);
+  if (!env.RESEND_API_KEY || !env.FIREBASE_SA) return json(503, { error: 'mail_off' }, origin);
+  const bad = await tsGuard(env, D, req, b.ts, 'DDF-link', origin); if (bad) return bad;
+  if ((await rlHit(D, 'ddflink', clientIp(req), [DDF_REG_IP_DAY * 2, 86400])).over) return json(429, { error: 'too_many' }, origin);
+  if ((await rlHit(D, 'ddflinkmail', email, [DDF_LINK_MAIL_HOUR, 3600])).over) return json(429, { error: 'too_many' }, origin);
+  let link;
+  try {
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await idtToken(env) },
+      body: JSON.stringify({ requestType: 'EMAIL_SIGNIN', email, continueUrl: 'https://alievai.com/ddf', canHandleCodeInApp: true, returnOobLink: true, targetProjectId: PROJECT_ID }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.oobLink) { console.log('ddf oob', r.status, JSON.stringify(j).slice(0, 200)); return json(503, { error: 'mail_off' }, origin); }
+    link = ddfLinkUrl(j.oobLink);
+  } catch (e) { console.log('ddf oob', e.message); return json(503, { error: 'mail_off' }, origin); }
+  const sent = await sendMail(env, email, ddfLinkMail(link));
+  if (sent !== 'sent') { console.log('ddf mail', sent); return json(503, { error: 'mail_off' }, origin); }
+  return json(200, { ok: true }, origin);
+}
 /* 19.12 (автор): 100 кредитов DDF больше не даём. Тем, кому уже начислили, НЕ обнуляем без «ок» автора —
    один раз после выкладки присылаем автору в Telegram список: имя, почта, начислено, сейчас на балансе, потрачено. */
 export async function ddfCreditsReport(D) {
@@ -1091,7 +1135,7 @@ async function sendMail(env, to, m) {
   if (!env.RESEND_API_KEY) return 'no_key';
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM || 'ALIEV AI LAB <hello@alievai.com>', to: [to], subject: m.subject, text: m.text, html: m.html, reply_to: 'aybek.alliev@gmail.com' }) });
+      body: JSON.stringify({ from: m.from || env.MAIL_FROM || 'ALIEV AI LAB <hello@alievai.com>', to: [to], subject: m.subject, text: m.text, html: m.html, reply_to: 'aybek.alliev@gmail.com' }) });
     return r.ok ? 'sent' : 'fail ' + r.status;
   } catch (e) { return 'fail'; }
 }
@@ -3021,6 +3065,10 @@ export default {
       catch (e) { console.log('course', e.message); return json(500, { error: 'server' }, origin); }
     }
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
+    // 19.12: ссылка входа DDF своим письмом — до входа (человека ещё нет)
+    if (req.method === 'POST' && path === '/ddf/link') {
+      try { return await ddfLink(req, env, await getDb(), origin); } catch (e) { console.log('ddflink', e.message); return json(503, { error: 'mail_off' }, origin); }
+    }
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     let me; try { me = /^e2e[12]?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
