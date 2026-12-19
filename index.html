@@ -689,7 +689,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
   </a>
   <div class="nav-links">
     <a href="#program"><span data-i18n="nav_program">Программа</span></a>
-    <a href="#club"><span data-i18n="nav_club">Клуб</span></a>
+    <a href="#club" data-club-nav><span data-i18n="nav_club">Клуб</span></a>
     <a href="#plans"><span data-i18n="nav_plans">Тарифы</span></a>
     <a href="#faq"><span data-i18n="nav_faq">Вопросы</span></a>
     <a href="navigator/"><span data-i18n="nav_navigator">Навигатор ИИ</span></a>
@@ -842,6 +842,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
         <div><b><span data-i18n="club2_t">Ваши ролики</span></b><span data-i18n="club2_d">Делитесь работами и смотрите чужие.</span></div>
         <div><b><span data-i18n="club3_t">Новое в ИИ</span></b><span data-i18n="club3_d">Свежие инструменты и приёмы, когда они появляются.</span></div>
       </div>
+      <p data-club-wrap style="display:none;margin:40px 0 0"><a class="btn btn-p" data-club href="#" target="_blank" rel="noopener"><span data-i18n="club_open">💬 Открыть Клуб в Telegram</span></a></p>
     </div>
   </div>
 </section>
@@ -993,7 +994,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       <details class="faq-item rv"><summary><span data-i18n="q10">Какие есть тарифы?</span></summary><p><span data-i18n="a10">«Базовый» — 4 999 сом: Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии. «Мини-группа» — 17 499 сом: весь курс (14 уроков), проверка домашек в Telegram-группе, 1 000 кредитов. «С наставником» — 43 999 сом по акции до 31 января 2027 года (обычная цена 87 499): личная проверка домашек, Zoom в мини-группе по договорённости, 3 000 кредитов, мест мало.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q4">Нужны ли платные подписки?</span></summary><p><span data-i18n="a4">Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Базовом» и «Мини-группе», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q6">Как оплатить курс?</span></summary><p><span data-i18n="a6">Через MBank по QR-коду прямо на сайте: выберите тариф и нажмите «Купить». Оплату проверяем с 9:00 до 22:00 по Бишкеку, обычно в течение часа. После проверки логин и пароль появятся на сайте, и Айбек пришлёт их в WhatsApp. Из Казахстана, Узбекистана, России, ОАЭ и других стран — напишите в WhatsApp, подберём удобный способ.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q5">Как проходит разбор домашних заданий?</span></summary><p><span data-i18n="a5">На тарифах «Мини-группа» и «С наставником» — да, к урокам 5 и 7–14. В «Мини-группе» вы сдаёте задание в личном кабинете, и я разбираю его в Telegram-группе учеников. В тарифе «С наставником» разбираю ваши задания лично. На «Базовом» проверки нет, вопросы можно задать в Клубе учеников (Telegram).</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q5">Как проходит разбор домашних заданий?</span></summary><p><span data-i18n="a5">На тарифах «Мини-группа» и «С наставником» — да, к урокам 5 и 7–14. В «Мини-группе» вы сдаёте задание в личном кабинете, и я разбираю его в Telegram-группе учеников. В тарифе «С наставником» разбираю ваши задания лично. На «Базовом» проверки нет, вопросы можно задать в Клубе учеников (Telegram).</span><span data-club-wrap style="display:none"><br><a data-club href="#" target="_blank" rel="noopener" style="color:#5fe1e6"><span data-i18n="faq_club">💬 Вы ученик курса — открыть Клуб в Telegram →</span></a></span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q11">Можно смотреть уроки с телефона?</span></summary><p><span data-i18n="a11">Да, с телефона и ноутбука. На один аккаунт — до 2 устройств, смотреть одновременно можно с одного.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q12">Что такое кредиты?</span></summary><p><span data-i18n="a12">Внутренняя валюта студии ALIEV AI Studio: 1 кредит = 1 сом. На них вы делаете видео прямо на сайте. Для учеников цены в студии ниже, чем для обычных клиентов.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q13">Можно передать аккаунт другу?</span></summary><p><span data-i18n="a13">Нет. Доступ только для вас: на каждом кадре урока — ваш логин и личный QR-код. При передаче доступа другим людям он закрывается без возврата денег.</span></p></details>
@@ -1147,7 +1148,8 @@ const i18n = {
     club2_t: 'Ваши ролики',
     club2_d: 'Делитесь работами и смотрите чужие.',
     club3_t: 'Новое в ИИ',
-    club3_d: 'Свежие инструменты и приёмы, когда они появляются.'
+    club3_d: 'Свежие инструменты и приёмы, когда они появляются.',
+    club_open: '💬 Открыть Клуб в Telegram', faq_club: '💬 Вы ученик курса — открыть Клуб в Telegram →'
   },
   ky: {
     nav_navigator: 'AI-навигатор', nav_moodboard: 'Мудборд', nav_studio: 'Студия',
@@ -1248,7 +1250,8 @@ const i18n = {
     club2_t: 'Сиздин роликтер',
     club2_d: 'Иштериңиз менен бөлүшүп, башкалардыкын көрүңүз.',
     club3_t: 'AIдагы жаңылыктар',
-    club3_d: 'Жаңы куралдар жана ыкмалар пайда болгондо эле.'
+    club3_d: 'Жаңы куралдар жана ыкмалар пайда болгондо эле.',
+    club_open: '💬 Клубду Telegram\'да ачуу', faq_club: '💬 Сиз курстун окуучусусуз — Клубду Telegram\'да ачуу →'
   },
   en: {
     nav_navigator: 'AI Navigator', nav_moodboard: 'Moodboard', nav_studio: 'Studio',
@@ -1349,7 +1352,8 @@ const i18n = {
     club2_t: 'Your videos',
     club2_d: 'Share your work and watch others’.',
     club3_t: 'What’s new in AI',
-    club3_d: 'Fresh tools and techniques as they appear.'
+    club3_d: 'Fresh tools and techniques as they appear.',
+    club_open: '💬 Open the Club on Telegram', faq_club: '💬 Already a student? Open the Club on Telegram →'
   }
 };
 
@@ -1686,5 +1690,13 @@ btn.disabled=false;show(j.error==='bad_phone'?'Please enter your number with cou
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="/domovoy/domovoy.js?v=8" defer></script>
+<script>
+/* Клуб ALIEV AI: ссылку знает только браузер купившего ученика (кабинет кладёт её в localStorage aal_club после проверки правилами Firestore); в коде сайта её нет */
+(function(){ var u=''; try{ u=localStorage.getItem('aal_club')||''; }catch(e){} if(!/^https:\/\/t\.me\/\+?[A-Za-z0-9_-]+$/.test(u)) return;
+  document.querySelectorAll('[data-club]').forEach(function(a){ a.href=u; });
+  document.querySelectorAll('[data-club-wrap]').forEach(function(w){ w.style.display=''; });
+  document.querySelectorAll('[data-club-nav]').forEach(function(a){ a.href=u; a.target='_blank'; a.rel='noopener'; });
+})();
+</script>
 </body>
 </html>

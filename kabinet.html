@@ -256,7 +256,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 
     if (!snap.exists()) {
       // Профиль ученика создаёт только админ
-      await signOut(auth);
+      clubForget(); await signOut(auth);
       window._loginInProgress = false;
       document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.';
       document.getElementById('btn-login-text').textContent = 'Войти';
@@ -265,14 +265,14 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 
     const data = snap.data();
     if (data.status === 'deleted') {
-      await signOut(auth);
+      clubForget(); await signOut(auth);
       window._loginInProgress = false;
       document.getElementById('btn-login-text').textContent = 'Войти';
       document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.';
       return;
     }
     if (data.status === 'blocked') {
-      await signOut(auth);
+      clubForget(); await signOut(auth);
       window._loginInProgress = false;
       document.getElementById('btn-login-text').textContent = 'Войти';
       showBlocked('blocked', data.blockReason);
@@ -289,7 +289,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
       return;
     }
     if (lr.blocked || lr.deleted) {
-      await signOut(auth);
+      clubForget(); await signOut(auth);
       window._loginInProgress = false;
       document.getElementById('btn-login-text').textContent = 'Войти';
       if (lr.deleted) { document.getElementById('loginError').textContent = 'Аккаунт не найден. Обратитесь к администратору.'; return; }
@@ -344,6 +344,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
   // ── Выход ──
   window.doLogout = async function() {
     if (window._sessionUnsub) { window._sessionUnsub(); window._sessionUnsub = null; }
+    clubForget();
     OL.clearSid();
     try { await Promise.race([signOut(auth), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
     showPage('loginPage');
@@ -438,15 +439,20 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 
   // Ссылка на клуб ALIEV AI (Telegram) — не в коде публичного сайта: лежит в Firestore private/club,
   // читают только вошедшие ученики (правила). Клуб — для всех тарифов; там же разбор ДЗ «Мини-группы».
-  async function loadClub() {
+  // 19.12 (автор): клуб только купившим курс — не бесплатный урок (free) и не DDF Staff (ddf). Ссылка кладётся в
+  // localStorage aal_club этого браузера, чтобы главная показала кнопку «Клуб» ученику; «Выйти» её стирает.
+  function clubForget() { window._clubUrl = ''; try { localStorage.removeItem('aal_club'); } catch (e) {} }
+  async function loadClub(data) {
+    if (!data || data.plan === 'free' || data.plan === 'ddf' || !((data.unlockedModules ?? 0) > 0)) { clubForget(); return; }
     try {
       const s = await getDoc(doc(db, 'private', 'club'));
       const url = s.exists() ? String(s.data().url || '') : '';
-      if (!/^https:\/\/t\.me\//.test(url)) return;
+      if (!/^https:\/\/t\.me\//.test(url)) { clubForget(); return; }
       window._clubUrl = url;
+      try { localStorage.setItem('aal_club', url); } catch (e) {}
       document.querySelectorAll('[data-club]').forEach(a => { a.href = url; a.style.display = a.tagName === 'A' && a.closest('.dash-hero-sub-fu') ? 'inline-block' : ''; });
       if (window._refreshHomework) window._refreshHomework();
-    } catch (e) { console.warn('Клуб: ссылка недоступна', e.code || e.message); }
+    } catch (e) { clubForget(); console.warn('Клуб: ссылка недоступна', e.code || e.message); }
   }
   // ── Мои устройства (лимит 2): список из students/{uid}.slots (пишет сервер), «Выйти на этом устройстве» освобождает место ──
   const DEV_T = { phone: 'Телефон', tablet: 'Планшет', pc: 'Компьютер' };
@@ -552,7 +558,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
       document.body.classList.add('kab-ddf'); if (window.KabEN) KabEN.start(); }
     else if (window.KabEN) KabEN.start();   // 19.12: кабинет на English для всех тарифов, если выбран English (RU/EN в шапке, EN-главная, ?lang=en)
     updateStudioCard(data);
-    loadClub();
+    loadClub(data);
     document.getElementById('userEmail').textContent = email;
     const wmEl = document.getElementById('userEmailWm');
     if (wmEl) wmEl.textContent = email;
