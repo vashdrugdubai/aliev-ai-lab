@@ -915,6 +915,19 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   .bnav{background:rgba(6,13,20,.95)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;border-top:1px solid rgba(255,255,255,.12)!important;z-index:90!important;isolation:isolate}
   body.has-bnav{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
 }
+/* 19.12 (автор): страница не шире окна — на ноутбуках шапка (особенно EN: длиннее слова) вылезала вправо и давала горизонтальную прокрутку; ужимаем шапку */
+@media (min-width:721px) and (max-width:1279px){
+  .top-in{gap:.8rem!important}
+  .logo-t,.logo-s{display:none!important}
+  .tabs{margin-left:.4rem!important;gap:.15rem!important}
+  .tab{font-size:14.5px!important;padding:.5rem .75rem!important}
+  .top-r{gap:.6rem!important}
+}
+@media (min-width:721px) and (max-width:980px){
+  .tab{font-size:13.5px!important;padding:.45rem .5rem!important}
+  .langs button{padding:4px 5px!important}
+}
+html,body{max-width:100%}
 /* 19.12 (автор): EN на компьютере шире 900px — две колонки: слева заголовок, подзаголовок, поиск и «From scratch»; справа вертикальное интро 9:16 целиком, скруглённые углы, тёмный фон. RU и телефон не трогаем */
 @media (min-width:901px){
   /* 19.12 (автор, правка): видео справа у самого края и на всю высоту блока, края растворены в фон градиентом (слой поверх, не mask); текст слева от края как логотип, не заходит на лицо */
