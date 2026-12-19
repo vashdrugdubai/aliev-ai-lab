@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.129';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.130';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -981,7 +981,7 @@ async function freeRoutes(req, env, D, me, path, origin, ctx) {
 export const DDF_DOMAINS = ['ddf.ae', 'dubaidutyfree.com'], DDF_CREDITS = 0, DDF_MODULES = 3, DDF_REG_IP_DAY = 60;   // общий офисный IP — лимит выше обычного
 // 19.12 (автор): ВРЕМЕННО, пока IT DDF не пропускает письма, — тестовый вход автора. Отдельная учётка (+ddf), чтобы не трогать админа
 // aybek.alliev@gmail.com. Письмо приходит в тот же ящик Gmail. УДАЛИТЬ после проверки.
-export const DDF_TEST_EMAILS = ['aybek.alliev+ddf@gmail.com'];
+export const DDF_TEST_EMAILS = [];   // 19.12 тестовый вход автора (+ddf gmail) удалён по слову автора «удаляй»
 export const isDdfMail = (e) => { const x = String(e || '').trim().toLowerCase(), m = /^[^@\s]+@([^@\s]+)$/.exec(x); return !!m && (DDF_DOMAINS.includes(m[1]) || DDF_TEST_EMAILS.includes(x)); };
 export const noGeo = (st) => !!st && (st.plan === 'ddf' || st.noGeo === true);
 export const ddfRegText = (name, email, n) => `🛍 DDF Staff: новый сотрудник\n${name || '—'} · ${email}\nВсего зарегистрировались: ${n}`;

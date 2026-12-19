@@ -1298,8 +1298,8 @@ await t('18.12/19.12 DDF Staff: только подтверждённая поч
   eq((await W.fetch(req('/ddf/register', { name: 'X Y' }, 'ddfAeSub'), env)).status, 403, 'ddf.ae.evil.io');
   eq((await W.fetch(req('/ddf/register', { name: 'X Y' }, 'ddfAeSub2'), env)).status, 403, 'поддомен ddf.ae');
   eq((await W.fetch(req('/ddf/register', { name: 'Omar K' }, 'ddfAe'), env)).status, 200, '@ddf.ae принят');
-  // временный тестовый вход автора: только +ddf, сам админский адрес и другие gmail — нет
-  eq([mod.isDdfMail('Aybek.Alliev+ddf@gmail.com'), mod.isDdfMail('aybek.alliev@gmail.com'), mod.isDdfMail('aybek.alliev+x@gmail.com'), mod.isDdfMail('a@gmail.com')], [true, false, false, false]);
+  // тестовый вход автора удалён (19.12 «удаляй»): +ddf и любые gmail — нет
+  eq([mod.isDdfMail('Aybek.Alliev+ddf@gmail.com'), mod.isDdfMail('aybek.alliev@gmail.com'), mod.isDdfMail('aybek.alliev+x@gmail.com'), mod.isDdfMail('a@gmail.com')], [false, false, false, false]);
   eq([store['students/da'].data.plan, store['students/da'].data.email], ['ddf', 'omar.k@ddf.ae']);
   eq((await W.fetch(req('/ddf/register', { name: 'Raj Kumar' }, 'ddf2'), env)).status, 200); eq(/Всего зарегистрировались: 3/.test(tg.at(-1)), true, 'счётчик 3');
   store['students/d2'].data.status = 'blocked'; eq((await W.fetch(req('/ddf/register', { name: 'Raj Kumar' }, 'ddf2'), env)).status, 403, 'отключён админом');
@@ -1543,8 +1543,7 @@ await t('19.12 DDF: ссылка входа своим письмом (Resend) �
   // общий лимит 300/сутки на всех
   { const key = Object.keys(store).find((x) => x.startsWith('rl/ddflinkall_')); store[key].data.n = mod.DDF_LINK_ALL_DAY;
     const r3 = await W.fetch(rq({ email: 'last@ddf.ae', ts: 'good' }), env); eq([r3.status, (await r3.json()).error], [503, 'mail_busy'], '300 в сутки на всех DDF'); store[key].data.n = 0; }
-  eq((await W.fetch(rq({ email: 'aybek.alliev+ddf@gmail.com', ts: 'good' }), env)).status, 200, 'тестовый адрес автора');
-  for (let i = 0; i < 2; i++) eq((await W.fetch(rq({ email: 'aybek.alliev+ddf@gmail.com', ts: 'good' }), env)).status, 200, '3 письма подряд на адрес — можно');
+  eq((await W.fetch(rq({ email: 'aybek.alliev+ddf@gmail.com', ts: 'good' }), env)).status, 403, 'тестовый адрес автора удалён');
   eq((await W.fetch(rq({ email: 'zara@ddf.ae', ts: 'err:load' }), env)).status, 200, 'виджет капчи не загрузился у человека — письмо всё равно уходит');
   eq((await W.fetch(rq({ email: 'zara@ddf.ae', ts: 'bad' }), env)).status, 403, 'поддельный токен — отказ');
   eq((await W.fetch(rq({ email: 'zara2@ddf.ae' }), env)).status, 200, 'капча вообще не загрузилась (нет токена) — письмо уходит');
