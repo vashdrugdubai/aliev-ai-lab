@@ -38,7 +38,9 @@ for v in L:
     sd = run(['ffmpeg', '-v', 'info', '-i', wav, '-af', 'silencedetect=noise=-32dB:d=0.08', '-f', 'null', '-']).stderr
     st = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', sd)]; en_ = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', sd)]
     sil = list(zip(st, en_))
-    segs, info = model.transcribe(wav, language=LANG, word_timestamps=True, initial_prompt=PROMPT, condition_on_previous_text=False, beam_size=5)
+    import wave, numpy as np
+    with wave.open(wav) as wf: pcm = np.frombuffer(wf.readframes(wf.getnframes()), np.int16).astype(np.float32) / 32768.0
+    segs, info = model.transcribe(pcm, language=LANG, word_timestamps=True, initial_prompt=PROMPT, condition_on_previous_text=False, beam_size=5)
     words = []
     tr.append(f"\n===== {name} «{v['title']}» guid {v['guid']} (звук {dur.get('audio', 0):.1f} с, видео {dur.get('video', 0):.1f} с)")
     for s in segs:
