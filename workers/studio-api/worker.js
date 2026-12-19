@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.124';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.125';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -627,6 +627,68 @@ async function authHuman(env, D, me, req, origin) {
   if (fresh) await botCount(env, D, 'reg', req, (n) => `${n} регистраций с одного IP за час (последняя: ${me.email || me.uid})`);
   if (!(await D.get(`bot_human/${me.uid}`).catch(() => null))) await D.commit([upd(`bot_human/${me.uid}`, { at: new Date(), ip: await ipHash(ip), fresh: !!fresh })]);
   return json(200, { ok: true }, origin);
+}
+/* ───────── 19.12 (просьба автора): защита от подбора пароля в кабинете ─────────
+   Кабинет входит логином/паролем через POST /auth/pwlogin: сервер сам проверяет пароль в Firebase и отдаёт одноразовый вход (custom token).
+   Неверные пароли считаем на логин и на IP за 15 мин: после 3 — следующая попытка только с капчей «я не робот»,
+   после 10 — вход закрыт на 15 мин (и для этого логина, и для этого IP) + Telegram. Удачный вход обнуляет счёт логина. */
+export const PWF = { cap: 3, lock: 10, win: 900 };
+const PW_DOMS = ['alievai.com', 'alievacademy.com'];
+async function pwfGet(D, kind, who) {
+  const id = `rl/pwf_${kind}_${await ipHash(String(who))}`, d = (await D.get(id).catch(() => null))?.data || {}, now = Date.now();
+  const first = Date.parse(d.first) || 0, lockUntil = Date.parse(d.lockUntil) || 0, live = first && now - first < PWF.win * 1000;
+  return { id, n: live ? Number(d.n || 0) : 0, first: live ? first : 0, lockUntil: lockUntil > now ? lockUntil : 0, had: !!d.n };
+}
+export function pwfNext(c, now = Date.now()) {   // запись после неверного пароля
+  const n = c.n + 1, first = c.first || now, lockUntil = n >= PWF.lock ? now + PWF.win * 1000 : c.lockUntil;
+  return { n, first: new Date(first), lockUntil: lockUntil ? new Date(lockUntil) : null, exp: new Date(Math.max(first + PWF.win * 1000, lockUntil || 0) + 3600e3) };
+}
+async function pwCheck(email, password) {   // {uid} | {bad:true} | {many:true} | {disabled:true} | {err}
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${WEB_API_KEY}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: false }) });
+  const j = await r.json().catch(() => ({}));
+  if (r.ok && j.localId) return { uid: j.localId };
+  const m = String(j.error?.message || r.status);
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m)) return { bad: true };
+  if (/TOO_MANY_ATTEMPTS/.test(m)) return { many: true };
+  if (/USER_DISABLED/.test(m)) return { disabled: true };
+  return { err: m.slice(0, 80) };
+}
+async function customTok(sa, uid) {
+  const now = Math.floor(Date.now() / 1000);
+  return saSign(sa, { iss: sa.client_email, sub: sa.client_email, aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600, uid });
+}
+async function authPw(env, D, req, origin) {
+  const b = await req.json().catch(() => ({}));
+  let login = String(b.login || '').trim().toLowerCase().slice(0, 120); const password = String(b.password || '');
+  if (!login || !password || password.length > 128 || /\s/.test(login)) return json(400, { error: 'bad' }, origin);
+  const ip = clientIp(req), key = login.replace(/@(alievai|alievacademy)\.com$/, '');   // имя и имя@домен — один логин
+  const [cl, ci] = await Promise.all([pwfGet(D, 'l', key), pwfGet(D, 'i', ip)]);
+  const lockUntil = Math.max(cl.lockUntil, ci.lockUntil);
+  if (lockUntil) return json(429, { error: 'locked', wait: Math.ceil((lockUntil - Date.now()) / 1000) }, origin);
+  const capNeed = Math.max(cl.n, ci.n) >= PWF.cap;
+  if (capNeed) {
+    const v = await tsVerify(env, b.ts, req);
+    if (!v.ok) { try { await botCount(env, D, 'tsfail', req, (n) => `${n} провал(ов) проверки «я не робот» за час (вход паролем, ${v.code})`); } catch (e) {} return json(403, { error: 'captcha', code: v.code }, origin); }
+    if (!v.off) await tsOkMark(D, 'вход паролем');
+  }
+  // только имя → пробуем домены (сначала тот, с которым уже входили)
+  let doms = [null];
+  if (!login.includes('@')) { const d = String(b.dom || ''); doms = PW_DOMS.includes(d) ? [d, ...PW_DOMS.filter((x) => x !== d)] : PW_DOMS.slice(); }
+  let res = null, dom = null;
+  for (const d of doms) { res = await pwCheck(d ? login + '@' + d : login, password); dom = d; if (!res.bad) break; }
+  if (res.uid) {
+    if (cl.had) await D.commit([del(cl.id)]).catch(() => {});
+    return json(200, { token: await customTok(JSON.parse(env.FIREBASE_SA), res.uid), dom }, origin);
+  }
+  if (res.many) return json(429, { error: 'firebase_many' }, origin);
+  if (res.disabled) return json(403, { error: 'disabled' }, origin);
+  if (!res.bad) return json(502, { error: 'check', msg: res.err }, origin);
+  const now = Date.now(), nl = pwfNext(cl, now), ni = pwfNext(ci, now);
+  await D.commit([upd(cl.id, nl), upd(ci.id, ni)]).catch((e) => console.log('pwf', e.message));
+  const n = Math.max(nl.n, ni.n);
+  if (n >= PWF.lock) await botAlert(env, D, 'pwlock', req, `${n} неверных паролей за 15 мин (${nl.n >= PWF.lock ? 'логин ' + key : 'разные логины с одного IP, последний ' + key}) — вход в кабинет закрыт на 15 мин`).catch(() => {});
+  return json(401, { error: 'wrong', captcha: n >= PWF.cap, locked: n >= PWF.lock, wait: n >= PWF.lock ? PWF.win : 0 }, origin);
 }
 // cron раз в час: стираем просроченные окна лимитов
 async function rlCleanTick(D) {
@@ -2946,6 +3008,9 @@ export default {
     if (req.method === 'POST' && path === '/assistant') {
       if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
       try { return await dmvRoute(req, env, await getDb(), origin); } catch (e) { console.log('dmv', e.message); return json(500, { error: 'server', wa: 1 }, origin); }
+    }
+    if (req.method === 'POST' && path === '/auth/pwlogin') {   // 19.12: вход в кабинет паролем через сервер (счёт неверных паролей)
+      try { return await authPw(env, await getDb(), req, origin); } catch (e) { console.log('pw', e.message); return json(500, { error: 'server' }, origin); }
     }
     if (req.method === 'POST' && path.startsWith('/ktest/')) {   // автопроверка кабинета из GitHub Actions (OIDC), без Origin
       try { return await ktRoutes(req, env, await getDb(), path, origin, ctx); } catch (e) { console.log('ktest', e.message); return json(500, { error: 'server', msg: String(e.message).slice(0, 120) }, origin); }

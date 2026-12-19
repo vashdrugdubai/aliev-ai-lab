@@ -52,6 +52,9 @@ const r2Bytes = async (k) => { const x = r2.m.get(k); return x ? new Uint8Array(
 globalThis.fetch = async (url, opt = {}) => {
   url = String(url);
   if (url.startsWith('https://raw.githubusercontent.com/vashdrugdubai/aliev-ai-lab/')) { const f = probeFiles[url.split('/').pop()]; return f ? Response.json(f) : new Response('?', { status: 404 }); }
+  if (url.includes('/accounts:signInWithPassword?key=')) { const b = JSON.parse(opt.body); (calls.pw ||= []).push(b.email);
+    const U = { 'aigerim@alievai.com': ['Pass1234', 's1'], 'old@alievacademy.com': ['Old12345', 's2'] }[b.email];
+    return U && U[0] === b.password ? Response.json({ localId: U[1] }) : Response.json({ error: { message: U ? 'INVALID_LOGIN_CREDENTIALS' : 'EMAIL_NOT_FOUND' } }, { status: 400 }); }
   if (url.includes('/accounts:lookup?key=')) { const t = JSON.parse(opt.body).idToken; return TOKENS[t] ? Response.json({ users: [TOKENS[t]] }) : Response.json({}, { status: 400 }); }
   if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') { const tk = opt.body.get('response'); (calls.ts ||= []).push({ tk, ip: opt.body.get('remoteip') });
     return Response.json(tk === 'good' ? { success: true, hostname: 'alievai.com' } : tk === 'evil' ? { success: true, hostname: 'evil.example' } : { success: false, 'error-codes': ['invalid-input-response'] }); }
@@ -1470,6 +1473,34 @@ await t('19.12 DDF: кредиты больше не даём — один ра�
   eq(/Anna Smith · anna@dubaidutyfree.com — начислено 100, сейчас 60 \(потрачено 40\)/.test(tg.at(-1)), true, 'TG список');
   const n = tg.length; eq(await mod.ddfCreditsReportTick(env, D), null, 'второй раз не шлёт'); eq(tg.length, n);
   eq(mod.ddfCreditsText({ total: 3, rows: [] }), '🛍 DDF Staff: 100 кредитов больше не начисляем. Сотрудников DDF: 3, кредиты ранее не получал никто.');
+});
+await t('19.12 вход паролем через сервер: после 3 неверных — капча, после 10 — блок 15 мин + Telegram', async () => {
+  const rq = (body, ip = '7.7.7.7') => new Request('https://studio.example/auth/pwlogin', { method: 'POST', headers: { Origin: O, 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body: JSON.stringify(body) });
+  const go = async (b, ip) => { const r = await W.fetch(rq(b, ip), env); return { s: r.status, j: await r.json() }; };
+  reset({ TURNSTILE_SECRET: 's' });
+  { const r = await go({ login: 'aigerim', password: 'Pass1234' }); eq(r.s, 200); eq(typeof r.j.token, 'string'); eq(r.j.dom, 'alievai.com');
+    eq(JSON.parse(Buffer.from(r.j.token.split('.')[1], 'base64url')).uid, 's1', 'custom token на uid ученика'); }
+  { const r = await go({ login: 'old', password: 'Old12345' }); eq([r.s, r.j.dom], [200, 'alievacademy.com'], 'старый домен'); }
+  for (let i = 1; i <= 3; i++) { const r = await go({ login: 'aigerim', password: 'x' + i }); eq([r.s, r.j.error, r.j.captcha], [401, 'wrong', i >= 3]); }
+  { const r = await go({ login: 'aigerim', password: 'Pass1234' }); eq([r.s, r.j.error], [403, 'captcha'], '4-я попытка без капчи — нет'); }
+  { const r = await go({ login: 'aigerim@alievai.com', password: 'Pass1234', ts: 'bad' }); eq(r.s, 403, 'плохая капча; логин с доменом = тот же'); }
+  { const r = await go({ login: 'aigerim', password: 'Pass1234', ts: 'good' }); eq(r.s, 200, 'с капчей и верным паролем'); }
+  { const r = await go({ login: 'aigerim', password: 'Pass1234' }, '8.8.8.8'); eq(r.s, 200, 'удачный вход обнулил счёт логина'); }
+  // 10 неверных → блок и TG
+  reset({ TURNSTILE_SECRET: 's' });
+  for (let i = 1; i <= 10; i++) { const r = await go({ login: 'aigerim', password: 'bad', ts: 'good' }); eq(r.s, 401); if (i === 10) eq(r.j.locked, true); }
+  eq(tg.filter((x) => /неверных паролей.*логин aigerim.*закрыт на 15 мин/.test(x)).length, 1, 'Telegram');
+  { const n = calls.pw.length, r = await go({ login: 'aigerim', password: 'Pass1234', ts: 'good' }); eq([r.s, r.j.error], [429, 'locked']); eq(r.j.wait > 800, true); eq(calls.pw.length, n, 'при блоке пароль даже не проверяем'); }
+  { const r = await go({ login: 'aigerim', password: 'Pass1234', ts: 'good' }, '1.2.3.4'); eq(r.s, 429, 'логин закрыт и с другого IP'); }
+  // перебор разных логинов с одного IP
+  reset({ TURNSTILE_SECRET: 's' });
+  for (let i = 1; i <= 10; i++) await go({ login: 'user' + i, password: 'bad', ts: 'good' }, '3.3.3.3');
+  { const r = await go({ login: 'old', password: 'Old12345', ts: 'good' }, '3.3.3.3'); eq(r.s, 429, 'IP закрыт'); }
+  { const r = await go({ login: 'old', password: 'Old12345' }, '4.4.4.4'); eq(r.s, 200, 'другой IP, другой логин — можно'); }
+  // окно 15 мин истекло — счёт заново
+  { const k = Object.keys(store).find((x) => x.startsWith('rl/pwf_i_')); store[k].data.first = new Date(Date.now() - 20 * 60e3).toISOString(); store[k].data.lockUntil = new Date(Date.now() - 60e3).toISOString();
+    const r = await go({ login: 'old', password: 'Old12345' }, '3.3.3.3'); eq(r.s, 200, 'через 15 мин'); }
+  eq((await go({ login: '', password: 'x' })).s, 400);
 });
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
