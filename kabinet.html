@@ -2596,6 +2596,21 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
         player.on('pause', () => { playing = false; zonesOn(true); });
         player.on('seeked', () => zonesOn(true));
         player.on('ended', () => { playing = false; });
+        // 19.12: сторож зависаний. Если сеть/CDN не отдала кусок видео (Safari/iPhone: fragLoadError), плеер Bunny встаёт
+        // или откатывается в 0:00. Видео «играет», но время не идёт 4 с — подталкиваем на то же место; откат в начало — возвращаем.
+        let wdLast = -1, wdT = Date.now(), wdGood = 0, wdN = 0;
+        player.on('timeupdate', (t) => { const s = t && t.seconds || 0;
+          if (s < 1 && wdGood > 15 && playing && dur && wdGood < dur - 5) { try { player.setCurrentTime(wdGood); } catch (e) {} return; }
+          if (Math.abs(s - wdLast) > 0.05) { wdLast = s; wdT = Date.now(); if (s > 1) wdGood = s; } });
+        player.on('seeked', () => { wdT = Date.now(); });
+        player.on('pause', () => { wdT = Date.now(); });
+        clearInterval(window._wdTimer);
+        window._wdTimer = setInterval(() => {
+          if (!iframe.isConnected) { clearInterval(window._wdTimer); return; }
+          if (!playing || document.hidden || Date.now() - wdT < 4000 || (dur && wdLast >= dur - 1)) return;
+          wdT = Date.now(); wdN++;
+          try { player.setCurrentTime(Math.max(0, (wdGood || wdLast) + 0.1)); player.play(); } catch (e) {}
+        }, 1000);
       });
     });
   }
@@ -2670,7 +2685,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
       // 19.12: в Safari (iPhone, iPad, Mac) — родной HLS: через hls.js звук там заикается на стыках кусков видео
       const NATIVE_HLS = /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|Chromium|Edg|FxiOS|Firefox|Android/.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent);
       const f = document.createElement('iframe');
-      f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(vid)}?autoplay=false&preload=true&responsive=true&playsinline=true&disableIosPlayer=true&disableAirPlay=true${NATIVE_HLS ? '' : '&nativeHls=off'}${en && !l.videoEn ? '&captions=en' : ''}`;
+      f.src = `https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.libraryId)}/${encodeURIComponent(vid)}?autoplay=false&preload=true&responsive=true&playsinline=true&disableIosPlayer=true&disableAirPlay=true&levelCap=true${NATIVE_HLS ? '' : '&nativeHls=off'}${en && !l.videoEn ? '&captions=en' : ''}`;
       // Полноэкранный режим делаем у контейнера (кнопка ⛶), чтобы водяной знак оставался поверх видео
       // Без picture-in-picture и fullscreen в allow и без allowfullscreen: плеер не может сам уйти в полный экран
       // или «картинку в картинке» (там водяного знака нет). iPhone: playsinline + disableIosPlayer — без нативного плеера iOS.
