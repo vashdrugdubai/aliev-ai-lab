@@ -153,10 +153,10 @@ input.bad{border-color:var(--bad)}
 <script src="/guard.js?v=3"></script>
 <script type="module">
 /* DDF Staff (18.12): вход по ссылке на рабочую почту (Firebase email link, без пароля).
-   1) имя + почта @ddf.ae или @dubaidutyfree.com → сервер POST /ddf/link (своё письмо, Resend), запасной путь — sendSignInLinkToEmail (ссылка ведёт обратно сюда);
+   1) имя + почта @ddf.ae или @dubaidutyfree.com → сервер POST /ddf/link (своё письмо, Resend), без запасного пути через Firebase (ссылка ведёт обратно сюда);
    2) по ссылке: signInWithEmailLink → сервер POST /ddf/register (проверяет подтверждённую почту и домен, создаёт тариф ddf) → кабинет на English. */
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getAuth, isSignInWithEmailLink, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 const API = 'https://api.alievai.com', DOMAINS = ['ddf.ae', 'dubaidutyfree.com'];   // 19.12 (автор): основной домен DDF — @ddf.ae
 const CFG = { apiKey: 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs', authDomain: 'aliev-ai-lab.firebaseapp.com', projectId: 'aliev-ai-lab',
   storageBucket: 'aliev-ai-lab.firebasestorage.app', messagingSenderId: '719055180114', appId: '1:719055180114:web:c0eff9d99e0386ceed6a8b' };
@@ -165,6 +165,8 @@ const $ = (id) => document.getElementById(id);
 const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
 const TEST = ['aybek.alliev+ddf@gmail.com'];   // 19.12 ВРЕМЕННО: тестовый вход автора, пока IT DDF не пропускает письма. УДАЛИТЬ после проверки (и на сервере DDF_TEST_EMAILS)
 const isDdf = (e) => { const x = String(e || '').trim().toLowerCase(), m = /^[^@\s]+@([^@\s]+)$/.exec(x); return !!m && (DOMAINS.includes(m[1]) || TEST.includes(x)); };
+// письма со ссылкой — только на @ddf.ae (+ тестовый адрес автора), 19.12 решение автора
+const isLinkMail = (e) => { const x = String(e || '').trim().toLowerCase(); return /^[^@\s]+@ddf\.ae$/.test(x) || TEST.includes(x); };
 const cleanName = (v) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 const MSG = {
   name: 'Please enter your full name.', mail: 'Please enter your work email.', domain: 'This page is only for Dubai Duty Free staff: use your DDF work email (@ddf.ae).',
@@ -185,7 +187,7 @@ async function sendLink(name, mail, errEl, btn, label) {
   busy(btn, true, label);
   try {
     // 19.12: письмо шлёт наш сервер (Resend, от noreply@alievai.com, ссылка сразу на alievai.com/ddf).
-    // Firebase-письмо — только если у сервера нет ключа Resend (mail_off). Сбой Resend/Firebase — честное «Email service busy»; «Too many» — только наш лимит
+    // Письмо ВСЕГДА через наш сервер (Resend), Firebase-письма не шлём (19.12 автор). Любой сбой — «Email service busy»; «Too many» — только наш лимит
     let r, j;
     try {
       const ask = async () => { const ts = window.AALGuard ? await window.AALGuard.token('ddf').catch((e) => 'err:' + String(e && e.message || e).slice(0, 20)) : 'err:noguard';
@@ -194,11 +196,10 @@ async function sendLink(name, mail, errEl, btn, label) {
       [r, j] = await ask();
       if (r.status === 403 && j.error === 'bot') [r, j] = await ask();   // капча не успела — ещё раз со свежим токеном
     } catch (e) { errEl.textContent = MSG.net; busy(btn, false, label); return; }
-    if (r.status !== 200 && !(r.status === 503 && j.error === 'mail_off')) {
+    if (r.status !== 200) {
       errEl.textContent = j.error === 'not_ddf' ? MSG.domain + ' (' + mail + ')' : j.error === 'too_many' ? (j.wait > 10 ? MSG.many.replace('10 minutes', 'until tomorrow') : MSG.many) : j.error === 'bot' ? MSG.bot : r.status >= 500 ? MSG.busy : MSG.server;
       busy(btn, false, label); return;
     }
-    if (r.status !== 200) await sendSignInLinkToEmail(auth, mail, { url: linkUrl(), handleCodeInApp: true });
     ls.set('ddfEmail', mail); ls.set('ddfName', name); lastSent = Date.now();
     $('sMail').textContent = mail; show('stSent'); tickAgain();
   } catch (e) {
@@ -214,10 +215,10 @@ function tickAgain() {
 }
 $('dGo').onclick = () => {
   const name = cleanName($('dName').value), mail = $('dMail').value.trim().toLowerCase(), err = $('dErr');
-  $('dName').classList.toggle('bad', name.length < 2); $('dMail').classList.toggle('bad', !isDdf(mail));
+  $('dName').classList.toggle('bad', name.length < 2); $('dMail').classList.toggle('bad', !isLinkMail(mail));
   if (name.length < 2) { err.textContent = MSG.name; $('dName').focus(); return; }
   if (!mail) { err.textContent = MSG.mail; $('dMail').focus(); return; }
-  if (!isDdf(mail)) { err.textContent = MSG.domain + ' (' + mail + ')'; $('dMail').focus(); return; }
+  if (!isLinkMail(mail)) { err.textContent = MSG.domain + ' (' + mail + ')'; $('dMail').focus(); return; }
   sendLink(name, mail, err, $('dGo'), 'Send me a login link');
 };
 ['dName', 'dMail'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('dGo').click(); }));
