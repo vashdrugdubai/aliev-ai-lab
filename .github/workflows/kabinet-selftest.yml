@@ -54,6 +54,15 @@ jobs:
         if: always() && github.event_name == 'push' && hashFiles('.github/selftest/devplus-check.json') != ''
         uses: actions/upload-artifact@v4
         with: { name: devplus-shots, path: .github/selftest/shots, retention-days: 7, if-no-files-found: ignore }
+      - name: Путь нового ученика на iPhone, RU и EN (по запросу файлом .github/selftest/put-check.json)
+        if: github.event_name == 'push' && hashFiles('.github/selftest/put-check.json') != ''
+        continue-on-error: true
+        working-directory: .github/selftest
+        run: node put.mjs
+      - name: Скрины «Путь нового ученика»
+        if: always() && github.event_name == 'push' && hashFiles('.github/selftest/put-check.json') != ''
+        uses: actions/upload-artifact@v4
+        with: { name: put-shots, path: .github/selftest/shots/put-*, retention-days: 7, if-no-files-found: ignore }
       - name: Замер скорости переходов (по кнопке perf=1)
         if: github.event_name == 'workflow_dispatch' && inputs.perf == '1'
         continue-on-error: true
