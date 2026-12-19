@@ -2557,6 +2557,8 @@ function tplMatch(x, q){
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
 let vObs = null, pObs = null;
+// 19.12 (автор: шаблоны < 1 с): обложки карточек — маленькие WebP (360 px, ~10 КБ вместо ~35 КБ jpg), рядом с jpg
+const pWebp = u => /^(tpl\/|\.\.\/previews\/(ar|ex)\/)[^/]+\.jpg$/.test(u || '') ? u.replace(/\.jpg$/, '.webp') : u;
 let rvObs = null;
 function reveal(root){ // мягкое появление карточек: по очереди в пределах ряда, только transform/opacity (60 fps)
   const els = [...root.querySelectorAll('.rv:not(.in)')];
@@ -2585,16 +2587,18 @@ function wireVideos(root){
     c.addEventListener('mouseenter', () => { if (!v.src) v.src = v.dataset.src; v.currentTime = 0; v.play().catch(()=>{}); });
   });
   // 18.12 скорость: обложки карточек грузим только рядом с экраном (раньше все ~60 картинок сразу, даже на «Балансе»)
-  const pv = [...root.querySelectorAll('video[data-poster]:not([poster])')].filter(v => { const st = v.closest('#pop.strip'); if (st && [...st.children].indexOf(v.closest('.vt')) < 5 && root.offsetParent) { v.poster = v.dataset.poster; return false; } return true; });
-  if (!('IntersectionObserver' in window)) pv.forEach(v => { v.poster = v.dataset.poster; });
-  else { if (!pObs) pObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.poster = e.target.dataset.poster; pObs.unobserve(e.target); } }), {rootMargin:'900px'}); pv.forEach(v => pObs.observe(v)); }
+  const pv = [...root.querySelectorAll('video[data-poster]:not([poster])')].filter(v => { const st = v.closest('#pop.strip'); if (st && [...st.children].indexOf(v.closest('.vt')) < 5 && root.offsetParent) { v.poster = pWebp(v.dataset.poster); return false; } return true; });
+  if (!('IntersectionObserver' in window)) pv.forEach(v => { v.poster = pWebp(v.dataset.poster); });
+  else { if (!pObs) pObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.poster = pWebp(e.target.dataset.poster); pObs.unobserve(e.target); } }), {rootMargin:'900px'}); pv.forEach(v => pObs.observe(v)); }
   const vids = [...root.querySelectorAll('video[data-src]')].filter(v => !v.closest('#pop.strip'));
   if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src; v.play().catch(()=>{}); }); return; }
   // телефон: играет только то, что реально видно (≥60 % карточки), остальное на паузе и не грузится
   if (!vObs) vObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
     if (e.isIntersecting && e.intersectionRatio >= (TOUCH ? .6 : 0)) { if (!v.src) v.src = v.dataset.src; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }),
     TOUCH ? {threshold:[0, .6, 1]} : {rootMargin:'120px'});
-  vids.forEach(v => vObs.observe(v));
+  // 19.12: первые 1,2 с после открытия — только обложки (ролики не отбирают у них интернет), потом ролики у экрана
+  const startV = () => vids.forEach(v => vObs.observe(v));
+  if (window._vReady) startV(); else setTimeout(() => { window._vReady = 1; startV(); }, 1200);
   if (root.querySelector('#pop.strip')) Carousel.init($('pop'));
 }
 const TOUCH = matchMedia('(hover: none)').matches;
@@ -2679,9 +2683,14 @@ function trendCard(x){
   const v = TREND ? (TREND.views[x.id] || 0) : 0, u = TREND ? (TREND.uses[x.id] || 0) : 0;
   return vCard(x).replace('<div class="bdg">', `${v||u?`<span class="vst">${v?'👁 '+cnum(v):''}${v&&u?' · ':''}${u?'✦ '+cnum(u):''}</span>`:''}<button class="repb" onclick="event.stopPropagation();useTpl('${x.id}')"><span class="rpi">✦</span>${esc(t('rep_b'))}<span class="rpa">→</span></button><div class="bdg">`);
 }
+// 19.12: «В тренде» и работы учеников — сразу из прошлого раза (localStorage), с сервера обновляем в фоне; перерисовка только если изменилось
+function homeCache(){ try { const c = JSON.parse(localStorage.getItem('st_home') || 'null'); if (c) { if (c.tr) TREND = c.tr; if (c.sh) SHOW = c.sh; } } catch (e) {} }
 async function loadHomeData(){
-  try { const r = await fetch(STUDIO_PUB + '/public/trending'); if (r.ok) { const j = await r.json(); TREND = { views: j.views || {}, uses: j.uses || {} }; renderTpls(); } } catch (e) {}
-  try { const r = await fetch(STUDIO_PUB + '/public/showcase'); if (r.ok) { SHOW = (await r.json()).list || []; renderShow(); } } catch (e) {}
+  const tr0 = JSON.stringify(TREND), sh0 = JSON.stringify(SHOW);
+  const [a, b] = await Promise.all([fetch(STUDIO_PUB + '/public/trending').then(r => r.ok ? r.json() : null).catch(() => null), fetch(STUDIO_PUB + '/public/showcase').then(r => r.ok ? r.json() : null).catch(() => null)]);
+  if (a) { TREND = { views: a.views || {}, uses: a.uses || {} }; if (JSON.stringify(TREND) !== tr0) renderTpls(); }
+  if (b) { SHOW = b.list || []; if (JSON.stringify(SHOW) !== sh0) renderShow(); }
+  try { localStorage.setItem('st_home', JSON.stringify({ tr: TREND, sh: SHOW })); } catch (e) {}
 }
 function renderShow(){
   const sec = $('showSec'); if (!sec) return;
@@ -2817,10 +2826,10 @@ function go(v, anchor){
 let GUEST = false;
 const AU = { reg: false, pend: null };
 const INAPP = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent);
-function showGuest(){
+function showGuest(light){
   auBusy(false);
   GUEST = true; S.balReady = true; document.body.classList.add('guest');
-  S.bal = 0; S.lib = []; S.hist = []; renderAll();
+  S.bal = 0; S.lib = []; S.hist = []; if (light) { renderBal(); renderBalance(); } else renderAll();   // light: сразу при открытии — всё уже нарисовано renderAll() при загрузке
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.add('has-bnav');
   if (/^#\/./.test(location.hash)) route(); else go('home');
 }
@@ -3047,6 +3056,7 @@ window.doLogin = window.doLogout = () => {};
 
 const saved = (()=>{ try{ return localStorage.getItem('lang'); }catch(e){ return null; } })();
 setLang(['ru','ky','en'].includes(saved) ? saved : 'ru');   // 15.12 решение автора: по умолчанию RU (аудитория СНГ)
+homeCache();
 renderAll();
 loadHomeData();   // «В тренде» и «Работы учеников» с сервера (публично, без входа)
 
@@ -3108,7 +3118,9 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
     rq.onsuccess = () => { const db = rq.result; try { const g = db.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').get(AKEY);
       g.onsuccess = () => { res((g.result && g.result.value) || null); db.close(); }; g.onerror = () => { res(null); db.close(); }; } catch (e) { try { db.close(); } catch (x) {} res(null); } };
   } catch (e) { res(null); } });
-  try { const ls = JSON.parse(localStorage.getItem(AKEY) || 'null'); if (ls) earlyApp(ls); else idbUser().then((u) => { try { earlyApp(u); } catch (e) {} }); } catch (e) {}
+  // 19.12 (автор: шаблоны < 1 с): входа в этом браузере нет — сразу гостевая студия (шаблоны, цены), Firebase проверяет следом
+  const earlyGuest = () => { if (window._authSeen || window._earlyApp || window._earlyGuest) return; window._earlyGuest = true; settled = true; showGuest(true); };
+  try { const ls = JSON.parse(localStorage.getItem(AKEY) || 'null'); if (ls) earlyApp(ls); else idbUser().then((u) => { try { if (u) earlyApp(u); else earlyGuest(); } catch (e) {} }); } catch (e) {}
   try {
     const [{ initializeApp }, A] = await Promise.all([
       import("./fb/firebase-app.js"),
@@ -3124,7 +3136,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
       try {
         window._authSeen = true;
         if (window._earlyApp && (!u || u.uid !== window._earlyApp)) { window._earlyApp = null; S.balReady = false; }   // сохранённый вход оказался недействителен
-        if (!u) { settled = true; return showGuest(); }   // 14.12: без входа — студия открыта для просмотра
+        if (!u) { settled = true; if (window._earlyGuest && GUEST) return; return showGuest(); }   // 14.12: без входа — студия открыта для просмотра (19.12: уже показана — не перерисовываем)
         setStep(4);
         const isAdmin = ADMIN_EMAILS.includes(String(u.email || '').toLowerCase());
         // 15.12 защита от ботов: после входа/регистрации — невидимая проверка «я не робот» + лимит 10 входов за 10 мин
