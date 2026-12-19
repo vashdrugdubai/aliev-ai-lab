@@ -4,6 +4,9 @@
 <style id="kosmos">/* общий космический фон, исходник /kosmos.css */html[data-kf]{--kf-img:url(/bg/kurs.webp);--kf-dim:.3;background:#000}html[data-kf=studio]{--kf-img:url(/bg/studio.webp);--kf-dim:.12}html[data-kf=calm]{--kf-img:url(/bg/calm.webp)}@media (orientation:portrait){html[data-kf]{--kf-img:url(/bg/kurs-v.webp)}html[data-kf=studio]{--kf-img:url(/bg/studio-v.webp)}html[data-kf=calm]{--kf-img:url(/bg/calm-v.webp)}}html[data-kf] body{background:transparent!important}html[data-kf] body::before,html[data-kf] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}html[data-kf] body::before{background:#000 var(--kf-img) center/cover no-repeat}html[data-kf] body::after{background:rgba(0,0,0,var(--kf-dim))}html[data-kf]:not(.kf-on) body::before{background-image:none}html[data-kf].kf-dim{--kf-dim:.7}html[data-kf] .about,html[data-kf] .works,html[data-kf] .program,html[data-kf] .club,html[data-kf] .author,html[data-kf] .plans,html[data-kf] .faq,html[data-kf] footer,html[data-kf] .story{background:transparent}html[data-kf] .story-bg{display:none}html[data-kf] .page,html[data-kf] #dashboardPage{background:transparent!important}html[data-kf]:has(#coursePage.active){--kf-img:url(/bg/calm.webp);--kf-dim:.7}html[data-kf]:has(#loginPage.active),html[data-kf]:has(#welcomePage.active),html[data-kf]:has(#blockedPage.active),html[data-kf]:has(#inappPage.active){--kf-dim:.7}@media (orientation:portrait){html[data-kf]:has(#coursePage.active){--kf-img:url(/bg/calm-v.webp)}}html[data-kf=studio]:has(#v-home.hidden){--kf-img:url(/bg/calm.webp);--kf-dim:.7}@media (orientation:portrait){html[data-kf=studio]:has(#v-home.hidden){--kf-img:url(/bg/calm-v.webp)}}html[data-kf] .hero{background:transparent}html[data-kf] .hero:not(.hero-en-pc)+.story{background:linear-gradient(180deg,#000 0,rgba(0,0,0,0) 280px)}@media (min-width:901px){html[data-kf] .hero.hero-en-pc .hero-media{-webkit-mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55)),linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55)),linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%);mask-composite:intersect}html[data-kf] .hero.hero-en-pc .hero-media::after{display:none}html[data-kf=studio] .welv:not(.wel-en-pc){-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 17%,#000 83%,transparent 100%),linear-gradient(180deg,transparent 0,#000 15%,#000 70%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 17%,#000 83%,transparent 100%),linear-gradient(180deg,transparent 0,#000 15%,#000 70%,transparent 100%);mask-composite:intersect}html[data-kf=studio] .welv:not(.wel-en-pc)::after{background:none!important}html[data-kf=studio] .welv.wel-en-pc{-webkit-mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55)),linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55)),linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%);mask-composite:intersect}html[data-kf=studio] .welv.wel-en-pc::after{display:none!important}}@media (max-width:900px){html[data-kf=studio] .welv+.home-hero{background:linear-gradient(180deg,rgb(6,13,20) 0,rgb(6,13,20) 55%,rgba(6,13,20,0) 100%)}}</style><script>(function(){function on(){requestAnimationFrame(function(){setTimeout(function(){document.documentElement.classList.add("kf-on")},60)})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",on);else on()})()</script>
 <script>/* красивый адрес без .html */if(/\.html$/.test(location.pathname))history.replaceState(null,"",location.pathname.replace(/\.html$/,"")+location.search+location.hash);</script>
 <meta charset="UTF-8">
+<script>/* 19.12 (автор): открыли ссылку из письма — сразу «Signing you in…», форма отправки ссылки не мелькает */
+if(/[?&]oobCode=/.test(location.search))document.documentElement.classList.add('ddf-link');</script>
+<style>html.ddf-link #stForm{display:none!important}html.ddf-link #stBusy{display:block!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- Бесплатный доступ сотрудникам Dubai Duty Free (решение автора 18.12). В поиск не попадает: noindex, нет в sitemap. -->
 <meta name="robots" content="noindex, nofollow">
@@ -180,7 +183,7 @@ const MSG = {
   quota: 'Sign-in emails are temporarily unavailable. Please try again in an hour or message us on WhatsApp.',
   bot: 'Could not confirm you are not a robot. Refresh the page and try again.', server: 'Something went wrong. Please try again in a minute.'
 };
-function show(st) { ['stForm', 'stSent', 'stConfirm', 'stBusy'].forEach((s) => { $(s).hidden = s !== st; }); if (st !== 'stForm') { const r = $('card').getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) $('card').scrollIntoView({ block: 'center' }); } }
+function show(st) { document.documentElement.classList.remove('ddf-link'); ['stForm', 'stSent', 'stConfirm', 'stBusy'].forEach((s) => { $(s).hidden = s !== st; }); if (st !== 'stForm') { const r = $('card').getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) $('card').scrollIntoView({ block: 'center' }); } }
 // 19.12: кнопка сразу показывает «Sending…» (со спиннером), пока ждём капчу и сервер
 function busy(btn, on, text) { btn.disabled = on; btn.innerHTML = on ? '<span class="spin"></span> Sending…' : text; }
 // капча и сервер не могут держать кнопку вечно: капча максимум 12 с (сервер пускает и без неё — err:*), запрос 20 с
@@ -306,18 +309,22 @@ async function register(user, name) {
     window._loginInProgress = false; show('stForm'); $('dErr').textContent = MSG.net;
   }
 }
+// 19.12 (автор): ссылка открылась в другом браузере — спрашиваем ОДИН раз: почту (и имя — только новому сотруднику без имени).
+// Имя и «новый ли» сервер кладёт в ссылку (&n=, &new=1), поэтому второго вопроса про имя после входа нет.
+const LQ = new URLSearchParams(location.search), linkName = cleanName(LQ.get('n') || ''), linkNew = LQ.get('new') === '1';
 if (isSignInWithEmailLink(auth, location.href)) {
-  const mail = ls.get('ddfEmail'), name = ls.get('ddfName');
+  const mail = ls.get('ddfEmail'), name = ls.get('ddfName') || linkName;
   if (mail && isDdf(mail)) finish(mail, name || '');
-  else show('stConfirm');
-}
+  else { show('stConfirm'); $('cNameWrap').hidden = !(linkNew && !linkName); setTimeout(() => $('cMail').focus(), 50); }
+} else if (document.documentElement.classList.contains('ddf-link')) show('stForm');   // ссылка битая/чужая — обычная форма
+
 $('cGo').onclick = () => {
   const mail = $('cMail').value.trim().toLowerCase(), name = cleanName($('cName').value), err = $('cErr');
   if (!$('cNameWrap').hidden && name.length < 2) { err.textContent = MSG.name; $('cName').focus(); return; }   // имя — только новому сотруднику (bad_name)
   if (!isDdf(mail)) { err.textContent = MSG.domain; $('cMail').focus(); return; }
   err.textContent = '';
   if (window._pendingUser) { const u = window._pendingUser; window._pendingUser = null; register(u, name); return; }
-  finish(mail, name);
+  finish(mail, name || linkName);
 };
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
