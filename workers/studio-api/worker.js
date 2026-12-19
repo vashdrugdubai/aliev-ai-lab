@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-19.121';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-19.122';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2713,6 +2713,8 @@ async function bgGenTick(env, D) {
   if (env.BG_GEN !== '1' || !env.ARK_API_KEY) return;
   const doc = await D.get('studio_meta/bggen'); const g = doc?.data || { startedAt: new Date().toISOString(), cases: {} };
   g.cases ||= {};
+  // модель не активирована в консоли Ark → ждём активации автором, пробуем раз в 5 минут (отказ бесплатный)
+  if (g.waitAct && Date.now() - Date.parse(g.waitAct) < 300e3) return;
   const id = Object.keys(BG_CASES).find((k) => !g.cases[k] || (g.cases[k].status !== 'ok' && (g.cases[k].tries || 0) < 3));
   if (!id) { if (!g.notified) { g.notified = true; await D.commit([upd('studio_meta/bggen', g)]); await notify(env, 'фоны сайта готовы: ' + Object.entries(g.cases).map(([k, c]) => `${k} — ${c.status}`).join(', ') + '. Файлы /m/bg/<id>.jpg'); } return; }
   const c = BG_CASES[id], tries = (g.cases[id]?.tries || 0) + 1;
@@ -2724,7 +2726,12 @@ async function bgGenTick(env, D) {
     const ir = await fetch(j.data[0].url); if (!ir.ok) throw new Error('img ' + ir.status);
     const key = `bg/${id}.jpg`; await env.MEDIA.put(key, await ir.arrayBuffer(), { httpMetadata: { contentType: 'image/jpeg' } });
     g.cases[id] = { status: 'ok', key, tries, costUsd: 0.04, at: new Date().toISOString() };
-  } catch (e) { g.cases[id] = { status: 'failed', tries, error: e.message.slice(0, 300), at: new Date().toISOString() }; }
+    delete g.waitAct;
+  } catch (e) {
+    if (/not activated/i.test(e.message)) { g.waitAct = new Date().toISOString(); g.cases[id] = { status: 'wait_activation', tries: 0, error: e.message.slice(0, 160), at: g.waitAct };
+      if (!g.actNotified) { g.actNotified = true; await notify(env, 'фоны сайта: Seedream 4.5 не активирован в BytePlus ModelArk (Activate seedream-4-5). После активации сервер сам сделает 6 фонов.'); } }
+    else g.cases[id] = { status: 'failed', tries, error: e.message.slice(0, 300), at: new Date().toISOString() };
+  }
   await D.commit([upd('studio_meta/bggen', g)]);
 }
 
