@@ -2619,11 +2619,18 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
         player.on('timeupdate', (t) => { const s = t && t.seconds || 0;
           if (s < 1 && wdGood > 15 && playing && dur && wdGood < dur - 5) { try { player.setCurrentTime(wdGood); } catch (e) {} return; }
           if (Math.abs(s - wdLast) > 0.05) { wdLast = s; wdT = Date.now(); if (s > 1) wdGood = s; } });
-        player.on('seeked', () => { wdT = Date.now(); });
-        player.on('pause', () => { wdT = Date.now(); });
+        player.on('seeked', () => { wdT = Date.now(); wdSeek = Date.now(); });
+        // 20.12: iPhone во весь экран — плеер Bunny иногда сбрасывает видео (чёрный экран и ▶, время 0:00) и сам ставит паузу.
+        // Обычная пауза ученика время не сбрасывает; сброс в 0 без перемотки — сбой: возвращаем место и пробуем продолжить.
+        let wdSeek = 0, wdPausePos = 0, wdPauseAt = 0, wdFix = 0;
+        player.on('pause', () => { wdT = Date.now(); wdPausePos = wdGood; wdPauseAt = Date.now(); });
         clearInterval(window._wdTimer);
         window._wdTimer = setInterval(() => {
           if (!iframe.isConnected) { clearInterval(window._wdTimer); return; }
+          if (!playing && !document.hidden && wdPausePos > 15 && Date.now() - wdPauseAt < 120000 && Date.now() - wdFix > 5000 && player.getCurrentTime) {
+            try { player.getCurrentTime((t) => { if (!playing && (t || 0) < 1 && wdSeek < wdPauseAt && (!dur || wdPausePos < dur - 5) && Date.now() - wdFix > 5000) {
+              wdFix = Date.now(); const to = wdPausePos; wdPausePos = 0; try { player.setCurrentTime(to); player.play(); } catch (e) {} } }); } catch (e) {}
+          }
           if (!playing || document.hidden || Date.now() - wdT < 4000 || (dur && wdLast >= dur - 1)) return;
           wdT = Date.now(); wdN++;
           try { player.setCurrentTime(Math.max(0, (wdGood || wdLast) + 0.1)); player.play(); } catch (e) {}
