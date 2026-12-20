@@ -1400,14 +1400,21 @@ await t('18.12 «Кредиты по тарифу»: статус «Уже на�
   g = await (await W.fetch(req('/admin/plan-credits?uid=b', null, 'admin'), env)).json(); eq(g.got, false);
   eq((await W.fetch(req('/admin/plan-credits?uid=b', null, 'stu'), env)).status, 403);
 });
-await t('18.12 «Безлимит устройств»: mentor/group — авто, 3 устройства живут одновременно, 4-е — limit; release не выбивает остальных', async () => {
+await t('18.12/20.12 «Безлимит устройств»: mentor/group — авто, все входы живут одновременно, лимита нет; release не выбивает остальных', async () => {
   reset({ OPEN: '0' }); put('students/s1', { status: 'active', plan: 'group', name: 'Айгерим', email: 'aigerim@alievacademy.com' });
-  let j = await (await W.fetch(req('/auth/login', { sid: 'A', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.max, j.plus], [true, 3, true]);
+  let j = await (await W.fetch(req('/auth/login', { sid: 'A', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.max, j.plus], [true, 20, true]);
   j = await (await W.fetch(req('/auth/login', { sid: 'B', k: 'k2', os: 'Mac', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, false]);
-  j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'iPad', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.warn, j.n], [true, true, 3]);
+  j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'iPad', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.warn, j.n], [true, false, 3]);
+  const n0 = tg.length;
+  j = await (await W.fetch(req('/auth/login', { sid: 'D', k: 'k4', os: 'Windows', br: 'Edge' }, 'stu'), env)).json(); eq([j.ok, j.limit, j.warn, j.n], [true, undefined, false, 4], '4-е устройство пускаем');
+  for (let i = 5; i <= 24; i++) eq((await (await W.fetch(req('/auth/login', { sid: 'X' + i, k: 'k' + i }, 'stu'), env)).json()).ok, true, 'вход ' + i);
+  eq(tg.length, n0, 'без Telegram «Лимит устройств»');
+  for (const sid of ['X24', 'X10']) eq((await (await W.fetch(req('/auth/check?sid=' + sid, null, 'stu'), env)).json()).kicked, false, 'жив: ' + sid);
+  eq(store['students/s1'].data.slots.length, mod.DEV_MAX_PLUS, 'хранится не больше 20 устройств');
+  // дальше — прежние проверки на 3 устройствах
+  put('students/s1', { status: 'active', plan: 'group', name: 'Айгерим', email: 'aigerim@alievacademy.com', slots: [], sessions: {}, sessionId: '', sessionDev: '' });
+  for (const [sid, k] of [['A', 'k1'], ['B', 'k2'], ['C', 'k3']]) await W.fetch(req('/auth/login', { sid, k, os: 'Mac', br: 'Safari' }, 'stu'), env);
   for (const sid of ['A', 'B', 'C']) eq((await (await W.fetch(req('/auth/check?sid=' + sid, null, 'stu'), env)).json()).kicked, false, 'все три живы: ' + sid);
-  j = await (await W.fetch(req('/auth/login', { sid: 'D', k: 'k4', os: 'Windows', br: 'Edge' }, 'stu'), env)).json(); eq([j.limit, j.max, j.devices.length], [true, 3, 3]);
-  eq(/4-го устройства/.test(tg[tg.length - 1]), true);
   // тот же телефон, другой браузер — заменяет вход этого телефона
   await W.fetch(req('/auth/login', { sid: 'A2', k: 'k1', os: 'iPhone', br: 'Chrome' }, 'stu'), env);
   eq((await (await W.fetch(req('/auth/check?sid=A', null, 'stu'), env)).json()).kicked, true);
@@ -1452,7 +1459,7 @@ await t('18.12 «Безлимит устройств» для «Базового
   const c = await (await W.fetch(req('/admin/pay/confirm', { order: o.order }, 'admin'), env)).json(); eq([c.ok, c.devplus, c.credited], [true, true, 0]);
   eq([store['students/s1'].data.devPlus, store['studio_payments/' + o.order].data.status], [true, 'paid']); eq(store['studio_users/s1'], undefined, 'кредиты не начисляются');
   eq((await (await W.fetch(req('/admin/pay/confirm', { order: o.order }, 'admin'), env)).json()).ok, false, 'повтор');
-  i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq([i.on, i.max, i.canBuy], [true, 3, false]);
+  i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq([i.on, i.max, i.canBuy], [true, 20, false]);
   // вход, сделанный ещё без опции (A0 на k1), не выбивается входом с другого устройства после включения
   put('students/s1', { ...store['students/s1'].data, sessionId: 'A0', sessionDev: 'k1', slots: [{ k: 'k1', last: new Date().toISOString() }], sessions: {} });
   eq((await (await W.fetch(req('/auth/login', { sid: 'B0', k: 'k2' }, 'stu'), env)).json()).ok, true);
@@ -1467,7 +1474,7 @@ await t('18.12 «Безлимит устройств» для «Базового
   eq((await (await W.fetch(req('/auth/check?sid=A', null, 'stu'), env)).json()).kicked, true);
   eq((await (await W.fetch(req('/auth/check?sid=C', null, 'stu'), env)).json()).kicked, false);
   // включить снова вручную; group с devPlusOff — выключено, включение снимает
-  a = await (await W.fetch(req('/devplus/admin', { uid: 's1', on: true }, 'admin'), env)).json(); eq([a.on, a.max], [true, 3]);
+  a = await (await W.fetch(req('/devplus/admin', { uid: 's1', on: true }, 'admin'), env)).json(); eq([a.on, a.max], [true, 20]);
   put('students/g', { status: 'active', plan: 'mentor', devPlusOff: true }); eq(mod.devPlusOn(store['students/g'].data), false);
   a = await (await W.fetch(req('/devplus/admin', { uid: 'g', on: true }, 'admin'), env)).json(); eq([a.on, store['students/g'].data.devPlus], [true, false]);
   // возврат денег → опция выключена

@@ -381,7 +381,9 @@ export const DEV_MAX = 2, LIMIT_TG_MS = 30 * 60e3;
    Включена сама в «С наставником» (group) и «Мини-группа» (mentor); «Базовый» — покупка 990 сом (MBank QR → подтверждение в /dubai).
    Админ может выключить любому (devPlusOff — главнее тарифа). Остальным — как было: один активный вход и 2 места.
    Живые входы при опции: students.sessions {ключ устройства: sid}; sessionId/sessionDev — последний вход (для старых страниц и админки). */
-export const DEV_MAX_PLUS = 3, DEVPLUS_PRICE = 990, DEVPLUS_PLANS = ['mentor', 'group'];
+/* 20.12 (автор: «безлимит должен реально снимать лимит при входе»): с опцией лимита нет — как у DDF. Любое число входов,
+   никто не выбит, окна «У вас уже N устройства» и Telegram о лимите нет; в slots храним до DEV_MAX_PLUS последних (старое вытесняется). */
+export const DEV_MAX_PLUS = 20, DEVPLUS_PRICE = 990, DEVPLUS_PLANS = ['mentor', 'group'];
 export const devPlusAuto = (st) => !!st && DEVPLUS_PLANS.includes(st.plan);
 // 19.12 (автор): у DDF лимита устройств нет — вход только через рабочую почту. Входы не выбивают друг друга, 3-е устройство не блокируем;
 // в slots храним до DEV_MAX_DDF последних устройств (старое вытесняется, а не блокирует)
@@ -470,7 +472,7 @@ async function authLogin(env, D, me, b, cf, ctx) {
     if (s.data.status === 'deleted') return { status: 200, body: { deleted: true } };
     // 18.12 (решение автора): сотрудникам DDF место по IP не определяем и не храним (noGeo)
     const now = Date.now(), where = noGeo(s.data) ? {} : { city: clean(cf?.city, 40), country: clean(cf?.country, 4), ...(cf?.asOrganization ? { isp: clean(cf.asOrganization, 60) } : {}), ...(Number(cf?.asn) ? { asn: Number(cf.asn) } : {}) };
-    const plus = devPlusOn(s.data), max = devMaxOf(s.data), nolim = devNoLimit(s.data);
+    const plus = devPlusOn(s.data), max = devMaxOf(s.data), nolim = devNoLimit(s.data) || plus;   // 20.12: «Безлимит» = без лимита
     const st = slotStep(s.data.slots, dev, where, now, max, nolim);
     if (st.limit) {
       // 3-е устройство: не пускаем, сессию не трогаем; пишем попытку и (не чаще раза в 30 мин) — автору в Telegram
