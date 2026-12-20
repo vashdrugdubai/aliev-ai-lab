@@ -14,8 +14,8 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 
 <!-- Firebase SDK -->
 <script src="/js/lang.js?v=2"></script>
-<script src="onelogin.js?v=1219d"></script>
-<script src="kab-en.js?v=8"></script>
+<script src="onelogin.js?v=1220a"></script>
+<script src="kab-en.js?v=9"></script>
 <script src="/guard.js?v=3"></script>
 <script src="/js/ddf-login.js?v=1"></script>
 <script src="/js/tapplay.js?v=1" defer></script>
@@ -472,9 +472,10 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     const box = document.getElementById('devList'); if (!box) return;
     const u = window._currentUser; if (u && (u.preview || u.data?.plan === 'ddf')) { document.getElementById('devicesSection').style.display = 'none'; return; }   // DDF: блока «Мои устройства» нет (19.12 автор)
     const me = OL.deviceKey(), slots = Array.isArray(data?.slots) ? data.slots : [], max = OL.maxOf(data);
-    document.getElementById('devCount').textContent = slots.length + ' из ' + max;
-    document.getElementById('devSub').innerHTML = OL.plusOn(data)
-      ? 'Курс открыт на <b>' + max + ' устройствах одновременно</b> — телефон, ноутбук и планшет работают вместе, без выхода. Чтобы войти с нового, выйдите здесь на одном из старых.'
+    const plus = OL.plusOn(data);   // 20.12: с «Безлимитом» лимита нет — без «N из M» и пустых мест
+    document.getElementById('devCount').textContent = plus ? String(slots.length) : slots.length + ' из ' + max;
+    document.getElementById('devSub').innerHTML = plus
+      ? '<b>Без лимита устройств</b> — телефон, ноутбук и планшет работают вместе, без выхода. Входите с любого нового устройства.'
       : 'Курс открыт на 2 устройствах — например, телефон и ноутбук. Одновременно работает один вход: вход на другом устройстве закрывает этот. Чтобы войти с нового, выйдите здесь на одном из старых.';
     renderDevPlus(data);
     let h = slots.map(d => {
@@ -485,7 +486,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
         <div class="dd-meta">${escH([d.os, d.br].filter(Boolean).join(' · '))}</div><div class="dd-meta">${meta}</div></div>
         <button class="dd-out" data-k="${escH(d.k)}" data-cur="${cur ? 1 : ''}" data-name="${escH(DEV_T[t] + ' · ' + [d.os, d.br].filter(Boolean).join(' · '))}">Выйти на этом устройстве</button></div>`;
     }).join('');
-    for (let i = slots.length; i < max; i++) h += '<div class="dd-free">Свободное место</div>';
+    if (!plus) for (let i = slots.length; i < max; i++) h += '<div class="dd-free">Свободное место</div>';
     box.innerHTML = h;
   }
   document.addEventListener('click', async (e) => {
@@ -513,7 +514,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     if (!data || data.plan === 'ddf' || data.plan === 'free' || (window._currentUser && window._currentUser.preview)) { box.innerHTML = ''; return; }
     if (OL.plusOn(data)) {
       const auto = ['mentor', 'group'].includes(data.plan) && data.devPlus !== true;
-      box.innerHTML = '<div class="dp-on">✨ <b>Безлимит устройств включён</b> — до 3 устройств одновременно' + (auto ? ' (входит в ваш тариф)' : '') + '.</div>';
+      box.innerHTML = '<div class="dp-on">✨ <b>Безлимит устройств включён</b> — входите с любых устройств, все работают одновременно' + (auto ? ' (входит в ваш тариф)' : '') + '.</div>';
       return;
     }
     if (data.plan !== 'basic') { box.innerHTML = ''; return; }
@@ -522,13 +523,13 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
       if (!dpInfo) { box.innerHTML = ''; return; } }
     if (dpInfo.pending) { box.innerHTML = '<div class="dp-wait">⏳ Заявка на «Безлимит устройств» (' + dpInfo.pending.amount + ' сом, код <b>' + escH(dpInfo.pending.code) + '</b>) на проверке. Опция включится сама после подтверждения оплаты.</div>'; return; }
     box.innerHTML = (dpInfo.declined ? '<div class="dp-wait" style="color:#f0b08a">Прошлая заявка отклонена' + (dpInfo.declined.note ? ': ' + escH(dpInfo.declined.note) : '') + '. Если оплата была — напишите нам в WhatsApp.</div>' : '')
-      + '<button class="dp-btn" id="dpBuy">📲 Безлимит устройств — ' + DP_PRICE + ' сом</button><div class="dp-s">До 3 устройств одновременно: телефон, ноутбук и планшет работают вместе, без выхода на других. Оплата один раз.</div>';
+      + '<button class="dp-btn" id="dpBuy">📲 Безлимит устройств — ' + DP_PRICE + ' сом</button><div class="dp-s">Без лимита устройств: телефон, ноутбук и планшет работают вместе, без выхода на других. Оплата один раз.</div>';
     document.getElementById('dpBuy').onclick = () => openDevPlusPay();
   }
   function openDevPlusPay() {
     const code = (dpInfo && dpInfo.code) || '', qr = !dpInfo || !dpInfo.mbank || dpInfo.mbank.qr !== false;
     const ov = document.createElement('div'); ov.id = 'dpModal'; ov.className = 'dp-ov';
-    ov.innerHTML = '<div class="dp-card" role="dialog"><h3>📲 Безлимит устройств</h3><div class="dp-sub">До 3 устройств одновременно, без выхода на других. Оплата один раз.</div>'
+    ov.innerHTML = '<div class="dp-card" role="dialog"><h3>📲 Безлимит устройств</h3><div class="dp-sub">Без лимита устройств, без выхода на других. Оплата один раз.</div>'
       + (qr ? '<img class="dp-qr" alt="MBank QR" src="' + OL.API + '/course/qr" onerror="this.style.display=\'none\'">' : '')
       + '<div class="dp-step">1. Отсканируйте QR в приложении MBank</div>'
       + '<div class="dp-row"><span>2. Сумма</span><b>' + DP_PRICE + ' сом</b></div>'

@@ -5,7 +5,8 @@
    15.12 (решение автора): не больше 2 устройств (телефон + ноутбук). С 3-го войти нельзя — окно «выйдите на одном из них в кабинете
    или напишите в WhatsApp», автору — Telegram. Место освобождает ученик в кабинете («Мои устройства») или админ («Сбросить устройства»).
    18.12 «Безлимит устройств» (тарифы «С наставником», «Мини-группа» — сами; «Базовый» — за 990 сом): до 3 устройств,
-   все входы живут одновременно (students.sessions). Число мест приходит с сервера (max), тексты подставляют его. */
+   все входы живут одновременно (students.sessions). Число мест приходит с сервера (max), тексты подставляют его.
+   20.12 (автор): «Безлимит» = без лимита при входе, как у DDF (сервер хранит до 20 последних устройств, старое вытесняется). */
 (function () {
   const API = 'https://api.alievai.com';
   const WA = 'https://wa.me/971589300286';
@@ -46,7 +47,7 @@
   // 19.12 (автор): у DDF лимита устройств нет — входы не выбивают друг друга (как на сервере devNoLimit)
   const noLim = (d) => !!d && d.plan === 'ddf';
   const plusOn = (d) => !!d && (noLim(d) || (!d.devPlusOff && (d.devPlus === true || PLUS_PLANS.includes(d.plan))));
-  const maxOf = (d) => (noLim(d) ? 20 : plusOn(d) ? 3 : 2);
+  const maxOf = (d) => (noLim(d) || plusOn(d) ? 20 : 2);
   function alive(d, s) { s = s || sid(); if (!s) return false; if (noLim(d)) return true; if (d.sessionId === s) return true; return plusOn(d) && !!d.sessions && Object.values(d.sessions).includes(s); }
 
   function info() {
