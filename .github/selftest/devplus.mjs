@@ -1,6 +1,6 @@
 // 18.12 живая проверка «Безлимита устройств» на alievai.com/kabinet (по запросу файлом .github/selftest/devplus-check.json).
 // ktest переводим в «Базовый» → кнопка 990 сом → окно MBank QR → «Я оплатил» → заявка → подтверждение как из /dubai →
-// 3 устройства одновременно (никого не выбивает) → 4-е — окно лимита → «Выйти на этом устройстве» → выключение (остаётся один вход).
+// 20.12: лимита нет — 4 устройства одновременно (никого не выбивает, окна лимита нет) → «Выйти на этом устройстве» → выключение (остаётся один вход).
 // В конце заявки ktest удаляются; следующий шаг (kabinet.mjs) возвращает ktest в «С наставником». Telegram для ktest не шлётся.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -29,7 +29,7 @@ const txt = (p, id) => p.evaluate((i) => document.getElementById(i)?.textContent
 try {
   const html = await (await fetch(SITE + '/kabinet?nocache=' + Date.now())).text();
   const cv = (html.match(/const CONSENT_V = '([^']+)'/) || [])[1];
-  must(/onelogin\.js\?v=1218p/.test(html), 'на сайте ещё старая версия кабинета');
+  must(/onelogin\.js\?v=1220a/.test(html), 'на сайте ещё старая версия кабинета');
   await call('/ktest/devplus', { act: 'cleanup' });
   const { token } = await call('/ktest/start', { consentV: cv, plan: 'basic' });
   browser = await chromium.launch();
@@ -53,39 +53,41 @@ try {
     const st = await call('/ktest/devplus', { act: 'state' }); must(st.orders.includes('pending'), 'заявки нет: ' + JSON.stringify(st));
   });
   await A.screenshot({ path: 'shots/3-zayavka.png' });
-  await step('подтверждение (как в /dubai) → в кабинете «включён», 1 из 3', async () => {
+  await step('подтверждение (как в /dubai) → в кабинете «включён», без лимита', async () => {
     const c = await call('/ktest/devplus', { act: 'confirm' }); must(c.ok && c.devplus, JSON.stringify(c));
-    await A.waitForFunction(() => /Безлимит устройств включён/.test(document.getElementById('devPlus').textContent) && /из 3/.test(document.getElementById('devCount').textContent), null, { timeout: 20000 });
+    await A.waitForFunction(() => /Безлимит устройств включён/.test(document.getElementById('devPlus').textContent) && /^1$/.test(document.getElementById('devCount').textContent) && /Без лимита/.test(document.getElementById('devSub').textContent) && !document.querySelector('#devList .dd-free'), null, { timeout: 20000 });
   });
   const B = await device('B', { width: 390, height: 844 }, (await call('/ktest/token')).token);
   await step('B (телефон) входит — A не выбило', async () => { await waitDash(B); await A.waitForTimeout(4000); must(await onDash(A), 'A выбило: ' + await box(A)); });
   const C = await device('C', { width: 820, height: 1180 }, (await call('/ktest/token')).token);
-  await step('C (планшет) входит — A и B живы, 3 из 3', async () => {
+  await step('C (планшет) входит — A и B живы, 3 устройства', async () => {
     await waitDash(C); await A.waitForTimeout(4000);
     must(await onDash(A), 'A выбило: ' + await box(A)); must(await onDash(B), 'B выбило: ' + await box(B));
-    must(/3 из 3/.test(await txt(A, 'devCount')), 'счётчик A: ' + await txt(A, 'devCount'));
+    must(/^3$/.test(await txt(A, 'devCount')), 'счётчик A: ' + await txt(A, 'devCount'));
   });
   await A.evaluate(() => document.getElementById('devicesSection').scrollIntoView()); await A.screenshot({ path: 'shots/4-tri-ustrojstva.png' });
   await B.evaluate(() => document.getElementById('devicesSection').scrollIntoView()); await B.screenshot({ path: 'shots/4b-telefon.png' });
   const D4 = await device('D', { width: 1440, height: 900 }, (await call('/ktest/token')).token);
-  await step('4-е устройство — окно «У вас уже 3 устройства», остальные живы', async () => {
-    await D4.waitForSelector('#olBox[data-kind="limit"]', { timeout: 30000 });
-    must(/3 устройства/.test(await D4.textContent('#olBox')), 'текст окна: ' + (await D4.textContent('#olBox')).slice(0, 80));
-    await A.waitForTimeout(3000); must(await onDash(A) && await onDash(B) && await onDash(C), 'кого-то выбило');
+  await step('4-е устройство входит без окна лимита, все четыре живы', async () => {
+    await waitDash(D4); await A.waitForTimeout(4000);
+    must(!(await box(D4)), 'окно на 4-м: ' + await box(D4));
+    must(await onDash(A) && await onDash(B) && await onDash(C) && await onDash(D4), 'кого-то выбило');
+    must(/^4$/.test(await txt(A, 'devCount')), 'счётчик A: ' + await txt(A, 'devCount'));
   });
   await D4.screenshot({ path: 'shots/5-chetvertoe.png' });
-  await step('A: «Выйти» на планшете → C закрыт, A и B живы', async () => {
+  await step('A: «Выйти» на планшете → C закрыт, остальные живы', async () => {
     const k = await C.evaluate(() => window.OneLogin.deviceKey());
     await A.click(`.dd-out[data-k="${k}"]`);
     await C.waitForFunction(() => !!document.getElementById('olBox'), null, { timeout: 20000 });
-    await A.waitForTimeout(3000); must(await onDash(A) && await onDash(B), 'A/B выбило');
-    must(/2 из 3/.test(await txt(A, 'devCount')), 'счётчик: ' + await txt(A, 'devCount'));
+    await A.waitForTimeout(3000); must(await onDash(A) && await onDash(B) && await onDash(D4), 'A/B/D выбило');
+    must(/^3$/.test(await txt(A, 'devCount')), 'счётчик: ' + await txt(A, 'devCount'));
   });
   await C.screenshot({ path: 'shots/6-planshet-vyshel.png' });
   await step('выключение (как в /dubai): остаётся один вход, 2 места, снова кнопка 990', async () => {
     await call('/ktest/devplus', { act: 'off' }); await A.waitForTimeout(6000);
-    const a = await onDash(A), b = await onDash(B); must(a !== b, `живы A=${a} B=${b} (нужен ровно один)`);
-    const P = a ? A : B; must(/из 2/.test(await txt(P, 'devCount')), 'счётчик: ' + await txt(P, 'devCount'));
+    const live = []; for (const [n, p] of [['A', A], ['B', B], ['D', D4]]) if (await onDash(p)) live.push([n, p]);
+    must(live.length === 1, 'живы: ' + live.map((x) => x[0]).join(',') + ' (нужен ровно один)');
+    const P = live[0][1]; must(/из 2/.test(await txt(P, 'devCount')), 'счётчик: ' + await txt(P, 'devCount'));
     await P.waitForSelector('#dpBuy', { timeout: 15000 });
   });
   await step('нет ошибок JavaScript', async () => must(!errs.length, errs.slice(0, 3).join(' | ')));
