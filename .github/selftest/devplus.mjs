@@ -11,7 +11,7 @@ const must = (c, m) => { if (!c) throw new Error(m); };
 mkdirSync('shots', { recursive: true });
 let browser; const errs = [];
 async function device(name, viewport, token) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: 'ru-RU' })   // 19.12 язык по браузеру: проверяем русский кабинет;
   const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(name + ': ' + e.message.split('\n')[0])); page.on('dialog', (d) => d.accept());
   await page.goto(SITE + '/kabinet?nocache=' + Date.now(), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window._fb, null, { timeout: 30000 });
