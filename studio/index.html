@@ -962,6 +962,20 @@ html,body{max-width:100%}
   .welv + .home-hero .search input{padding-top:.7rem;padding-bottom:.7rem}
   .welv + .home-hero .btn-scratch{padding:.62rem 1rem!important}
 }
+/* 20.12 (автор): iPad в портрете (721–1100px) — интро как на телефоне: ролик 9:16 крупно сверху, голова целиком, текст и поиск внизу на тёмном (EN и RU). Было: EN — узкое видео по центру, RU — лицо во весь экран и текст посередине. Без mask на video (Safari) */
+@media (min-width:721px) and (max-width:1100px) and (orientation:portrait){
+  .welv,.welv.wel-en-pc{width:100vw!important;margin:0 0 0 calc(50% - 50vw)!important;aspect-ratio:auto!important;height:calc(100svh - 64px)!important;max-height:none!important;min-height:520px!important;background:transparent!important;-webkit-mask-image:none!important;mask-image:none!important}
+  .welv video,.welv .vimg,.welv.wel-en-pc video,.welv.wel-en-pc .vimg{left:0!important;right:0!important;top:0!important;bottom:auto!important;width:100%!important;max-width:none!important;height:72%!important;aspect-ratio:auto!important;transform:translateZ(0)!important;-webkit-transform:translateZ(0)!important;object-fit:cover!important;object-position:50% 16%!important;-webkit-mask-image:none!important;mask-image:none!important}
+  .welv::after,.welv.wel-en-pc::after{display:block!important;inset:-1px!important;width:auto!important;background:linear-gradient(180deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 12%,rgba(0,0,0,0) 50%,rgba(6,13,20,.65) 60%,rgb(6,13,20) 70%,rgb(6,13,20) 100%)!important}
+  .welv + .home-hero,.welv.wel-en-pc + .home-hero{margin-top:calc(-1 * (max(520px,100svh - 64px) - max(520px,100svh - 64px) * .62))!important;min-height:0!important;display:block!important;padding:0 0 32px!important;text-align:center!important;pointer-events:auto}
+  .welv + .home-hero > *,.welv.wel-en-pc + .home-hero > *{max-width:none!important}
+  .welv + .home-hero .h-label{display:none!important}
+  .welv + .home-hero .h-title{margin:0 0 .8rem!important;font-size:clamp(40px,6vw,56px)!important;line-height:1.08;text-shadow:none}
+  .welv + .home-hero > p{margin:0 auto 1rem!important;max-width:620px!important;font-size:18px}
+  .welv + .home-hero .pfact{margin:-.3rem auto .9rem!important}
+  .welv + .home-hero .searchrow{margin:0 auto!important;max-width:660px!important}
+  .welv .welsnd.sndb,.welv.wel-en-pc .welsnd.sndb{top:14px!important;right:16px!important}
+}
 /* 19.12 (автор): если автозапуск запрещён (энергосбережение iPhone) — только первый кадр (poster), без нашей кнопки ▶ и без системной */
 .welplay,.welplay.show{display:none!important}
 /* 19.12 (автор): Домовой не закрывает «С нуля / From scratch» — на телефоне на первом экране главной студии его нет, появляется после прокрутки */
@@ -1060,13 +1074,15 @@ html,body{max-width:100%}
       <!-- 14.12: приветственный ролик автора — вверху главной, без звука, кнопка «со звуком» (на телефоне — на всю ширину) -->
       <section id="welSec" class="welv"><video id="welV" poster="tpl/welcome.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto" disablepictureinpicture></video><script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
         (function(){ var v = document.getElementById('welV'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
-          var ph = matchMedia('(max-width:720px)').matches;
+          /* 20.12 (автор): iPad в портрете (до 1100px) — как телефон; пересчёт при повороте */
+          var mqPh = matchMedia('(max-width:720px), (orientation:portrait) and (max-width:1100px)'), ph = mqPh.matches, curL = 'ru';
           /* 19.12 (автор): в режиме EN — английское интро ../intro-en*.mp4, в RU/KY — русское tpl/welcome*.mp4 */
           /* 19.12 (автор): EN на компьютере — как главная EN: вертикальное интро по высоте, лицо открыто, текст внизу на затемнении (класс wel-en-pc), без размытых полос */
           var sec = document.getElementById('welSec');
-          function pick(l){ var en = l === 'en'; if (sec) sec.classList.toggle('wel-en-pc', en && !ph); v.poster = en ? '../intro-en-v.jpg?v=1912' : (ph ? 'tpl/welcome-v.jpg' : 'tpl/welcome.jpg'); v.dataset.src = en ? '../intro-en-v.mp4?v=1912' : (ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'); }
+          function pick(l){ curL = l; ph = mqPh.matches; var en = l === 'en'; if (sec) sec.classList.toggle('wel-en-pc', en && !ph); v.poster = en ? '../intro-en-v.jpg?v=1912' : (ph ? 'tpl/welcome-v.jpg' : 'tpl/welcome.jpg'); v.dataset.src = en ? '../intro-en-v.mp4?v=1912' : (ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'); }
           var lg = 'ru'; try { lg = localStorage.getItem('lang') || 'ru'; } catch (e) {} pick(lg);
           window.__welPick = function (l) { pick(l); if (v.getAttribute('src') && v.getAttribute('src') !== v.dataset.src) { v.src = v.dataset.src; var q = v.play(); if (q && q.catch) q.catch(function(){}); } };
+          (function(){ function re(){ window.__welPick(curL); } if (mqPh.addEventListener) mqPh.addEventListener('change', re); else if (mqPh.addListener) mqPh.addListener(re); })();
           /* 18.12 скорость: открыли сразу «Баланс», «Мои ролики» и т. п. — ролик главной (1,9 МБ) не качаем, пока не вернутся на главную (go('home')) */
           if (/^#\/(balance|library|profile|cv|create|template|compare|generating|result)/.test(location.hash)) return;
           v.src = v.dataset.src; var p = v.play(); if (p && p.catch) p.catch(function(){}); })();</script>
@@ -2314,7 +2330,7 @@ function welSound(){ const v = $('welV'), b = $('welSnd'); if (!v) return;
 // приветственное видео играет по кругу всегда (без паузы при прокрутке — просьба автора 14.12); пауза только на скрытой вкладке
 (function(){ const v = document.getElementById('welV'); if (!v) return; { const ic = document.getElementById('welIc'); if (ic) ic.innerHTML = sndIc(false); } v.muted = true; v.defaultMuted = true;
   // ролик выбираем сразу (телефон — вертикальная версия)
-  if (!v.src && !v.dataset.src) { const ph = matchMedia('(max-width:720px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'; }
+  if (!v.src && !v.dataset.src) { const ph = matchMedia('(max-width:720px), (orientation:portrait) and (max-width:1100px)').matches; if (ph) v.poster = 'tpl/welcome-v.jpg'; v.src = ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'; }
   const pb = document.getElementById('welPlay');
   v.addEventListener('playing', () => pb && pb.classList.remove('show'));
   if (pb) pb.addEventListener('click', (e) => { e.stopPropagation(); v.play().catch(()=>{}); });
