@@ -3,6 +3,7 @@
    Ссылка из письма ведёт на /ddf: там вход по ссылке и сразу кабинет (новому сотруднику — один раз спросим имя).
    Обычный скрипт: перехватываем клик/Enter раньше обработчиков модуля кабинета (capture), только в режиме DDF. */
 (function () {
+  var OPEN = false;   // 20.12 (автор): вход DDF закрыт до согласия HR — на почту DDF показываем «coming soon», ссылку не шлём
   var API = 'https://api.alievai.com', DOMAINS = ['ddf.ae', 'dubaidutyfree.com'];
   var $ = function (id) { return document.getElementById(id); };
   var isDdf = function (v) { var m = /^[^@\s]+@([^@\s]+)$/.exec(String(v || '').trim().toLowerCase()); return !!m && DOMAINS.indexOf(m[1]) >= 0; };
@@ -21,10 +22,10 @@
     var now = isDdf(e.mail.value);
     if (now === on) return; on = now;
     if (e.passG) e.passG.style.display = on ? 'none' : '';
-    if (on) { label = e.txt.textContent; e.txt.textContent = 'Send me a login link'; capStart(); }
+    if (on) { label = e.txt.textContent; e.txt.textContent = OPEN ? 'Send me a login link' : 'Coming soon'; if (OPEN) capStart(); }
     else if (label) e.txt.textContent = label;
     var h = $('ddfHint');
-    if (on && !h) { h = document.createElement('div'); h.id = 'ddfHint'; h.className = 'ddf-hint'; h.textContent = '🛍 Dubai Duty Free staff: no password needed. We will email you a secure login link.'; e.mail.closest('.form-group').appendChild(h); }
+    if (on && !h) { h = document.createElement('div'); h.id = 'ddfHint'; h.className = 'ddf-hint'; h.textContent = OPEN ? '🛍 Dubai Duty Free staff: no password needed. We will email you a secure login link.' : '🛍 Access for Dubai Duty Free staff is coming soon.'; e.mail.closest('.form-group').appendChild(h); }
     if (h) h.style.display = on ? '' : 'none';
     if (e.err) e.err.textContent = '';
   }
@@ -39,6 +40,7 @@
   }
   async function send() {
     if (sending) return;
+    if (!OPEN) { var e0 = els(); if (e0.err) e0.err.textContent = 'Access for Dubai Duty Free staff is coming soon.'; return; }
     var e = els(), mail = e.mail.value.trim().toLowerCase();
     e.err.textContent = ''; sending = true; e.btn.disabled = true; e.txt.textContent = 'Sending…';
     try {

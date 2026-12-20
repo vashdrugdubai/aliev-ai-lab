@@ -108,6 +108,9 @@ input.bad{border-color:var(--bad)}
     <div class="card" id="card">
       <!-- 1. форма -->
       <div id="stForm">
+        <!-- 20.12 (автор): вход DDF закрыт до согласия HR — показываем «Coming soon», форма спрятана (элементы оставлены для скрипта). Открыть: убрать #ddfSoon и hidden у #ddfFormWrap, DDF_OPEN на сервере. -->
+        <div id="ddfSoon" class="sent"><div class="ic">🛍</div><h2>Coming soon</h2><p style="color:var(--dim);font-size:15px">Free access for Dubai Duty Free staff opens soon.</p></div>
+        <div id="ddfFormWrap" hidden>
         <h2>Get free access</h2>
         <div class="sub">Sign in with your work email. No password: we email you a secure login link.</div>
         <div id="dNameWrap"><label for="dName">Full name <small style="color:var(--dim);font-weight:400">(first time only)</small></label>
@@ -118,6 +121,7 @@ input.bad{border-color:var(--bad)}
         <div class="err" id="dErr" role="alert"></div>
         <button class="btn" id="dGo" type="button">Send me a login link</button>
         <div class="fine">Already registered? Enter the same email — we'll send a new link.<br>By continuing you agree to the <a href="/oferta?lang=en" target="_blank" rel="noopener">terms</a> and <a href="/privacy?lang=en" target="_blank" rel="noopener">privacy policy</a>.</div>
+        </div>
       </div>
       <!-- 2. письмо отправлено -->
       <div id="stSent" class="sent" hidden>
