@@ -99,7 +99,7 @@ let env;
 function reset(extra = {}) {
   store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; tgUpdates = []; arkReply = okArk; provReply = () => new Response('?', { status: 500 }); claudeReply = PASS; r2 = R2();
   arkTask = () => ({ status: 'running' });
-  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, __TPL_ENC: null, __MB_ENC: null, __NO_DOLL: '1', ...extra };
+  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, __TPL_ENC: null, __MB_ENC: null, __NO_DOLL: '1', DDF_OPEN: '1', ...extra };
 }
 const put = (k, data) => { store[k] = { data, updateTime: 't' + (++tick) }; };
 const cr = (uid) => store[`studio_users/${uid}`]?.data.credits;
@@ -1273,6 +1273,17 @@ await t('16.12: проба Kling 4.5 — черновик 480p 5 сек, оди�
   reset({ KLING_API_KEY: 'ak:sk' }); await mod.kling45ProbeTick(env, await mkD()); eq(calls.prov, undefined, 'без флага — ничего');
 });
 
+await t('20.12 вход DDF закрыт до согласия HR: новый сотрудник не регистрируется, ссылку не шлём; уже зарегистрированный — вход как был', async () => {
+  reset({ DDF_OPEN: '0', RESEND_API_KEY: 're' });
+  TOKENS.ddfNew = { localId: 'dn', email: 'new@ddf.ae', emailVerified: true };
+  TOKENS.ddfOld = { localId: 'do', email: 'old@ddf.ae', emailVerified: true };
+  put('students/do', { plan: 'ddf', status: 'active', email: 'old@ddf.ae' });
+  const r1 = await W.fetch(req('/ddf/register', { name: 'New Person' }, 'ddfNew'), env); eq(r1.status, 403); eq((await r1.json()).error, 'closed');
+  eq(store['students/dn'], undefined, 'карточка не создана');
+  const r2 = await W.fetch(req('/ddf/register', { name: 'Old Person' }, 'ddfOld'), env); eq(r2.status, 200); eq((await r2.json()).already, true, 'старый входит');
+  eq(store['students/do'].data.status, 'active', 'данные не тронуты');
+  const r3 = await W.fetch(req('/ddf/link', { email: 'new@ddf.ae', ts: 'err:x' }, null), env); eq(r3.status, 403); eq((await r3.json()).error, 'closed');
+});
 await t('18.12/19.12 DDF Staff: только подтверждённая почта @ddf.ae или @dubaidutyfree.com → тариф ddf, все модули, без кредитов (19.12), TG со счётчиком; без города/IP/GPS', async () => {
   reset();
   TOKENS.ddf1 = { localId: 'd1', email: 'Anna.Smith@dubaidutyfree.com', emailVerified: true };
