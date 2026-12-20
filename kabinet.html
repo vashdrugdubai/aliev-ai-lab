@@ -498,7 +498,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     if (!r.ok) { b.disabled = false; b.textContent = 'Выйти на этом устройстве';
       msg.textContent = r.status === 409 ? 'Вы вошли на другом устройстве — обновите страницу.' : 'Не получилось. Проверьте интернет и попробуйте ещё раз.'; return; }
     if (r.self) return;   // своё устройство: сервер поставил sessionId 'out' — подписка покажет экран входа
-    renderDevices({ slots: r.devices });
+    renderDevices({ ...(window._currentUser?.data || {}), slots: r.devices });
   });
 
   // ── 18.12 «Безлимит устройств»: «С наставником»/«Мини-группа» — включено; «Базовый» — 990 сом через MBank QR, включает админ в /dubai ──
