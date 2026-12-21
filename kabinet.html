@@ -19,14 +19,14 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 <script src="/guard.js?v=3"></script>
 <script src="/js/ddf-login.js?v=2"></script>
 <script src="/js/tapplay.js?v=2" defer></script>
-<script src="/free/free.js?v=5"></script>
+<script src="/free/free.js?v=6"></script>
 <script src="/free/free-kabinet.js?v=7"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
 <script src="cert/cert.js?v=1"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, signInWithCustomToken, signOut, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
+  import { getAuth, signInWithEmailAndPassword, signInWithCustomToken, signOut, sendPasswordResetEmail, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import { getFirestore, doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, getDocs, setDoc, serverTimestamp, onSnapshot }
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -118,6 +118,15 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
   // после покупки на главной: логин уже подставлен (?login=имя)
   try { const pl = new URLSearchParams(location.search).get('login'); if (pl && /^[a-z0-9._@-]{2,80}$/i.test(pl)) { const fill = () => { const el = document.getElementById('loginEmail'); if (el && !el.value) el.value = pl; }; fill(); document.addEventListener('DOMContentLoaded', fill); } } catch (e) {}
 
+  // ── 21.12 «Забыли пароль?» — письмо Firebase для сброса на настоящую почту (логины @alievai.com — через WhatsApp) ──
+  window.forgotPw = async function() {
+    const email = document.getElementById('loginEmail').value.trim().toLowerCase(), errEl = document.getElementById('loginError');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) { errEl.textContent = 'Впишите в поле логина вашу почту — пришлём ссылку для нового пароля.'; return; }
+    if (/@(alievai|alievacademy)\.com$/.test(email)) { errEl.textContent = 'Пароль от логина курса меняет Айбек — напишите в WhatsApp.'; return; }
+    errEl.textContent = 'Отправляем…';
+    try { await sendPasswordResetEmail(auth, email); } catch (e) { if (e && e.code === 'auth/too-many-requests') { errEl.textContent = 'Слишком много попыток. Попробуйте позже или напишите в WhatsApp.'; return; } }
+    errEl.textContent = 'Если почта зарегистрирована, мы отправили ссылку для нового пароля. Проверьте и папку «Спам».';
+  };
   // ── Логин ──
   window.doLogin = async function() {
     if (IN_APP) { showPage('inappPage'); return; }
@@ -1655,6 +1664,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
       <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitAuth()">
     </div>
     <div class="login-error" id="loginError"></div>
+    <div class="login-footer" style="margin:-4px 0 12px"><a href="#" onclick="forgotPw();return false">Забыли пароль?</a></div>
     <button class="btn-login" onclick="submitAuth()"><span id="btn-login-text">Войти</span></button>
     <div class="login-footer">Нет доступа? <a href="#free-lesson" data-free-lesson>Смотреть урок 1 бесплатно</a> · <a href="https://wa.me/971589300286" target="_blank">Свяжитесь с нами</a></div>
     <div class="login-footer" style="margin-top:8px">🛍 Dubai Duty Free staff: coming soon</div>
@@ -3018,5 +3028,34 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="/js/receipt.js?v=2" defer></script>
 <script src="/domovoy/domovoy.js?v=11" defer></script>
+<script>
+/* 21.12 (автор): регистрация бесплатного урока без пароля — пароль придумал сервер, сайт показывает его ОДИН раз здесь.
+   Никуда не пересылается и не хранится в базе; после «Сохранил» стираем. Потерял — «Забыли пароль?» на входе. */
+(function () {
+  var pw = ''; try { pw = sessionStorage.getItem('aal_free_pw') || ''; } catch (e) {}
+  if (!pw) return;
+  var mail = ''; try { mail = sessionStorage.getItem('aal_free_mail') || ''; } catch (e) {}
+  var en = false; try { en = localStorage.getItem('kabLang') === 'en'; } catch (e) {}
+  var T = en ? ['Your password', 'Your login is your email', 'Save it now: we show it only once and do not send it anywhere. You will need it to sign in on another device. Lost it? Use “Forgot password?” at sign-in.', 'Copy', 'Copied', 'I saved it']
+             : ['Ваш пароль', 'Логин — ваша почта', 'Сохраните его сейчас: мы показываем его один раз и никуда не отправляем. Он нужен, чтобы войти с другого устройства. Потеряли — «Забыли пароль?» на входе.', 'Скопировать', 'Скопировано', 'Сохранил(а)'];
+  function show() {
+    if (document.getElementById('freePw')) return;
+    var o = document.createElement('div'); o.id = 'freePw';
+    o.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px';
+    var c = document.createElement('div'); c.style.cssText = 'background:#111113;border:1px solid #2a2a2e;border-radius:20px;max-width:400px;width:100%;padding:24px 20px;color:#f5f5f7;font-family:inherit';
+    var h = document.createElement('h3'); h.textContent = '🔑 ' + T[0]; h.style.cssText = 'margin:0 0 6px;font-size:20px';
+    var m = document.createElement('div'); m.textContent = T[1] + (mail ? ': ' + mail : ''); m.style.cssText = 'color:#a1a1a6;font-size:14px;margin-bottom:12px;word-break:break-all';
+    var p = document.createElement('div'); p.textContent = pw; p.style.cssText = 'font:600 24px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.06em;background:#1c1c1f;border:1px solid #333;border-radius:12px;padding:12px;text-align:center;user-select:all;-webkit-user-select:all';
+    var n = document.createElement('p'); n.textContent = T[2]; n.style.cssText = 'color:#c7c7cc;font-size:13.5px;line-height:1.5;margin:12px 0 16px';
+    var r = document.createElement('div'); r.style.cssText = 'display:flex;gap:10px';
+    var cp = document.createElement('button'); cp.type = 'button'; cp.textContent = T[3]; cp.style.cssText = 'flex:1;padding:12px;border-radius:999px;border:1px solid #4ecdc4;background:none;color:#4ecdc4;font-size:15px;cursor:pointer';
+    cp.onclick = function () { try { navigator.clipboard.writeText(pw).then(function () { cp.textContent = T[4]; }); } catch (e) {} };
+    var ok = document.createElement('button'); ok.type = 'button'; ok.textContent = T[5]; ok.style.cssText = 'flex:1;padding:12px;border-radius:999px;border:0;background:#f5f5f7;color:#000;font-weight:600;font-size:15px;cursor:pointer';
+    ok.onclick = function () { try { sessionStorage.removeItem('aal_free_pw'); sessionStorage.removeItem('aal_free_mail'); } catch (e) {} o.remove(); };
+    r.appendChild(cp); r.appendChild(ok); c.appendChild(h); c.appendChild(m); c.appendChild(p); c.appendChild(n); c.appendChild(r); o.appendChild(c); document.body.appendChild(o);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(show, 800); }); else setTimeout(show, 800);
+})();
+</script>
 </body>
 </html>

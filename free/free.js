@@ -13,17 +13,17 @@
     ru: { title: 'Первый урок — бесплатно', sub: 'Зарегистрируйтесь, и урок 1 откроется в кабинете сразу. Без оплаты.', name: 'Имя и фамилия', phone: 'WhatsApp', email: 'Почта (будет вашим логином)', pass: 'Пароль (не меньше 8 символов)',
       agree: 'Соглашаюсь с <a href="/oferta" target="_blank" rel="noopener">офертой</a> и <a href="/privacy" target="_blank" rel="noopener">политикой конфиденциальности</a>', go: 'Смотреть урок 1', busy: 'Создаём доступ…', s1: 'Проверяем…', s2: 'Создаём аккаунт…', s3: 'Открываем урок…', login: 'Уже есть доступ? Войти в кабинет',
       eName: 'Введите имя', ePhone: 'Введите номер WhatsApp', eMail: 'Проверьте почту', ePass: 'Пароль — минимум 8 символов', ePass2: 'Пароль не должен совпадать с почтой или содержать её', eAgree: 'Отметьте согласие с офертой',
-      eExists: 'Эта почта уже зарегистрирована. Введите пароль от неё — или войдите в кабинет.', eStudent: 'У вас уже есть доступ к курсу — входите в кабинет.', eMany: 'Слишком много регистраций. Напишите нам в WhatsApp.',
+      eExists: 'Эта почта уже зарегистрирована — войдите в кабинет. Не помните пароль? Нажмите «Забыли пароль?» на входе.', eStudent: 'У вас уже есть доступ к курсу — входите в кабинет.', eMany: 'Слишком много регистраций. Напишите нам в WhatsApp.',
       eNet: 'Нет связи с сервером. Попробуйте ещё раз.', eWeak: 'Пароль слишком простой — добавьте цифры и буквы.', eInApp: 'Откройте сайт в Safari или Chrome: во встроенном браузере Instagram/TikTok вход не сохраняется.' },
     ky: { title: 'Биринчи сабак — акысыз', sub: 'Катталыңыз — 1-сабак кабинетте дароо ачылат. Төлөмсүз.', name: 'Атыңыз жана фамилияңыз', phone: 'WhatsApp', email: 'Почта (логиниңиз болот)', pass: 'Сырсөз (кеминде 8 белги)',
       agree: '<a href="/oferta" target="_blank" rel="noopener">Оферта</a> жана <a href="/privacy" target="_blank" rel="noopener">купуялык саясаты</a> менен макулмун', go: '1-сабакты көрүү', busy: 'Кирүү түзүлүүдө…', s1: 'Текшерүүдө…', s2: 'Аккаунт түзүлүүдө…', s3: 'Сабак ачылууда…', login: 'Кирүү бар болсо — кабинетке кирүү',
       eName: 'Атыңызды жазыңыз', ePhone: 'WhatsApp номериңизди жазыңыз', eMail: 'Почтаны текшериңиз', ePass: 'Сырсөз — кеминде 8 белги', ePass2: 'Сырсөз почта менен дал келбеши керек', eAgree: 'Оферта менен макулдукту белгилеңиз',
-      eExists: 'Бул почта катталган. Анын сырсөзүн жазыңыз же кабинетке кириңиз.', eStudent: 'Сизде курска кирүү бар — кабинетке кириңиз.', eMany: 'Каттоолор өтө көп. WhatsApp аркылуу жазыңыз.',
+      eExists: 'Бул почта катталган — кабинетке кириңиз. Сырсөз эсиңизде жокпу? Кирүүдө «Забыли пароль?» басыңыз.', eStudent: 'Сизде курска кирүү бар — кабинетке кириңиз.', eMany: 'Каттоолор өтө көп. WhatsApp аркылуу жазыңыз.',
       eNet: 'Сервер менен байланыш жок. Кайра аракет кылыңыз.', eWeak: 'Сырсөз өтө жөнөкөй — сан жана тамга кошуңуз.', eInApp: 'Сайтты Safari же Chrome аркылуу ачыңыз: Instagram/TikTok браузеринде кирүү сакталбайт.' },
     en: { title: 'Lesson 1 is free', sub: 'Sign up and lesson 1 opens in your account right away. No payment.', name: 'Full name', phone: 'WhatsApp', email: 'Email (your login)', pass: 'Password (8+ characters)',
       agree: 'I agree to the <a href="/oferta" target="_blank" rel="noopener">terms</a> and <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>', go: 'Watch lesson 1', busy: 'Creating your access…', s1: 'Checking…', s2: 'Creating account…', s3: 'Opening lesson…', login: 'Already have access? Sign in',
       eName: 'Enter your name', ePhone: 'Enter your WhatsApp number', eMail: 'Check your email', ePass: 'Password must be at least 8 characters', ePass2: 'Password must not match or contain your email name', eAgree: 'Please accept the terms',
-      eExists: 'This email is already registered. Enter its password, or sign in.', eStudent: 'You already have course access — please sign in.', eMany: 'Too many sign-ups. Please message us on WhatsApp.',
+      eExists: 'This email is already registered: please sign in. Forgot the password? Tap “Forgot password?” at sign-in.', eStudent: 'You already have course access — please sign in.', eMany: 'Too many sign-ups. Please message us on WhatsApp.',
       eNet: 'No connection to the server. Please try again.', eWeak: 'Password is too weak — add letters and numbers.', eInApp: 'Open the site in Safari or Chrome: sign-in is not saved in the Instagram/TikTok browser.' }
   };
   function lang() { var l = ''; try { l = localStorage.getItem('lang') || ''; } catch (e) {} return T[l] ? l : 'ru'; }
@@ -49,7 +49,6 @@
       + '<label>' + t('name') + '</label><input type="text" id="fName" autocomplete="name" maxlength="60">'
       + '<label>' + t('phone') + '</label><input type="tel" id="fPhone" autocomplete="tel" placeholder="+996 ___ ___ ___" maxlength="20">'
       + '<label>' + t('email') + '</label><input type="email" id="fMail" autocomplete="email" inputmode="email" maxlength="100">'
-      + '<label>' + t('pass') + '</label><input type="password" id="fPass" autocomplete="new-password" maxlength="64">'
       + '<label class="agree"><input type="checkbox" id="fAgree"><span>' + t('agree') + '</span></label>'
       + '<div class="err" id="fErr"></div><button class="bb" id="fGo">' + t('go') + '</button>'
       + '<a class="lnk" href="/kabinet">' + t('login') + '</a></div>';
@@ -93,57 +92,44 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
   }
 
+  // 21.12 (автор, план «а + г»): без поля пароля. Сервер /free/signup сам создаёт учётку и отдаёт вход (custom token) и пароль;
+  // пароль показываем ОДИН раз плашкой в кабинете (sessionStorage), никуда не пересылаем.
   function submit() {
     var b = document.getElementById('freeBox'); if (!b) return;
     var q = function (id) { return b.querySelector(id); }, err = q('#fErr'), btn = q('#fGo');
-    var name = q('#fName').value.trim().replace(/\s+/g, ' '), phone = q('#fPhone').value.trim(), mail = q('#fMail').value.trim().toLowerCase(), pass = q('#fPass').value;
+    var name = q('#fName').value.trim().replace(/\s+/g, ' '), phone = q('#fPhone').value.trim(), mail = q('#fMail').value.trim().toLowerCase();
     err.textContent = '';
     if (name.length < 2) { err.textContent = t('eName'); return; }
     if (phone.replace(/\D/g, '').length < 9) { err.textContent = t('ePhone'); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)) { err.textContent = t('eMail'); return; }
-    if (pass.length < 8) { err.textContent = t('ePass'); return; }
-    if (pass.toLowerCase().includes(mail.split('@')[0])) { err.textContent = t('ePass2'); return; }
     if (!q('#fAgree').checked) { err.textContent = t('eAgree'); return; }
     btn.disabled = true; btn.textContent = t('s1');
-    // кабинет на время регистрации не должен выкинуть «аккаунт не найден» (профиля ещё нет)
-    window._loginInProgress = true;
-    var F, user, t0 = Date.now(), tm = {}, tk = tsFresh();
+    window._loginInProgress = true;   // кабинет на время регистрации не должен выкинуть «аккаунт не найден»
+    var F, t0 = Date.now(), tm = {}, tk = tsFresh();
     if (tk) tk.used = true;   // токен одноразовый: следующая попытка возьмёт новый
-    var tsReady = tk ? tk.p.then(function (v) { tm.wait = Date.now() - t0; tm.ts = tk.ms; if (btn.textContent === t('s1')) btn.textContent = t('s2'); return v; }) : Promise.resolve('');
-    if (!tk) btn.textContent = t('s2');
-    // аккаунт Firebase и капча — параллельно
-    var acct = fb().then(function (x) {
-      F = x;
-      return F.U.createUserWithEmailAndPassword(F.auth, mail, pass).catch(function (e) {
-        if (e && e.code === 'auth/email-already-in-use') return F.U.signInWithEmailAndPassword(F.auth, mail, pass).catch(function (e2) { var er = new Error('exists'); er.code = 'aal/exists'; throw er; });
-        throw e;
-      });
-    }).then(function (cred) { user = cred.user; return user.getIdToken(); }).then(function (v) { tm.acct = Date.now() - t0; return v; });
-    Promise.all([acct, tsReady]).then(function (r) {
+    var fbp = fb().then(function (x) { F = x; return x; });   // Firebase грузится, пока ждём капчу и сервер
+    var tsReady = tk ? tk.p.then(function (v) { tm.wait = Date.now() - t0; tm.ts = tk.ms; return v; }) : Promise.resolve('');
+    tsReady.then(function (ts) {
       btn.textContent = t('s2'); tm.pre = Date.now() - t0;
-      return post('/free/register', r[0], { name: name, phone: phone, ts: r[1], tm: tm });
+      return fetch(API + '/free/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, phone: phone, email: mail, ts: ts, tm: tm }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
     }).then(function (j) {
-      if (j._status === 200) {
+      if (j._status === 200 && j.token) {
         btn.textContent = t('s3');
+        try { sessionStorage.setItem('aal_free_pw', j.pw || ''); sessionStorage.setItem('aal_free_mail', mail); } catch (e) {}
         try { if (lang() === 'en') localStorage.setItem('kabLang', 'en'); } catch (e) {}   // 19.12: с английской главной — урок и кабинет на English
-        var go = function () { location.href = '/kabinet?free=1'; };
-        // сервер (с .114) сам ставит отметку «человек» — сразу в кабинет; старый сервер — как раньше, не дольше 3 сек
-        if (j.human === true) { try { localStorage.setItem('aal_h_' + user.uid, '1'); } catch (e) {} go(); return; }
-        if (j.human === false || j.already) { go(); return; }
-        var h = null; try { h = window.AALGuard && window.AALGuard.human ? window.AALGuard.human(user, 'register') : null; } catch (e) {}
-        Promise.race([Promise.resolve(h).catch(function () {}), new Promise(function (r) { setTimeout(r, 3000); })]).then(go, go);
-        return;
+        return fbp.then(function () { return F.U.signInWithCustomToken(F.auth, j.token); }).then(function (cred) {
+          if (j.human === true) { try { localStorage.setItem('aal_h_' + cred.user.uid, '1'); } catch (e) {} }
+          location.href = '/kabinet?free=1';
+        });
       }
       window._loginInProgress = false; tsFresh();
-      if (j.error === 'student') { location.href = '/kabinet'; return; }
       btn.disabled = false; btn.textContent = t('go');
-      err.textContent = j.error === 'too_many' ? t('eMany') : j.error === 'bad_phone' ? t('ePhone') : j.error === 'bad_name' ? t('eName') : j.error === 'bot' && window.AALGuard ? window.AALGuard.msg('bot') : t('eNet');
-      try { F.U.signOut(F.auth); } catch (e) {}
-    }).catch(function (e) {
+      err.textContent = j.error === 'exists' ? t('eExists') : j.error === 'too_many' ? t('eMany') : j.error === 'bad_phone' ? t('ePhone') : j.error === 'bad_name' ? t('eName') : j.error === 'bad_email' ? t('eMail')
+        : j.error === 'bot' && window.AALGuard ? window.AALGuard.msg('bot') : t('eNet');
+    }).catch(function () {
       window._loginInProgress = false; tsFresh();
-      btn.disabled = false; btn.textContent = t('go');
-      var c = (e && e.code) || '';
-      err.textContent = c === 'aal/exists' ? t('eExists') : c === 'auth/invalid-email' ? t('eMail') : c === 'auth/weak-password' ? t('eWeak') : c === 'auth/too-many-requests' ? t('eMany') : t('eNet');
+      btn.disabled = false; btn.textContent = t('go'); err.textContent = t('eNet');
     });
   }
 
