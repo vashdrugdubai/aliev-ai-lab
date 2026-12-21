@@ -104,6 +104,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .nav-ddf{position:absolute;top:calc(100% + 6px);left:max(22px,calc((100vw - 1080px)/2));display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;color:#fff;background:rgba(10,14,20,.72);border:1px solid rgba(95,225,230,.55);text-decoration:none;white-space:nowrap;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 14px rgba(95,225,230,.18)}
 .nav-ddf:hover{border-color:var(--acc);box-shadow:0 0 20px rgba(95,225,230,.35)}
 /* 20.12 (автор): вход DDF закрыт до согласия HR — плашка без ссылки */
+/* 21.12 (автор): при прокрутке плашка не наезжает на текст — прячется, как только страница сдвинулась */
+.nav-ddf{transition:opacity .25s,transform .25s}.nav.scrolled .nav-ddf{opacity:0!important;transform:translateY(-6px);pointer-events:none}
 .nav-ddf-soon{cursor:default;opacity:.85}.nav-ddf-soon:hover{border-color:rgba(95,225,230,.55);box-shadow:0 0 14px rgba(95,225,230,.18)}
 @media(max-width:900px){.nav-links,.nav-help{display:none}.langs{margin-left:auto}}
 @media(max-width:430px){.nav-ddf{left:14px;font-size:12px;padding:5px 11px}}
@@ -169,6 +171,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .hero-copy .lead{margin:10px auto 16px;font-size:15px;line-height:1.35}
   .hero-btns{gap:8px 18px}
   .hero-btns .btn{min-height:42px;font-size:16px}
+  /* 21.12 (автор: «прозрачность снизу ушла, вырезано, под фон не легли»): низ ролика растворяется в космический фон страницы,
+     а не в чёрную плашку. Маска — на КОНТЕЙНЕРЕ (на <video> в Safari iOS даёт пустой кадр); текст читается за счёт тени */
+  .hero-media{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 50%,rgba(0,0,0,.55) 62%,transparent 73%);mask-image:linear-gradient(180deg,#000 0,#000 50%,rgba(0,0,0,.55) 62%,transparent 73%)}
+  .hero::after{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 14%,rgba(0,0,0,0) 50%,rgba(0,0,0,.35) 72%,rgba(0,0,0,0) 100%)}
+  .hero-copy{pointer-events:none}.hero-copy > *{pointer-events:auto}
+  .hero-copy .h-xl,.hero-copy .lead{text-shadow:0 2px 16px rgba(0,0,0,.7)}
+  html[data-kf] .hero:not(.hero-en-pc)+.films,html[data-kf] .hero:not(.hero-en-pc)+.story{background:none}
 }
 .sound{margin-top:30px;display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;color:#d2d2d7!important;border:1px solid rgba(255,255,255,.25)!important;border-radius:999px;padding:8px 16px;background:rgba(0,0,0,.45)}
 .soon{display:inline-block;vertical-align:middle;margin-left:6px;font-size:12px;font-weight:600;letter-spacing:.02em;color:#000;background:var(--acc);border-radius:999px;padding:3px 10px}

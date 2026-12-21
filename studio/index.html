@@ -824,7 +824,7 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
 /* ── 14.12 правки автора: читаемость карточек, крупные названия, одинаковые бейджи, сетки «ритмом» ── */
 .vt .media::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.72) 22%,rgba(0,0,0,.38) 45%,rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 18%)}
 .vt .tx{padding:1rem 1rem .95rem}
-.vt .tx b{font-size:clamp(17px,1.45vw,23px);font-weight:700;line-height:1.18;letter-spacing:-.01em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.75);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vt .tx b{font-size:clamp(17px,1.45vw,23px);font-weight:700;line-height:1.18;letter-spacing:-.01em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.75);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .vt .tx .pr{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8);font-size:13px}
 .vt .tx .pr em{color:#ffd65a;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .vt .bdg{gap:.3rem;align-items:center}
@@ -833,7 +833,7 @@ body .tplhead.wide{grid-template-columns:minmax(0,1fr)}
 .vt .bdg span.ser{border-color:transparent;text-transform:uppercase;letter-spacing:.06em}
 .vt .tx .mdl{margin-top:.45rem;background:rgba(0,0,0,.55);color:#fff}
 #pop{--g:.8rem}
-@media (min-width:561px){.msn .vt.wd .tx b{font-size:clamp(15px,1.15vw,19px)}.msn .vt.wd .tx .mdl{display:none}.msn .vt.wd .tx{padding:.7rem .85rem}.msn .vt.wd .tx .pr{margin-top:.25rem}}
+@media (min-width:561px){.msn .vt.wd .tx b{font-size:clamp(15px,1.15vw,19px)}.msn .vt.wd .tx{padding:.7rem .85rem}.msn .vt.wd .tx .pr{margin-top:.25rem}}
 .jst .vt{aspect-ratio:auto!important;width:100%;height:100%}
 .jst .vt.wd{width:100%}
 @media (max-width:560px){
@@ -916,6 +916,10 @@ body.guest .bal-chip,body.guest .me,body.guest .proto{display:none!important}
   /* 15.12 (2): интро на телефоне — как на главной курса: тот же вертикальный ролик на весь первый экран, затемнение, заголовок и подзаголовок поверх видео */
   .welv{width:100vw!important;margin:0 0 0 calc(50% - 50vw)!important;aspect-ratio:auto!important;height:calc(100svh - 128px)!important;max-height:none!important;min-height:460px}
   .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.15) 30%,rgba(0,0,0,.45) 62%,rgba(6,13,20,.8) 84%,rgb(6,13,20) 100%)!important}
+  /* 21.12 (автор): низ интро растворяется в космический фон (маска на контейнере, не на <video>), без тёмной плашки под заголовком */
+  .welv{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 52%,rgba(0,0,0,.5) 72%,transparent 92%);mask-image:linear-gradient(180deg,#000 0,#000 52%,rgba(0,0,0,.5) 72%,transparent 92%)}
+  .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.15) 30%,rgba(0,0,0,.3) 62%,rgba(0,0,0,0) 100%)!important}
+  html[data-kf=studio] .welv+.home-hero{background:none!important}
   .welv + .home-hero{margin-top:calc(-.64 * max(460px,100svh - 128px))!important;padding-top:0!important;text-align:center}
   .welv + .home-hero > p{display:block!important;color:#e8e8ed;margin:.6rem auto 1.1rem;max-width:30ch;font-size:1rem;line-height:1.45}
   .welv + .home-hero .h-title{text-shadow:0 2px 18px rgba(0,0,0,.55)}
@@ -2602,7 +2606,7 @@ function tplCtaGo(){
 }
 function vCard(x){
   return `<div class="vt rv${paR(x.pa) < 1 ? ' wd' : ''}" style="aspect-ratio:${x.pa || '9/16'}" onclick="useTpl('${x.id}')">
-    <div class="media">${art(x.id)}${x.video?`<video data-src="${x.video}" data-poster="${x.poster}" ${x.videos&&x.videos.length>1&&!x.gridOne?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
+    <div class="media">${art(x.id)}${x.video&&x.poster?`<img class="po" src="${pWebp(x.poster)}" alt="" loading="lazy" decoding="async">`:''}${x.video?`<video data-src="${x.video}" data-poster="${x.poster}" ${x.videos&&x.videos.length>1&&!x.gridOne?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
     <div class="bdg">${x.draft?`<span class="drf">${esc(t('draft_b'))}</span>`:''}${tplHid(x.id)?`<span class="drf">🙈</span>`:``}${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
     <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('som'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplShowModel(x)))}</span></div></div>`;
 }
@@ -2615,7 +2619,7 @@ let vObs = null, pObs = null;
 // 19.12 (автор: нижние шаблоны грузились ~5 с): ролик ушёл с экрана, не догрузившись, — обрываем загрузку (обложка остаётся),
 // иначе десятки пролистанных роликов качаются дальше и забирают интернет у карточек, до которых человек долистал
 function vUnload(v){ try { if (!v.src) return; const b = v.buffered, d = v.duration;
-  if (b.length && d && b.end(b.length - 1) >= d - 0.3) return; v.removeAttribute('src'); v.load(); } catch (e) {} }
+  if (b.length && d && b.end(b.length - 1) >= d - 0.3) return; v.removeAttribute('src'); v.load(); if (v.parentNode && v.parentNode.querySelector('img.po')) v.classList.remove('on'); } catch (e) {} }
 // 19.12 (автор: шаблоны < 1 с): обложки карточек — маленькие WebP (360 px, ~10 КБ вместо ~35 КБ jpg), рядом с jpg
 const pWebp = u => /^(tpl\/|\.\.\/previews\/(ar|ex)\/)[^/?]+\.jpg(\?[^/]*)?$/.test(u || '') ? u.replace(/\.jpg(?=\?|$)/, '.webp') : u;
 let rvObs = null;
@@ -2640,7 +2644,8 @@ function wireVideos(root){
   reveal(root);
   root.querySelectorAll('.vt').forEach(c => { const v = c.querySelector('video'); if (!v || c._w) return; c._w = 1;
     if (c.classList.contains('svid')) v.addEventListener('loadedmetadata', () => { if (v.videoWidth) { c.style.aspectRatio = v.videoWidth + '/' + v.videoHeight; c.classList.toggle('wd', v.videoWidth > v.videoHeight); } });   // работы учеников: пропорции из ролика
-    if (v.getAttribute('poster') || v.dataset.poster) v.classList.add('on'); // обложка видна сразу, ролик стартует поверх неё
+    // 21.12 (автор: «Сотни фигур» сначала чёрная): обложка — отдельной картинкой под роликом, ролик проявляется только когда реально играет
+    if (!c.querySelector('img.po') && (v.getAttribute('poster') || v.dataset.poster)) v.classList.add('on');
     v.addEventListener('playing', () => v.classList.add('on'));
     if (v.dataset.list) nextOnEnd(v);
     c.addEventListener('mouseenter', () => { if (!v.src) v.src = v.dataset.src; v.currentTime = 0; v.play().catch(()=>{}); });
@@ -2722,7 +2727,7 @@ function mcardPlay(root){
 function renderModelsHome(){
   renderPriceFact();
   const el = $('mdlCards'); if (!el) return;
-  const items = HOME_M.map(id => { const m = model(id); if (!m) return null; const ok = usable(id), b = ok ? MBADGE[id] : 'soon';
+  const items = HOME_M.map(id => { const m = model(id); if (!m || !usable(id)) return null; /* 21.12 (автор): модель «Скоро» на главной студии не показываем, пока не готова */ const ok = usable(id), b = ok ? MBADGE[id] : 'soon';
     const nm = m.nm ? tr(m.nm) : MNAME[id] ? tr(MNAME[id]) : m.n, ver = CATALOG[id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : m.n;
     return {r: paR(MPA[id]), html: `<div class="mcard mv rv ${ok?'':'off'}${paR(MPA[id]) < 1 ? ' wd' : ''}" style="aspect-ratio:${MPA[id] || '9/16'}" onclick="homeModel('${id}')">${mcardBg(id)}${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
       <span class="ic">${CATALOG[id].prov === 'kling' ? '✦' : '◆'}</span><b>${esc(nm)}</b><span class="v">${esc(ver)}</span><span class="c">${esc(t('cap_'+id))}</span>
