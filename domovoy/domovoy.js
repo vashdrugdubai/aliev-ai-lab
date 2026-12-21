@@ -147,7 +147,7 @@
   function width() { var r = who.getBoundingClientRect().width; if (r) w = r; return w; }
   function home() { return innerWidth - width() - (innerWidth < 640 ? 6 : 14); }
   function place(px, dur, ease) { x = Math.max(0, Math.min(px, innerWidth - width())); root.style.transition = dur ? 'transform ' + dur + 'ms ' + (ease || 'linear') : 'none'; root.style.transform = 'translate(' + x + 'px,' + (-y) + 'px)'; root.classList.toggle('bubR', x < innerWidth / 2); }
-  function say(txt, ms) { bub.textContent = txt; bub.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(function () { bub.classList.remove('on'); }, ms || 3000); }
+  function say(txt, ms) { if (innerWidth <= 720 && act !== 'what') return; /* 21.12: на телефоне сам не болтает — пузырь закрывал текст и тарифы */ bub.textContent = txt; bub.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(function () { bub.classList.remove('on'); }, ms || 3000); }
 
   // не закрывать кнопки и тексты
   var BUSY_SEL = 'a,button,input,select,textarea,label,summary,[role=button],h1,h2,h3,h4,p,li,img,video,iframe,canvas';
