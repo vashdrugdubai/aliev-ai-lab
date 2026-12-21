@@ -2610,11 +2610,8 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
       if (!window.playerjs || !iframe.isConnected) return;
       player = new playerjs.Player(iframe);
       player.on('ready', () => {
-        // 18.12: продолжить с того места, где ученик остановился
-        let resumed = false;
-        const resume = () => { if (resumed) return; resumed = true; const pos = getPos(posKey); if (pos > 3) try { player.setCurrentTime(pos); } catch (e) {} };
-        resume();
-        player.on('play', () => { if (!resumed) resume(); if (window._lessonPlayer?.iframe !== iframe || !iframe.isConnected || document.hidden || !document.getElementById('coursePage').classList.contains('active')) try { player.pause(); } catch (e) {} });
+        // 21.12 (автор): урок всегда начинается с 0:00 — автопродолжение с сохранённого места выключено (и у плеера Bunny: rememberPosition=false)
+        player.on('play', () => { if (window._lessonPlayer?.iframe !== iframe || !iframe.isConnected || document.hidden || !document.getElementById('coursePage').classList.contains('active')) try { player.pause(); } catch (e) {} });
         let lastSave = 0;
         player.on('timeupdate', (t) => { if (t) { pos = t.seconds || 0; dur = t.duration || dur; } if (t && t.seconds > 0) { window._lessonPos = { key: posKey, s: t.seconds, d: t.duration }; if (Date.now() - lastSave > 3000) { lastSave = Date.now(); setPos(posKey, t.seconds, t.duration); } } });
         player.on('ended', () => setPos(posKey, 0, 0));
