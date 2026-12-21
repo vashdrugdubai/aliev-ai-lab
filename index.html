@@ -2,14 +2,7 @@
 <html lang="ru" data-kf="kurs">
 <head>
 <style id="kosmos">/* общий космический фон, исходник /kosmos.css */html[data-kf]{--kf-img:url(/bg/kurs.webp);--kf-dim:.3;background:#000}html[data-kf=studio]{--kf-img:url(/bg/studio.webp);--kf-dim:.12}html[data-kf=calm]{--kf-img:url(/bg/calm.webp)}@media (orientation:portrait){html[data-kf]{--kf-img:url(/bg/kurs-v.webp)}html[data-kf=studio]{--kf-img:url(/bg/studio-v.webp)}html[data-kf=calm]{--kf-img:url(/bg/calm-v.webp)}}html[data-kf] body{background:transparent!important}html[data-kf] body::before,html[data-kf] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}html[data-kf] body::before{background:#000 var(--kf-img) center/cover no-repeat}html[data-kf] body::after{background:rgba(0,0,0,var(--kf-dim))}html[data-kf]:not(.kf-on) body::before{background-image:none}html[data-kf].kf-dim{--kf-dim:.7}html[data-kf] .about,html[data-kf] .works,html[data-kf] .program,html[data-kf] .club,html[data-kf] .author,html[data-kf] .plans,html[data-kf] .faq,html[data-kf] footer,html[data-kf] .story{background:transparent}html[data-kf] .story-bg{display:none}html[data-kf] .page,html[data-kf] #dashboardPage{background:transparent!important}html[data-kf]:has(#coursePage.active){--kf-img:url(/bg/calm.webp);--kf-dim:.7}html[data-kf]:has(#loginPage.active),html[data-kf]:has(#welcomePage.active),html[data-kf]:has(#blockedPage.active),html[data-kf]:has(#inappPage.active){--kf-dim:.7}@media (orientation:portrait){html[data-kf]:has(#coursePage.active){--kf-img:url(/bg/calm-v.webp)}}html[data-kf=studio]:has(#v-home.hidden){--kf-img:url(/bg/calm.webp);--kf-dim:.7}@media (orientation:portrait){html[data-kf=studio]:has(#v-home.hidden){--kf-img:url(/bg/calm-v.webp)}}html[data-kf] .hero{background:transparent}html[data-kf] .hero:not(.hero-en-pc)+.story{background:linear-gradient(180deg,#000 0,rgba(0,0,0,0) 280px)}@media (min-width:901px){html[data-kf] .hero.hero-en-pc .hero-media{-webkit-mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55)),linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55)),linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%);mask-composite:intersect}html[data-kf] .hero.hero-en-pc .hero-media::after{display:none}html[data-kf=studio] .welv:not(.wel-en-pc){-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 17%,#000 83%,transparent 100%),linear-gradient(180deg,transparent 0,#000 15%,#000 70%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 17%,#000 83%,transparent 100%),linear-gradient(180deg,transparent 0,#000 15%,#000 70%,transparent 100%);mask-composite:intersect}html[data-kf=studio] .welv:not(.wel-en-pc)::after{background:none!important}html[data-kf=studio] .welv.wel-en-pc{-webkit-mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55)),linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent calc(100% - min(var(--vw2),60vw)),#000 calc(100% - min(var(--vw2),60vw) * .55)),linear-gradient(180deg,transparent 0,#000 14%,#000 80%,transparent 100%);mask-composite:intersect}html[data-kf=studio] .welv.wel-en-pc::after{display:none!important}}@media (max-width:900px){html[data-kf=studio] .welv+.home-hero{background:linear-gradient(180deg,rgb(6,13,20) 0,rgb(6,13,20) 55%,rgba(6,13,20,0) 100%)}}
-/* 21.12 (автор): первый экран — заголовок курса, плашка цены, фон из мультиков без голоса, кнопка звука убрана (интро автора — в «Об авторе») */
-#soundBtn{display:none!important}
-.hero-copy .eyebrow .ai{color:var(--acc)}
-.hero-copy .hero-h1{font-size:clamp(36px,5.6vw,80px);line-height:1.04;letter-spacing:-.035em;max-width:15ch;margin:14px auto 0;text-wrap:balance}
-.hero-copy .lead{margin:20px auto 18px}
-.hero-badge{display:inline-flex;margin:0 auto 26px;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:#fff;background:rgba(10,14,20,.66);border:1px solid rgba(95,225,230,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.hero::before{content:"";position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.42);pointer-events:none}
-@media(max-width:720px){.hero-copy .hero-h1{font-size:clamp(27px,7.4vw,33px);max-width:none;margin-top:6px}.hero-copy .lead{font-size:15.5px;margin:12px auto 12px;line-height:1.45}.hero-badge{font-size:12.5px;padding:7px 12px;margin-bottom:16px}}
+/* 21.12: блоки «после оплаты», ссылки оферты, старт потока (первый экран возвращён к виду 08e7a95 по просьбе автора) */
 .after-pay{max-width:640px;margin:26px auto 0;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px 20px}
 .after-pay b{display:block;font-size:16px;margin-bottom:8px}.after-pay ol{margin:0;padding-left:20px;color:#d2d2d7;font-size:14.5px;line-height:1.55}.after-pay ol li{margin:4px 0}
 .pay-links{margin-top:12px;font-size:13.5px;color:#a1a1a6}.pay-links a{color:var(--acc)}
@@ -416,6 +409,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 .sndb .sic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18)}
 .sndb.on{color:#fff!important}
 .hero-media .sound{position:absolute;top:64px;right:max(16px,calc((100vw - 1080px)/2));z-index:3;margin:0}
+@media(max-width:600px){.hero-media .sound{top:100px}}
 </style>
 <script type="application/ld+json">
 {
@@ -732,7 +726,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
     <!-- 15.12: картинка-заставка поверх видео убрана: она лежала над роликом (position:absolute) и закрывала его — ролик шёл под ней. Заставка теперь только poster у видео, как в студии -->
-    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="hero-cartoon.jpg?v=2112" aria-hidden="true" data-src="hero-cartoon.mp4?v=2112" data-src-v="hero-cartoon-v.mp4?v=2112" data-poster-v="hero-cartoon-v.jpg?v=2112" data-src-en="hero-cartoon.mp4?v=2112" data-src-v-en="hero-cartoon-v.mp4?v=2112" data-poster-en="hero-cartoon.jpg?v=2112" data-poster-v-en="hero-cartoon-v.jpg?v=2112"></video>
+    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512" data-src-en="intro-en.mp4?v=1912" data-src-v-en="intro-en-v.mp4?v=1912" data-poster-en="intro-en.jpg?v=1912" data-poster-v-en="intro-en-v.jpg?v=1912"></video>
     <script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
     (function(){ var v = document.getElementById('heroVideo'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
       /* 18.12 (автор): в режиме EN — английское интро intro-en*.mp4, в RU/KY остаётся русское ahaa*.mp4 */
@@ -742,7 +736,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       /* 18.12 (автор): на компьютере EN — то же интро без размытых полос: вертикальная версия на весь экран (cover), кадр под лицо, текст внизу на затемнении (класс hero-en-pc). Телефон и RU/KY без изменений */
       var hero = v.closest('.hero');
       function calc(){ ph = !!v.dataset.srcV && mqPh.matches; pc = !ph && (!mqC.matches || mqW.matches); }
-      window.__heroPick = function (lang) { calc(); curLang = lang; var en = lang === 'en', enpc = false;   /* 21.12 (автор): фон — нарезка мультиков без голоса, одинаковая для всех языков; двух колонок EN больше нет */
+      window.__heroPick = function (lang) { calc(); curLang = lang; var en = lang === 'en', enpc = en && pc;
         if (hero) hero.classList.toggle('hero-en-pc', enpc);
         var src = (ph || enpc) ? (en ? v.dataset.srcVEn : v.dataset.srcV) : (en ? v.dataset.srcEn : v.dataset.src);
         var pos = (ph || enpc) ? (en ? v.dataset.posterVEn : v.dataset.posterV) : (en ? v.dataset.posterEn : v.dataset.poster0);
@@ -755,13 +749,13 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     <button id="soundBtn" class="sound sndb" onclick="toggleMusic()"><span class="sic" id="soundIcon"></span><span id="soundLabel"><span data-i18n="sound_on">Включить звук</span></span></button>
   </div>
   <div class="hero-copy" id="heroCopy">
-    <div class="eyebrow">ALIEV <span class="ai">AI</span> LAB</div>
-    <h1 class="h-xl hero-h1"><span data-i18n="hero_h1">Сними свой первый AI-мультфильм за неделю</span></h1>
-    <p class="lead"><span data-i18n="subtitle">Онлайн-курс по нейросетям и ИИ-видео для новичков, блогеров и бизнеса. Без опыта, без платных подписок и прямо с телефона: генерации уже внутри нашей студии.</span></p>
-    <p class="hero-badge"><span data-i18n="hero_badge">От 4 999 сом · оплата MBank · курс на русском</span></p>
+    <div class="eyebrow"><span data-i18n="tagline">Лаборатория искусственного интеллекта</span></div>
+    <h1 class="h-xl">ALIEV <span class="ai">AI</span> LAB</h1>
+    <p class="lead"><span data-i18n="subtitle">Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели</span></p>
     <div class="hero-btns">
-      <!-- 21.12 (автор): один основной CTA — бесплатный шаг (окно /free/free.js), второй — программа. «Тарифы» убраны с первого экрана -->
-      <a class="btn btn-p btn-free" href="#free-lesson" data-free-lesson data-ev="cta_main"><span data-i18n="free_btn">Первый урок бесплатно</span></a>
+      <!-- 15.12 (автор): бесплатный урок 1 после регистрации — окно из /free/free.js -->
+      <a class="btn btn-p btn-free" href="#free-lesson" data-free-lesson data-ev="cta_main"><span data-i18n="free_btn">Смотреть первый урок бесплатно</span></a>
+      <a class="btn btn-l" href="#plans"><span data-i18n="nav_plans">Тарифы</span></a>
       <a class="btn btn-l" href="#program"><span data-i18n="btn_program">Смотреть программу</span></a>
     </div>
   </div>
@@ -900,8 +894,6 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
         </div>
       </div>
     </div>
-    <!-- 21.12 (автор): интро автора (ahaa / EN intro-en-v) перенесено с первого экрана сюда. Без автозапуска, звук включает сам зритель -->
-    <figure class="author-intro rv"><video id="authorIntro" controls playsinline webkit-playsinline preload="none" poster="ahaa-v.jpg?v=1512" data-ru="ahaa-v.mp4?v=1512" data-en="intro-en-v.mp4?v=1912" data-poster-en="intro-en-v.jpg?v=1912" src="ahaa-v.mp4?v=1512"></video><p data-i18n="author_intro">Привет от автора — включите звук сами, когда будет удобно</p></figure>
     <div class="certs">
       <a class="cert rv" href="certificate-dubai.pdf" target="_blank" rel="noopener" data-img="certificate-dubai.jpg">
         <span class="badge" data-i18n="cert_badge">✓ СЕРТИФИКАТ</span>
@@ -1079,7 +1071,7 @@ const i18n = {
     nav_navigator: 'Навигатор ИИ', nav_moodboard: 'Мудборд', nav_studio: 'Студия',
     help: 'Нужна помощь?', login: 'Войти',
     tagline: 'Лаборатория искусственного интеллекта',
-    subtitle: 'Онлайн-курс по нейросетям и ИИ-видео для новичков, блогеров и бизнеса. Без опыта, без платных подписок и прямо с телефона: генерации уже внутри нашей студии.',
+    subtitle: 'Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели',
     btn_pricing: 'ТАРИФЫ', btn_program: 'Смотреть программу', free_btn: 'Первый урок бесплатно', free_cta: 'Не уверены? Сначала посмотрите урок 1 бесплатно —', free_cta_a: 'смотреть урок 1 →',
     sound_on: 'Включить звук', sound_off: 'Выключить', soon: 'скоро',
     about_title: 'От идеи до готового мультфильма — на реальных инструментах ИИ',
@@ -1195,7 +1187,7 @@ const i18n = {
     nav_navigator: 'AI-навигатор', nav_moodboard: 'Мудборд', nav_studio: 'Студия',
     help: 'Жардам керекпи?', login: 'Кирүү',
     tagline: 'Жасалма интеллект лабораториясы',
-    subtitle: 'Нейрон тармактар жана ИИ-видео боюнча онлайн-курс: жаңы баштагандар, блогерлер жана бизнес үчүн. Тажрыйбасыз, акылуу жазылууларсыз жана түз эле телефондон: генерациялар биздин студиянын ичинде.',
+    subtitle: 'Өзүңүздүн AI-мультфильмиңизди тартыңыз: биринчи ролик бир жумада, 1–2 мүнөттүк фильм эки жумада',
     btn_pricing: 'ТАРИФТЕР', btn_program: 'Программаны көрүү', free_btn: 'Биринчи сабак акысыз', free_cta: 'Ишенбей жатасызбы? Адегенде 1-сабакты акысыз көрүңүз —', free_cta_a: '1-сабакты көрүү →',
     sound_on: 'Үнүн күйгүзүү', sound_off: 'Өчүрүү', soon: 'жакында',
     about_title: 'Идеядан даяр мультфильмге чейин — чыныгы AI куралдары менен',
@@ -1311,7 +1303,7 @@ const i18n = {
     nav_navigator: 'AI Navigator', nav_moodboard: 'Moodboard', nav_studio: 'Studio',
     help: 'Need help?', login: 'Login',
     tagline: 'Artificial Intelligence Laboratory',
-    subtitle: 'An online course on neural networks and AI video for beginners, bloggers and businesses. No experience, no paid subscriptions, right from your phone: generations happen inside our studio.',
+    subtitle: 'Make your own AI cartoon: a first clip in one week, a 1–2 minute film in two weeks',
     btn_pricing: 'PRICING', btn_program: 'View program', free_btn: 'Lesson 1 for free', free_cta: 'Not sure yet? Watch lesson 1 for free first —', free_cta_a: 'watch lesson 1 →',
     sound_on: 'Turn sound on', sound_off: 'Turn off', soon: 'soon',
     about_title: 'From idea to finished cartoon — with real AI tools',
