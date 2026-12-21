@@ -64,6 +64,15 @@ jobs:
         if: always() && github.event_name == 'push' && hashFiles('.github/selftest/put-check.json') != ''
         uses: actions/upload-artifact@v4
         with: { name: put-shots, path: .github/selftest/shots/put-*, retention-days: 7, if-no-files-found: ignore }
+      - name: Бесплатный урок 1 как зритель с телефона (по запросу файлом .github/selftest/free-check.json)
+        if: github.event_name == 'push' && hashFiles('.github/selftest/free-check.json') != ''
+        continue-on-error: true
+        working-directory: .github/selftest
+        run: node free-check.mjs
+      - name: Скрины «Бесплатный урок»
+        if: always() && github.event_name == 'push' && hashFiles('.github/selftest/free-check.json') != ''
+        uses: actions/upload-artifact@v4
+        with: { name: free-shots, path: .github/selftest/shots/free-*, retention-days: 7, if-no-files-found: ignore }
       - name: Превью космического фона (по запросу файлом .github/selftest/kosmos-check.json)
         if: github.event_name == 'push' && hashFiles('.github/selftest/kosmos-check.json') != ''
         continue-on-error: true
