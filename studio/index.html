@@ -3294,7 +3294,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
 (function(){ var de = document.documentElement, hv = document.getElementById('v-home');
   function upd(){ var onHome = hv && hv.offsetParent !== null && getComputedStyle(hv).display !== 'none'; de.classList.toggle('dmv-away', !!(onHome && innerWidth <= 720 && scrollY < Math.max(260, innerHeight * .55))); }
   addEventListener('scroll', upd, {passive:true}); addEventListener('resize', upd); addEventListener('hashchange', function(){ setTimeout(upd, 60); }); setInterval(upd, 1500); upd(); })();</script>
-<script src="/js/site-config.js?v=1"></script>
+<script src="/js/site-config.js?v=2"></script>
 <script src="/js/analytics.js?v=1"></script>
 </body>
 </html>
