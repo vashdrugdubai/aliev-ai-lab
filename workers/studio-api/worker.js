@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-21.137';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-21.138';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -3248,6 +3248,12 @@ export default {
       const row = (src, title) => `<h3>${title}</h3><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">${ts.map((t) => `<div><video src="${src}#t=${t}" preload="auto" muted playsinline style="width:100%"></video><small>${t} с</small></div>`).join('')}</div>`;
       const html = `<!doctype html><meta charset="utf-8"><title>frames</title><body style="background:#111;color:#eee;font:13px sans-serif">${k ? row(`/m/${k}`, 'Ролик проверки: ' + k) : ''}${pv ? row(`https://alievai.com/${pv.includes('/') ? pv : 'studio/tpl/' + pv}`, 'Превью на сайте: ' + pv) : ''}</body>`;
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
+    }
+    if (req.method === 'GET' && path === '/muse/probe') {   // 21.12: статус проб автора Muse Video 2 (для склейки); убрать после проб
+      let r = null; try { r = (await (await getDb()).get(MUSE2DOC))?.data; } catch (e) {}
+      if (!r) return json(200, { started: false }, origin);
+      return json(200, { started: true, error: r.error || null, notified: !!r.notified, splice: r.splice ? '/m/' + r.splice : null,
+        cases: Object.fromEntries(Object.entries(r.cases || {}).map(([id, c]) => [id, { status: c.status, error: c.error || null, video: c.key ? '/m/' + c.key : null, usd: c.usd || null, secs: c.secs || null }])) }, origin);
     }
     if (req.method === 'GET' && path === '/selftest') {
       if (env.SELFTEST !== '1') return new Response('Not found', { status: 404, headers: { 'X-Robots-Tag': 'noindex' } });   // 19.12 перед запуском: страница результатов тестов видна только при SELFTEST="1"
