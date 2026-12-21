@@ -7,7 +7,7 @@
   // получатель платежа — имя как в MBank (автор 15.12): по-русски и по-кыргызски кириллицей, на английском латиницей
   var RECIPIENTS = { ru: 'Акмарал А.', ky: 'Акмарал А.', en: 'Akmaral A.' }, RECIPIENT = RECIPIENTS.ru;
   var CONTRACTOR = { ru: 'Алиев Айбек', ky: 'Алиев Айбек', en: 'Aibek Aliev' };
-  var PLANS = { basic: { ru: 'Базовый', ky: 'Базалык', en: 'Basic' }, mentor: { ru: 'Мини-группа', ky: 'Мини-топ', en: 'Mini-group' }, group: { ru: 'С наставником', ky: 'Устат менен', en: 'With mentor' } };
+  var PLANS = { basic: { ru: 'Старт', ky: 'Старт', en: 'Start' }, mentor: { ru: 'Полный курс с разбором', ky: 'Толук курс жана талдоо', en: 'Full course with reviews' }, group: { ru: 'С наставником', ky: 'Устат менен', en: 'With a mentor' } };
   var L = {
     ru: { title: 'Подтверждение оплаты', sub: 'Онлайн-курс ALIEV AI LAB', code: 'Код заявки', date: 'Дата подтверждения', sum: 'Сумма', plan: 'Тариф', buyer: 'Покупатель', login: 'Логин', method: 'Способ оплаты', methodV: 'MBank, перевод по QR', to: 'Получатель платежа', who: 'Исполнитель', status: 'Статус', statusV: 'Оплачено', cur: 'сом',
       foot1: 'Электронное подтверждение сформировано на сайте alievai.com.', foot2: 'Условия — в публичной оферте: alievai.com/oferta. Связь: WhatsApp +971 589 300 286, aybek.alliev@gmail.com', file: 'Podtverzhdenie-oplaty' },

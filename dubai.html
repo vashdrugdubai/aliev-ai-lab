@@ -316,7 +316,7 @@ button:disabled{opacity:.35;cursor:default}
       <div class="plans-grid" id="plansGrid"><div class="empty"><span class="loader"></span></div></div>
       <div class="club-box">
         <div style="font-weight:600;margin-bottom:.3rem">💬 Клуб учеников (Telegram)</div>
-        <div class="page-sub" style="margin:0 0 .6rem">Кнопка «Клуб» в кабинете у всех тарифов; там же разбор ДЗ «Мини-группы». Ссылку видят только вошедшие ученики, на открытом сайте её нет.</div>
+        <div class="page-sub" style="margin:0 0 .6rem">Кнопка «Клуб» в кабинете у всех тарифов; там же разбор ДЗ «Полного курса с разбором». Ссылку видят только вошедшие ученики, на открытом сайте её нет.</div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap"><input id="clubUrl" type="url" placeholder="https://t.me/+…" style="flex:1;min-width:220px;background:rgba(78,205,196,0.06);border:1px solid var(--border);border-radius:8px;padding:.55rem .8rem;color:#fff;font-size:13px;outline:none">
         <button class="btn btn-cyan" id="clubSave" onclick="saveClub()">Сохранить</button></div>
         <div id="clubMsg" class="page-sub" style="margin:.4rem 0 0"></div>
@@ -388,11 +388,11 @@ button:disabled{opacity:.35;cursor:default}
     <!-- HOMEWORK: сданные домашние задания (Firestore homework) -->
     <div id="page-homework" class="page">
       <div class="page-title">Домашки</div>
-      <div class="page-sub">«Мини-группа» и «С наставником» сдают ДЗ на разбор. Нажмите «Проверено» и напишите ответ — ученик увидит его под уроком. «Базовый» только отмечает выполненным для себя.</div>
+      <div class="page-sub">«Полный курс с разбором» и «С наставником» сдают ДЗ на разбор. Нажмите «Проверено» и напишите ответ — ученик увидит его под уроком. «Старт» только отмечает выполненным для себя.</div>
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <button class="btn btn-sm" id="hwF-submitted" onclick="renderHomework('submitted')">Ждут проверки</button>
         <button class="btn btn-sm" id="hwF-checked" onclick="renderHomework('checked')">Проверены</button>
-        <button class="btn btn-sm" id="hwF-done" onclick="renderHomework('done')">Базовый: выполнено</button>
+        <button class="btn btn-sm" id="hwF-done" onclick="renderHomework('done')">Старт: выполнено</button>
         <button class="btn btn-sm" id="hwF-all" onclick="renderHomework('all')">Все</button>
       </div>
       <div id="hwList"><div class="empty">—</div></div>
@@ -544,7 +544,7 @@ button:disabled{opacity:.35;cursor:default}
     </div>
     <div class="form-group" style="max-width:220px"><label>Длительность (мин:сек)</label><input id="lDur" placeholder="12:30" inputmode="numeric"></div>
     <div class="form-group"><label>Домашнее задание (1–3 пункта, каждый с новой строки)</label><textarea id="lHomework" rows="3" placeholder="1. Сделайте…"></textarea></div>
-    <div class="form-group" style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="lHwReview" style="width:auto"><label for="lHwReview" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">ДЗ на разбор («Мини-группа» и «С наставником» сдают мне; без галочки — «Отметить выполненным»)</label></div>
+    <div class="form-group" style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="lHwReview" style="width:auto"><label for="lHwReview" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">ДЗ на разбор («Полный курс с разбором» и «С наставником» сдают мне; без галочки — «Отметить выполненным»)</label></div>
     <div class="form-group" style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="lFree" style="width:auto"><label for="lFree" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)">🆓 Бесплатный урок — открыт всем после регистрации («Смотреть первый урок бесплатно»)</label></div>
     <div class="form-group"><label>Шпаргалка / промпты (у ученика есть кнопка «Скопировать»)</label><textarea id="lCheat" rows="5" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea></div>
     <details style="margin:.4rem 0 .8rem"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">🇬🇧 Тексты на English (видят сотрудники DDF; переводит сервер автоматически, правка руками — автоперевод урок больше не трогает)</summary>
@@ -597,7 +597,7 @@ const MODULES = 7;
 const LANGS = { ru: 'Русский', ky: 'Кыргызча', en: 'English' };
 const PLAN_IDS = ['basic', 'mentor', 'group'];
 // Тарифы, как они сейчас на сайте: заполняют базу, если в ней ещё пусто
-const PLAN_SEED = {"basic": {"order": 1, "price": 4999, "oldPrice": 0, "usd": 57, "seatsLeft": 0, "featured": false, "name": {"ru": "Базовый", "ky": "Базалык", "en": "Basic"}, "desc": {"ru": "Онлайн-уроки в своём темпе", "ky": "Өз ылдамдыгыңызда онлайн-сабактар", "en": "Online lessons at your own pace"}, "promo": {"ru": "", "ky": "", "en": ""}, "features": {"ru": ["14 видеоуроков: мультик, фильм и бонус", "Доступ к урокам навсегда", "Шпаргалка к каждому уроку", "Доступ с телефона и компьютера", "Сертификат о прохождении", "Группа для вопросов и поддержки", "🎁 Месяц в Клубе ALIEV AI"], "ky": ["14 видеосабак: мультфильм, фильм жана бонус", "Сабактарга түбөлүк кирүү", "Ар бир сабакка шпаргалка", "Телефон жана компьютерден кирүү", "Бүтүргөндүгү тууралуу сертификат", "Суроолор жана колдоо үчүн топ", "🎁 ALIEV AI Клубунда бир ай"], "en": ["14 video lessons: cartoon, film and bonus", "Lifetime access to the lessons", "Cheat sheet for every lesson", "Access from phone and computer", "Certificate of completion", "Group for questions and support", "🎁 One month in the ALIEV AI Club"]}}, "mentor": {"order": 2, "price": 17499, "oldPrice": 0, "usd": 205, "seatsLeft": 0, "featured": true, "name": {"ru": "Мини-группа", "ky": "Мини-топ", "en": "Mini-group"}, "desc": {"ru": "Уроки + разбор домашек в группе", "ky": "Сабактар + үй тапшырмаларды топто талдоо", "en": "Lessons + homework reviews in the group"}, "promo": {"ru": "", "ky": "", "en": ""}, "features": {"ru": ["Всё из тарифа «Базовый»", "Разбор домашних заданий в группе", "Мастер-класс", "Группа для вопросов и поддержки", "🎁 Месяц в Клубе ALIEV AI"], "ky": ["«Базалык» тарифтин баары", "Үй тапшырмаларды топто талдоо", "Мастер-класс", "Суроолор жана колдоо үчүн топ", "🎁 ALIEV AI Клубунда бир ай"], "en": ["Everything in Basic", "Homework reviews in the group", "Master class", "Group for questions and support", "🎁 One month in the ALIEV AI Club"]}}, "group": {"order": 3, "price": 43999, "oldPrice": 87499, "usd": 500, "seatsLeft": 3, "featured": false, "name": {"ru": "С наставником", "ky": "Устат менен", "en": "With mentor"}, "desc": {"ru": "До 3 человек, живые занятия в Zoom", "ky": "3 кишиге чейин, Zoom аркылуу жандуу сабактар", "en": "Up to 3 people, live Zoom sessions"}, "promo": {"ru": "по акции", "ky": "акция боюнча", "en": "promo price"}, "features": {"ru": ["Всё из тарифа «С наставником»", "Группа до 3 человек", "Живые занятия со мной в Zoom", "Месяц занятий", "Делаем ваши проекты вместе", "Группа для вопросов и поддержки", "🎁 Месяц в Клубе ALIEV AI"], "ky": ["«Устат менен» тарифтин баары", "3 кишиге чейинки топ", "Zoom аркылуу мен менен жандуу сабактар", "Бир ай бою сабактар", "Долбоорлоруңузду бирге жасайбыз", "Суроолор жана колдоо үчүн топ", "🎁 ALIEV AI Клубунда бир ай"], "en": ["Everything in With mentor", "Group of up to 3 people", "Live Zoom sessions with me", "One month of sessions", "We build your projects together", "Group for questions and support", "🎁 One month in the ALIEV AI Club"]}}};
+const PLAN_SEED = {"basic": {"order": 1, "price": 4999, "oldPrice": 0, "usd": 57, "seatsLeft": 0, "featured": false, "name": {"ru": "Старт", "ky": "Старт", "en": "Start"}, "desc": {"ru": "Онлайн-уроки в своём темпе", "ky": "Өз ылдамдыгыңызда онлайн-сабактар", "en": "Online lessons at your own pace"}, "promo": {"ru": "", "ky": "", "en": ""}, "features": {"ru": ["14 видеоуроков: мультик, фильм и бонус", "Доступ к урокам навсегда", "Шпаргалка к каждому уроку", "Доступ с телефона и компьютера", "Сертификат о прохождении", "Группа для вопросов и поддержки", "🎁 Месяц в Клубе ALIEV AI"], "ky": ["14 видеосабак: мультфильм, фильм жана бонус", "Сабактарга түбөлүк кирүү", "Ар бир сабакка шпаргалка", "Телефон жана компьютерден кирүү", "Бүтүргөндүгү тууралуу сертификат", "Суроолор жана колдоо үчүн топ", "🎁 ALIEV AI Клубунда бир ай"], "en": ["14 video lessons: cartoon, film and bonus", "Lifetime access to the lessons", "Cheat sheet for every lesson", "Access from phone and computer", "Certificate of completion", "Group for questions and support", "🎁 One month in the ALIEV AI Club"]}}, "mentor": {"order": 2, "price": 17499, "oldPrice": 0, "usd": 205, "seatsLeft": 0, "featured": true, "name": {"ru": "Полный курс с разбором", "ky": "Толук курс жана талдоо", "en": "Full course with reviews"}, "desc": {"ru": "Уроки + разбор домашек в группе", "ky": "Сабактар + үй тапшырмаларды топто талдоо", "en": "Lessons + homework reviews in the group"}, "promo": {"ru": "", "ky": "", "en": ""}, "features": {"ru": ["Всё из тарифа «Старт»", "Разбор домашних заданий в группе", "Мастер-класс", "Группа для вопросов и поддержки", "🎁 Месяц в Клубе ALIEV AI"], "ky": ["«Старт» тарифтин баары", "Үй тапшырмаларды топто талдоо", "Мастер-класс", "Суроолор жана колдоо үчүн топ", "🎁 ALIEV AI Клубунда бир ай"], "en": ["Everything in Start", "Homework reviews in the group", "Master class", "Group for questions and support", "🎁 One month in the ALIEV AI Club"]}}, "group": {"order": 3, "price": 43999, "oldPrice": 87499, "usd": 500, "seatsLeft": 3, "featured": false, "name": {"ru": "С наставником", "ky": "Устат менен", "en": "With a mentor"}, "desc": {"ru": "До 3 человек, живые занятия в Zoom", "ky": "3 кишиге чейин, Zoom аркылуу жандуу сабактар", "en": "Up to 3 people, live Zoom sessions"}, "promo": {"ru": "по акции", "ky": "акция боюнча", "en": "promo price"}, "features": {"ru": ["Всё из тарифа «С наставником»", "Группа до 3 человек", "Живые занятия со мной в Zoom", "Месяц занятий", "Делаем ваши проекты вместе", "Группа для вопросов и поддержки", "🎁 Месяц в Клубе ALIEV AI"], "ky": ["«Устат менен» тарифтин баары", "3 кишиге чейинки топ", "Zoom аркылуу мен менен жандуу сабактар", "Бир ай бою сабактар", "Долбоорлоруңузду бирге жасайбыз", "Суроолор жана колдоо үчүн топ", "🎁 ALIEV AI Клубунда бир ай"], "en": ["Everything in With a mentor", "Group of up to 3 people", "Live Zoom sessions with me", "One month of sessions", "We build your projects together", "Group for questions and support", "🎁 One month in the ALIEV AI Club"]}}};
 
 const firebaseConfig = {
   apiKey: "AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs",
@@ -625,7 +625,7 @@ function fmtDate(ts) {
   return new Date(ms).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
 }
 function planName(id) { if (id === 'free') return '🆓 Бесплатный урок'; if (id === 'ddf') return '🛍 DDF Staff'; return S.plans[id]?.name?.ru || PLAN_SEED[id]?.name?.ru || '—'; }
-// 18.12 «Безлимит устройств» (с 20.12 — без лимита при входе, все входы одновременно): «С наставником»/«Мини-группа» — сами, «Базовый» — купил за 990 сом или включил админ.
+// 18.12 «Безлимит устройств» (с 20.12 — без лимита при входе, все входы одновременно): «С наставником»/«Полный курс с разбором» — сами, «Старт» — купил за 990 сом или включил админ.
 // devPlusOff (кнопка «Выключить») главнее тарифа. Как на сервере (devPlusOn).
 const devPlusOn = (u) => !!u && !u.devPlusOff && (u.devPlus === true || ['mentor', 'group'].includes(u.plan));
 const devPlusBadge = (u) => devPlusOn(u) ? ' <span class="badge" title="Безлимит устройств: без лимита при входе (20.12)" style="background:rgba(78,205,196,.14);color:var(--cyan)">📲 безлимит</span>' : '';
@@ -804,13 +804,13 @@ async function loadHomework() {
   } catch (e) { $('hwList').innerHTML = `<div class="empty">Не удалось загрузить: ${esc(e.code || e.message)}</div>`; }
 }
 function hwBadge() { const n = (S.homework || []).filter(h => h.status === 'submitted').length; const b = $('hwBadge'); b.textContent = n; b.style.display = n ? '' : 'none'; }
-const HW_ST = { submitted: '<span class="badge" style="background:rgba(246,201,14,.15);color:#f6c90e">ждёт проверки</span>', checked: '<span class="badge" style="background:rgba(52,199,89,.15);color:var(--green)">проверено</span>', done: '<span class="badge" style="background:rgba(255,255,255,.08);color:var(--muted)">выполнено (Базовый)</span>' };
+const HW_ST = { submitted: '<span class="badge" style="background:rgba(246,201,14,.15);color:#f6c90e">ждёт проверки</span>', checked: '<span class="badge" style="background:rgba(52,199,89,.15);color:var(--green)">проверено</span>', done: '<span class="badge" style="background:rgba(255,255,255,.08);color:var(--muted)">выполнено (Старт)</span>' };
 window.renderHomework = function (f) {
   S.hwFilter = f;
   ['submitted', 'checked', 'done', 'all'].forEach(k => $('hwF-' + k).classList.toggle('btn-cyan', k === f));
   const list = (S.homework || []).filter(h => f === 'all' || h.status === f);
   if (!list.length) { $('hwList').innerHTML = '<div class="empty">Пока ничего нет</div>'; return; }
-  const planName = p => ({ basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником' })[p] || p || '—';
+  const planName = p => ({ basic: 'Старт', mentor: 'Полный курс с разбором', group: 'С наставником' })[p] || p || '—';
   $('hwList').innerHTML = list.map(h => `
     <div class="hw-item" style="border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:rgba(255,255,255,.02)">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
@@ -1292,7 +1292,7 @@ async function loadConsent(id) {
 }
 
 // ── ЗАЯВКИ НА КУРС (MBank QR, сервер студии /admin/course-*) ──
-// Тариф → модули: Базовый — модуль 1; С наставником — модули 1+2 и бонус (3); Мини-группа — всё (3) + кредиты студии (даёт сервер)
+// Тариф → модули: Старт — модуль 1; Полный курс с разбором (mentor) — модули 1+2 и бонус (3); С наставником (group) — всё (3) + кредиты студии (даёт сервер)
 const COURSE_MODULES = { basic: 1, mentor: 3, group: 3, free: 0, ddf: 3 };
 window.COURSE_MODULES = COURSE_MODULES;   // для onchange в окне ученика (тариф → модули)
 const COURSE_CREDITS = { basic: 1000, mentor: 1000, group: 3000 };   // как на сервере: при подтверждении оплаты MBank и при смене тарифа (18.12), один раз на тариф
@@ -1955,7 +1955,7 @@ window.moveLesson = async function(id, dir) {
 };
 
 window.previewLesson = function(id) {
-  const plan = prompt('Предпросмотр как ученик с тарифом: basic (Базовый), mentor (С наставником) или group (Мини-группа)', 'mentor');
+  const plan = prompt('Предпросмотр как ученик с тарифом: basic (Старт), mentor (Полный курс с разбором) или group (С наставником)', 'mentor');
   if (plan === null) return;
   const p = PLAN_IDS.includes(plan.trim()) ? plan.trim() : 'basic';
   window.open(`kabinet?preview=${encodeURIComponent(id)}&plan=${p}`, '_blank');

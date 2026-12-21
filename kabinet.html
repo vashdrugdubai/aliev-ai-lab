@@ -19,7 +19,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 <script src="/guard.js?v=3"></script>
 <script src="/js/ddf-login.js?v=2"></script>
 <script src="/js/tapplay.js?v=1" defer></script>
-<script src="/free/free.js?v=5"></script>
+<script src="/free/free.js?v=6"></script>
 <script src="/free/free-kabinet.js?v=7"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
@@ -94,7 +94,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     window._currentUser = { uid: user.uid, email: user.email, data: { plan, unlockedModules: 7, name: 'Предпросмотр' }, preview: true };
     const bar = document.createElement('div');
     bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#f6c90e;color:#000;font-size:12px;text-align:center;padding:6px;font-family:sans-serif';
-    bar.textContent = `Предпросмотр как ученик (тариф: ${({basic:'Базовый',mentor:'Мини-группа',group:'С наставником'})[plan] || plan}). Скрытые уроки помечены «скрыт». Прогресс не сохраняется.`;
+    bar.textContent = `Предпросмотр как ученик (тариф: ${({basic:'Старт',mentor:'Полный курс с разбором',group:'С наставником'})[plan] || plan}). Скрытые уроки помечены «скрыт». Прогресс не сохраняется.`;
     document.body.appendChild(bar);
     renderLessonList(lesson.module, list, Math.max(0, list.findIndex(x => x.id === lesson.id)));
   }
@@ -438,7 +438,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
   }
 
   // Ссылка на клуб ALIEV AI (Telegram) — не в коде публичного сайта: лежит в Firestore private/club,
-  // читают только вошедшие ученики (правила). Клуб — для всех тарифов; там же разбор ДЗ «Мини-группы».
+  // читают только вошедшие ученики (правила). Клуб — для всех тарифов; там же разбор ДЗ «Полного курса с разбором».
   // 19.12 (автор): клуб только купившим курс — не бесплатный урок (free) и не DDF Staff (ddf). Ссылка кладётся в
   // localStorage aal_club этого браузера, чтобы главная показала кнопку «Клуб» ученику; «Выйти» её стирает.
   function clubForget() { window._clubUrl = ''; try { localStorage.removeItem('aal_club'); } catch (e) {} }
@@ -501,7 +501,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     renderDevices({ ...(window._currentUser?.data || {}), slots: r.devices });
   });
 
-  // ── 18.12 «Безлимит устройств»: «С наставником»/«Мини-группа» — включено; «Базовый» — 990 сом через MBank QR, включает админ в /dubai ──
+  // ── 18.12 «Безлимит устройств»: «С наставником»/«Полный курс с разбором» — включено; «Старт» — 990 сом через MBank QR, включает админ в /dubai ──
   const DP_PRICE = 990, DP_TO = 'Акмарал А.';
   let dpInfo = null, dpLoading = false, dpFor = '';
   async function dpApi(path, body) {
@@ -613,7 +613,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     }));
     window._progLessons = res;
   }
-  const lockText = (mod, unlocked) => isFree(window._currentUser?.data) ? 'Откроется после покупки курса' : unlocked <= 0 ? 'Откроется после оплаты' : 'Доступно в тарифе Мини-группа / С наставником';
+  const lockText = (mod, unlocked) => isFree(window._currentUser?.data) ? 'Откроется после покупки курса' : unlocked <= 0 ? 'Откроется после оплаты' : 'Доступно в тарифе Полный курс с разбором / С наставником';
   // длительность урока: поле lessons.duration (секунды) — заполняется в админке
   const durSec = (l) => { const d = l && l.duration; if (typeof d === 'number') return d; const m = String(d || '').match(/^(\d+):(\d{1,2})$/); return m ? (+m[1] * 60 + +m[2]) : 0; };
   window.durSec = durSec;
@@ -705,7 +705,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     if (pctEl) pctEl.textContent = pct + '%';
     if (note) note.textContent = all.length ? 'Просмотрено уроков: ' + done + ' из ' + all.length : 'Пока ничего не просмотрено';
   }
-  // ── Сертификат (15.12): «Базовый» — все уроки тарифа; «Мини-группа»/«С наставником» — плюс все ДЗ на разбор приняты.
+  // ── Сертификат (15.12): «Старт» — все уроки тарифа; «Полный курс с разбором»/«С наставником» — плюс все ДЗ на разбор приняты.
   // Когда условия выполнены, кабинет сам просит сервер выдать сертификат (сервер проверяет условия заново, даёт номер и пишет автору в Telegram).
   const CERT_API = 'https://api.alievai.com/course/cert-issue';
   const wordHw = (n) => n % 10 === 1 && n % 100 !== 11 ? 'домашнее задание' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'домашних задания' : 'домашних заданий';
@@ -2084,7 +2084,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
   // ── Уроки: берём из Firestore (коллекция lessons) только после входа ──
   // Поля урока: module, num, title, videoId, libraryId (+ необязательно description)
   window._lessons = [];
-  // Клуб ALIEV AI (для всех тарифов) — он же группа разбора ДЗ «Мини-группы» (mentor); «С наставником» (group) — лично в WhatsApp.
+  // Клуб ALIEV AI (для всех тарифов) — он же группа разбора ДЗ «Полного курса с разбором» (mentor); «С наставником» (group) — лично в WhatsApp.
   // Ссылка приходит из Firestore после входа (window._clubUrl), в коде сайта её нет.
 
   function escapeHtml(t) {
@@ -2656,7 +2656,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
         <button class="hw-btn" id="hwSend" onclick="submitHomework()">${hw ? 'Сдать заново' : 'Сдать ДЗ'}</button>
         <div class="hw-note" id="hwMsg">${plan === 'group' ? 'Уходит Айбеку на личный разбор.' : 'Уходит Айбеку на разбор.'} Ответ появится здесь, под уроком.</div>`;
     } else {
-      const why = (plan === 'basic' || plan === 'free') && l.hwReview ? ' Разбор ДЗ есть в тарифах «Мини-группа» и «С наставником».' : ' Результатом можно поделиться в клубе учеников.';
+      const why = (plan === 'basic' || plan === 'free') && l.hwReview ? ' Разбор ДЗ есть в тарифах «Полный курс с разбором» и «С наставником».' : ' Результатом можно поделиться в клубе учеников.';
       h += hw ? '<div class="hw-note">✓ Отмечено как выполненное.' + why + '</div>'
         : `<button class="hw-btn" id="hwSend" onclick="submitHomework()">✓ Отметить выполненным</button><div class="hw-note" id="hwMsg">Это задание — для себя.${why}</div>`;
     }
@@ -2747,8 +2747,8 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     document.getElementById('lessonTitle').textContent = l.title || '';
     document.getElementById('lessonBody').innerHTML = l.description ? `<p>${linkify(l.description)}</p>` : '';
     renderExtras(l);
-    // Домашнее задание под видео (15.12): «Мини-группа»/«С наставником» — «Сдать ДЗ» на разбор автору (админка + Telegram),
-    // «Базовый» — «Отметить выполненным» для себя. Ответ автора виден здесь же.
+    // Домашнее задание под видео (15.12): «Полный курс с разбором»/«С наставником» — «Сдать ДЗ» на разбор автору (админка + Telegram),
+    // «Старт» — «Отметить выполненным» для себя. Ответ автора виден здесь же.
     (window._refreshHomework = function () { renderHomework(l, list, idx); })();
 
     const box = renderLessonVideo(l);
@@ -3016,6 +3016,6 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="/js/receipt.js?v=2" defer></script>
-<script src="/domovoy/domovoy.js?v=8" defer></script>
+<script src="/domovoy/domovoy.js?v=9" defer></script>
 </body>
 </html>

@@ -78,7 +78,7 @@
     // 19.12: кабинет на English для всех тарифов — недостающие надписи
     '💬 Клуб': '💬 Club', '💬 Клуб ALIEV AI в Telegram →': '💬 ALIEV AI Club on Telegram →', 'В процессе': 'In progress', '✓ Пройден': '✓ Completed', '🔒 Закрыт': '🔒 Locked',
     '↺ Пересмотреть': '↺ Watch again', 'Откроется после оплаты': 'Opens after payment', '🔒 Откроется после оплаты': '🔒 Opens after payment',
-    'Доступно в тарифе Мини-группа / С наставником': 'Available in the Mini-group / With mentor plans', '🔒 Доступно в тарифе Мини-группа / С наставником': '🔒 Available in the Mini-group / With mentor plans',
+    'Доступно в тарифе Полный курс с разбором / С наставником': 'Available in the Full course with reviews / With a mentor plans', '🔒 Доступно в тарифе Полный курс с разбором / С наставником': '🔒 Available in the Full course with reviews / With a mentor plans',
     'Видео скоро появится': 'The video is coming soon', '📎 Материалы урока': '📎 Lesson materials', 'Урок не найден': 'Lesson not found',
     'Выдаётся после всех уроков тарифа и принятия всех домашних заданий.': 'Issued after you complete all the lessons and all your homework is accepted.',
     'Генерация видео, озвучка героев и монтаж — в одном месте, с тем же логином.': 'Video generation, character voices and editing in one place, with the same login.',
@@ -97,7 +97,7 @@
     'Сдать ДЗ': 'Submit homework', 'Сдать заново': 'Submit again', 'Уходит Айбеку на личный разбор.': 'Goes to Aibek for a personal review.', 'Уходит Айбеку на разбор.': 'Goes to Aibek for review.',
     'Ответ появится здесь, под уроком.': 'The reply will appear here, under the lesson.', 'Уходит Айбеку на личный разбор. Ответ появится здесь, под уроком.': 'Goes to Aibek for a personal review. The reply will appear here, under the lesson.',
     'Уходит Айбеку на разбор. Ответ появится здесь, под уроком.': 'Goes to Aibek for review. The reply will appear here, under the lesson.',
-    'Разбор ДЗ есть в тарифах «Мини-группа» и «С наставником».': 'Homework review is included in the Mini-group and With mentor plans.',
+    'Разбор ДЗ есть в тарифах «Полный курс с разбором» и «С наставником».': 'Homework review is included in the Full course with reviews and With a mentor plans.',
     'ДЗ проверено': 'Homework checked', 'ДЗ сдано': 'Homework submitted', 'Язык видео': 'Video language', 'Домовой': 'Domovoy', 'Language': 'Language',
     'Что получилось, что понравилось, что было сложно (от 20 символов)': 'What worked, what you liked, what was hard (20+ characters)', 'Как подписать отзыв (например: Айгуль, Бишкек)': 'How to sign the review (for example: Anna, Dubai)',
     'Добро пожаловать! 🎬': 'Welcome! 🎬', 'Вы вошли с паролем, который вам прислали. Хотите поставить свой? Так надёжнее: новый пароль будете знать только вы.': 'You signed in with the password we sent you. Want to set your own? It is safer: only you will know the new password.',

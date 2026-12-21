@@ -90,7 +90,7 @@
   };
 
   // ── тарифы в кабинете → то же окно покупки MBank, что на главной ──
-  var NAMES = { basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником' }, IDS = ['basic', 'mentor', 'group'];
+  var NAMES = { basic: 'Старт', mentor: 'Полный курс с разбором', group: 'С наставником' }, IDS = ['basic', 'mentor', 'group'];
   function loadScript(src) { return new Promise(function (res, rej) { if (document.querySelector('script[src="' + src + '"]')) return res(); var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
   function ensureBuy() {
     if (window.AALBuy) return Promise.resolve();

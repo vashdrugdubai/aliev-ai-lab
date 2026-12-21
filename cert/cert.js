@@ -3,7 +3,7 @@
    data: { no, name, plan: basic|mentor|group, issuedAt } */
 (function () {
   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, '') : '/cert/'; })();
-  var PLAN = { basic: 'Базовый', mentor: 'Мини-группа', group: 'С наставником' };
+  var PLAN = { basic: 'Старт', mentor: 'Полный курс с разбором', group: 'С наставником' };
   var COURSE = 'ALIEV AI LAB: мультфильмы и фильмы с помощью ИИ';
   var SITE = 'https://alievai.com/cert/';
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
