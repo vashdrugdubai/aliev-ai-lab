@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-21.139';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-21.140';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2723,6 +2723,80 @@ function muse2Html(r, base, esc) {
   const rows = Object.entries(r.cases || {}).map(([id, c]) => `<tr><td>${esc(id)}</td><td>${esc(c.status)}${c.error ? ' — ' + esc(c.error) : ''}</td><td>${c.usd ? '$' + esc(c.usd.list) + ' ($' + esc(c.usd.promo) + ' по акции)' : ''}</td><td>${c.key ? `<a href="${base}/m/${c.key}">mp4</a><br><video src="${base}/m/${c.key}" controls playsinline width="320"></video>` : ''}</td></tr>`).join('');
   return `<h3>Muse Video 2 — пробы автора 21.12 (fal reference-to-video, 15 сек, 16:9, @Image1)</h3>${r.error ? `<p>${esc(r.error)}</p>` : ''}<table><tr><th>Ролик</th><th>Статус</th><th>Себестоимость</th><th>Результат</th></tr>${rows}</table>${r.splice ? `<p>Склейка: <a href="${base}/m/${r.splice}">mp4</a><br><video src="${base}/m/${r.splice}" controls playsinline width="320"></video></p>` : ''}`;
 }
+/* ───────── ролики автора 21.12 (вторая партия, Muse Video 2 через fal.ai): VIDEO 3 «Мама» и VIDEO 4 «Письмо», по 15 сек, 16:9, по одному дублю ─────────
+   Промпты автора без изменений, впереди одна строка про @Image1. Фото-референсы — только шифротекстом (probe-media/muse-<id>.enc.json),
+   в R2 probe/ до ответа fal, потом удаляются. MUSE_PROBE3="1", итог studio_meta/museprobe3, GET /muse/probe?b=3, Telegram. */
+export const MUSE3DOC = 'studio_meta/museprobe3';
+const MUSE_COMMON = 'Real documentary footage, 16:9, 15 seconds, ONE CONTINUOUS STATIC SHOT, close-up, camera does not move, no cuts. NO PLASTIC LOOK: real human skin with visible pores, fine lines, tiny imperfections, natural redness, wet eyes with natural reflections, natural blinking and breathing, precise subtle micro-expressions. Cinema camera, shallow depth of field, soft film grain. Must look like real footage, not AI. No music, no text, no subtitles, no logos.';
+export const MUSE_CASES3 = {
+  mother: { title: 'VIDEO 3 — THE MOTHER', dur: 15, ratio: '16:9', prompt: `@Image1 = the woman. Keep her face exactly as in the reference image; her clothes are as described below. Only ONE main person in focus.
+
+${MUSE_COMMON}
+
+VIDEO 3 — THE MOTHER
+A Central Asian woman about 50 in a simple coat and headscarf stands in an airport arrivals hall, waiting, holding a small bouquet. Cold fluorescent light, blurred travelers in the background.
+0–4s: she scans the crowd anxiously, rising on her toes.
+4–7s: she sees someone — freezes, hand over her mouth, eyes fill with tears.
+7–11s: her face breaks into crying and laughing at the same time.
+11–13s: she whispers: "You came back..."
+13–15s: she starts walking forward, out of frame. Silence.
+Audio: airport announcements, crowd murmur, her trembling breath.` },
+  letter: { title: 'VIDEO 4 — THE LETTER', dur: 15, ratio: '16:9', prompt: `@Image1 = the man (three angles of the same man). Keep his face exactly as in the reference image — same face, hair, age and light shirt. Only ONE person in the frame.
+
+${MUSE_COMMON}
+
+VIDEO 4 — THE LETTER
+A man about 40 sits at a kitchen table at night, warm lamp light, reading a handwritten letter.
+0–3s: he reads calmly, neutral.
+3–6s: something surprises him — he stops, reads the line again.
+6–9s: disbelief turns into a slow, shaky laugh.
+9–12s: the laugh turns into tears; he covers his eyes with one hand.
+12–15s: he looks up, smiling through tears, and whispers: "She said yes." Silence.
+Audio: quiet kitchen, clock ticking, paper rustle, his breathing and laugh.` },
+};
+export async function museProbe3Tick(env, D, src = PROBE_SRC) {
+  if (env.MUSE_PROBE3 !== '1' || !env.FAL_KEY) return;
+  const doc = await D.get(MUSE3DOC);
+  if (!doc) {
+    const k = { startedAt: new Date(), via: 'fal.ai reference-to-video', cases: {} };
+    for (const [id, c] of Object.entries(MUSE_CASES3)) {
+      const ref = `probe/muse-${id}.jpg`;
+      try {
+        const r = await fetch(src + `muse-${id}.enc.json`); if (!r.ok) throw new Error(`muse-${id} ${r.status}`);
+        await env.MEDIA.put(ref, await faceDecrypt(D, await r.json()), { httpMetadata: { contentType: 'image/jpeg' } });
+        const j = await pjson(await fetch(`${FAL}/${CATALOG.muse2.id}/reference-to-video`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Key ${env.FAL_KEY}` },
+          body: JSON.stringify({ prompt: c.prompt, duration: c.dur, resolution: '720p', aspect_ratio: c.ratio, reference_image_urls: [`${MUSE_BASE}/m/${ref}`] }) }), 'fal');
+        k.cases[id] = { status: 'queued', ref, task: j.response_url || `${FAL}/${CATALOG.muse2.id}/requests/${j.request_id}` };
+      } catch (e) { k.cases[id] = { status: 'rejected', ref, error: e.message.slice(0, 300) }; }
+    }
+    await D.commit([upd(MUSE3DOC, k)]);
+    return;
+  }
+  const k = doc.data; let changed = false;
+  for (const [id, c] of Object.entries(k.cases || {})) {
+    if (c.status !== 'queued' && c.status !== 'running') continue;
+    const t = await falGet(env, c.task);
+    if (t.status === 'succeeded') {
+      const vr = await fetch(t.url); if (!vr.ok) continue;
+      c.key = `selftest/muse2-${id}-${rand(6)}.mp4`; await env.MEDIA.put(c.key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+      Object.assign(c, { status: 'succeeded', usd: museUsd(MUSE_CASES3[id].dur), secs: Math.round((Date.now() - new Date(k.startedAt).getTime()) / 1000) }); changed = true;
+    } else if (t.status === 'failed') { Object.assign(c, { status: 'failed', error: t.error.message }); changed = true; }
+    else if (t.status !== c.status) { c.status = t.status; changed = true; }
+  }
+  const all = Object.values(k.cases || {});
+  if (!k.notified && all.length && all.every((c) => !['queued', 'running'].includes(c.status))) {
+    k.notified = true; changed = true;
+    for (const c of all) { try { await env.MEDIA.delete(c.ref); } catch (e) {} }
+    const ok = all.filter((c) => c.status === 'succeeded'), cost = museUsd(ok.length * 15);
+    for (const [id, c] of Object.entries(k.cases)) {
+      const nm = MUSE_CASES3[id].title;
+      if (c.key) await tgVideo(env, `${MUSE_BASE}/m/${c.key}`, `Muse Video 2: ${nm} (15 сек) — себестоимость $${c.usd.list} по прайсу, $${c.usd.promo} по акции fal`);
+      else await notify(env, `Muse Video 2: ${nm} — fal не сделал: ${c.error}`);
+    }
+    await notify(env, `Muse Video 2: «Мама» и «Письмо» готовы ${ok.length}/2, всего $${cost.list} по прайсу ($${cost.promo} по акции fal до 01.01).`);
+  }
+  if (changed) await D.commit([upd(MUSE3DOC, k)]);
+}
 function kling45Html(r, base, esc) {
   if (!r) return '';
   return `<h3>Kling 4.5 Preview — черновик 480p, 5 сек (image-to-video, ИИ-лицо «Бокс»)</h3><p>Статус: ${esc(r.status)}${r.error ? ' — ' + esc(r.error) : ''} · задача ${esc(r.task || '—')} · списано: ${r.units !== undefined ? esc(r.units) + ' units' : '—'} ${(r.billing || []).map((b) => esc(`[${b.charge_type} ${b.amount} ${b.currency || b.package_type || ''}; прайс ${b.list_price_original || ''}]`)).join(' ')} · длительность к оплате ${esc(r.usage?.output_duration || '—')} с · draft_id ${esc(r.draftId || '—')}</p><p style="opacity:.7">Промпт: ${esc(r.prompt)}</p>${r.key ? `<p><a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="260"></video></p>` : ''}`;
@@ -3165,6 +3239,7 @@ export default {
     try { await museProbeTick(env, D); } catch (e) { console.log('muse', e.message); }
     try { await museProbe2Tick(env, D); } catch (e) { console.log('muse2', e.message); }
     try { await museSpliceTick(env, D); } catch (e) { console.log('musesplice', e.message); }
+    try { await museProbe3Tick(env, D); } catch (e) { console.log('muse3', e.message); }
     try { await tplSeedTick(env, D); } catch (e) { console.log('tplseed', e.message); }
     try { await tplSeed2Tick(env, D); } catch (e) { console.log('tplseed2', e.message); }
     try { await mbSeedTick(env, D, '__MB_ENC' in env ? env.__MB_ENC : MB_ENC); } catch (e) { console.log('moodboard', e.message); }
@@ -3253,7 +3328,7 @@ export default {
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
     }
     if (req.method === 'GET' && path === '/muse/probe') {   // 21.12: статус проб автора Muse Video 2 (для склейки); убрать после проб
-      let r = null; try { r = (await (await getDb()).get(MUSE2DOC))?.data; } catch (e) {}
+      let r = null; try { r = (await (await getDb()).get(new URL(req.url).searchParams.get('b') === '3' ? MUSE3DOC : MUSE2DOC))?.data; } catch (e) {}
       if (!r) return json(200, { started: false }, origin);
       return json(200, { started: true, error: r.error || null, notified: !!r.notified, splice: r.splice ? '/m/' + r.splice : null,
         cases: Object.fromEntries(Object.entries(r.cases || {}).map(([id, c]) => [id, { status: c.status, error: c.error || null, video: c.key ? '/m/' + c.key : null, usd: c.usd || null, secs: c.secs || null }])) }, origin);

@@ -1670,5 +1670,21 @@ await t('21.12 пробы автора Muse Video 2: фото шифротекс
   probeFiles['muse-splice.enc.json'] = await enc(new Uint8Array([0, 0, 0, 9]));
   await mod.museSpliceTick(env, D); eq(!!store['studio_meta/museprobe2'].data.splice, true);
 });
+await t('21.12 «Мама» и «Письмо» на Muse Video 2: свои референсы, 2×15 с, фото удаляются, итог в TG', async () => {
+  reset({ FAL_KEY: 'fk', MUSE_PROBE3: '1' });
+  const jwk = (await (await W.fetch(req('/facekey', null, null), env)).json()).jwk;
+  const pub = await crypto.subtle.importKey('jwk', jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+  const b64 = (u) => Buffer.from(u).toString('base64');
+  const enc = async (bytes) => { const ak = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+    return { k: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', ak)))), iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, bytes))) }; };
+  probeFiles = { 'muse-mother.enc.json': await enc(new TextEncoder().encode('M')), 'muse-letter.enc.json': await enc(new TextEncoder().encode('L')) };
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ request_id: 'x' + calls.prov.length }) : /\/status$/.test(url) ? Response.json({ status: 'COMPLETED' }) : Response.json({ video: { url: 'https://cdn.example/v.mp4' } });
+  const D = await mkD(); await mod.museProbe3Tick(env, D);
+  const posts = calls.prov.filter((x) => x.method === 'POST'); eq(posts.map((p) => p.body.reference_image_urls[0]), ['https://api.alievai.com/m/probe/muse-mother.jpg', 'https://api.alievai.com/m/probe/muse-letter.jpg']);
+  eq(posts.every((p) => p.body.duration === 15 && p.body.aspect_ratio === '16:9'), true); eq(/She said yes/.test(posts[1].body.prompt), true);
+  await mod.museProbe3Tick(env, D); const k = store['studio_meta/museprobe3'].data;
+  eq([k.cases.mother.status, k.cases.letter.status, k.notified], ['succeeded', 'succeeded', true]);
+  eq([r2.m.has('probe/muse-mother.jpg'), r2.m.has('probe/muse-letter.jpg')], [false, false]); eq(/готовы 2\/2, всего \$2\.4/.test(tg.at(-1)), true, tg.at(-1));
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

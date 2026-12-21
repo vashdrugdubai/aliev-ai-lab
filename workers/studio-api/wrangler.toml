@@ -29,6 +29,7 @@ KLING_FACES = "on"   # шаблоны с лицами на Kling открыты 
 MUSE_PROBE = "0"    # 21.12: проба «панда» не нужна — автор заменил её двумя роликами по 15 с (MUSE_PROBE2)
 MUSE_PROBE2 = "1"   # 21.12 пробы автора: 2×15 с reference-to-video, @Image1 = probe-media/muse-ref.enc.json (шифротекст), итог /selftest + Telegram; повтор — удалить studio_meta/museprobe2
 MUSE_SPLICE = "1"   # склейка проб (probe-media/muse-splice.enc.json) → R2 + Telegram, когда файл появится
+MUSE_PROBE3 = "1"   # 21.12 ролики автора «Мама» и «Письмо» (2×15 с, свои референсы probe-media/muse-mother|letter.enc.json), итог /muse/probe?b=3 + Telegram
 # MUSE_OPEN = "on"  # открыть Muse Video 2 ученикам и клиентам — ТОЛЬКО после «ок» автора
 
 [[r2_buckets]]
