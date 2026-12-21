@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-21.141';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-21.142';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -83,7 +83,7 @@ export const CATALOG = {
   kling26:  { prov: 'kling', id: 'kling-2.6', name: 'Kling 2.6', mk: 1.5, rates: { '720p': 0.042, '1080p': 0.07 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dlist: [5, 10], audio: false, lips: false, ref: 'first' },
   hailuo23f:{ prov: 'minimax', id: 'MiniMax-Hailuo-2.3-Fast', name: 'Hailuo 2.3 Fast', mk: 1.5, rates: { '768p': 0.032, '1080p': 0.055 }, def: '768p', ratios: ['photo'], dlist: [6, 10], dmaxBy: { '1080p': 6 }, audio: false, lips: false, ref: 'first', needsImage: true },
   ltx23f:   { prov: 'ltx', id: 'ltx-2-3-fast', name: 'LTX-2.3 Fast', mk: 1.5, rates: { '720p': 0.03, '1080p': 0.06, '1440p': 0.12, '4k': 0.24 }, def: '720p', ratios: ['9:16', '16:9'], dlist: [6, 8, 10, 12, 14, 16, 18, 20], dmaxBy: { '1440p': 10, '4k': 10 }, audio: true, lips: false, ref: 'first' },
-  muse2:    { prov: 'fal', id: 'meta/muse-video-2', name: 'Muse Video 2', mk: 1.5, rates: { '720p': 0.08 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'first', adm: true },
+  muse2:    { prov: 'fal', id: 'meta/muse-video-2', name: 'Muse Video 2', mk: 1.5, rates: { '720p': 0.08 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'first' },
 };
 //CATALOG-END
 export const MODELS = CATALOG;
@@ -2363,10 +2363,35 @@ export async function newTplSeedTick(env, D, enc, doc = 'studio_meta/newtplseed'
    cron один раз отправляет POST /jobs от тестового клиента e2e-kling (не админ, обычная цена ×1,5, свои кредиты),
    шаблон «Бокс», фото — ИИ-лицо из превью шаблона, галочка согласия. Токен разовый, лежит только в Firestore. */
 async function e2eMe(D, tok) {
+  if (/^e2em:/.test(tok)) { const o = await D.get(MUSEE2E);   // 21.12: проверка Muse Video 2 через заказ клиента
+    return o?.data.token && o.data.token === tok && !o.data.used ? { uid: 'e2e-muse', email: 'e2e-muse@studio.test', admin: false, e2e: true } : null; }
   if (/^e2e[12]:/.test(tok)) { const o = await D.get(tok.startsWith('e2e2:') ? OPE2E_V2 : OPE2E);   // 15.12: проверка «Одно фото» через заказ клиента (v2 — усиленный промпт)
     return o?.data.token && o.data.token === tok && !o.data.used ? { uid: 'e2e-onephoto', email: 'e2e-onephoto@studio.test', admin: false, e2e: true } : null; }
   const d = await D.get('studio_meta/klinge2e');
   return d?.data.token && d.data.token === tok && !d.data.used ? { uid: 'e2e-kling', email: 'e2e-kling@studio.test', admin: false, e2e: true } : null;
+}
+/* ── 21.12 «ок» автора: Muse Video 2 открыта всем (MUSE_OPEN="on"). Один раз (MUSE_E2E="1") cron делает заказ от тестового клиента
+   e2e-muse (не админ, не ученик → цена ×1,5, свои кредиты): Muse 5 сек 9:16 без фото, нарисованный герой. Итог studio_meta/e2e-muse, GET /muse/probe?b=e2e, Telegram. */
+export const MUSEE2E = 'studio_meta/e2e-muse', MUSE_E2E_CREDITS = 100;
+export async function museE2ETick(env, D, self) {
+  if (env.MUSE_E2E !== '1' || !env.FAL_KEY || env.MUSE_OPEN !== 'on') return;
+  const d = await D.get(MUSEE2E);
+  if (d) {
+    if (d.data.job && !d.data.done) { const j = await D.get(`studio_users/e2e-muse/jobs/${d.data.job}`);
+      if (j && ['succeeded', 'failed', 'refunded'].includes(j.data.status)) { const u = await D.get('studio_users/e2e-muse');
+        await D.commit([upd(MUSEE2E, { done: true, status: j.data.status, videoKey: j.data.videoKey || null, costUsd: j.data.costUsd ?? null, error: j.data.errorText || null, creditsAfter: Number(u?.data.credits || 0), doneAt: new Date() }, { merge: true })]);
+        if (j.data.videoKey) await tgVideo(env, `${MUSE_BASE}/m/${j.data.videoKey}`, `Muse Video 2 открыта: заказ тестового клиента 5 сек — ${j.data.status}, списано ${d.data.charged} кр., себестоимость $${j.data.costUsd} по прайсу ($${Math.round(j.data.costUsd * 50) / 100} по акции fal)`);
+        else await notify(env, `Muse Video 2: заказ тестового клиента — ${j.data.status} ${j.data.errorText || ''}`); } }
+    return;
+  }
+  const token = 'e2em:' + rand(24);
+  await D.commit([upd(MUSEE2E, { token, at: new Date() }), upd('studio_users/e2e-muse', { credits: MUSE_E2E_CREDITS }, { merge: true })]);
+  const body = { model: 'muse2', res: '720p', duration: 5, ratio: '9:16', parts: 1, title: 'Проверка: Muse Video 2',
+    prompt: 'A cute 3D cartoon red panda in a tiny silver space helmet floats inside a cozy spaceship cabin, stars outside the round window. It smiles at the camera and says in English: "Hello from ALIEV Studio!" Soft cosmic light, gentle ambient sound. Stylized animated character.', images: [] };
+  const r = await self.fetch(new Request(`${env.SELF_URL || SELF_URL}/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, Origin: 'https://alievai.com' }, body: JSON.stringify(body) }), env, { waitUntil: () => {} });
+  const out = await r.json().catch(() => ({}));
+  await D.commit([upd(MUSEE2E, { used: true, httpStatus: r.status, resp: JSON.stringify(out).slice(0, 500), job: out.jobs?.[0]?.id || null, charged: out.charged ?? null, expect: videoPrice('muse2', 5, false, '720p', '9:16'), done: !out.jobs }, { merge: true })]);
+  if (!out.jobs) await notify(env, `Muse Video 2: заказ тестового клиента не принят — ${r.status} ${JSON.stringify(out).slice(0, 200)}`);
 }
 export async function klingE2ETick(env, D, self) {
   if (env.KLING_E2E !== '1' || !env.KLING_API_KEY) return;
@@ -3269,6 +3294,7 @@ export default {
     try { await museProbe2Tick(env, D); } catch (e) { console.log('muse2', e.message); }
     try { await museSpliceTick(env, D); } catch (e) { console.log('musesplice', e.message); }
     try { await museProbe3Tick(env, D); } catch (e) { console.log('muse3', e.message); }
+    try { await museE2ETick(env, D, this); } catch (e) { console.log('musee2e', e.message); }
     try { await tplSeedTick(env, D); } catch (e) { console.log('tplseed', e.message); }
     try { await tplSeed2Tick(env, D); } catch (e) { console.log('tplseed2', e.message); }
     try { await mbSeedTick(env, D, '__MB_ENC' in env ? env.__MB_ENC : MB_ENC); } catch (e) { console.log('moodboard', e.message); }
@@ -3358,6 +3384,7 @@ export default {
     }
     if (req.method === 'GET' && path === '/muse/probe') {   // 21.12: статус проб автора Muse Video 2 (для склейки); убрать после проб
       let r = null; try { r = (await (await getDb()).get(new URL(req.url).searchParams.get('b') === '3' ? MUSE3DOC : MUSE2DOC))?.data; } catch (e) {}
+      if (new URL(req.url).searchParams.get('b') === 'e2e') { let e = null; try { e = (await (await getDb()).get(MUSEE2E))?.data; } catch (x) {} return json(200, e ? { status: e.status || null, httpStatus: e.httpStatus || null, charged: e.charged ?? null, expect: e.expect ?? null, costUsd: e.costUsd ?? null, creditsAfter: e.creditsAfter ?? null, video: e.videoKey ? '/m/' + e.videoKey : null, error: e.error || null, done: !!e.done } : { started: false }, origin); }
       if (!r) return json(200, { started: false }, origin);
       return json(200, { started: true, error: r.error || null, notified: !!r.notified, splice: r.splice ? '/m/' + r.splice : null,
         cases: Object.fromEntries(Object.entries(r.cases || {}).map(([id, c]) => [id, { status: c.status, error: c.error || null, video: c.key ? '/m/' + c.key : null, usd: c.usd || null, secs: c.secs || null }])) }, origin);
@@ -3450,7 +3477,7 @@ export default {
       try { return await ddfLink(req, env, await getDb(), origin, ctx); } catch (e) { console.log('ddflink', e.message); return json(503, { error: 'mail_busy', by: 'server' }, origin); }
     }
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-    let me; try { me = /^e2e[12]?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
+    let me; try { me = /^e2e[12m]?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
     try { await getDb(); } catch (e) { return json(500, { error: 'no_service_account' }, origin); }
     // новый аккаунт без проверки «я не робот» — без роликов, оплаты и промптов (страница сама пройдёт /auth/human и повторит)

@@ -1634,12 +1634,11 @@ await t('19.12 DDF: в ссылке имя и «новый» — /ddf в дру�
   await W.fetch(rq({ email: 'new2@ddf.ae' }), env); eq(/lang=en&new=1$/m.test(calls.mail.at(-1).body.text), true, 'новый без имени');
   await W.fetch(rq({ email: 'known@ddf.ae', name: 'X Y' }), env); eq(/lang=en$/m.test(calls.mail.at(-1).body.text), true, 'уже есть — без new и имени');
 });
-await t('21.12 Muse Video 2 (fal.ai): только админ, ученик/клиент → 409, /me скрывает; цена ×1,5/×1,3; очередь fal и проба 5 сек', async () => {
+await t('21.12 Muse Video 2 (fal.ai): открыта всем, /me отдаёт; цена ×1,5/×1,3; очередь fal и проба 5 сек', async () => {
   reset({ FAL_KEY: 'fk' }); put('studio_users/u1', { credits: 2000 }); put('studio_users/admin1', { credits: 0 });
   eq([mod.videoPrice('muse2', 5), mod.videoPrice('muse2', 5, true), mod.videoPrice('muse2', 30), mod.videoPrice('muse2', 30, true)], [69, 59, 339, 289]);
   eq([mod.durOk('muse2', '720p', 30), mod.durOk('muse2', '720p', 31), mod.durOk('muse2', '720p', 3)], [true, false, false]);
-  const r = await W.fetch(req('/jobs', { ...JOB, model: 'muse2', duration: 5 }, 'user'), env); eq(r.status, 409); eq(cr('u1'), 2000);
-  eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).models.includes('muse2'), false, 'клиент не видит');
+  eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).models.includes('muse2'), true, 'с 21.12 клиент видит');
   eq((await (await W.fetch(req('/me', null, 'admin'), env)).json()).models.includes('muse2'), true, 'админ видит');
   let n = 0; provReply = (url, opt) => opt.method === 'POST' ? Response.json({ request_id: 'rq1', response_url: 'https://queue.fal.run/meta/muse-video-2/requests/rq1' })
     : /\/status$/.test(url) ? Response.json({ status: ++n > 1 ? 'COMPLETED' : 'IN_PROGRESS' }) : Response.json({ video: { url: 'https://cdn.example/m.mp4' } });
@@ -1700,6 +1699,15 @@ await t('21.12 «Мама» и «Письмо» на Muse Video 2: свои ре
   await mod.museProbe3Tick(env, D); const k = store['studio_meta/museprobe3'].data;
   eq([k.cases.mother.status, k.cases.letter.status, k.notified], ['succeeded', 'succeeded', true]);
   eq([r2.m.has('probe/muse-mother.jpg'), r2.m.has('probe/muse-letter.jpg')], [false, false]); eq(/готовы 2\/2, всего \$2\.4/.test(tg.at(-1)), true, tg.at(-1));
+});
+await t('21.12 Muse Video 2 открыта (MUSE_OPEN=on): заказ тестового клиента через /jobs — 69 кр., fal text-to-video, ролик и себестоимость', async () => {
+  reset({ FAL_KEY: 'fk', MUSE_OPEN: 'on', MUSE_E2E: '1' }); claudeReply = PASS;
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ request_id: 'e1' }) : /\/status$/.test(url) ? Response.json({ status: 'COMPLETED' }) : Response.json({ video: { url: 'https://cdn.example/e.mp4' } });
+  const D = await mkD(); await mod.museE2ETick(env, D, W);
+  const e = store['studio_meta/e2e-muse'].data; eq([e.httpStatus, e.charged, e.expect], [200, 69, 69], e.resp);
+  eq(calls.prov.find((x) => x.method === 'POST').url, 'https://queue.fal.run/meta/muse-video-2/text-to-video');
+  await W.scheduled({}, env, {}); await mod.museE2ETick(env, D, W);
+  const e2 = store['studio_meta/e2e-muse'].data; eq([e2.status, e2.costUsd, e2.creditsAfter], ['succeeded', 0.4, 31]);
 });
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
