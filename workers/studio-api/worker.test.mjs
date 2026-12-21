@@ -1639,5 +1639,28 @@ await t('21.12 Muse Video 2 (fal.ai): только админ, ученик/кл
   provReply = (url, opt) => opt.method === 'POST' ? Response.json({ request_id: 'p2' }) : /\/status$/.test(url) ? Response.json({ status: 'COMPLETED' }) : Response.json({ detail: [{ msg: 'content policy' }] }, { status: 422 });
   const D2 = await mkD(); await mod.museProbeTick(env, D2); await mod.museProbeTick(env, D2); eq(store['studio_meta/museprobe'].data.error, 'content policy');
 });
+await t('21.12 пробы автора Muse Video 2: фото шифротекстом → R2 → fal reference-to-video 2×15 с; блок лица = код ошибки; фото удаляется; склейка в TG', async () => {
+  reset({ FAL_KEY: 'fk', MUSE_PROBE2: '1', MUSE_SPLICE: '1' });
+  const jwk = (await (await W.fetch(req('/facekey', null, null), env)).json()).jwk;
+  const pub = await crypto.subtle.importKey('jwk', jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+  const b64 = (u) => Buffer.from(u).toString('base64');
+  const enc = async (bytes) => { const ak = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+    return { k: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', ak)))), iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, bytes))) }; };
+  probeFiles = { 'muse-ref.enc.json': await enc(new TextEncoder().encode('JPEGDATA')) };
+  let n = 0; provReply = (url, opt) => {
+    if (opt.method === 'POST') return ++n === 1 ? Response.json({ request_id: 'a1', response_url: 'https://queue.fal.run/meta/muse-video-2/requests/a1' }) : Response.json({ detail: 'face not allowed' }, { status: 422 });
+    return /\/status$/.test(url) ? Response.json({ status: 'COMPLETED' }) : Response.json({ video: { url: 'https://cdn.example/a.mp4' } }); };
+  const D = await mkD(); await mod.museProbe2Tick(env, D);
+  const posts = calls.prov.filter((x) => x.method === 'POST'); eq(posts.length, 2);
+  eq(posts[0].url, 'https://queue.fal.run/meta/muse-video-2/reference-to-video');
+  eq([posts[0].body.duration, posts[0].body.aspect_ratio, posts[0].body.reference_image_urls], [15, '16:9', ['https://api.alievai.com/m/probe/muse-ref.jpg']]);
+  eq(posts[0].body.prompt, mod.MUSE_CASES.c1.prompt); eq(r2.m.has('probe/muse-ref.jpg'), true, 'фото в R2');
+  const k0 = store['studio_meta/museprobe2'].data; eq([k0.cases.c1.status, k0.cases.c2.status], ['queued', 'rejected']); eq(/fal 422 .*face not allowed/.test(k0.cases.c2.error), true, k0.cases.c2.error);
+  await mod.museProbe2Tick(env, D); const k = store['studio_meta/museprobe2'].data;
+  eq([k.cases.c1.status, k.cases.c1.usd.list, k.notified], ['succeeded', 1.2, true]); eq(r2.m.has('probe/muse-ref.jpg'), false, 'фото удалено');
+  eq(/пробы готовы 1\/2/.test(tg.at(-1)), true, JSON.stringify(tg));
+  probeFiles['muse-splice.enc.json'] = await enc(new Uint8Array([0, 0, 0, 9]));
+  await mod.museSpliceTick(env, D); eq(!!store['studio_meta/museprobe2'].data.splice, true);
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
