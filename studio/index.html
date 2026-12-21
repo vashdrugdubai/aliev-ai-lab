@@ -485,7 +485,11 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
 .vt .tx .mdl i{font-style:normal;color:var(--cyan2);font-size:8px}
 .tplcta{margin:.2rem 0 .9rem}
 .tplcta .mline{font-size:12.5px;color:#cfe3ea;margin-bottom:.55rem}
-.nw,.stp{white-space:nowrap}.stp{display:inline!important}.vt .tx .pr>span:first-child{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nw,.stp{white-space:nowrap}.stp{display:inline!important}.vt .tx .pr>span:first-child{white-space:nowrap;flex:none;overflow:visible}   /* 21.12: цена не обрезается («от 13…») */
+.vt .tx .pr .go{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip;margin-left:6px}
+/* 21.12: в узких (свёрнутых) карточках «В тренде» текст не показываем совсем — раньше цена обрезалась до «от 13…» */
+.vt{container-type:inline-size}
+@container (max-width:150px){.vt .tx,.vt .tx *,.vt .bdg,.vt .bdg *,.vt .repb{visibility:hidden}}
 .tplcta .mline b{color:#fff;font-weight:600}.tplcta .mline em{font-style:normal;color:var(--gold);font-weight:600}
 .tplcta .btn{width:100%;max-width:440px;justify-content:center;font-size:15px;padding:.9rem 1.1rem;line-height:1.3;text-align:center}
 .tplcta .btn[disabled]{opacity:.5;cursor:not-allowed;filter:grayscale(.6)}
