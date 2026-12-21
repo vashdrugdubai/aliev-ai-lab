@@ -25,6 +25,9 @@ HUMAN_SINCE = "2026-12-16T00:00:00Z"   # аккаунты, созданные п
 JOBS_IP_DAY = "60"   # роликов в сутки с одного IP (на человека — DAY_JOBS)
 BG_GEN = "0"   # 19.12: 6 фонов сайта сделаны (Seedream 4.5, /m/bg/), выключено
 KLING_FACES = "on"   # шаблоны с лицами на Kling открыты клиентам; без него — только админу
+# 21.12 Meta Muse Video 2 через fal.ai: ключ FAL_KEY (GitHub → Settings → Secrets → Actions, деплой кладёт его в Cloudflare). Модель видит только админ.
+MUSE_PROBE = "1"    # одна проба 5 сек без реальных лиц, как только появится FAL_KEY (итог /selftest + Telegram); повтор — удалить studio_meta/museprobe
+# MUSE_OPEN = "on"  # открыть Muse Video 2 ученикам и клиентам — ТОЛЬКО после «ок» автора
 
 [[r2_buckets]]
 binding = "MEDIA"

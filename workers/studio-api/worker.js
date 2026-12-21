@@ -15,7 +15,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 //   FIREBASE_SA     — JSON сервисного аккаунта Firebase (тот же, что у aliev-admin / aliev-studio-pay)
 //   ARK_API_KEY     — API-ключ BytePlus ModelArk
 //   ELEVEN_API_KEY  — API-ключ ElevenLabs
-//   LTX_API_KEY, MINIMAX_API_KEY, KLING_API_KEY — (по желанию) LTX-2.3 Fast, Hailuo 2.3 Fast, Kling 2.6 / 3.0; без ключа модель отвечает 503
+//   LTX_API_KEY, MINIMAX_API_KEY, KLING_API_KEY, FAL_KEY — (по желанию) LTX-2.3 Fast, Hailuo 2.3 Fast, Kling 2.6 / 3.0, Muse Video 2 (fal.ai); без ключа модель отвечает 503
 //   ANTHROPIC_API_KEY — ключ Claude API (проверка промпта и фото моделью Claude Haiku перед отправкой в BytePlus)
 //   TG_BOT_TOKEN, TG_CHAT_ID — (по желанию) Telegram-бот для оповещений админу (бюджет BytePlus в месяц: осталось < $5, сбои).
 //   TG_CHAT_ID можно не задавать: напишите боту /start — cron сам найдёт чат через getUpdates (studio_meta/tg).
@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-20.135';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-21.136';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -68,7 +68,8 @@ const XI = 'https://api.elevenlabs.io';
    Отсюда цена токена; реальную стоимость задачи считаем по usage.completion_tokens из ответа BytePlus. */
 // Каталог моделей (решение автора 12.12): качество и форматы — только те, что есть в API провайдера.
 // rates — $ за секунду ролика 16:9 по официальным прайсам (12.12.2026). ВНИМАНИЕ: тот же блок лежит в studio/index.html (CATALOG) — тест сверяет.
-// ark = BytePlus ModelArk (Seedance), ltx = LTX API, minimax = Hailuo, kling = Kling API.
+// ark = BytePlus ModelArk (Seedance), ltx = LTX API, minimax = Hailuo, kling = Kling API, fal = fal.ai (Meta Muse Video 2).
+// adm: true — модель видит и запускает только админ, пока нет «ок» автора (env MUSE_OPEN = "on" открывает Muse всем).
 //CATALOG-START
 export const CATALOG = {
   flash25:  { prov: 'ark', fam: '25', id: 'dreamina-seedance-2-5-flash-261115', name: 'Seedance 2.5 Flash', mk: 1.4, rates: { '480p': 0.0673, '720p': 0.1512 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'faces' },
@@ -82,6 +83,7 @@ export const CATALOG = {
   kling26:  { prov: 'kling', id: 'kling-2.6', name: 'Kling 2.6', mk: 1.5, rates: { '720p': 0.042, '1080p': 0.07 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dlist: [5, 10], audio: false, lips: false, ref: 'first' },
   hailuo23f:{ prov: 'minimax', id: 'MiniMax-Hailuo-2.3-Fast', name: 'Hailuo 2.3 Fast', mk: 1.5, rates: { '768p': 0.032, '1080p': 0.055 }, def: '768p', ratios: ['photo'], dlist: [6, 10], dmaxBy: { '1080p': 6 }, audio: false, lips: false, ref: 'first', needsImage: true },
   ltx23f:   { prov: 'ltx', id: 'ltx-2-3-fast', name: 'LTX-2.3 Fast', mk: 1.5, rates: { '720p': 0.03, '1080p': 0.06, '1440p': 0.12, '4k': 0.24 }, def: '720p', ratios: ['9:16', '16:9'], dlist: [6, 8, 10, 12, 14, 16, 18, 20], dmaxBy: { '1440p': 10, '4k': 10 }, audio: true, lips: false, ref: 'first' },
+  muse2:    { prov: 'fal', id: 'meta/muse-video-2', name: 'Muse Video 2', mk: 1.5, rates: { '720p': 0.08 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'first', adm: true },
 };
 //CATALOG-END
 export const MODELS = CATALOG;
@@ -1574,6 +1576,10 @@ export function arkBody({ model, prompt, duration, ratio, res, images = [], audi
    Все три берут фото только как ПЕРВЫЙ КАДР (не как референс лица, как Seedance). Фото отдаём им ссылкой на наш /m/ (R2).
    Единый ответ get(): {status: queued|running|succeeded|failed, url, error} */
 const LTX = 'https://api.ltx.io', MMX = 'https://api.minimax.io', KLING = 'https://api-singapore.klingai.com';
+// fal.ai очередь (21.12, Muse Video 2): POST queue.fal.run/<app>/<text-to-video|image-to-video> → {request_id, response_url}; статус <response_url>/status, результат <response_url> → {video:{url}}
+const FAL = 'https://queue.fal.run';
+export const museOpen = (env, me) => !!me?.admin || env.MUSE_OPEN === 'on';
+export const modelAllowed = (env, me, m) => !CATALOG[m]?.adm || (m === 'muse2' ? museOpen(env, me) : !!me?.admin);
 const LTX_SIZE = { '720p': ['1280x720', '720x1280'], '1080p': ['1920x1080', '1080x1920'], '1440p': ['2560x1440', '1440x2560'], '4k': ['3840x2160', '2160x3840'] };
 async function pjson(r, who) { const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { const e = new Error(`${who} ${r.status} ${(j.error?.message || j.message || t).toString().slice(0, 200)}`); e.ark = { code: j.error?.code || j.code, message: j.error?.message || j.message || t.slice(0, 200) }; throw e; } return j; }
 // Kling: секрет KLING_API_KEY — либо один API-ключ (новая консоль), либо пара «AccessKey:SecretKey» (старая консоль).
@@ -1635,6 +1641,13 @@ export async function provCreate(env, m, { prompt, duration, ratio, res, imageUr
     if (j.code && j.code !== 0 || !j.data?.id) { const e = new Error('kling ' + (j.message || 'no task')); e.ark = { code: j.code, message: j.message }; throw e; }
     return j.data.id;
   }
+  if (M.prov === 'fal') {
+    const kind = imageUrl ? 'image-to-video' : 'text-to-video';
+    const j = await pjson(await fetch(`${FAL}/${M.id}/${kind}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Key ${env.FAL_KEY}` },
+      body: JSON.stringify({ prompt: prompt.slice(0, 2500), duration, resolution: resOf(m, res), aspect_ratio: ratioOf(m, ratio), ...(imageUrl ? { image_url: imageUrl } : {}) }) }), 'fal');
+    if (!j.request_id) { const e = new Error('fal no request_id'); e.ark = { message: 'no request_id' }; throw e; }
+    return j.response_url || `${FAL}/${M.id}/requests/${j.request_id}`;
+  }
   throw new Error('no provider');
 }
 export async function provGet(env, m, taskId) {
@@ -1660,9 +1673,20 @@ export async function provGet(env, m, taskId) {
     const j = await pjson(await fetch(`${KLING}/tasks?task_ids=${encodeURIComponent(taskId)}`, { headers: { Authorization: await klingAuth(env) } }), 'kling');
     const t = (j.data || [])[0] || {}; const v = (t.outputs || []).find((o) => o.type === 'video');
     return { status: t.status === 'succeeded' && v?.url ? 'succeeded' : t.status === 'failed' ? 'failed' : t.status === 'processing' ? 'running' : 'queued', url: v?.url, error: { message: t.status_msg || t.message || t.status } }; }
+  if (M.prov === 'fal') return falGet(env, taskId);
   throw new Error('no provider');
 }
-export const provKey = (env, m) => ({ ark: env.ARK_API_KEY, ltx: env.LTX_API_KEY, minimax: env.MINIMAX_API_KEY, kling: env.KLING_API_KEY }[CATALOG[m].prov]);
+export async function falGet(env, url) {
+  const h = { Authorization: `Key ${env.FAL_KEY}` };
+  const st = await pjson(await fetch(`${url}/status`, { headers: h }), 'fal');
+  if (st.status === 'IN_QUEUE') return { status: 'queued' };
+  if (st.status !== 'COMPLETED') return { status: 'running' };
+  const r = await fetch(url, { headers: h }); const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {}
+  if (r.ok && j.video?.url) return { status: 'succeeded', url: j.video.url };
+  const d = Array.isArray(j.detail) ? j.detail.map((x) => x.msg || x.type || '').join('; ') : (j.detail || j.error || st.error || t);
+  return { status: 'failed', error: { message: String(d || 'failed').slice(0, 300) } };
+}
+export const provKey = (env, m) => ({ ark: env.ARK_API_KEY, ltx: env.LTX_API_KEY, minimax: env.MINIMAX_API_KEY, kling: env.KLING_API_KEY, fal: env.FAL_KEY }[CATALOG[m].prov]);
 
 /* ───────── задачи ───────── */
 const ACTIVE = ['queued', 'running', 'submitted'];
@@ -2562,6 +2586,42 @@ export async function kling45ProbeTick(env, D) {
     await D.commit([upd(K45DOC, k)]); await notify(env, 'Kling 4.5: проба не удалась — ' + k.error);
   } else if (t.status !== k.status) { k.status = t.status === 'processing' ? 'running' : k.status; await D.commit([upd(K45DOC, k)]); }
 }
+/* ───────── проба Meta Muse Video 2 через fal.ai (21.12, просьба автора: «1 ролик 5 с без реальных лиц, результат и себестоимость») ─────────
+   text-to-video, 5 сек, 720p, 9:16, нарисованный персонаж, фраза по-английски. Один раз (MUSE_PROBE="1" и есть секрет FAL_KEY),
+   ролик в R2 selftest/, итог на /selftest + Telegram. Себестоимость: прайс fal $0,08/с (акция −50 % до 01.01.2027 → $0,04/с). */
+export const MUSEDOC = 'studio_meta/museprobe';
+export const MUSE_PROBE = { dur: 5, res: '720p', ratio: '9:16',
+  prompt: 'A cute 3D cartoon red panda wearing a tiny silver space helmet floats inside a cozy spaceship cabin with stars outside the round window. It looks into the camera, smiles warmly and says in English: "Hello from ALIEV Studio!" Expressive face, playful ears, soft cosmic blue and purple light, gentle ambient sci-fi sound. Stylized animated character, no real people.' };
+export async function museProbeTick(env, D) {
+  if (env.MUSE_PROBE !== '1' || !env.FAL_KEY) return;
+  const doc = await D.get(MUSEDOC);
+  if (!doc) {
+    const k = { startedAt: new Date(), via: 'fal.ai', ...MUSE_PROBE };
+    try { Object.assign(k, { status: 'queued', task: await provCreate(env, 'muse2', { prompt: MUSE_PROBE.prompt, duration: MUSE_PROBE.dur, ratio: MUSE_PROBE.ratio, res: MUSE_PROBE.res }) }); }
+    catch (e) { Object.assign(k, { status: 'rejected', error: e.message.slice(0, 300) }); }
+    await D.commit([upd(MUSEDOC, k)]);
+    if (k.status === 'rejected') await notify(env, 'Muse Video 2: проба отклонена — ' + k.error);
+    return;
+  }
+  const k = doc.data;
+  if (k.status !== 'queued' && k.status !== 'running') return;
+  const t = await falGet(env, k.task);
+  if (t.status === 'succeeded') {
+    const vr = await fetch(t.url); if (!vr.ok) return;
+    const key = `selftest/muse2-${rand(6)}.mp4`; await env.MEDIA.put(key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+    Object.assign(k, { status: 'succeeded', key, listUsd: Math.round(CATALOG.muse2.rates['720p'] * k.dur * 100) / 100, promoUsd: Math.round(CATALOG.muse2.rates['720p'] / 2 * k.dur * 100) / 100, doneAt: new Date(),
+      secs: Math.round((Date.now() - new Date(k.startedAt).getTime()) / 1000) });
+    await D.commit([upd(MUSEDOC, k)]);
+    await notify(env, `Muse Video 2: проба 5 сек готова (≈ $${k.listUsd}, по акции fal $${k.promoUsd}). Ролик: ${SELF_URL}/selftest`);
+  } else if (t.status === 'failed') {
+    Object.assign(k, { status: 'failed', error: t.error.message, doneAt: new Date() });
+    await D.commit([upd(MUSEDOC, k)]); await notify(env, 'Muse Video 2: проба не удалась — ' + k.error);
+  } else if (t.status !== k.status) { k.status = t.status; await D.commit([upd(MUSEDOC, k)]); }
+}
+function museHtml(r, base, esc) {
+  if (!r) return '';
+  return `<h3>Muse Video 2 (fal.ai) — 5 сек, 720p, 9:16, нарисованный персонаж</h3><p>Статус: ${esc(r.status)}${r.error ? ' — ' + esc(r.error) : ''} · себестоимость: ${r.listUsd !== undefined ? '$' + esc(r.listUsd) + ' по прайсу, $' + esc(r.promoUsd) + ' по акции fal до 01.01' : '—'} · время ${esc(r.secs || '—')} с</p><p style="opacity:.7">Промпт: ${esc(r.prompt)}</p>${r.key ? `<p><a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="260"></video></p>` : ''}`;
+}
 function kling45Html(r, base, esc) {
   if (!r) return '';
   return `<h3>Kling 4.5 Preview — черновик 480p, 5 сек (image-to-video, ИИ-лицо «Бокс»)</h3><p>Статус: ${esc(r.status)}${r.error ? ' — ' + esc(r.error) : ''} · задача ${esc(r.task || '—')} · списано: ${r.units !== undefined ? esc(r.units) + ' units' : '—'} ${(r.billing || []).map((b) => esc(`[${b.charge_type} ${b.amount} ${b.currency || b.package_type || ''}; прайс ${b.list_price_original || ''}]`)).join(' ')} · длительность к оплате ${esc(r.usage?.output_duration || '—')} с · draft_id ${esc(r.draftId || '—')}</p><p style="opacity:.7">Промпт: ${esc(r.prompt)}</p>${r.key ? `<p><a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="260"></video></p>` : ''}`;
@@ -2766,12 +2826,12 @@ function faceHtml(ft, base, esc) {
   return `<h2>Тест лиц (Mini 480p, 4 сек, без звука)</h2><p>Фото: <a href="${esc(ft.img)}">ИИ-лицо из превью «Бокс»</a>. Мультяшные шаблоны: ${ft.toonOk === true ? 'работают' : ft.toonOk === false ? 'НЕ проходят → «Скоро»' : 'ждём результат'}. ${esc(ft.error || '')}</p>
 <table><tr><th>Вариант</th><th>Статус</th><th>Списано</th><th>Результат</th></tr>${rows}</table><p>${sd}</p>`;
 }
-function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45) {
+function selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45, mu) {
   const esc = (x) => String(x ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const rows = Object.entries(s?.models || {}).map(([m, r]) => `<tr><td>${esc(MODELS[m]?.name || m)}</td><td>${esc(r.status)}</td><td>${r.tokens ?? ''}</td><td>${r.costUsd !== undefined ? '$' + r.costUsd : ''}</td><td>${r.priceKgs ?? ''}</td><td>${r.key ? `<a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls muted playsinline width="220"></video>` : esc(r.error || '')}</td></tr>`).join('');
   const vr = Object.values(s?.voices || {}).map((v) => `<tr><td>${esc(v.name)}</td><td>${esc(v.lang)}</td><td>${v.chars ?? ''}</td><td>${v.costUsd !== undefined ? '$' + v.costUsd : ''}</td><td>${v.key ? `<audio src="${base}/m/${v.key}" controls></audio>` : esc(v.error || '')}</td></tr>`).join('');
   return `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio selftest</title><style>body{font:14px system-ui;margin:20px;background:#0b141b;color:#dde}td,th{border:1px solid #345;padding:6px;vertical-align:top}table{border-collapse:collapse;margin-bottom:20px}a{color:#7fe0ea}</style>
-${kling45Html(k45, base, esc)}${payTestHtml(pt, esc)}${omniProbeHtml(op, base, esc)}${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${onephotoE2EHtml(oe, base, esc)}${oe2 ? onephotoE2EHtml(oe2, base, esc).replace('<h3>', '<h3>v2, усиленный промпт: ') : ''}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
+${museHtml(mu, base, esc)}${kling45Html(k45, base, esc)}${payTestHtml(pt, esc)}${omniProbeHtml(op, base, esc)}${realHtml(rt, base, esc)}${cartoonHtml(ct, base, esc)}${klingHtml(kt, base, esc)}${e2eHtml(ke, base, esc)}${onephotoE2EHtml(oe, base, esc)}${oe2 ? onephotoE2EHtml(oe2, base, esc).replace('<h3>', '<h3>v2, усиленный промпт: ') : ''}${realKlingHtml(rk, base, esc)}${klingBillHtml(kb, kt, esc)}${faceHtml(ft, base, esc)}<h2>Тест 5 сек каждой модели (720p, 16:9)</h2><p>Промпт: ${esc(SELFTEST_PROMPT)}<br>Начат: ${esc(s?.startedAt || '—')}</p>
 <table><tr><th>Модель</th><th>Статус</th><th>Токены</th><th>Списано BytePlus</th><th>Цена в студии, кр.</th><th>Ролик</th></tr>${rows || '<tr><td colspan=6>ещё не запускался</td></tr>'}</table>
 <h2>ElevenLabs (${esc(XI_MODEL)}): пробные фразы</h2><p>Подборка голосов: ${s?.curatedCount ?? '—'} ${esc(s?.voicesError || '')}</p>
 <table><tr><th>Голос</th><th>Язык</th><th>Символы</th><th>Стоимость</th><th>Звук</th></tr>${vr || '<tr><td colspan=5>—</td></tr>'}</table>
@@ -3000,6 +3060,7 @@ export default {
     try { await onephotoE2ETick(env, D, this); } catch (e) { console.log('onephotoe2e', e.message); }
     try { await omniProbeTick(env, D); } catch (e) { console.log('omniprobe', e.message); }
     try { await kling45ProbeTick(env, D); } catch (e) { console.log('kling45', e.message); }
+    try { await museProbeTick(env, D); } catch (e) { console.log('muse', e.message); }
     try { await tplSeedTick(env, D); } catch (e) { console.log('tplseed', e.message); }
     try { await tplSeed2Tick(env, D); } catch (e) { console.log('tplseed2', e.message); }
     try { await mbSeedTick(env, D, '__MB_ENC' in env ? env.__MB_ENC : MB_ENC); } catch (e) { console.log('moodboard', e.message); }
@@ -3096,8 +3157,8 @@ export default {
       let rt = null; try { const D0 = await getDb(); const a = (await D0.get('studio_meta/realtest'))?.data, b = (await D0.get('studio_meta/realtest25'))?.data; if (a || b) rt = { cases: { ...(a?.cases || {}), ...(b?.cases || {}) } }; } catch (e) {}
       const kb = await klingBilling(env).catch(() => null); let rk = null, ke = null, oe = null, oe2 = null; try { rk = (await (await getDb()).get('studio_meta/realkling'))?.data; ke = (await (await getDb()).get('studio_meta/klinge2e'))?.data; oe = (await (await getDb()).get(OPE2E))?.data; oe2 = (await (await getDb()).get(OPE2E_V2))?.data; } catch (e) {} let pt = null; try { pt = (await (await getDb()).get(PAYTEST))?.data; } catch (e) {}
       let op = null; try { op = (await (await getDb()).get('studio_meta/omniprobe'))?.data; } catch (e) {}
-      let k45 = null; try { k45 = (await (await getDb()).get(K45DOC))?.data; } catch (e) {}
-      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      let k45 = null, mu = null; try { k45 = (await (await getDb()).get(K45DOC))?.data; mu = (await (await getDb()).get(MUSEDOC))?.data; } catch (e) {}
+      return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45, mu), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), ddfLink: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ddflink-last'))?.data; return x ? x.step + (x.code ? ' ' + x.code : '') + ' ' + String(x.at).slice(11, 19) + (x.ms ? ' ' + Object.entries(x.ms).map(([k, v]) => k + '=' + v).join(' ') : '') : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', bg: env.BG_GEN === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/bggen'))?.data; return x ? Object.entries(x.cases || {}).map(([k, c]) => k + ':' + c.status + (c.error ? ' ' + c.error.slice(0, 120) : '')).join(' | ') : 'wait'; } catch (e) { return '?'; } })() : undefined, danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
@@ -3266,7 +3327,7 @@ export default {
         const u = await D.get(`studio_users/${me.uid}`);
         const out = { credits: Number(u?.data.credits || 0), admin: me.admin, beta: !!me.beta, student, markup: student ? STUDENT_MK : 1.5, stuMk: STUDENT_MK,
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
-          models: Object.keys(CATALOG).filter((m) => provKey(env, m)),   // модели с ключом; остальные страница показывает «Скоро»
+          models: Object.keys(CATALOG).filter((m) => provKey(env, m) && modelAllowed(env, me, m)),   // модели с ключом; остальные страница показывает «Скоро»
           tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplPhotoMin: PHOTO_MIN, tplDrawn: me.admin ? realCheckTpl(env) : [...tplDrawnOnly(env), ...seedFaceTpl(env)], tplHidden: await tplHiddenList(D), draftTpl: me.admin ? [...Object.keys(DRAFT_TPL), ...Object.keys(MOTION_TPL)] : env.MOTION_TPL === 'on' ? Object.keys(MOTION_TPL) : [], tplPhotoMin: PHOTO_MIN, tplDraft: newTplDraft(env, me) };   // шаблоны с реальными лицами — «Скоро»
         if (me.admin) { const b = budgetOf(await D.get('studio_meta/byteplus')); out.byteplus = { budgetUsd: b.budget, monthUsd: b.used, leftUsd: b.left, month: b.month, stopUsd: Number(env.STOP_USD || 5) }; }
         try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
@@ -3308,6 +3369,7 @@ export default {
         const m = dt ? dt.model : photoM || tplModelMap(env)[String(b.tpl || '')] || b.model;   // мультяшные шаблоны → Kling 3.0 Omni (если есть ключ)
         if (m !== b.model && b.res && !CATALOG[m].rates[b.res]) b.res = CATALOG[m].def; if (!CATALOG[m]) return json(400, { error: 'bad_model' }, origin);
         if (!provKey(env, m)) return json(503, { error: 'provider_not_configured', prov: CATALOG[m].prov }, origin);
+        if (!modelAllowed(env, me, m)) return json(409, { error: 'model_soon' }, origin);   // Muse Video 2 — только админ до «ок» автора
         const res = resOf(m, String(b.res || CATALOG[m].def)), ratio = ratioOf(m, String(b.ratio || '9:16'));
         if (b.res && res !== b.res) return json(400, { error: 'bad_res', allowed: Object.keys(CATALOG[m].rates) }, origin);
         const parts = draft ? 1 : Math.min(Math.max(1, Number(b.parts) || 1), 4);

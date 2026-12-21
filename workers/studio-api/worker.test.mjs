@@ -65,7 +65,7 @@ globalThis.fetch = async (url, opt = {}) => {
     if (opt.method === 'POST') { calls.ark.push(JSON.parse(opt.body)); return arkReply(); }
     return Response.json(arkTask(url.split('/').pop()));
   }
-  if (/^https:\/\/(api\.ltx\.io|api\.minimax\.io|api-singapore\.klingai\.com)\//.test(url)) { (calls.prov ||= []).push({ url, method: opt.method || 'GET', body: opt.body ? JSON.parse(opt.body) : null }); return provReply(url, opt); }
+  if (/^https:\/\/(api\.ltx\.io|api\.minimax\.io|api-singapore\.klingai\.com|queue\.fal\.run)\//.test(url)) { (calls.prov ||= []).push({ url, method: opt.method || 'GET', body: opt.body ? JSON.parse(opt.body) : null }); return provReply(url, opt); }
   if (url.startsWith('https://api.elevenlabs.io/')) { (calls.xi ||= []).push({ url, method: opt.method || 'GET' });
     if (url.includes('/v1/voices/add/')) return Response.json({ voice_id: 'acc-' + url.split('/').pop() });
     if (url.includes('/v1/text-to-speech/')) return new Response(new Uint8Array([1, 2, 3]), { headers: { 'character-cost': '45' } });
@@ -1610,6 +1610,34 @@ await t('19.12 DDF: в ссылке имя и «новый» — /ddf в дру�
   eq(/&new=1&n=Omar%20Khan$/.test(calls.mail.at(-1).body.text.split('\n').find((x) => x.startsWith('https://alievai.com/ddf'))), true, 'новый с именем');
   await W.fetch(rq({ email: 'new2@ddf.ae' }), env); eq(/lang=en&new=1$/m.test(calls.mail.at(-1).body.text), true, 'новый без имени');
   await W.fetch(rq({ email: 'known@ddf.ae', name: 'X Y' }), env); eq(/lang=en$/m.test(calls.mail.at(-1).body.text), true, 'уже есть — без new и имени');
+});
+await t('21.12 Muse Video 2 (fal.ai): только админ, ученик/клиент → 409, /me скрывает; цена ×1,5/×1,3; очередь fal и проба 5 сек', async () => {
+  reset({ FAL_KEY: 'fk' }); put('studio_users/u1', { credits: 2000 }); put('studio_users/admin1', { credits: 0 });
+  eq([mod.videoPrice('muse2', 5), mod.videoPrice('muse2', 5, true), mod.videoPrice('muse2', 30), mod.videoPrice('muse2', 30, true)], [69, 59, 339, 289]);
+  eq([mod.durOk('muse2', '720p', 30), mod.durOk('muse2', '720p', 31), mod.durOk('muse2', '720p', 3)], [true, false, false]);
+  const r = await W.fetch(req('/jobs', { ...JOB, model: 'muse2', duration: 5 }, 'user'), env); eq(r.status, 409); eq(cr('u1'), 2000);
+  eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).models.includes('muse2'), false, 'клиент не видит');
+  eq((await (await W.fetch(req('/me', null, 'admin'), env)).json()).models.includes('muse2'), true, 'админ видит');
+  let n = 0; provReply = (url, opt) => opt.method === 'POST' ? Response.json({ request_id: 'rq1', response_url: 'https://queue.fal.run/meta/muse-video-2/requests/rq1' })
+    : /\/status$/.test(url) ? Response.json({ status: ++n > 1 ? 'COMPLETED' : 'IN_PROGRESS' }) : Response.json({ video: { url: 'https://cdn.example/m.mp4' } });
+  const j = await (await W.fetch(req('/jobs', { ...JOB, model: 'muse2', duration: 5, images: [] }, 'admin'), env)).json();
+  const c = calls.prov.find((x) => x.method === 'POST'); eq(c.url, 'https://queue.fal.run/meta/muse-video-2/text-to-video');
+  eq([c.body.duration, c.body.resolution, c.body.aspect_ratio], [5, '720p', '9:16']);
+  await W.scheduled({}, env, {}); await W.scheduled({}, env, {});
+  const d = Object.entries(store).find(([k]) => /jobs\//.test(k))[1].data; eq(d.status, 'succeeded'); eq(d.costUsd, 0.4);
+  reset({ FAL_KEY: 'fk', MUSE_OPEN: 'on' }); put('studio_users/u1', { credits: 2000 });
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ request_id: 'rq2' }) : Response.json({ status: 'IN_QUEUE' });
+  eq((await W.fetch(req('/jobs', { ...JOB, model: 'muse2', duration: 5 }, 'user'), env)).status, 200, 'после «ок» (MUSE_OPEN=on) клиенту можно');
+  eq(cr('u1'), 2000 - 69);
+  eq(calls.prov.find((x) => x.method === 'POST').url, 'https://queue.fal.run/meta/muse-video-2/image-to-video', 'с фото → image-to-video');
+  reset({ FAL_KEY: 'fk', MUSE_PROBE: '1' }); const D = await mkD(); n = 0;
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ request_id: 'p1' }) : /\/status$/.test(url) ? Response.json({ status: 'COMPLETED' }) : Response.json({ video: { url: 'https://cdn.example/p.mp4' } });
+  await mod.museProbeTick(env, D); eq(store['studio_meta/museprobe'].data.status, 'queued');
+  await mod.museProbeTick(env, D); const pr = store['studio_meta/museprobe'].data; eq([pr.status, pr.listUsd, pr.promoUsd], ['succeeded', 0.4, 0.2]);
+  eq(/Muse Video 2: проба 5 сек готова/.test(tg.at(-1)), true);
+  reset({ FAL_KEY: 'fk', MUSE_PROBE: '1' });
+  provReply = (url, opt) => opt.method === 'POST' ? Response.json({ request_id: 'p2' }) : /\/status$/.test(url) ? Response.json({ status: 'COMPLETED' }) : Response.json({ detail: [{ msg: 'content policy' }] }, { status: 422 });
+  const D2 = await mkD(); await mod.museProbeTick(env, D2); await mod.museProbeTick(env, D2); eq(store['studio_meta/museprobe'].data.error, 'content policy');
 });
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

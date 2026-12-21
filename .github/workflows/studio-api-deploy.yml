@@ -54,6 +54,13 @@ jobs:
           BK: ${{ secrets.BUNNY_STREAM_KEY }}
         run: |
           if [ -n "$BK" ]; then printf '%s' "$BK" | npx --yes wrangler@4.173.1 secret put BUNNY_STREAM_KEY; else echo "BUNNY_STREAM_KEY не задан — кнопка загрузки EN-видео в /dubai выключена (ID можно вставить вручную)"; fi
+      - name: Ключ fal.ai для Muse Video 2 (если задан в GitHub → Settings → Secrets → Actions → FAL_KEY)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FK: ${{ secrets.FAL_KEY }}
+        run: |
+          if [ -n "$FK" ]; then printf '%s' "$FK" | npx --yes wrangler@4.173.1 secret put FAL_KEY; else echo "FAL_KEY не задан — Muse Video 2 выключена"; fi
       - name: Проверка версии (/health)
         run: |
           want=$(grep -o "CODE_VER = '[^']*'" worker.js | cut -d"'" -f2)
