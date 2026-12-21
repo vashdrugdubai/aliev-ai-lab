@@ -410,6 +410,12 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 .sndb.on{color:#fff!important}
 .hero-media .sound{position:absolute;top:64px;right:max(16px,calc((100vw - 1080px)/2));z-index:3;margin:0}
 @media(max-width:600px){.hero-media .sound{top:100px}}
+.films{padding-top:10px;scroll-margin-top:70px}.films .wrap{text-align:center}
+.films-v{position:relative;max-width:960px;margin:26px auto 0;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.08)}
+.films-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.films-v .sndb{position:absolute;right:12px;top:12px;z-index:2}
+.films-cta{display:inline-block;margin-top:22px;color:var(--acc);font-size:16px;text-decoration:none}
+html[lang=en] .films{display:none}
 </style>
 <script type="application/ld+json">
 {
@@ -851,6 +857,23 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
   </div>
 </section>
 
+<!-- 21.12 (автор): пример фильма после программы — AI-интервью, только RU/KY. Без автозвука: в кадре играет без звука, «Включить звук» — сначала со звуком -->
+<section class="sec films" id="films">
+  <div class="wrap">
+    <div class="eyebrow rv"><span data-i18n="films_eyebrow">Это реально на курсе</span></div>
+    <h2 class="h-l rv"><span data-i18n="films_title">Такие фильмы вы научитесь снимать</span></h2>
+    <p class="prog-note rv d1"><span data-i18n="films_sub">AI-интервью: героини не существует — её создали нейросети. Сюжет, герой, сцены и монтаж — всё это разбираем в уроках.</span></p>
+    <div class="films-v rv"><video id="filmsV" src="/media/lida-interview.mp4" poster="/media/lida-interview.jpg" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+      <button class="sndb" id="filmsSnd" type="button"><span class="sic">🔇</span><span data-i18n="sound_on">Включить звук</span></button></div>
+    <a class="films-cta rv" href="#plans" data-ev="cta_main"><span data-i18n="films_cta">Выбрать тариф ›</span></a>
+  </div>
+</section>
+<script>(function(){ var v = document.getElementById('filmsV'), b = document.getElementById('filmsSnd'); if (!v || !b) return;
+  var vis = false; function ru(){ return document.documentElement.lang !== 'en'; }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; if (vis && ru()) { if (v.preload === 'none') v.preload = 'auto'; var q = v.play(); if (q && q.catch) q.catch(function(){}); } else if (!vis) v.pause(); }, { threshold: .35 }).observe(v);
+  b.addEventListener('click', function () { if (v.muted) { v.muted = false; v.loop = false; v.currentTime = 0; v.controls = true; b.style.display = 'none'; var q = v.play(); if (q && q.catch) q.catch(function(){}); } });
+})();</script>
+
 <!-- КЛУБ -->
 <section class="sec club" id="club">
   <div class="wrap">
@@ -1054,6 +1077,7 @@ function toggleMusic() {
 
 const i18n = {
   ru: {
+    films_eyebrow: 'Это реально на курсе', films_title: 'Такие фильмы вы научитесь снимать', films_sub: 'AI-интервью: героини не существует — её создали нейросети. Сюжет, герой, сцены и монтаж — всё это разбираем в уроках.', films_cta: 'Выбрать тариф ›',
     first_flow_d: 'Отзывов пока нет — курс только запускается. Зато в первом потоке разборы лично от автора, и вы влияете на то, каким станет курс.',
     first_flow_t: 'Первый поток: учишься вместе с автором',
     works_link: 'Смотреть ролик в Instagram ↗',
@@ -1170,6 +1194,7 @@ const i18n = {
     club_open: '💬 Открыть Клуб в Telegram', faq_club: '💬 Вы ученик курса — открыть Клуб в Telegram →'
   },
   ky: {
+    films_eyebrow: 'Бул курста чыныгы', films_title: 'Мындай тасмаларды тартканды үйрөнөсүз', films_sub: 'AI-интервью: каарман чыныгы эмес — аны нейросеттер жаратты. Сюжет, каарман, сахналар жана монтаж — баары сабактарда. Курс орус тилинде.', films_cta: 'Тарифти тандоо ›',
     first_flow_d: 'Пикирлер азырынча жок — курс эми башталууда. Бирок биринчи агымда талдоолор автордун өзүнөн, курс кандай болорун силер да аныктайсыңар.',
     first_flow_t: 'Биринчи агым: автор менен бирге үйрөнөсүң',
     works_link: 'Роликти Instagram’да көрүү ↗',
@@ -1286,6 +1311,7 @@ const i18n = {
     club_open: '💬 Клубду Telegram\'да ачуу', faq_club: '💬 Сиз курстун окуучусусуз — Клубду Telegram\'да ачуу →'
   },
   en: {
+    films_eyebrow: 'Real course work', films_title: 'Films like this are what you learn to make', films_sub: 'An AI interview: the heroine does not exist.', films_cta: 'Choose a plan ›',
     first_flow_d: 'There are no reviews yet: the course is just launching. In the first cohort you get reviews from the author personally and help shape the course.',
     first_flow_t: 'First cohort: you learn together with the author',
     works_link: 'Watch it on Instagram ↗',
