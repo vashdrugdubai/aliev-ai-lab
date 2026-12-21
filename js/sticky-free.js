@@ -1,8 +1,8 @@
-/* 21.12 (автор): плашка «Хочешь так же? Первый ролик бесплатно» внизу страницы (навигатор, мудборд) → бесплатный шаг /pervyj-rolik.
+/* 21.12 (автор): плашка «Хочешь так же? Первый ролик бесплатно» внизу страницы (навигатор, мудборд) → бесплатный урок 1 (/#free-lesson).
    Закрывается крестиком (запоминаем на 3 дня). Язык — как на сайте (localStorage lang). */
 (function () {
   if (document.getElementById('stickyFree')) return;
-  var T = { ru: ['Хочешь так же?', 'Первый ролик бесплатно →'], ky: ['Ушундай кылгың келеби?', 'Биринчи ролик акысыз →'], en: ['Want to make one too?', 'Your first video free →'] };
+  var T = { ru: ['Хочешь так же?', 'Первый урок бесплатно →'], ky: ['Ушундай кылгың келеби?', 'Биринчи сабак акысыз →'], en: ['Want to make one too?', 'Lesson 1 for free →'] };
   var l = 'ru'; try { l = localStorage.getItem('lang') || 'ru'; } catch (e) {}
   try { var c = +localStorage.getItem('aal_sticky_off') || 0; if (c && Date.now() - c < 3 * 864e5) return; } catch (e) {}
   var t = T[l] || T.ru;
@@ -14,7 +14,7 @@
   document.head.appendChild(st);
   var d = document.createElement('div'); d.id = 'stickyFree'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', t[1]);
   var s = document.createElement('span'); s.textContent = t[0];
-  var a = document.createElement('a'); a.href = '/pervyj-rolik'; a.textContent = t[1]; a.setAttribute('data-ev', 'sticky_free');
+  var a = document.createElement('a'); a.href = '/#free-lesson'; a.textContent = t[1]; a.setAttribute('data-ev', 'sticky_free');
   var x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', '✕'); x.textContent = '×';
   x.onclick = function () { d.remove(); try { localStorage.setItem('aal_sticky_off', String(Date.now())); } catch (e) {} };
   d.appendChild(s); d.appendChild(a); d.appendChild(x);
