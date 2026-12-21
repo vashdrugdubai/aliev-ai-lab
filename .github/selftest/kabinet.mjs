@@ -31,11 +31,11 @@ try {
     const vis = await page.evaluate(() => ['consentBtn', 'pwNew', 'olBox'].filter((id) => { const e = document.getElementById(id); return e && e.offsetParent; }));
     must(!vis.length, 'видно: ' + vis.join(', '));
   });
-  await step('«Мои устройства»: «С наставником» — Безлимит устройств включён, без лимита', async () => {
-    await page.waitForFunction(() => /Безлимит устройств включён/.test(document.getElementById('devPlus')?.textContent || ''), null, { timeout: 15000 });
-    const c = await page.evaluate(() => document.getElementById('devCount').textContent); // 20.12: без лимита — счётчик без «из N» и строка «Без лимита» (старая выкладка «из 3» тоже проходит, пока сайт обновляется)
-    if (!/из 3$/.test(c)) { must(/^\d+$/.test(c), 'счётчик: ' + c);
-      must(/Без лимита/.test(await page.evaluate(() => document.getElementById('devSub').textContent)), 'нет «Без лимита»'); }
+  await step('«Мои устройства»: лимит 2 устройства на всех тарифах, безлимита за 990 нет (21.12)', async () => {
+    await page.waitForFunction(() => /из 2$/.test(document.getElementById('devCount')?.textContent || ''), null, { timeout: 15000 });
+    const r = await page.evaluate(() => ({ dp: document.getElementById('devPlus')?.textContent || '', sub: document.getElementById('devSub')?.textContent || '' }));
+    must(!/990|Безлимит/.test(r.dp), 'в кабинете видно предложение безлимита: ' + r.dp);
+    must(/2 устройствах/.test(r.sub), 'нет «2 устройствах»: ' + r.sub);
   });
   await step('программа: refreshProgram без ошибок', async () => { await page.evaluate(() => Promise.race([window.refreshProgram(), new Promise((_, r) => setTimeout(() => r(new Error('дольше 40 с')), 40000))])); });
   await step('программа: модули и уроки из базы', async () => {
