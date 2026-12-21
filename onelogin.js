@@ -43,7 +43,7 @@
   let MAX = 2;   // мест у ученика: 2, с «Безлимитом устройств» — 3 (приходит с сервера в ответе входа)
   const t = (k) => String((T[L] || T.ru)[k] || '').replace(/\{n1\}/g, MAX + 1).replace(/\{n\}/g, MAX);
   // вход sid ещё жив? (как на сервере: обычный режим — последний вход; с опцией — любой из students.sessions)
-  const PLUS_PLANS = ['mentor', 'group'];
+  const PLUS_PLANS = [];   // 21.12 автор: лимит 2 устройства на всех тарифах, авто-безлимита нет
   // 19.12 (автор): у DDF лимита устройств нет — входы не выбивают друг друга (как на сервере devNoLimit)
   const noLim = (d) => !!d && d.plan === 'ddf';
   const plusOn = (d) => !!d && (noLim(d) || (!d.devPlusOff && (d.devPlus === true || PLUS_PLANS.includes(d.plan))));

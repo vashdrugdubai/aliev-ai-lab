@@ -627,7 +627,7 @@ function fmtDate(ts) {
 function planName(id) { if (id === 'free') return '🆓 Бесплатный урок'; if (id === 'ddf') return '🛍 DDF Staff'; return S.plans[id]?.name?.ru || PLAN_SEED[id]?.name?.ru || '—'; }
 // 18.12 «Безлимит устройств» (с 20.12 — без лимита при входе, все входы одновременно): «С наставником»/«Полный курс с разбором» — сами, «Старт» — купил за 990 сом или включил админ.
 // devPlusOff (кнопка «Выключить») главнее тарифа. Как на сервере (devPlusOn).
-const devPlusOn = (u) => !!u && !u.devPlusOff && (u.devPlus === true || ['mentor', 'group'].includes(u.plan));
+const devPlusOn = (u) => !!u && !u.devPlusOff && u.devPlus === true;   // 21.12: авто-безлимита в тарифах нет, только включённый вручную или купленный до 21.12
 const devPlusBadge = (u) => devPlusOn(u) ? ' <span class="badge" title="Безлимит устройств: без лимита при входе (20.12)" style="background:rgba(78,205,196,.14);color:var(--cyan)">📲 безлимит</span>' : '';
 function planBadge(id) {
   const cls = { basic:'badge-muted', mentor:'badge-cyan', group:'badge-yellow', free:'badge-green', ddf:'badge-cyan' }[id] || 'badge-muted';
@@ -1193,7 +1193,7 @@ window.openStudentDetail = function(id) {
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Безлимит устройств</div><div class="dv" style="flex:1">${dpOn
       ? `<span class="badge badge-green">Включён · без лимита</span> <span style="font-size:12px;color:var(--muted)">${u.devPlus === true ? (u.devPlusSrc === 'paid' ? 'оплачен 990 сом' : 'включён вручную') + (u.devPlusAt ? ', ' + fmtDate(u.devPlusAt) : '') : 'входит в тариф'}</span>
          <div style="margin-top:6px"><button class="btn btn-sm" style="color:var(--yellow)" onclick="devPlusSet('${esc(u.id)}', false)">Выключить</button></div>`
-      : `<span class="badge">Выключен</span> <span style="font-size:12px;color:var(--muted)">${u.devPlusOff ? 'выключен в /dubai' + (u.devPlusOffAt ? ' ' + fmtDate(u.devPlusOffAt) : '') + ' · ' : ''}один активный вход, 2 места${u.plan === 'basic' ? ' · ученик может купить в кабинете за 990 сом' : ''}</span>
+      : `<span class="badge">Выключен</span> <span style="font-size:12px;color:var(--muted)">${u.devPlusOff ? 'выключен в /dubai' + (u.devPlusOffAt ? ' ' + fmtDate(u.devPlusOffAt) : '') + ' · ' : ''}один активный вход, 2 места</span>
          <div style="margin-top:6px"><button class="btn btn-sm btn-cyan" onclick="devPlusSet('${esc(u.id)}', true)">Включить</button></div>`}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Согласие</div><div class="dv" style="flex:1" id="consentBox">${u.consentV ? 'загружаю…' : (u.consentAt ? '<span style="color:var(--orange,#f6a609)">старое «Я согласен» ' + fmtDate(u.consentAt) + ' — правила с подписью ещё не подписаны</span>' : '<span style="color:var(--muted)">ещё не подписано (окно правил при входе)</span>')}</div></div>
     <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>

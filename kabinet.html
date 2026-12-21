@@ -14,7 +14,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 
 <!-- Firebase SDK -->
 <script src="/js/lang.js?v=2"></script>
-<script src="onelogin.js?v=1220a"></script>
+<script src="onelogin.js?v=1221a"></script>
 <script src="kab-en.js?v=9"></script>
 <script src="/guard.js?v=3"></script>
 <script src="/js/ddf-login.js?v=2"></script>
@@ -513,7 +513,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     const box = document.getElementById('devPlus'); if (!box) return;
     if (!data || data.plan === 'ddf' || data.plan === 'free' || (window._currentUser && window._currentUser.preview)) { box.innerHTML = ''; return; }
     if (OL.plusOn(data)) {
-      const auto = ['mentor', 'group'].includes(data.plan) && data.devPlus !== true;
+      const auto = false;   // 21.12: авто-безлимита в тарифах больше нет
       box.innerHTML = '<div class="dp-on">✨ <b>Безлимит устройств включён</b> — входите с любых устройств, все работают одновременно' + (auto ? ' (входит в ваш тариф)' : '') + '.</div>';
       return;
     }
@@ -522,6 +522,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     if (!dpInfo || dpFor !== key) { if (!dpLoading) { dpLoading = true; dpApi('/devplus/info').then(j => { dpLoading = false; if (j._status === 200) { dpInfo = j; dpFor = key; renderDevPlus(window._currentUser?.data || data); } }).catch(() => { dpLoading = false; }); }
       if (!dpInfo) { box.innerHTML = ''; return; } }
     if (dpInfo.pending) { box.innerHTML = '<div class="dp-wait">⏳ Заявка на «Безлимит устройств» (' + dpInfo.pending.amount + ' сом, код <b>' + escH(dpInfo.pending.code) + '</b>) на проверке. Опция включится сама после подтверждения оплаты.</div>'; return; }
+    if (!dpInfo.canBuy) { box.innerHTML = ''; return; }   // 21.12 автор: безлимит устройств больше не продаём (лимит 2 на всех тарифах)
     box.innerHTML = (dpInfo.declined ? '<div class="dp-wait" style="color:#f0b08a">Прошлая заявка отклонена' + (dpInfo.declined.note ? ': ' + escH(dpInfo.declined.note) : '') + '. Если оплата была — напишите нам в WhatsApp.</div>' : '')
       + '<button class="dp-btn" id="dpBuy">📲 Безлимит устройств — ' + DP_PRICE + ' сом</button><div class="dp-s">Без лимита устройств: телефон, ноутбук и планшет работают вместе, без выхода на других. Оплата один раз.</div>';
     document.getElementById('dpBuy').onclick = () => openDevPlusPay();
@@ -3016,6 +3017,6 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="/js/receipt.js?v=2" defer></script>
-<script src="/domovoy/domovoy.js?v=10" defer></script>
+<script src="/domovoy/domovoy.js?v=11" defer></script>
 </body>
 </html>
