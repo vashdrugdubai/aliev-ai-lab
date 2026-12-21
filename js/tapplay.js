@@ -14,6 +14,17 @@
       try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     }
   }
-  window.__tapPlay = kick;
-  ['touchend', 'click'].forEach(function (t) { document.addEventListener(t, kick, { capture: true, passive: true }); });
+  /* 21.12: ролики-примеры (лента «Мои ролики» на главной, карточки студии) — тоже запускаем от первого нажатия, если iPhone в энергосбережении
+     не дал им стартовать сами. Только уже загруженные (есть src), видимые и без звука. */
+  var SEL2 = '#reel video, .vt video, .mcard video, .kurs-works video, .biz-works video';
+  function kick2() {
+    if (document.hidden) return;
+    var vs = document.querySelectorAll(SEL2);
+    for (var i = 0; i < vs.length; i++) { var v = vs[i];
+      if (!v.paused || v.dataset.userPaused || !(v.currentSrc || v.getAttribute('src')) || !vis(v)) continue;
+      v.muted = true; try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+  }
+  window.__tapPlay = function () { kick(); kick2(); };
+  ['touchend', 'click'].forEach(function (t) { document.addEventListener(t, window.__tapPlay, { capture: true, passive: true }); });
 })();

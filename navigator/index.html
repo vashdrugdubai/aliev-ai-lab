@@ -153,7 +153,7 @@ function draw(){t+=.016;x.clearRect(0,0,W,H);
  requestAnimationFrame(draw)}
 const box=document.getElementById('stars');let els=[];
 T.forEach((s,i)=>{const d=document.createElement('div');d.className='star'+(COURSE.has(s[0])?' course':'')+(OWN.has(s[0])?' own':'');d.style.setProperty('--c',C[s[1]][1]);d.style.animationDelay=(i*.6)+'s';
- d.innerHTML='<div class="dot"></div><small>'+s[0]+'</small>'+(OWN.has(s[0])?'<em>наша студия · дешевле всех</em>':'');d.onclick=()=>open(i);box.appendChild(d);els.push(d)});
+ d.innerHTML='<div class="dot"></div><small>'+s[0]+'</small>'+(OWN.has(s[0])?'<em>наша студия · цены в сомах, без подписки</em>':'');d.onclick=()=>open(i);box.appendChild(d);els.push(d)});
 function place(){els.forEach((d,i)=>{const[a,b]=pos(i);d.style.left=a+'px';d.style.top=b+'px'})}
 const lg=document.getElementById('legend');Object.values(C).forEach(([n,c])=>{lg.innerHTML+='<span><i style="background:'+c+';box-shadow:0 0 8px '+c+'"></i>'+n+'</span>'});
 let cur=0;const seen=new Set();
@@ -169,5 +169,8 @@ let sy=0;card.addEventListener('touchstart',e=>sy=e.touches[0].clientY);card.add
 addEventListener('resize',size);size();draw();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
+<script src="/js/site-config.js?v=1"></script>
+<script src="/js/analytics.js?v=1"></script>
+<script src="/js/sticky-free.js?v=1" defer></script>
 </body>
 </html>

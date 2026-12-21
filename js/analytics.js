@@ -26,5 +26,9 @@
   }, true);
   // ссылка на ролик в Instagram из настроек: показываем, только когда вписан настоящий адрес
   function ig() { var u = cfg.IG_TOP_URL || ''; if (!/^https:\/\//.test(u)) return; document.querySelectorAll('[data-ig-top],#igTop').forEach(function (a) { a.href = u; a.hidden = false; }); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ig); else ig();
+  // 21.12 (автор): внешние ссылки — в новой вкладке с rel="noopener" (кроме ссылок «Открыть студию» и т. п. на свой сайт)
+  function ext() { document.querySelectorAll('a[href^="http"]').forEach(function (a) { try { if (new URL(a.href).host === location.host) return; } catch (e) { return; }
+    a.target = '_blank'; var r = (a.getAttribute('rel') || '').split(/\s+/).filter(Boolean); if (r.indexOf('noopener') < 0) r.push('noopener'); a.setAttribute('rel', r.join(' ')); }); }
+  function ready() { ig(); ext(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
