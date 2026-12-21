@@ -117,7 +117,7 @@
       if (j._status === 200 && j.token) {
         btn.textContent = t('s3');
         try { sessionStorage.setItem('aal_free_pw', j.pw || ''); sessionStorage.setItem('aal_free_mail', mail); } catch (e) {}
-        try { if (lang() === 'en') localStorage.setItem('kabLang', 'en'); } catch (e) {}   // 19.12: с английской главной — урок и кабинет на English
+        try { localStorage.setItem('kabLang', lang() === 'en' ? 'en' : 'ru'); localStorage.setItem('kabPick', '0'); } catch (e) {}   // 21.12: язык урока и кабинета = язык сайта, где регистрировался (RU/KY → русский урок, EN → английский)
         return fbp.then(function () { return F.U.signInWithCustomToken(F.auth, j.token); }).then(function (cred) {
           if (j.human === true) { try { localStorage.setItem('aal_h_' + cred.user.uid, '1'); } catch (e) {} }
           location.href = '/kabinet?free=1';
