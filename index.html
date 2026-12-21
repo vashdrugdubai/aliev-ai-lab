@@ -410,6 +410,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 .sndb.on{color:#fff!important}
 .hero-media .sound{position:absolute;top:64px;right:max(16px,calc((100vw - 1080px)/2));z-index:3;margin:0}
 @media(max-width:600px){.hero-media .sound{top:100px}}
+html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#000 0,rgba(0,0,0,0) 280px)}
 .films{padding-top:10px;scroll-margin-top:70px}.films .wrap{text-align:center}
 .films-v{position:relative;max-width:960px;margin:26px auto 0;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.08)}
 .films-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -767,6 +768,29 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 </section>
 
 <!-- ЧТО ВЫ СДЕЛАЕТЕ: sticky-сцена -->
+<!-- 21.12 (автор): пример фильма сразу под первым экраном, над «Что вы сделаете» — AI-интервью, только RU/KY. Без автозвука: в кадре играет без звука, «Включить звук» — сначала со звуком -->
+<section class="sec films" id="films">
+  <div class="wrap">
+    <div class="eyebrow rv"><span data-i18n="films_eyebrow">Это реально на курсе</span></div>
+    <h2 class="h-l rv"><span data-i18n="films_title">Такие фильмы вы научитесь снимать</span></h2>
+    <p class="prog-note rv d1"><span data-i18n="films_sub">AI-интервью: героини не существует — её создали нейросети. Сюжет, герой, сцены и монтаж — всё это разбираем в уроках.</span></p>
+    <div class="films-v rv"><video id="filmsV" src="/media/lida-interview.mp4" poster="/media/lida-interview.jpg" data-ru="/media/lida-interview.mp4" data-en="/media/muse-interview-en.mp4?v=1" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+      <button class="sndb" id="filmsSnd" type="button"><span class="sic">🔇</span><span data-i18n="sound_on">Включить звук</span></button></div>
+    <a class="films-cta rv" href="#plans" data-ev="cta_main"><span data-i18n="films_cta">Выбрать тариф ›</span></a>
+  </div>
+</section>
+<script>(function(){ var v = document.getElementById('filmsV'), b = document.getElementById('filmsSnd'); if (!v || !b) return;
+  /* 21.12 (автор): RU/KY — интервью Лиды, EN — интервью Muse с английскими субтитрами */
+  window.__filmsPick = function (l) { var en = l === 'en', src = en ? v.dataset.en : v.dataset.ru; if (v.getAttribute('src') === src) return;
+    var was = !v.paused; v.pause(); v.muted = true; v.loop = true; v.controls = false; b.style.display = ''; v.poster = src.replace(/\.mp4.*$/, '.jpg'); v.setAttribute('src', src);
+    var lk = document.getElementById('filmsLink'); if (lk) lk.href = en ? '/?lang=en#plans' : '/kurs';
+    if (was) { var q = v.play(); if (q && q.catch) q.catch(function(){}); } };
+  try { window.__filmsPick(localStorage.getItem('lang') || 'ru'); } catch (e) {}
+  var vis = false; function ru(){ return document.documentElement.lang !== 'en'; }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; if (vis) { if (v.preload === 'none') v.preload = 'auto'; var q = v.play(); if (q && q.catch) q.catch(function(){}); } else if (!vis) v.pause(); }, { threshold: .35 }).observe(v);
+  b.addEventListener('click', function () { if (v.muted) { v.muted = false; v.loop = false; v.currentTime = 0; v.controls = true; b.style.display = 'none'; var q = v.play(); if (q && q.catch) q.catch(function(){}); } });
+})();</script>
+
 <section class="story" id="story">
   <div class="story-stick">
     <div class="story-sky"><div class="story-bg" id="storyBg"></div>
@@ -855,29 +879,6 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     </div>
   </div>
 </section>
-
-<!-- 21.12 (автор): пример фильма после программы — AI-интервью, только RU/KY. Без автозвука: в кадре играет без звука, «Включить звук» — сначала со звуком -->
-<section class="sec films" id="films">
-  <div class="wrap">
-    <div class="eyebrow rv"><span data-i18n="films_eyebrow">Это реально на курсе</span></div>
-    <h2 class="h-l rv"><span data-i18n="films_title">Такие фильмы вы научитесь снимать</span></h2>
-    <p class="prog-note rv d1"><span data-i18n="films_sub">AI-интервью: героини не существует — её создали нейросети. Сюжет, герой, сцены и монтаж — всё это разбираем в уроках.</span></p>
-    <div class="films-v rv"><video id="filmsV" src="/media/lida-interview.mp4" poster="/media/lida-interview.jpg" data-ru="/media/lida-interview.mp4" data-en="/media/muse-interview-en.mp4?v=1" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
-      <button class="sndb" id="filmsSnd" type="button"><span class="sic">🔇</span><span data-i18n="sound_on">Включить звук</span></button></div>
-    <a class="films-cta rv" href="#plans" data-ev="cta_main"><span data-i18n="films_cta">Выбрать тариф ›</span></a>
-  </div>
-</section>
-<script>(function(){ var v = document.getElementById('filmsV'), b = document.getElementById('filmsSnd'); if (!v || !b) return;
-  /* 21.12 (автор): RU/KY — интервью Лиды, EN — интервью Muse с английскими субтитрами */
-  window.__filmsPick = function (l) { var en = l === 'en', src = en ? v.dataset.en : v.dataset.ru; if (v.getAttribute('src') === src) return;
-    var was = !v.paused; v.pause(); v.muted = true; v.loop = true; v.controls = false; b.style.display = ''; v.poster = src.replace(/\.mp4.*$/, '.jpg'); v.setAttribute('src', src);
-    var lk = document.getElementById('filmsLink'); if (lk) lk.href = en ? '/?lang=en#plans' : '/kurs';
-    if (was) { var q = v.play(); if (q && q.catch) q.catch(function(){}); } };
-  try { window.__filmsPick(localStorage.getItem('lang') || 'ru'); } catch (e) {}
-  var vis = false; function ru(){ return document.documentElement.lang !== 'en'; }
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; if (vis) { if (v.preload === 'none') v.preload = 'auto'; var q = v.play(); if (q && q.catch) q.catch(function(){}); } else if (!vis) v.pause(); }, { threshold: .35 }).observe(v);
-  b.addEventListener('click', function () { if (v.muted) { v.muted = false; v.loop = false; v.currentTime = 0; v.controls = true; b.style.display = 'none'; var q = v.play(); if (q && q.catch) q.catch(function(){}); } });
-})();</script>
 
 <!-- КЛУБ -->
 <section class="sec club" id="club">
