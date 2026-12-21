@@ -20,7 +20,7 @@
   x.onclick = function () { d.remove(); try { localStorage.setItem('aal_sticky_off', String(Date.now())); } catch (e) {} };
   d.appendChild(s); d.appendChild(a); d.appendChild(x);
   // 21.12: если внизу есть свой закреплённый ряд (навигатор: .legend с категориями) — плашка встаёт над ним
-  function lift() { var L = document.querySelector('.legend, [data-sticky-above]'); if (!L) return; d.classList.toggle('sfc', innerWidth < 700); var r = L.getBoundingClientRect(); if (!r.height) return; d.style.bottom = (window.innerHeight - r.top + 10) + 'px'; }
+  function lift() { var L = document.querySelector('.legend, [data-sticky-above]'); if (!L) return; d.classList.toggle('sfc', innerWidth < 700); d.style.display = innerWidth < 700 && innerHeight < 760 ? 'none' : '';   /* низкий телефон: карта звёзд и так плотная — плашку не показываем */ var r = L.getBoundingClientRect(); if (!r.height) return; d.style.bottom = (window.innerHeight - r.top + 10) + 'px'; }
   function add() { document.body.appendChild(d); lift(); setTimeout(lift, 600); window.addEventListener('resize', lift); }
   if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
 })();
