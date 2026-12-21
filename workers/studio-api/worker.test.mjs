@@ -49,6 +49,7 @@ function fsFetch(url, opt) {
   return new Response('{}', { status: 404 });
 }
 let probeFiles = {};
+const FX_OK = () => Response.json({ date: '2026-12-21', kgs: { kzt: 5.32410703, uzs: 139.5724985, rub: 0.95431579, tjs: 0.10614366, usd: 0.0114 } }); let fxReply = FX_OK;
 const r2Bytes = async (k) => { const x = r2.m.get(k); return x ? new Uint8Array(x.v) : null; };
 globalThis.fetch = async (url, opt = {}) => {
   url = String(url);
@@ -59,6 +60,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url.includes('/accounts:lookup?key=')) { const t = JSON.parse(opt.body).idToken; return TOKENS[t] ? Response.json({ users: [TOKENS[t]] }) : Response.json({}, { status: 400 }); }
   if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') { const tk = opt.body.get('response'); (calls.ts ||= []).push({ tk, ip: opt.body.get('remoteip') });
     return Response.json(tk === 'good' ? { success: true, hostname: 'alievai.com' } : tk === 'evil' ? { success: true, hostname: 'evil.example' } : { success: false, 'error-codes': ['invalid-input-response'] }); }
+  if (url.includes('currency-api')) { calls.fx = (calls.fx || 0) + 1; return fxReply(); }
   if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'AT' });
   if (url.startsWith('https://firestore.googleapis.com/')) return fsFetch(url, opt);
   if (url.startsWith('https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks')) {
@@ -866,6 +868,36 @@ await t('курс: подтверждение админом → оплачен�
   eq([r.status, r.access.login, r.access.password], ['paid', 'bakyt@alievacademy.com', 'Xy12345678ab']);
   eq((await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 's9' }, 'admin'), env)).status, 409, 'второй раз нельзя'); eq(cr('s9'), 3000);
   eq([mod.COURSE_CREDITS.basic, mod.COURSE_CREDITS.mentor], [1000, 1000]);
+});
+await t('валюты: курс дня, округление, кэш, сбой источника → последний курс', async () => {
+  reset({ OPEN: '0' }); fxReply = FX_OK;
+  const get = async () => (await W.fetch(req('/course/fx', null, null), env)).json();
+  let j = await get(); eq([j.fx.date, Object.keys(j.fx.rates), j.countries], ['2026-12-21', ['KZT', 'UZS', 'RUB', 'TJS'], {}]);
+  const P = Object.values(mod.PAY_COUNTRIES).map((c) => [4999, 17499, 43999].map((k) => mod.localPrice(k, j.fx.rates[c.cur], c.step)));
+  eq(P, [[26600, 93200, 234300], [698000, 2442000, 6141000], [4800, 16700, 42000], [530, 1860, 4670]]);
+  await get(); eq(calls.fx, 1, 'второй раз из кэша');
+  store['studio_meta/fx'].data.at = new Date(Date.now() - 5 * 3600e3); store['studio_meta/fx'].data.tryAt = store['studio_meta/fx'].data.at;
+  fxReply = () => new Response('?', { status: 500 }); j = await get(); eq([j.fx.date, j.fx.rates.KZT, calls.fx], ['2026-12-21', 5.32410703, 3], 'старый курс'); await get(); eq(calls.fx, 3, 'повтор не чаще 10 мин');
+  reset({ OPEN: '0' }); fxReply = () => Response.json({ date: '2026-12-21', kgs: { kzt: 0.0001, uzs: 139, rub: 0.95, tjs: 0.1 } }); eq((await get()).fx, null, 'мусорный курс не берём'); fxReply = FX_OK;
+});
+await t('оплата из другой страны: без реквизитов нельзя; с реквизитами — сумма в валюте, Telegram, подтверждение', async () => {
+  reset({ OPEN: '0' }); put('plans/basic', { price: 4999 });
+  const O1 = { plan: 'basic', name: 'Дана', phone: '+77011234567', country: 'KZ' };
+  eq((await W.fetch(req('/course/order', O1, null), env)).status, 409); eq((await W.fetch(req('/course/order', { ...O1, country: 'toString' }, null), env)).status, 400);
+  eq((await W.fetch(req('/admin/course/pay-countries', { countries: {} }, 'stu'), env)).status, 403);
+  let a = await (await W.fetch(req('/admin/course/pay-countries', { countries: { KZ: { bank: 'Банк', number: '1234', to: 'Имя <b>' }, RU: { bank: 'Сбербанк', number: '', to: '' } } }, 'admin'), env)).json(); eq([a.ready, a.countries.KZ.to], [['KZ'], 'Имя b']);
+  eq((await (await W.fetch(req('/admin/course/pay-countries', null, 'admin'), env)).json()).countries.RU.bank, 'Сбербанк');
+  const f = await (await W.fetch(req('/course/fx', null, null), env)).json(); eq(f.countries, { KZ: { bank: 'Банк' } }, 'номер карты наружу не отдаём, Россия без номера скрыта');
+  const o = await (await W.fetch(req('/course/order', { ...O1, amount: 1 }, null), env)).json(); eq([o.amount, o.pay.amount, o.pay.currency, o.pay.number], [4999, 26600, 'KZT', '1234']);
+  await W.fetch(req('/admin/course/pay-countries', { countries: { KZ: { bank: 'Банк', number: '999', to: 'Имя' } } }, 'admin'), env);
+  const st = async () => (await W.fetch(req(`/course/status?order=${o.order}&key=${o.key}`, null, null), env)).json();
+  eq([(await st()).pay.number, (await st()).pay.amount], ['999', 26600], 'карту сменили — в неоплаченной заявке новая');
+  await W.fetch(req('/course/paid', { order: o.order, key: o.key }, null), env); eq(/26 600 тенге \(Казахстан, Банк\)/.test(tg[0]) && !/MBank/.test(tg[0]), true, tg[0]);
+  put('students/k1', { email: 'dana@alievai.com', plan: 'basic', status: 'active' });
+  eq((await W.fetch(req('/admin/course/confirm', { order: o.order, uid: 'k1', login: 'dana@alievai.com', password: 'Xy12345678ab' }, 'admin'), env)).status, 200);
+  eq([store['students/k1'].data.paidAmount, store['students/k1'].data.payLocal.amount], [4999, 26600]);
+  eq(mod.payText({ country: 'RU', amount: 4800, bank: '' }), '4 800 ₽ (Россия, перевод на банк «Компаньон»)');
+  const kg = await (await W.fetch(req('/course/order', { plan: 'basic', name: 'Дана', phone: '+996700111222' }, null), env)).json(); eq(kg.pay, undefined);
 });
 await t('курс: отклонение; мест нет → 409; лимит 5 заявок с адреса в сутки; чужой сайт → 403', async () => {
   reset({ OPEN: '0' }); put('plans/basic', { price: 4999 }); put('plans/group', { price: 43999, seatsLeft: 0 });

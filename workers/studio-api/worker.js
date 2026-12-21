@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-21.142';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-22.143';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -859,7 +859,47 @@ export function enPhone(v) {
   if (!plus && d.startsWith('0')) return '';
   return d.length >= 10 && d.length <= 15 && !d.startsWith('0') ? d : '';
 }
+/* ───────── валюты и оплата из других стран (решение автора 22.12) ─────────
+   Базовые цены — только в сомах (plans). Курс дня: fawazahmed0/currency-api (открытые данные, без ключа), кэш studio_meta/fx.
+   Способы по странам (how) — слова автора 22.12; поле bank в /dubai их заменяет, если вписано.
+   Реквизиты стран автор вписывает в /dubai → Тарифы (studio_meta/paycountry). Пока номер и получатель пустые — страны нет ни на сайте, ни в заявке. */
+export const PAY_COUNTRIES = {
+  KZ: { cur: 'KZT', step: 100, name: 'Казахстан', unit: 'тенге', how: 'Kaspi на MBank', range: [1, 30] },
+  UZ: { cur: 'UZS', step: 1000, name: 'Узбекистан', unit: 'сум', how: 'Universal Bank на MBank', range: [30, 700] },
+  RU: { cur: 'RUB', step: 100, name: 'Россия', unit: '₽', how: 'перевод на банк «Компаньон»', range: [0.2, 5] },
+  TJ: { cur: 'TJS', step: 10, name: 'Таджикистан', unit: 'сомони', how: 'перевод на Visa MBank по номеру карты', range: [0.02, 0.6] },
+};
+const FX_URLS = ['https://latest.currency-api.pages.dev/v1/currencies/kgs.json', 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/kgs.json'];
+export const FX_TTL = 3 * 3600e3, FX_RETRY = 10 * 60e3;
+export const localPrice = (kgs, rate, step) => Math.round(kgs * rate / step) * step;
+export const fxParse = (j) => { const k = j && j.kgs, rates = {}; if (!k || !/^\d{4}-\d\d-\d\d$/.test(String(j.date))) return null;
+  for (const c of Object.values(PAY_COUNTRIES)) { const v = Number(k[c.cur.toLowerCase()]); if (!(v >= c.range[0] && v <= c.range[1])) return null; rates[c.cur] = v; }
+  return { date: j.date, rates }; };
+const msOf = (v) => (v ? new Date(v).getTime() || 0 : 0);
+// { date, rates: { KZT, UZS, RUB, TJS } } — сколько единиц валюты в 1 соме; источник не ответил → последний сохранённый курс (с его датой); ничего нет → null
+async function fxRates(D) {
+  const c = (await D.get('studio_meta/fx'))?.data || null, now = Date.now(), out = (x) => (x && x.rates ? { date: x.date, rates: x.rates } : null);
+  if (c && (now - msOf(c.at) < FX_TTL || now - msOf(c.tryAt) < FX_RETRY)) return out(c);
+  for (const u of FX_URLS) {
+    try { const res = await fetch(u, { signal: AbortSignal.timeout(4000) }); const f = res.ok && fxParse(await res.json());
+      if (f && !(c?.date > f.date)) { await D.commit([upd('studio_meta/fx', { ...f, at: new Date(), tryAt: new Date() })]).catch((e) => console.log('fx save', e.message)); return f; } } catch (e) { console.log('fx', e.message); }
+  }
+  await D.commit([upd('studio_meta/fx', { tryAt: new Date() }, { merge: true })]).catch(() => {});
+  return out(c);
+}
+const PAY_FIELDS = { bank: 60, number: 60, to: 80, note: 200 };
+const payClean = (x) => Object.fromEntries(Object.entries(PAY_FIELDS).map(([k, n]) => [k, String((x && x[k]) || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n)]));
+export const payReady = (x) => !!(x && x.number && x.to);
+const payAll = async (D) => { const d = (await D.get('studio_meta/paycountry'))?.data || {}; return Object.fromEntries(Object.keys(PAY_COUNTRIES).map((id) => [id, payClean(d[id])])); };
+const sumRu = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+export const payText = (pay) => (pay ? `${sumRu(pay.amount)} ${PAY_COUNTRIES[pay.country]?.unit || pay.currency} (${PAY_COUNTRIES[pay.country]?.name || pay.country}${', ' + (pay.bank || PAY_COUNTRIES[pay.country]?.how || '')})` : '');
+
 async function courseRoutes(req, env, D, path, url, origin, ctx) {
+  // курс дня + в каких странах уже есть реквизиты (сами реквизиты — только в заявке покупателя)
+  if (req.method === 'GET' && path === '/course/fx') {
+    const [fx, all] = await Promise.all([fxRates(D), payAll(D)]);
+    return json(200, { fx, countries: Object.fromEntries(Object.entries(all).filter(([, v]) => payReady(v)).map(([k, v]) => [k, { bank: v.bank }])) }, origin);
+  }
   if (req.method === 'GET' && path === '/course/config') {
     const mb = (await D.get('studio_meta/mbank'))?.data || {}; const plans = {};
     for (const id of Object.keys(COURSE_PLANS)) { const p = (await D.get(`plans/${id}`))?.data || {}; plans[id] = { price: Number(p.price || 0), seatsLeft: p.seatsLeft ?? null }; }
@@ -886,6 +926,14 @@ async function courseRoutes(req, env, D, path, url, origin, ctx) {
     const p = (await D.get(`plans/${plan}`))?.data || {}; const price = Number(p.price || 0);
     if (!price) return json(409, { error: 'no_price' }, origin);
     if (plan === 'group' && p.seatsLeft !== undefined && p.seatsLeft !== null && Number(p.seatsLeft) <= 0) return json(409, { error: 'no_seats' }, origin);
+    // 22.12: оплата из другой страны — сумма в валюте по курсу на день заявки; считает только сервер
+    let pay = null; const country = String(b.country || 'KG');
+    if (country !== 'KG') {
+      const pc = Object.hasOwn(PAY_COUNTRIES, country) ? PAY_COUNTRIES[country] : null; if (!pc) return json(400, { error: 'bad_country' }, origin);
+      const [fx, all] = await Promise.all([fxRates(D), payAll(D)]);
+      if (!payReady(all[country]) || !fx) return json(409, { error: 'no_method' }, origin);
+      pay = { country, currency: pc.cur, amount: localPrice(price, fx.rates[pc.cur], pc.step), rate: fx.rates[pc.cur], rateDate: fx.date, ...all[country] };
+    }
     const rl = `course_rl/${dayKey()}_${await ipHash(req.headers.get('CF-Connecting-IP') || 'x')}`; const r0 = await D.get(rl);
     if (Number(r0?.data.n || 0) >= COURSE_DAY_LIMIT) { await botAlert(env, D, 'orderday', req, `больше ${COURSE_DAY_LIMIT} заявок на курс за сутки (${name}, ${phone})`); return json(429, { error: 'too_many' }, origin); }
     const bad = await tsGuard(env, D, req, b.ts, 'заявка на курс', origin); if (bad) return bad;
@@ -895,9 +943,9 @@ async function courseRoutes(req, env, D, path, url, origin, ctx) {
     // 15.12: покупка из кабинета после бесплатного урока — запоминаем аккаунт, админка поднимет тариф ему же (без нового логина)
     let freeAcc = {}; try { const tk = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); const fm = tk && await whoAmI(tk);
       const fs = fm && (await D.get(`students/${fm.uid}`))?.data; if (fs && fs.plan === 'free' && fs.status !== 'deleted') freeAcc = { uid: fm.uid, email: fm.email, fromFree: true }; } catch (e) {}
-    await D.commit([upd(`course_orders/${id}`, { plan, planName: COURSE_PLANS[plan].name, amount: price, currency: 'KGS', name, phone, code, key, status: 'new', createdAt: new Date(), ...freeAcc }, { mustNotExist: true }),
+    await D.commit([upd(`course_orders/${id}`, { plan, planName: COURSE_PLANS[plan].name, amount: price, currency: 'KGS', name, phone, code, key, status: 'new', createdAt: new Date(), ...(pay ? { pay } : {}), ...freeAcc }, { mustNotExist: true }),
       upd(rl, { n: Number(r0?.data.n || 0) + 1, at: new Date() })]);
-    return json(200, { order: id, key, code, amount: price }, origin);
+    return json(200, { order: id, key, code, amount: price, ...(pay ? { pay } : {}) }, origin);
   }
   if (path === '/course/paid' || path === '/course/status') {
     const b = req.method === 'POST' ? await req.json().catch(() => ({})) : Object.fromEntries(url.searchParams);
@@ -907,12 +955,14 @@ async function courseRoutes(req, env, D, path, url, origin, ctx) {
     if (req.method === 'POST' && path === '/course/paid') {
       if (o.data.status === 'new') {
         await D.commit([upd(`course_orders/${id}`, { status: 'pending', paidClickAt: new Date() }, { merge: true, updateTime: o.updateTime })]);
-        const p = notify(env, `💰 Заявка на КУРС: ${o.data.planName} — ${o.data.amount} сом. ${o.data.name}, WhatsApp ${o.data.phone}, код ${o.data.code}. Проверьте поступление в MBank и подтвердите в админке → «Заявки на курс».`);
+        const p = notify(env, `💰 Заявка на КУРС: ${o.data.planName} — ${o.data.amount} сом${o.data.pay ? `, к оплате ${payText(o.data.pay)}` : ''}. ${o.data.name}, WhatsApp ${o.data.phone}, код ${o.data.code}. Проверьте поступление ${o.data.pay ? 'по реквизитам этой страны и чек в WhatsApp' : 'в MBank'} и подтвердите в админке → «Заявки на курс».`);
         if (ctx?.waitUntil) ctx.waitUntil(p); else await p;
       }
       return json(200, { ok: true, status: o.data.status === 'new' ? 'pending' : o.data.status }, origin);
     }
     const out = { status: o.data.status, plan: o.data.plan, planName: o.data.planName, amount: o.data.amount, code: o.data.code };
+    // ещё не оплачено — показываем действующие реквизиты (автор мог сменить карту), сумма остаётся из заявки
+    if (o.data.pay) { out.pay = o.data.pay; if (o.data.status === 'new') { const live = (await payAll(D))[o.data.pay.country]; out.pay = { ...o.data.pay, ...(payReady(live) ? live : { bank: '', number: '', to: '', note: '' }) }; } }
     if (o.data.status === 'paid' && o.data.doneAt) out.paidAt = o.data.doneAt;   // 15.12: дата для электронного подтверждения оплаты
     if (o.data.status === 'paid' && o.data.access) out.access = o.data.access;
     if (o.data.fromFree) out.own = true;   // логин и пароль прежние (бесплатный аккаунт), нового пароля нет
@@ -1306,6 +1356,15 @@ async function courseAdmin(req, env, D, me, path, url, origin) {
     await D.commit([upd(`en_waitlist/${id}`, { status: st, ...(st === 'sent' ? { sentAt: new Date(), sentBy: me.email } : {}) }, { merge: true })]);
     return json(200, { ok: true }, origin);
   }
+  // 22.12: реквизиты по странам (/dubai → Тарифы)
+  if (path === '/admin/course/pay-countries') {
+    if (req.method === 'POST') {
+      const b = await req.json().catch(() => ({})), next = Object.fromEntries(Object.keys(PAY_COUNTRIES).map((id) => [id, payClean((b.countries || {})[id])]));
+      await D.commit([upd('studio_meta/paycountry', { ...next, setBy: me.email, setAt: new Date() })]);
+    }
+    const [fx, countries] = await Promise.all([fxRates(D), payAll(D)]);
+    return json(200, { countries, fx, ready: Object.keys(countries).filter((k) => payReady(countries[k])) }, origin);
+  }
   const b = await req.json().catch(() => ({})); const id = String(b.order || '');
   if (!/^co[a-z0-9]{8,24}$/.test(id)) return json(400, { error: 'bad_order' }, origin);
   const o = await D.get(`course_orders/${id}`); if (!o) return json(404, { error: 'order_not_found' }, origin);
@@ -1321,7 +1380,7 @@ async function courseAdmin(req, env, D, me, path, url, origin) {
     if (!st) return json(404, { error: 'no_student' }, origin);
     const login = String(b.login || st.data.email || '').slice(0, 80), password = String(b.password || '').slice(0, 64);
     await D.commit([upd(`course_orders/${id}`, { status: 'paid', uid, access: { login, password }, doneBy: me.email, doneAt: new Date() }, { merge: true, updateTime: o.updateTime }),
-      upd(`students/${uid}`, { courseOrder: id, paidAmount: o.data.amount, paidAt: new Date(), phone: o.data.phone }, { merge: true }),
+      upd(`students/${uid}`, { courseOrder: id, paidAmount: o.data.amount, paidAt: new Date(), phone: o.data.phone, payLocal: o.data.pay ? { country: o.data.pay.country, currency: o.data.pay.currency, amount: o.data.pay.amount, bank: o.data.pay.bank, to: o.data.pay.to } : null }, { merge: true }),
       ...(o.data.fromFree && o.data.uid === uid ? [upd(`free_leads/${uid}`, { converted: true, convertedAt: new Date(), order: id }, { merge: true })] : [])]);
     let credits = 0;   // 18.12: один раз на тариф (если тариф уже давал кредиты — второй раз не начисляем)
     try { credits = (await planCreditOnce(D, uid, o.data.plan, me.email, `Курс, тариф «${COURSE_PLANS[o.data.plan]?.name || o.data.planName}»: кредиты студии`)).credits; } catch (e) { console.log('course credits', e.message); }
@@ -1329,7 +1388,7 @@ async function courseAdmin(req, env, D, me, path, url, origin) {
       try { const pg = await D.get('plans/group'); const sl = pg?.data.seatsLeft;
         if (typeof sl === 'number' && sl > 0) await D.commit([upd('plans/group', { seatsLeft: sl - 1 }, { merge: true, updateTime: pg.updateTime })]); } catch (e) {}
     }
-    await tgCourse(env, D, `✅ Оплата курса подтверждена\n${o.data.name || st.data.name || '—'} · ${login}\nТариф: ${PLAN_RU[o.data.plan] || o.data.planName || o.data.plan} · ${o.data.amount} сом · код ${o.data.code || '—'}` + (credits ? `\nКредиты студии: +${credits}` : '') + (o.data.phone ? `\nWhatsApp: ${o.data.phone}` : '') + (o.data.fromFree ? '\n🆓 Пришёл с бесплатного урока 1' : ''));
+    await tgCourse(env, D, `✅ Оплата курса подтверждена\n${o.data.name || st.data.name || '—'} · ${login}\nТариф: ${PLAN_RU[o.data.plan] || o.data.planName || o.data.plan} · ${o.data.amount} сом${o.data.pay ? ' = ' + payText(o.data.pay) : ''} · код ${o.data.code || '—'}` + (credits ? `\nКредиты студии: +${credits}` : '') + (o.data.phone ? `\nWhatsApp: ${o.data.phone}` : '') + (o.data.fromFree ? '\n🆓 Пришёл с бесплатного урока 1' : ''));
     return json(200, { ok: true, status: 'paid', credits }, origin);
   }
   return json(404, { error: 'not_found' }, origin);
@@ -3086,7 +3145,7 @@ const DMV_KB = `О ПРОЕКТЕ
 - К урокам есть шпаргалки с промптами и домашние задания.
 
 ТАРИФЫ (актуальные цены и пункты — в блоке «ТАРИФЫ ИЗ БАЗЫ» ниже, они главнее)
-- Три тарифа. Оплата в сомах (KGS).
+- Три тарифа. Цены в сомах (KGS). На сайте под тарифами есть переключатель валют: сом, тенге, сум, рубль, сомони — пересчёт по курсу на сегодня.
 - «Полный курс с разбором»: разбор домашних заданий в общей группе (сдача ДЗ в кабинете кнопкой «Сдать на разбор»).
 - «С наставником»: Zoom-занятия в мини-группе до 3 человек и личный разбор каждой домашки, когда мест нет — «Набор закрыт» и запись в лист ожидания через WhatsApp.
 - «Старт»: Модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии; без проверки ДЗ, вопросы можно задать в Клубе учеников (Telegram; ссылка есть в кабинете после покупки).
@@ -3096,7 +3155,8 @@ const DMV_KB = `О ПРОЕКТЕ
 - Купить: на главной alievai.com в разделе «Тарифы» нажать «Купить», вписать имя и фамилию и WhatsApp, оплатить по QR в приложении MBank (сумма и код заявки показываются), нажать «Я оплатил».
 - Получатель платежа в MBank: «Акмарал А.» (на английском — «Akmaral A.»; имя видно на экране оплаты рядом с QR).
 - Оплату проверяем с 9:00 до 22:00 по Бишкеку, обычно до 1 часа. После подтверждения покупатель получает электронное подтверждение оплаты (PDF) с суммой, датой и кодом заявки: скачать можно сразу на сайте и потом в кабинете (блок «Подтверждение оплаты»). После проверки Айбек открывает доступ: логин и пароль появляются на сайте, и Айбек присылает их в WhatsApp.
-- Оплата из Казахстана, Узбекистана, России, ОАЭ и других стран — пока основной способ MBank; написать Айбеку в WhatsApp, подберём вариант.
+- После оплаты прислать чек в WhatsApp. Доступ открывает Айбек вручную после проверки платежа.
+- Оплата из Казахстана (тенге), Узбекистана (сумы), России (рубли), Таджикистана (сомони). Способы: Казахстан — Kaspi на MBank, Узбекистан — Universal Bank на MBank, Россия — перевод на банк «Компаньон», Таджикистан — перевод на Visa MBank по номеру карты; если для страны есть способ оплаты, он показан на сайте в «Способах оплаты» и в окне «Купить» (выбрать страну — появятся сумма и реквизиты). Если страны там нет (ОАЭ и другие) — написать Айбеку в WhatsApp, подберём вариант. Реквизиты в чате не называть.
 - Возврат денег — только если доступ к курсу технически невозможен по вине исполнителя (обращение в течение 7 дней). Подробно — в публичной оферте alievai.com/oferta.
 
 КАБИНЕТ И ВХОД
