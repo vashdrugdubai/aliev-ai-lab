@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-21.140';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-21.141';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -936,6 +936,45 @@ const TM_KEYS = ['wait', 'acct', 'ts', 'pre'];
 export const freeTm = (x) => { if (!x || typeof x !== 'object') return null; const o = {}; for (const k of TM_KEYS) { const n = Math.round(Number(x[k])); if (Number.isFinite(n) && n >= 0 && n < 600000) o[k] = n; } return Object.keys(o).length ? o : null; };
 const sec = (ms) => (ms / 1000).toFixed(1).replace('.', ',') + ' с';
 export const freeTmText = (tm, srv) => '\n⏱ ' + (tm && tm.pre != null ? `до кнопки «в урок» ≈ ${sec(tm.pre + srv)} (аккаунт ${sec(tm.acct || 0)}, сервер ${sec(srv)})` : `сервер ${sec(srv)}`);
+async function freeCreate(env, D, req, ctx, me, name, phone, b, v, rl, t0, tRead, origin, extra = {}) {
+  const ip = clientIp(req), bg = (p) => { p = Promise.resolve(p).catch((e) => console.log('free bg', e.message)); if (ctx?.waitUntil) { ctx.waitUntil(p); return null; } return p; };
+    const now = new Date(), human = v.ok && !v.off, tm = freeTm(b.tm);
+    const w = [upd(`students/${me.uid}`, { name, email: me.email, phone, plan: 'free', status: 'active', unlockedModules: 0, payType: 'free', freeAt: now, createdAt: now, pwAsked: true, source: 'free' }, { mustNotExist: true }),
+      upd(`free_leads/${me.uid}`, { uid: me.uid, name, phone, email: me.email, at: now, viewedAt: null, remindAt: null, converted: false, ...(tm ? { tm } : {}) }), rl.op];
+    if (human) w.push(upd(`bot_human/${me.uid}`, { at: now, ip: await ipHash(ip), fresh: true, free: true }));
+    try { await D.commit(w); } catch (e) { if (e.status === 400 || e.status === 409) return json(200, { ok: true, already: true }, origin); throw e; }
+    const tAll = Date.now() - t0;
+    const p1 = bg(botCount(env, D, 'reg', req, (n) => `${n} регистраций с одного IP за час (последняя: ${me.email || me.uid})`));
+    const p2 = bg(D.commit([upd(`free_leads/${me.uid}`, { tm: { ...(tm || {}), srv: tAll, srvRead: tRead } }, { merge: true })]));
+    const p3 = tgCourse(env, D, freeRegText(name, phone, me.email) + freeTmText(tm, tAll), ctx);
+    if (!ctx?.waitUntil) await Promise.all([p1, p2, p3]);
+    const r = json(200, { ok: true, human, ...extra }, origin); r.headers.set('Server-Timing', `read;dur=${tRead}, total;dur=${tAll}`); return r;
+}
+/* 21.12 (автор, план «а + г»): регистрация БЕЗ поля пароля. Сайт шлёт имя, WhatsApp, почту и капчу (Turnstile, невидимая);
+   сервер сам создаёт учётку Firebase со случайным паролем и отдаёт custom token (вход сразу) и пароль.
+   Пароль НИКУДА не пересылаем (ни в Telegram, ни в WhatsApp, не храним в базе) — сайт один раз показывает его плашкой в кабинете;
+   потерял — «Забыли пароль?» (сброс по почте). Почта уже занята → 409 exists (сайт просит войти). */
+export const freePwGen = () => { const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(10)); return Array.from(r, (x) => A[x % A.length]).join(''); };
+async function freeSignup(req, env, D, origin, ctx) {
+  const t0 = Date.now(), ip = clientIp(req), b = await req.json().catch(() => ({}));
+  const name = cleanName(b.name), phone = cleanPhone(b.phone), email = String(b.email || '').trim().toLowerCase().slice(0, 100);
+  if (name.length < 2) return json(400, { error: 'bad_name' }, origin);
+  if (phone.replace(/\D/g, '').length < 9) return json(400, { error: 'bad_phone' }, origin);
+  if (!realMail(email)) return json(400, { error: 'bad_email' }, origin);
+  if (!env.FIREBASE_SA) return json(503, { error: 'busy' }, origin);
+  const [v, rl] = await Promise.all([tsVerify(env, b.ts, req), rlPeek(D, 'freereg', ip, [FREE_REG_IP_DAY, 86400])]);
+  const tRead = Date.now() - t0;
+  const bad = await tsGuard(env, D, req, b.ts, 'бесплатный урок', origin, v, ctx); if (bad) return bad;
+  if (rl.over) { await botAlert(env, D, 'freereg', req, `больше ${FREE_REG_IP_DAY} бесплатных регистраций за сутки (${name}, ${phone})`); return json(429, { error: 'too_many' }, origin); }
+  const pw = freePwGen();
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await idtToken(env) },
+    body: JSON.stringify({ email, password: pw, displayName: name }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = String(j.error?.message || r.status); if (/EMAIL_EXISTS/.test(m)) return json(409, { error: 'exists' }, origin); if (/INVALID_EMAIL/.test(m)) return json(400, { error: 'bad_email' }, origin); throw new Error('idt create ' + m.slice(0, 60)); }
+  const uid = j.localId; if (!uid) throw new Error('idt no uid');
+  const token = await customTok(JSON.parse(env.FIREBASE_SA), uid);
+  return freeCreate(env, D, req, ctx, { uid, email, admin: false }, name, phone, b, v, rl, t0, tRead, origin, { token, pw });
+}
 async function freeRoutes(req, env, D, me, path, origin, ctx) {
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
   if (path === '/free/register') {
@@ -954,17 +993,7 @@ async function freeRoutes(req, env, D, me, path, origin, ctx) {
     const bad = await tsGuard(env, D, req, b.ts, 'бесплатный урок', origin, v, ctx); if (bad) return bad;
     if (rl.over) {
       await botAlert(env, D, 'freereg', req, `больше ${FREE_REG_IP_DAY} бесплатных регистраций за сутки (${name}, ${phone})`); return json(429, { error: 'too_many' }, origin); }
-    const now = new Date(), human = v.ok && !v.off, tm = freeTm(b.tm);
-    const w = [upd(`students/${me.uid}`, { name, email: me.email, phone, plan: 'free', status: 'active', unlockedModules: 0, payType: 'free', freeAt: now, createdAt: now, pwAsked: true, source: 'free' }, { mustNotExist: true }),
-      upd(`free_leads/${me.uid}`, { uid: me.uid, name, phone, email: me.email, at: now, viewedAt: null, remindAt: null, converted: false, ...(tm ? { tm } : {}) }), rl.op];
-    if (human) w.push(upd(`bot_human/${me.uid}`, { at: now, ip: await ipHash(ip), fresh: true, free: true }));
-    try { await D.commit(w); } catch (e) { if (e.status === 400 || e.status === 409) return json(200, { ok: true, already: true }, origin); throw e; }
-    const tAll = Date.now() - t0;
-    const p1 = bg(botCount(env, D, 'reg', req, (n) => `${n} регистраций с одного IP за час (последняя: ${me.email || me.uid})`));
-    const p2 = bg(D.commit([upd(`free_leads/${me.uid}`, { tm: { ...(tm || {}), srv: tAll, srvRead: tRead } }, { merge: true })]));
-    const p3 = tgCourse(env, D, freeRegText(name, phone, me.email) + freeTmText(tm, tAll), ctx);
-    if (!ctx?.waitUntil) await Promise.all([p1, p2, p3]);
-    const r = json(200, { ok: true, human }, origin); r.headers.set('Server-Timing', `read;dur=${tRead}, total;dur=${tAll}`); return r;
+    return freeCreate(env, D, req, ctx, me, name, phone, b, v, rl, t0, tRead, origin);
   }
   if (path === '/free/viewed') {
     const s = await D.get(`students/${me.uid}`); if (!s || s.data.plan !== 'free') return json(200, { ok: true, skip: true }, origin);
@@ -3412,6 +3441,10 @@ export default {
       catch (e) { console.log('course', e.message); return json(500, { error: 'server' }, origin); }
     }
     if (!ALLOWED_ORIGINS.includes(origin)) return json(403, { error: 'origin' }, origin);
+    // 21.12: бесплатная регистрация без пароля — до входа (учётки ещё нет)
+    if (req.method === 'POST' && path === '/free/signup') {
+      try { return await freeSignup(req, env, await getDb(), origin, ctx); } catch (e) { console.log('freesignup', e.message); return json(500, { error: 'server' }, origin); }
+    }
     // 19.12: ссылка входа DDF своим письмом — до входа (человека ещё нет)
     if (req.method === 'POST' && path === '/ddf/link') {
       try { return await ddfLink(req, env, await getDb(), origin, ctx); } catch (e) { console.log('ddflink', e.message); return json(503, { error: 'mail_busy', by: 'server' }, origin); }

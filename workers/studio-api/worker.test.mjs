@@ -74,6 +74,8 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url.startsWith('https://cdn.example/')) return new Response(new Uint8Array([0, 0, 0, 1, 2, 3]));
   if (url === 'https://alievai.com/previews/boxing.jpg') return new Response(new Uint8Array([255, 216, 255]), { headers: { 'content-type': 'image/jpeg' } });
   if (url === 'https://ark.ap-southeast.bytepluses.com/api/v3/images/generations') { (calls.seedream ||= []).push(JSON.parse(opt.body)); return Response.json({ data: [{ url: 'https://cdn.example/toon.jpg' }] }); }
+  if (url === 'https://identitytoolkit.googleapis.com/v1/projects/aliev-ai-lab/accounts') { const b = JSON.parse(opt.body); (calls.idtCreate ||= []).push({ auth: opt.headers.Authorization, body: b });
+    return b.email === 'taken@gmail.com' ? Response.json({ error: { message: 'EMAIL_EXISTS' } }, { status: 400 }) : Response.json({ localId: 'nu' + calls.idtCreate.length, email: b.email }); }
   if (url === 'https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode') { const b = JSON.parse(opt.body); (calls.oob ||= []).push({ auth: opt.headers.Authorization, body: b });
     return Response.json({ email: b.email, oobLink: 'https://aliev-ai-lab.firebaseapp.com/__/auth/action?apiKey=AIzaTEST&mode=signIn&oobCode=CODE-1&continueUrl=https://alievai.com/ddf&lang=en' }); }
   if (url === 'https://identitytoolkit.googleapis.com/v1/projects/aliev-ai-lab/accounts:lookup' && JSON.parse(opt.body).email) { const e = JSON.parse(opt.body).email[0]; return Response.json(e === 'known@ddf.ae' ? { users: [{ localId: 'k1', email: e }] } : {}); }
@@ -1145,6 +1147,19 @@ await t('15.12 бесплатный урок: регистрация → student
   eq((await W.fetch(req('/free/register', { name: 'Админ', phone: '+996555123456' }, 'admin'), env)).status, 409, 'админ');
   put('studio_users/f1', { credits: 1000 });
   eq((await (await W.fetch(req('/jobs', { ...JOB, model: 'seed2' }, 'freeu'), env)).json()).charged, 299, 'бесплатный урок — цена клиента, не ×1,3');
+});
+await t('21.12 регистрация без пароля: сервер создаёт учётку, отдаёт токен и пароль; пароль не уходит в Telegram и не хранится', async () => {
+  reset({ TURNSTILE_SECRET: 's', FIREBASE_SA: SA }); calls.idtCreate = [];
+  eq((await W.fetch(req('/free/signup', { name: 'Дана Т.', phone: '+996555123456', email: 'dana2@gmail.com' }, null), env)).status, 403, 'без капчи');
+  eq((await W.fetch(req('/free/signup', { name: 'Д', phone: '+996555123456', email: 'dana2@gmail.com', ts: 'good' }, null), env)).status, 400, 'короткое имя');
+  eq((await W.fetch(req('/free/signup', { name: 'Дана Т.', phone: '+996555123456', email: 'x@alievai.com', ts: 'good' }, null), env)).status, 400, 'служебная почта');
+  const r = await W.fetch(req('/free/signup', { name: 'Дана Т.', phone: '+996 555 123 456', email: ' Dana2@Gmail.com ', ts: 'good' }, null), env); eq(r.status, 200);
+  const j = await r.json(); eq([j.ok, /^[A-Za-z0-9]{10}$/.test(j.pw), j.token.split('.').length], [true, true, 3]);
+  eq([calls.idtCreate.length, calls.idtCreate[0].body.email, calls.idtCreate[0].body.password, calls.idtCreate[0].auth], [1, 'dana2@gmail.com', j.pw, 'Bearer AT']);
+  const st = store['students/nu1'].data; eq([st.plan, st.email, st.phone, st.pwAsked], ['free', 'dana2@gmail.com', '+996555123456', true]);
+  eq(JSON.stringify(store).includes(j.pw), false, 'пароль в базе не хранится');
+  eq(tg.some((x) => x.includes(j.pw)), false, 'пароль не уходит в Telegram'); eq(tg.some((x) => /🆓 Бесплатная регистрация: Дана Т\./.test(x)), true);
+  const e = await W.fetch(req('/free/signup', { name: 'Дана Т.', phone: '+996555123456', email: 'taken@gmail.com', ts: 'good' }, null), env); eq([e.status, (await e.json()).error], [409, 'exists']);
 });
 await t('15.12 бесплатный урок: лимит 5 регистраций в сутки с IP; Turnstile при секрете', async () => {
   reset();
