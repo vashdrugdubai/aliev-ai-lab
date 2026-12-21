@@ -887,7 +887,7 @@ await t('правила кабинета: /auth/consent-ip дописывает 
   const h = store['consents_hist/u1_r2-2026-12-15']; if (!h) throw new Error('нет архива');
   eq(h.data.name, 'Тест'); eq(h.data.email, 'ivan@alievai.com'); eq(h.data.plan, 'mentor'); eq(h.data.v, 'r2-2026-12-15');
   console.log('TG-ДЕМО:', tg.join(' | ')); eq(h.data.nameMismatch, false, 'в карточке нет имени — сравнивать не с чем');
-  if (tg.filter((x) => /^PHOTO ✍ Правила подписаны: Тест, логин ivan@alievai.com, тариф Мини-группа/.test(x)).length !== 1) throw new Error('нет TG: ' + tg.join(' | '));
+  if (tg.filter((x) => /^PHOTO ✍ Правила подписаны: Тест, логин ivan@alievai.com, тариф Полный курс с разбором/.test(x)).length !== 1) throw new Error('нет TG: ' + tg.join(' | '));
 });
 await t('ФИО против имени в карточке: латиница/кириллица, опечатки, чужое имя', async () => {
   const { nameMatches } = mod;
@@ -932,7 +932,7 @@ await t('ДЗ: /course/homework-notify — только mentor/group, тольк
   put('students/u1', { name: 'Нурс Артелов', email: 'nurs@alievai.com', plan: 'mentor' }); put('lessons/m1-l5', { module: 1, num: 5, title: 'Первый герой' });
   eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l3' }, 'user'), env)).status, 403, 'урок 3 — не на разбор');
   eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l5' }, 'user'), env)).status, 200);
-  if (!tg.some((x) => /📝 ДЗ на разбор\nУченик: Нурс Артелов · nurs@alievai.com · Мини-группа\nУрок: модуль 1, урок 5 — Первый герой\nСсылка: https:\/\/x\/1/.test(x))) throw new Error('нет TG: ' + tg.join(' | '));
+  if (!tg.some((x) => /📝 ДЗ на разбор\nУченик: Нурс Артелов · nurs@alievai.com · Полный курс с разбором\nУрок: модуль 1, урок 5 — Первый герой\nСсылка: https:\/\/x\/1/.test(x))) throw new Error('нет TG: ' + tg.join(' | '));
   const n = tg.length; eq((await (await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l5' }, 'user'), env)).json()).already, true); eq(tg.length, n, 'повтор не шлём');
   store['homework/u1_m1-l5'].data.link = 'https://x/2'; eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm1-l5' }, 'user'), env)).status, 429, 'раз в минуту');
   put('homework/u1_m2-l1', { status: 'draft' }); eq((await W.fetch(req('/course/homework-notify', { lessonId: 'm2-l1' }, 'user'), env)).status, 409);
@@ -1010,7 +1010,7 @@ await t('15.12: Telegram — новый ученик вручную, подтв�
   eq((await W.fetch(req('/admin/student-notify', { uid: 's5' }, 'stu'), env)).status, 403, 'только админ');
   eq((await W.fetch(req('/admin/student-notify', { uid: 'nope' }, 'admin'), env)).status, 404);
   let j = await (await W.fetch(req('/admin/student-notify', { uid: 's5' }, 'admin'), env)).json(); eq(j.sent, true);
-  eq(tg.length, 1); eq(/Новый ученик/.test(tg[0]) && tg[0].includes('test5@alievai.com') && tg[0].includes('Мини-группа') && tg[0].includes('бесплатно'), true, tg[0]);
+  eq(tg.length, 1); eq(/Новый ученик/.test(tg[0]) && tg[0].includes('test5@alievai.com') && tg[0].includes('Полный курс с разбором') && tg[0].includes('бесплатно'), true, tg[0]);
   j = await (await W.fetch(req('/admin/student-notify', { uid: 's5' }, 'admin'), env)).json(); eq([j.already, tg.length], [true, 1], 'не дублирует');
   // подтверждение оплаты → «✅ Оплата курса подтверждена», тариф group = «С наставником»
   put('plans/group', { price: 43999, seatsLeft: 3 });
@@ -1112,7 +1112,7 @@ await t('15.12 сертификат: условия тарифа, номер, Te
   const again = await issue(); eq([again.st, again.j.no, !!again.j.new], [200, r.j.no, false], 'повтор — тот же номер, без нового TG');
   eq(tg.filter((x) => /Сертификат выдан/.test(x)).length, 1);
   // проверка по номеру
-  let p = await (await W.fetch(rq('/public/cert?n=' + r.j.no.toLowerCase()), env)).json(); eq([p.found, p.valid, p.planName, p.name], [true, true, 'Базовый', 'Асанова Айгерим Маратовна']);
+  let p = await (await W.fetch(rq('/public/cert?n=' + r.j.no.toLowerCase()), env)).json(); eq([p.found, p.valid, p.planName, p.name], [true, true, 'Старт', 'Асанова Айгерим Маратовна']);
   eq(p.email, undefined, 'почта наружу не уходит'); eq(p.uid, undefined);
   eq((await W.fetch(rq('/public/cert?n=AAL-26-ZZZZZZ'), env)).status, 404); eq((await W.fetch(rq('/public/cert?n=hack'), env)).status, 404);
   store['certificates/' + r.j.no].data.status = 'revoked'; p = await (await W.fetch(rq('/public/cert?n=' + r.j.no), env)).json(); eq(p.valid, false, 'отозван');
@@ -1229,7 +1229,7 @@ await t('15.12 автопроверка кабинета: вход только 
     { id: 'c', data: { name: 'Вне окна', email: 'c@alievai.com', lastLoginAt: '2026-12-15T17:30:00Z' } },
     { id: 'ktest-bot', data: { name: 'Автотест', selftest: true, lastLoginAt: '2026-12-15T16:45:00Z' } },
     { id: 'd', data: { name: 'Удалён', status: 'deleted', lastLoginAt: '2026-12-15T16:45:00Z' } }], Date.parse('2026-12-15T16:32:00Z'), Date.parse('2026-12-15T16:57:00Z'));
-  eq(L.map((x) => [x.login, x.plan]), [['aigerim', 'Базовый'], ['bakyt', 'С наставником']]);
+  eq(L.map((x) => [x.login, x.plan]), [['aigerim', 'Старт'], ['bakyt', 'С наставником']]);
   reset(); const r = await W.fetch(new Request('https://x/ktest/start', { method: 'POST', headers: { Authorization: 'Bearer abc' } }), env);
   eq(r.status, 401, 'без OIDC — 401');
 });
@@ -1411,8 +1411,19 @@ await t('18.12 «Кредиты по тарифу»: статус «Уже на�
   g = await (await W.fetch(req('/admin/plan-credits?uid=b', null, 'admin'), env)).json(); eq(g.got, false);
   eq((await W.fetch(req('/admin/plan-credits?uid=b', null, 'stu'), env)).status, 403);
 });
-await t('18.12/20.12 «Безлимит устройств»: mentor/group — авто, все входы живут одновременно, лимита нет; release не выбивает остальных', async () => {
-  reset({ OPEN: '0' }); put('students/s1', { status: 'active', plan: 'group', name: 'Айгерим', email: 'aigerim@alievacademy.com' });
+await t('21.12 лимит 2 устройства на ВСЕХ тарифах: mentor/group без авто-безлимита, безлимит за 990 не продаётся', async () => {
+  for (const plan of ['basic', 'mentor', 'group']) {
+    reset({ OPEN: '0' }); put('students/s1', { status: 'active', plan, name: 'Айгерим', email: 'aigerim@alievacademy.com' });
+    eq(mod.devPlusOn(store['students/s1'].data), false, plan);
+    await W.fetch(req('/auth/login', { sid: 'A', k: 'k1' }, 'stu'), env);
+    const j = await (await W.fetch(req('/auth/login', { sid: 'B', k: 'k2' }, 'stu'), env)).json(); eq([j.max, j.plus], [2, false], plan);
+    eq((await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3' }, 'stu'), env)).json()).limit, true, plan + ': 3-е устройство');
+    const i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq([i.on, i.canBuy, i.max], [false, false, 2], plan);
+    eq((await W.fetch(req('/devplus/order', {}, 'stu'), env)).status, 403, plan + ': заявку 990 не принимаем');
+  }
+});
+await t('18.12/20.12 «Безлимит устройств» (включён вручную в /dubai): все входы живут одновременно, лимита нет; release не выбивает остальных', async () => {
+  reset({ OPEN: '0' }); put('students/s1', { status: 'active', plan: 'group', devPlus: true, name: 'Айгерим', email: 'aigerim@alievacademy.com' });
   let j = await (await W.fetch(req('/auth/login', { sid: 'A', k: 'k1', os: 'iPhone', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.max, j.plus], [true, 20, true]);
   j = await (await W.fetch(req('/auth/login', { sid: 'B', k: 'k2', os: 'Mac', br: 'Chrome' }, 'stu'), env)).json(); eq([j.ok, j.warn], [true, false]);
   j = await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3', os: 'iPad', br: 'Safari' }, 'stu'), env)).json(); eq([j.ok, j.warn, j.n], [true, false, 3]);
@@ -1423,7 +1434,7 @@ await t('18.12/20.12 «Безлимит устройств»: mentor/group — �
   for (const sid of ['X24', 'X10']) eq((await (await W.fetch(req('/auth/check?sid=' + sid, null, 'stu'), env)).json()).kicked, false, 'жив: ' + sid);
   eq(store['students/s1'].data.slots.length, mod.DEV_MAX_PLUS, 'хранится не больше 20 устройств');
   // дальше — прежние проверки на 3 устройствах
-  put('students/s1', { status: 'active', plan: 'group', name: 'Айгерим', email: 'aigerim@alievacademy.com', slots: [], sessions: {}, sessionId: '', sessionDev: '' });
+  put('students/s1', { status: 'active', plan: 'group', devPlus: true, name: 'Айгерим', email: 'aigerim@alievacademy.com', slots: [], sessions: {}, sessionId: '', sessionDev: '' });
   for (const [sid, k] of [['A', 'k1'], ['B', 'k2'], ['C', 'k3']]) await W.fetch(req('/auth/login', { sid, k, os: 'Mac', br: 'Safari' }, 'stu'), env);
   for (const sid of ['A', 'B', 'C']) eq((await (await W.fetch(req('/auth/check?sid=' + sid, null, 'stu'), env)).json()).kicked, false, 'все три живы: ' + sid);
   // тот же телефон, другой браузер — заменяет вход этого телефона
@@ -1457,12 +1468,11 @@ await t('19.12 DDF: без лимита устройств — любое чис
   await W.fetch(req('/auth/login', { sid: 'A', k: 'k1' }, 'stu'), env); await W.fetch(req('/auth/login', { sid: 'B', k: 'k2' }, 'stu'), env);
   eq((await (await W.fetch(req('/auth/login', { sid: 'C', k: 'k3' }, 'stu'), env)).json()).limit, true);
 });
-await t('18.12 «Безлимит устройств» для «Базового»: заявка 990 → подтверждение в /dubai → опция; выключить; возврат', async () => {
+await t('18.12 «Безлимит устройств»: старая заявка 990 (до 21.12) → подтверждение в /dubai → опция; выключить; возврат', async () => {
   reset({ OPEN: '0' }); put('students/s1', { status: 'active', plan: 'basic', name: 'Айгерим', email: 'aigerim@alievacademy.com' });
-  let i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq([i.on, i.canBuy, i.price, i.max, i.pending], [false, true, 990, 2, null]);
-  let o = await (await W.fetch(req('/devplus/order', {}, 'stu'), env)).json(); eq([o.ok, o.amount, /^DV-/.test(o.code)], [true, 990, true]);
-  eq(/Безлимит устройств/.test(tg[tg.length - 1]) && /990/.test(tg[tg.length - 1]), true);
-  const o2 = await (await W.fetch(req('/devplus/order', {}, 'stu'), env)).json(); eq([o2.order, o2.pending], [o.order, true], 'вторая заявка не создаётся');
+  let i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq([i.on, i.canBuy, i.price, i.max, i.pending], [false, false, 990, 2, null]);
+  eq((await W.fetch(req('/devplus/order', {}, 'stu'), env)).status, 403, '21.12: новые заявки не принимаем');
+  const o = { order: 'stdvold1234' }; put('studio_payments/stdvold1234', { uid: 's1', email: 'aigerim@alievacademy.com', kind: 'devplus', pack: 'devplus', amount: 990, credits: 0, currency: 'KGS', method: 'mbank', status: 'pending', code: 'DV-S1', student: true, createdAt: new Date() });
   eq(store['studio_payments/' + o.order].data.kind, 'devplus');
   eq((await (await W.fetch(req('/pay/my', null, 'stu'), env)).json()).list?.length ?? 0, 0, 'в студии заявка не видна');
   i = await (await W.fetch(req('/devplus/info', null, 'stu'), env)).json(); eq(i.pending.order, o.order);
@@ -1487,13 +1497,11 @@ await t('18.12 «Безлимит устройств» для «Базового
   // включить снова вручную; group с devPlusOff — выключено, включение снимает
   a = await (await W.fetch(req('/devplus/admin', { uid: 's1', on: true }, 'admin'), env)).json(); eq([a.on, a.max], [true, 20]);
   put('students/g', { status: 'active', plan: 'mentor', devPlusOff: true }); eq(mod.devPlusOn(store['students/g'].data), false);
-  a = await (await W.fetch(req('/devplus/admin', { uid: 'g', on: true }, 'admin'), env)).json(); eq([a.on, store['students/g'].data.devPlus], [true, false]);
+  a = await (await W.fetch(req('/devplus/admin', { uid: 'g', on: true }, 'admin'), env)).json(); eq([a.on, store['students/g'].data.devPlus], [true, true]);   // 21.12: авто-безлимита нет — включение ставит devPlus
   // возврат денег → опция выключена
   const r = await (await W.fetch(req('/admin/pay/refund', { order: o.order }, 'admin'), env)).json(); eq([r.ok, r.devplusOff], [true, true]);
   eq([store['students/s1'].data.devPlus, store['studio_payments/' + o.order].data.status], [false, 'refunded']);
-  // не basic — купить нельзя
   put('students/s1', { status: 'active', plan: 'free' }); eq((await W.fetch(req('/devplus/order', {}, 'stu'), env)).status, 403);
-  put('students/s1', { status: 'active', plan: 'group' }); eq((await (await W.fetch(req('/devplus/order', {}, 'stu'), env)).json()).already, true);
 });
 await t('19.12 DDF: кредиты больше не даём — один раз список уже получивших автору в Telegram, балансы не трогаем', async () => {
   reset();
