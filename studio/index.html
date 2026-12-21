@@ -1611,7 +1611,7 @@ const CATALOG = {
   kling26:  { prov: 'kling', id: 'kling-2.6', name: 'Kling 2.6', mk: 1.5, rates: { '720p': 0.042, '1080p': 0.07 }, def: '720p', ratios: ['9:16', '16:9', '1:1'], dlist: [5, 10], audio: false, lips: false, ref: 'first' },
   hailuo23f:{ prov: 'minimax', id: 'MiniMax-Hailuo-2.3-Fast', name: 'Hailuo 2.3 Fast', mk: 1.5, rates: { '768p': 0.032, '1080p': 0.055 }, def: '768p', ratios: ['photo'], dlist: [6, 10], dmaxBy: { '1080p': 6 }, audio: false, lips: false, ref: 'first', needsImage: true },
   ltx23f:   { prov: 'ltx', id: 'ltx-2-3-fast', name: 'LTX-2.3 Fast', mk: 1.5, rates: { '720p': 0.03, '1080p': 0.06, '1440p': 0.12, '4k': 0.24 }, def: '720p', ratios: ['9:16', '16:9'], dlist: [6, 8, 10, 12, 14, 16, 18, 20], dmaxBy: { '1440p': 10, '4k': 10 }, audio: true, lips: false, ref: 'first' },
-  muse2:    { prov: 'fal', id: 'meta/muse-video-2', name: 'Muse Video 2', mk: 1.5, rates: { '720p': 0.08 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'first' },
+  muse2:    { prov: 'fal', id: 'meta/muse-video-2', name: 'Muse Video 2', mk: 1.5, rates: { '720p': 0.08 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'first', pub: true },
 };
 //CATALOG-END
 const USD = 87.5, FIX = 0.11, MARKUP = 1.5;
@@ -1651,8 +1651,8 @@ const UI = {
 };
 const MODELS = {
   // Seedance — сразу; Kling / Hailuo / LTX — «Скоро», пока на сервере нет их ключа (сервер сообщает список в /me → setLiveModels)
-  prem: Object.keys(CATALOG).filter(id => CATALOG[id].prov === 'ark').map(id => ({id, nm:NM[id], n:CATALOG[id].name, mk:CATALOG[id].mk, sound:CATALOG[id].audio, ...UI[id]})),
-  fast:[...Object.keys(CATALOG).filter(id => CATALOG[id].prov !== 'ark' && !CATALOG[id].adm).map(id => ({id, soon:true, n:CATALOG[id].name, mk:CATALOG[id].mk, sound:CATALOG[id].audio, ...UI[id]})),
+  prem: Object.keys(CATALOG).filter(id => CATALOG[id].prov === 'ark' || CATALOG[id].pub).map(id => ({id, nm:NM[id], n:CATALOG[id].name, mk:CATALOG[id].mk, sound:CATALOG[id].audio, ...UI[id]})),
+  fast:[...Object.keys(CATALOG).filter(id => CATALOG[id].prov !== 'ark' && !CATALOG[id].adm && !CATALOG[id].pub).map(id => ({id, soon:true, n:CATALOG[id].name, mk:CATALOG[id].mk, sound:CATALOG[id].audio, ...UI[id]})),
     {id:'veo', soon:true, n:'Veo 3.1 Lite', rate:0.05, sound:true, eta:L3('~1 мин','~1 мүн','~1 min'), d:L3('Google, со звуками сцены','Google, сахна үндөрү менен','Google, with scene sounds')},
     {id:'vidu', soon:true, n:'Vidu Q3 Turbo', rate:0.06, sound:true, eta:L3('~2 мин','~2 мүн','~2 min'), d:L3('15 сек одним куском','15 сек бир бөлүк менен','15 sec in one take')},
   ]};
