@@ -14,13 +14,14 @@ const html = await (await fetch(SITE + '/kabinet?nocache=' + Date.now())).text()
 const cv = (html.match(/const CONSENT_V = '([^']+)'/) || [])[1];
 const fails = [], notes = [];
 const title = async (lib, vid) => { try { const h = await (await fetch(`https://iframe.mediadelivery.net/embed/${lib}/${vid}`)).text(); return ((h.match(/<meta[^>]+og:title[^>]+content="([^"]*)"/i) || h.match(/<title>([^<]*)<\/title>/i) || [])[1] || '?').trim(); } catch (e) { return 'ошибка ' + e.message; } };
-for (const [bname, btype, dev] of [['iPhone', webkit, devices['iPhone 14']], ['Android', chromium, devices['Pixel 7']]]) {
+for (const [dname, btype, dev, LG] of [['iPhone', webkit, devices['iPhone 14'], 'ru'], ['Android', chromium, devices['Pixel 7'], 'ru'], ['Android', chromium, devices['Pixel 7'], 'en'], ['iPhone', webkit, devices['iPhone 14'], 'en']]) {
+  const bname = dname + ' ' + LG.toUpperCase();
   const browser = await btype.launch();
-  const ctx = await browser.newContext({ ...dev, locale: 'ru-RU' });
+  const ctx = await browser.newContext({ ...dev, locale: LG === 'en' ? 'en-US' : 'ru-RU' });
   if (RAW) for (const [pat, file] of [[/alievai\.com\/kabinet(\.html)?(\?|$)/, '/kabinet.html'], [/alievai\.com\/free\/free\.js/, '/free/free.js'], [/alievai\.com\/free\/free-kabinet\.js/, '/free/free-kabinet.js']])
     await ctx.route(pat, async (r) => { const t = await (await fetch(RAW + file + '?n=' + Date.now())).text(); r.fulfill({ status: 200, contentType: file.endsWith('.js') ? 'application/javascript' : 'text/html; charset=utf-8', body: t }); });
   // как на телефоне автора: русская главная, но кабинет когда-то переключали на English
-  await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('_fcInit')) { localStorage.setItem('lang', 'ru'); localStorage.setItem('kabLang', 'en'); localStorage.setItem('kabPick', '1'); sessionStorage.setItem('_fcInit', '1'); } } catch (e) {} });
+  await ctx.addInitScript((lg) => { try { if (!sessionStorage.getItem('_fcInit')) { localStorage.setItem('lang', lg); localStorage.setItem('kabLang', lg === 'en' ? 'ru' : 'en'); localStorage.setItem('kabPick', '1'); sessionStorage.setItem('_fcInit', '1'); } } catch (e) {} }, LG);
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', (e) => errs.push(e.message.split('\n')[0].slice(0, 160)));
   const step = async (name, fn) => { try { await fn(); console.log('✓', bname, name); } catch (e) { fails.push(`${bname} · ${name}: ${String(e.message || e).split('\n')[0].slice(0, 220)}`); console.log('✗', bname, name, '—', String(e.message).split('\n')[0]); } };
@@ -31,7 +32,7 @@ for (const [bname, btype, dev] of [['iPhone', webkit, devices['iPhone 14']], ['A
   await step('free.js: язык кабинета = язык сайта', async () => {
     const js = await (await fetch((RAW || SITE) + '/free/free.js' + (RAW ? '' : '?n=' + Date.now()))).text();
     must(/setItem\('kabLang', lang\(\) === 'en' \? 'en' : 'ru'\)/.test(js), 'в free.js старая логика языка');
-    await page.goto(SITE + '/', { waitUntil: 'domcontentloaded' });
+    await page.goto(SITE + '/' + (LG === 'en' ? '?lang=en' : ''), { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => { localStorage.setItem('kabLang', (localStorage.getItem('lang') || 'ru') === 'en' ? 'en' : 'ru'); localStorage.setItem('kabPick', '0'); });
   });
   const { token } = await call('/ktest/start', { consentV: cv, plan: 'free' });
@@ -48,14 +49,14 @@ for (const [bname, btype, dev] of [['iPhone', webkit, devices['iPhone 14']], ['A
     L = await page.evaluate(async () => { const x = (await window.loadFreeLessons())[0] || {}; return { id: x.id, t: x.title, lib: x.libraryId, ru: x.videoId, en: x.videoEn || '' }; });
     must(L.ru, 'нет бесплатного урока');
     // как у автора: в браузере осталось место 40 с от прошлого просмотра этого видео (старый общий ключ)
-    await page.evaluate((v) => { localStorage.setItem('kabPos:' + v, JSON.stringify({ s: 40, t: Date.now() })); }, L.ru);
+    await page.evaluate((v) => { localStorage.setItem('kabPos:' + window._currentUser.uid + ':' + v, JSON.stringify({ s: 40, t: Date.now() })); localStorage.setItem('kabPos:' + v, JSON.stringify({ s: 40, t: Date.now() })); }, LG === 'en' && L.en ? L.en : L.ru);
     notes.push(`${bname}: урок «${L.t}», RU-видео «${await title(L.lib, L.ru)}», EN-видео «${L.en ? await title(L.lib, L.en) : '—'}»`);
   });
-  await step('урок 1 открывается на русском', async () => {
+  await step('урок 1 открывается на языке сайта (' + LG + ')', async () => {
     await page.evaluate(() => window.openFreeLesson());
     await page.waitForSelector('#lessonVideo iframe[src*="mediadelivery.net"]', { timeout: 30000 });
     const src = await page.evaluate(() => document.querySelector('#lessonVideo iframe').src);
-    must(src.includes(L.ru), 'в плеере не RU-видео: ' + src.split('?')[0].split('/').pop());
+    const want = LG === 'en' && L.en ? L.en : L.ru; must(src.includes(want), 'в плеере не то видео: ' + src.split('?')[0].split('/').pop());
     if (RAW) must(/rememberPosition=false/.test(src), 'плеер Bunny запоминает место сам');
   });
   await step('старт с 0:00', async () => {
@@ -63,7 +64,7 @@ for (const [bname, btype, dev] of [['iPhone', webkit, devices['iPhone 14']], ['A
     await page.waitForTimeout(3000); await P('mute'); await P('play'); await page.waitForTimeout(5000);
     const t = await now(); notes.push(`${bname}: через 5 с после ▶ — ${t} с`); must(t !== null && t < 12, 'начал не с начала: ' + t + ' с');
   });
-  await page.screenshot({ path: `shots/free-${bname}-1-start.png` });
+  await page.screenshot({ path: `shots/free-${dname}-${LG}-1-start.png` });
   await step('перемотка вперёд (ползунок на 0:45)', async () => { await P('setCurrentTime', 45); await page.waitForTimeout(4000); const t = await now(); must(t >= 44, 'вперёд не ушло: ' + t); });
   await step('−10 сек два раза', async () => {
     await page.evaluate(() => window._lessonSeekBy(-10)); await page.waitForTimeout(1200); await page.evaluate(() => window._lessonSeekBy(-10)); await page.waitForTimeout(4000);
@@ -81,7 +82,7 @@ for (const [bname, btype, dev] of [['iPhone', webkit, devices['iPhone 14']], ['A
     await page.touchscreen.tap(bb2.x + 2, bb2.y + bb2.height / 2); await page.waitForTimeout(5000);
     const b = await now(); notes.push(`${bname}: ползунок середина → ${a} с, начало → ${b} с`); must(b < a - 20 && b < 10, `назад ползунком не ушло: ${a} → ${b}`);
   });
-  await page.screenshot({ path: `shots/free-${bname}-2-end.png` });
+  await page.screenshot({ path: `shots/free-${dname}-${LG}-2-end.png` });
   await step('место сохраняется у своего ученика', async () => { const k = await page.evaluate(() => Object.keys(localStorage).filter((x) => x.startsWith('kabPos:'))); notes.push(`${bname}: ключи места ${JSON.stringify(k.map((x) => x.split(':').length))}`); });
   if (errs.length) notes.push(`${bname} ошибки JS: ` + [...new Set(errs)].slice(0, 6).join(' | '));
   await browser.close();
