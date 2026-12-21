@@ -40,6 +40,7 @@ try {
   await step('программа: refreshProgram без ошибок', async () => { await page.evaluate(() => Promise.race([window.refreshProgram(), new Promise((_, r) => setTimeout(() => r(new Error('дольше 40 с')), 40000))])); });
   await step('программа: модули и уроки из базы', async () => {
     const r = await page.evaluate(() => ({ cards: document.querySelectorAll('#modulesGrid > *').length, m1: (window._progLessons || {})[1]?.length || 0, m2: (window._progLessons || {})[2]?.length || 0 }));
+    console.log('бонус-уроки:', JSON.stringify(await page.evaluate(() => ((window._progLessons || {})[3] || []).map((l) => [l.title || l.t || l.name || '', /capcut/i.test(JSON.stringify(l)) ? 'CapCut!' : '']))));   // 21.12: проверка бонус-урока Higgsfield/Muse
     must(r.cards >= 3, 'карточек модулей ' + r.cards); must(r.m1 >= 1, 'уроков в модуле 1: ' + r.m1); must(r.m2 >= 1, 'уроков в модуле 2: ' + r.m2);
   });
   await step('домашки загружаются', async () => { await page.evaluate(() => window.loadMyHomework()); });
