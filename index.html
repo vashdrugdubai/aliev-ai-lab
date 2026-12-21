@@ -314,7 +314,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* plans */
 .plans{background:#000}
-html[lang=en] #plans .pricing-grid,html[lang=en] #plans .lead,html[lang=en] #plans .payment-section{display:none!important}
+html[lang=en] #plans .pricing-grid,html[lang=en] #plans .lead,html[lang=en] #plans .payment-section,html[lang=en] #plans [data-cur-switch]{display:none!important}
 .en-soon{display:none;max-width:520px;margin:48px auto 0;text-align:center;padding:32px 28px;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:rgba(255,255,255,.03)}
 .en-soon p{font-size:17px;line-height:1.6;color:var(--ink);margin:0 0 22px}
 html[lang=en] #plans .en-soon{display:block}
@@ -622,7 +622,7 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
      "name": "Как оплатить курс?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Через MBank по QR-коду прямо на сайте: выберите тариф и нажмите «Купить». Оплату проверяем вручную с 9:00 до 22:00, обычно в течение часа. После проверки логин и пароль появятся на сайте, и мы пришлём их в WhatsApp. Из Казахстана, Узбекистана, России, ОАЭ и других стран — напишите в WhatsApp, подберём удобный способ."
+      "text": "Выберите тариф, нажмите «Купить» и оплатите. Из Кыргызстана — через MBank по QR-коду прямо на сайте. После оплаты нажмите «Я оплатил» и пришлите чек в WhatsApp. Платёж проверяем вручную с 9:00 до 22:00, обычно в течение часа, и сами открываем доступ: логин и пароль появятся на сайте, и мы пришлём их в WhatsApp. Цены можно посмотреть в тенге, сумах, рублях и сомони: переключатель валют под тарифами."
      }
     },
     {
@@ -1003,13 +1003,16 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
         <a class="btn-buy" href="https://wa.me/971589300286"><span>Купить</span></a>
       </div>
     </div>
+    <!-- 22.12 (автор): переключатель валют, цены в сомах не меняются; логика js/currency.js -->
+    <div data-cur-switch></div>
     <div class="payment-section">
       <div class="payment-title"><span data-i18n="pay_title">Способы оплаты</span></div>
       <div class="payment-methods">
-        <button type="button" class="pay-badge" id="payBadge">🏦 MBank · QR<em data-i18n="pay_tap">Купить →</em></button>
+        <button type="button" class="pay-badge" id="payBadge"><span data-pay-kg>Кыргызстан: MBank, сомы</span><em data-i18n="pay_tap">Купить →</em></button>
+        <div data-pay-badges></div>
       </div>
       <div class="pay-note"><span data-i18n="pay_note">Разовая оплата через MBank: отсканируйте QR и нажмите «Я оплатил». Мы проверяем платёж вручную — обычно до часа, с 9:00 до 22:00. Логин и пароль появятся на этой же странице и придут в WhatsApp.</span></div>
-      <div class="after-pay"><b data-i18n="after_t">Что будет после оплаты</b><ol><li data-i18n="after_1">Оплачиваешь через MBank по QR.</li><li data-i18n="after_2">Мы проверяем платёж — обычно до часа, с 9:00 до 22:00.</li><li data-i18n="after_3">Присылаем логин и пароль сюда и в WhatsApp — и ты сразу на первом уроке. Доступ личный, максимум на 2 устройствах.</li></ol>
+      <div class="after-pay"><b data-i18n="after_t">Что будет после оплаты</b><ol><li data-i18n="after_1">Оплачиваешь через MBank по QR.</li><li data-i18n="after_2">Нажимаешь «Я оплатил» и присылаешь чек в WhatsApp. Мы проверяем платёж с 9:00 до 22:00, обычно до часа, и открываем доступ вручную.</li><li data-i18n="after_3">Присылаем логин и пароль сюда и в WhatsApp — и ты сразу на первом уроке. Доступ личный, максимум на 2 устройствах.</li></ol>
         <div class="pay-links" data-i18n-html="pay_links">Перед оплатой: <a href="/oferta" target="_blank" rel="noopener">публичная оферта</a> · <a href="/oferta#refund" target="_blank" rel="noopener">условия возврата</a></div></div>
       <p class="free-cta"><span data-i18n="free_cta">Не уверены? Сначала посмотрите урок 1 бесплатно —</span> <a href="#free-lesson" data-free-lesson><span data-i18n="free_cta_a">смотреть урок 1 →</span></a></p>
     </div>
@@ -1035,7 +1038,7 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
       <details class="faq-item rv"><summary><span data-i18n="q17">Когда старт курса?</span></summary><p><span data-i18n="a17">Идёт набор первого потока. Дата старта первого потока будет объявлена в WhatsApp и Telegram. Уроки открываются поэтапно по мере выхода, доступ сохраняется на весь срок работы платформы.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q10">Какие есть тарифы?</span></summary><p><span data-i18n="a10">«Старт» — 4 999 сом: модуль 1 = 8 уроков (мультик 15–30 сек) + 1 000 кредитов студии. «Полный курс с разбором» — 17 499 сом: все 14 уроков, фильм 1–2 минуты, разбор домашних заданий в клубе, живой мастер-класс, 1 000 кредитов. «С наставником» — 43 999 сом (цена первого потока): всё из полного курса + Zoom-встречи в группе до 3 человек, личный разбор проекта, 3 000 кредитов. Во всех тарифах — сертификат и доступ с телефона.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q4">Нужны ли платные подписки?</span></summary><p><span data-i18n="a4">Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Старте» и «Полном курсе с разбором», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.</span></p></details>
-      <details class="faq-item rv"><summary><span data-i18n="q6">Как оплатить курс?</span></summary><p><span data-i18n="a6">Через MBank по QR-коду прямо на сайте: выберите тариф и нажмите «Купить». Оплату проверяем вручную с 9:00 до 22:00, обычно в течение часа. После проверки логин и пароль появятся на сайте, и мы пришлём их в WhatsApp. Из Казахстана, Узбекистана, России, ОАЭ и других стран — напишите в WhatsApp, подберём удобный способ.</span></p></details>
+      <details class="faq-item rv"><summary><span data-i18n="q6">Как оплатить курс?</span></summary><p><span data-i18n="a6">Выберите тариф, нажмите «Купить» и оплатите. Из Кыргызстана — через MBank по QR-коду прямо на сайте. После оплаты нажмите «Я оплатил» и пришлите чек в WhatsApp. Платёж проверяем вручную с 9:00 до 22:00, обычно в течение часа, и сами открываем доступ: логин и пароль появятся на сайте, и мы пришлём их в WhatsApp. Цены можно посмотреть в тенге, сумах, рублях и сомони: переключатель валют под тарифами.</span><span data-pay-faq></span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q5">Как проходит разбор домашних заданий?</span></summary><p><span data-i18n="a5">В тарифах «Полный курс с разбором» и «С наставником» — да, к урокам 5 и 7–14. В «Полном курсе с разбором» вы сдаёте задание в личном кабинете, и я разбираю его в Клубе учеников (Telegram). В тарифе «С наставником» разбираю ваши задания и проект лично. В «Старте» проверки нет, вопросы можно задать в Клубе учеников.</span><span data-club-wrap style="display:none"><br><a data-club href="#" target="_blank" rel="noopener" style="color:#5fe1e6"><span data-i18n="faq_club">💬 Вы ученик курса — открыть Клуб в Telegram →</span></a></span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q11">Можно смотреть уроки с телефона?</span></summary><p><span data-i18n="a11">Да, с телефона и ноутбука. Доступ личный — аккаунт только для вас, максимум на 2 устройствах.</span></p></details>
       <details class="faq-item rv"><summary><span data-i18n="q12">Что такое кредиты?</span></summary><p><span data-i18n="a12">Внутренняя валюта студии ALIEV AI Studio: 1 кредит = 1 сом. На них вы делаете видео прямо на сайте. Для учеников цены в студии ниже, чем для обычных клиентов.</span></p></details>
@@ -1099,7 +1102,7 @@ const i18n = {
     author_intro: 'Привет от автора — включите звук сами, когда будет удобно',
     pay_links: 'Перед оплатой: <a href="/oferta" target="_blank" rel="noopener">публичная оферта</a> · <a href="/oferta#refund" target="_blank" rel="noopener">условия возврата</a>',
     after_3: 'Присылаем логин и пароль сюда и в WhatsApp — и ты сразу на первом уроке. Доступ личный, максимум на 2 устройствах.',
-    after_2: 'Мы проверяем платёж — обычно до часа, с 9:00 до 22:00.',
+    after_2: 'Нажимаешь «Я оплатил» и присылаешь чек в WhatsApp. Мы проверяем платёж с 9:00 до 22:00, обычно до часа, и открываем доступ вручную.',
     after_1: 'Оплачиваешь через MBank по QR.',
     after_t: 'Что будет после оплаты',
     a17: 'Идёт набор первого потока. Дата старта первого потока будет объявлена в WhatsApp и Telegram. Уроки открываются поэтапно по мере выхода, доступ сохраняется на весь срок работы платформы.',
@@ -1171,7 +1174,7 @@ const i18n = {
     q4: 'Нужны ли платные подписки?',
     a4: 'Отдельные подписки не нужны. Наша студия ALIEV AI Studio уже открыта — на русском, кыргызском и английском. В каждом тарифе есть кредиты студии: 1 000 в «Старте» и «Полном курсе с разбором», 3 000 в тарифе «С наставником». Дальше вы платите только за готовые ролики, через MBank. Также научим работать в популярных сервисах — Dreamina, CapCut и других.',
     q6: 'Как оплатить курс?',
-    a6: 'Через MBank по QR-коду прямо на сайте: выберите тариф и нажмите «Купить». Оплату проверяем вручную с 9:00 до 22:00, обычно в течение часа. После проверки логин и пароль появятся на сайте, и мы пришлём их в WhatsApp. Из Казахстана, Узбекистана, России, ОАЭ и других стран — напишите в WhatsApp, подберём удобный способ.',
+    a6: 'Выберите тариф, нажмите «Купить» и оплатите. Из Кыргызстана — через MBank по QR-коду прямо на сайте. После оплаты нажмите «Я оплатил» и пришлите чек в WhatsApp. Платёж проверяем вручную с 9:00 до 22:00, обычно в течение часа, и сами открываем доступ: логин и пароль появятся на сайте, и мы пришлём их в WhatsApp. Цены можно посмотреть в тенге, сумах, рублях и сомони: переключатель валют под тарифами.',
     q5: 'Как проходит разбор домашних заданий?',
     a5: 'В тарифах «Полный курс с разбором» и «С наставником» — да, к урокам 5 и 7–14. В «Полном курсе с разбором» вы сдаёте задание в личном кабинете, и я разбираю его в Клубе учеников (Telegram). В тарифе «С наставником» разбираю ваши задания и проект лично. В «Старте» проверки нет, вопросы можно задать в Клубе учеников.',
     q11: 'Можно смотреть уроки с телефона?',
@@ -1216,7 +1219,7 @@ const i18n = {
     author_intro: 'Автордон салам — ыңгайлуу болгондо үнүн өзүңүз күйгүзүңүз',
     pay_links: 'Төлөөдөн мурун: <a href="/oferta" target="_blank" rel="noopener">ачык оферта</a> · <a href="/oferta#refund" target="_blank" rel="noopener">кайтаруу шарттары</a>',
     after_3: 'Логин менен сырсөздү ушул жерге жана WhatsApp’ка жиберебиз — сен дароо биринчи сабактасың. Кирүү жеке, эң көп дегенде 2 түзмөктө.',
-    after_2: 'Биз төлөмдү текшеребиз — адатта бир саатка чейин, 9:00дөн 22:00гө чейин.',
+    after_2: '«Төлөдүм» баскычын басып, чекти WhatsApp’ка жибересиң. Биз төлөмдү 9:00дөн 22:00гө чейин, адатта бир сааттын ичинде текшерип, жеткини кол менен ачабыз.',
     after_1: 'MBank аркылуу QR менен төлөйсүң.',
     after_t: 'Төлөгөндөн кийин эмне болот',
     a17: 'Биринчи агымга кабыл алуу жүрүүдө. Биринчи агымдын башталыш күнү WhatsApp жана Telegram аркылуу жарыяланат. Сабактар чыккан сайын этап-этабы менен ачылат, кирүү платформа иштеген бүт мөөнөткө сакталат.',
@@ -1288,7 +1291,7 @@ const i18n = {
     q4: 'Акылуу жазылуулар керекпи?',
     a4: 'Өзүнчө жазылуулар керек эмес. Биздин ALIEV AI Studio студиябыз ачык — орусча, кыргызча жана англисче. Ар бир тарифте студиянын кредиттери бар: «Старт» жана «Толук курс жана талдоо» тарифтеринде 1 000, «Устат менен» тарифинде 3 000. Андан ары даяр роликтер үчүн гана MBank аркылуу төлөйсүз. Ошондой эле популярдуу сервистерде — Dreamina, CapCut жана башкаларда иштөөгө үйрөтөбүз.',
     q6: 'Курс үчүн кантип төлөсө болот?',
-    a6: 'Сайттагы MBank QR-коду аркылуу: тарифти тандап, «Сатып алуу» баскычын басыңыз. Төлөмдү 9:00дөн 22:00гө чейин кол менен, адатта бир сааттын ичинде текшеребиз. Текшергенден кийин логин жана сырсөз сайтта чыгат, аларды WhatsApp аркылуу да жиберебиз. Казакстандан, Өзбекстандан, Россиядан, БАЭден жана башка өлкөлөрдөн — WhatsApp’ка жазыңыз, ыңгайлуу жолун табабыз.',
+    a6: 'Тарифти тандап, «Сатып алуу» баскычын басып, төлөңүз. Кыргызстандан — сайттагы MBank QR-коду аркылуу. Төлөгөндөн кийин «Төлөдүм» баскычын басып, чекти WhatsApp’ка жибериңиз. Төлөмдү 9:00дөн 22:00гө чейин, адатта бир сааттын ичинде кол менен текшерип, жеткини өзүбүз ачабыз: логин жана сырсөз сайтта чыгат, аларды WhatsApp аркылуу да жиберебиз. Бааларды теңге, сум, рубль жана сомони менен көрсө болот: валюта которгуч тарифтердин астында.',
     q5: 'Үй тапшырмалары кантип талданат?',
     a5: '«Толук курс жана талдоо» жана «Устат менен» тарифтеринде — ооба, 5 жана 7–14-сабактарга. «Толук курс жана талдоо» тарифинде тапшырманы жеке кабинетте тапшырасыз, мен аны Окуучулар клубунда (Telegram) талдайм. «Устат менен» тарифинде тапшырмаларыңызды жана долбооруңузду жеке талдайм. «Стартта» текшерүү жок, суроолорду Окуучулар клубунда берсеңиз болот.',
     q11: 'Сабактарды телефондон көрсө болобу?',
@@ -1333,7 +1336,7 @@ const i18n = {
     author_intro: 'A hello from the author: turn the sound on whenever you like',
     pay_links: 'Before paying: <a href="/oferta" target="_blank" rel="noopener">public offer</a> · <a href="/oferta#refund" target="_blank" rel="noopener">refund terms</a>',
     after_3: 'We send your login and password here and on WhatsApp, and you go straight to lesson one. Access is personal, on 2 devices at most.',
-    after_2: 'We check the payment, usually within an hour, 9:00–22:00.',
+    after_2: 'You press “I have paid” and send the receipt on WhatsApp. We check the payment from 9:00 to 22:00, usually within an hour, and open access by hand.',
     after_1: 'You pay via MBank by QR.',
     after_t: 'What happens after payment',
     a17: 'Enrolment for the first cohort is open. The start date of the first cohort will be announced on WhatsApp and Telegram. Lessons open step by step as they are released; access stays for as long as the platform runs.',
@@ -1405,7 +1408,7 @@ const i18n = {
     q4: 'Will I need paid subscriptions?',
     a4: 'No separate subscriptions needed. Our ALIEV AI Studio is already open in Russian, Kyrgyz and English. Every plan includes studio credits: 1,000 in Start and Full course with reviews, 3,000 in With a mentor. After that you pay only for finished videos, via MBank. We also show popular services such as Dreamina and CapCut.',
     q6: 'How do I pay for the course?',
-    a6: 'Via MBank by QR code right on the site: pick a plan and press “Buy”. We check payments by hand from 9:00 to 22:00, usually within an hour. Then your login and password appear on the site and we also send them on WhatsApp. From Kazakhstan, Uzbekistan, Russia, the UAE and other countries, message us on WhatsApp and we will find a convenient way.',
+    a6: 'Pick a plan, press “Buy” and pay. From Kyrgyzstan: via MBank by QR code right on the site. After paying, press “I have paid” and send the receipt on WhatsApp. We check payments by hand from 9:00 to 22:00, usually within an hour, and open access ourselves: your login and password appear on the site and we also send them on WhatsApp. On the Russian and Kyrgyz versions you can also see prices in tenge, soum, rubles and somoni: the currency switch is under the plans.',
     q5: 'How are homework reviews done?',
     a5: 'Yes, in Full course with reviews and With a mentor, for lessons 5 and 7–14. In Full course with reviews you submit homework in your account and I review it in the Student Club (Telegram). In With a mentor I review your homework and project personally. Start has no reviews; you can ask questions in the Student Club.',
     q11: 'Can I watch lessons on my phone?',
@@ -1759,8 +1762,9 @@ btn.disabled=false;show(j.error==='bad_phone'?'Please enter your number with cou
 
 <script src="/js/site-config.js?v=2"></script>
 <script src="/js/analytics.js?v=1"></script>
-<script src="/js/receipt.js?v=2"></script>
-<script src="buy.js?v=sales11"></script>
+<script src="/js/receipt.js?v=3"></script>
+<script src="/js/currency.js?v=1"></script>
+<script src="buy.js?v=sales12"></script>
 <script src="/free/free.js?v=7"></script>
 <script>
 /* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */

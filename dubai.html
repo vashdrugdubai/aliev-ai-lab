@@ -321,6 +321,15 @@ button:disabled{opacity:.35;cursor:default}
         <button class="btn btn-cyan" id="clubSave" onclick="saveClub()">Сохранить</button></div>
         <div id="clubMsg" class="page-sub" style="margin:.4rem 0 0"></div>
       </div>
+      <!-- 22.12: реквизиты для оплаты из других стран (сервер /admin/course/pay-countries). Пусто — способа нет на сайте -->
+      <div class="club-box" id="payCountries">
+        <div style="font-weight:600;margin-bottom:.3rem">💳 Оплата из других стран</div>
+        <div class="page-sub" style="margin:0 0 .8rem">Впишите номер и получателя — способ сразу появится на сайте (тарифы, FAQ, окно «Купить»). Пока одно из этих полей пустое, страны на сайте нет. Сами реквизиты видит только покупатель после оформления заявки. Кыргызстан: MBank по QR, как раньше.</div>
+        <div id="pcList"><div class="empty"><span class="loader"></span></div></div>
+        <button class="btn btn-cyan" id="pcSave" onclick="savePayCountries()" style="margin-top:.8rem">Сохранить реквизиты</button>
+        <div id="pcMsg" class="page-sub" style="margin:.5rem 0 0" role="status"></div>
+        <div id="pcRates" style="margin-top:.8rem"></div>
+      </div>
     </div>
 
     <!-- ORDERS: заявки на курс (MBank QR) -->
@@ -332,7 +341,7 @@ button:disabled{opacity:.35;cursor:default}
         <button class="otab" id="oTab-english" onclick="ordTab('english')">🇬🇧 Ждут English <span id="oCntEn" class="badge" style="display:none"></span></button>
       </div>
       <div id="oPane-course">
-      <div class="page-sub">Покупатель оплатил по QR MBank и нажал «Я оплатил». Проверьте поступление в MBank по сумме и коду, затем «Подтвердить»: создастся ученик по тарифу, а логин и пароль покупатель увидит на сайте.</div>
+      <div class="page-sub">Покупатель оплатил и нажал «Я оплатил». Проверьте поступление по сумме и коду (MBank; из другой страны — сумма в валюте, реквизиты этой страны и чек в WhatsApp), затем «Подтвердить»: создастся ученик по тарифу, а логин и пароль покупатель увидит на сайте.</div>
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <button class="btn btn-sm" id="ordF-open" onclick="loadOrders('open')">Ждут</button>
         <button class="btn btn-sm" id="ordF-paid" onclick="loadOrders('paid')">Оплачены</button>
@@ -584,7 +593,7 @@ button:disabled{opacity:.35;cursor:default}
   </div>
 </div>
 
-<script src="/js/receipt.js?v=2"></script>
+<script src="/js/receipt.js?v=3"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail }
@@ -734,7 +743,7 @@ window.showPage = function(name) {
   window.scrollTo(0, 0);
   if (name === 'activity') loadActivity();
   if (name === 'orders') { ordTab(S.ordTab || 'course'); pollTopupsBadge(); }
-  if (name === 'plans') loadClub();
+  if (name === 'plans') { loadClub(); loadPayCountries(); }
   if (name === 'homework') loadHomework();
   if (name === 'reviews') loadReviews();
   if (name === 'domovoy') loadDomovoy();
@@ -871,6 +880,37 @@ window.saveClub = async function() {
   }
 };
 
+// 22.12: реквизиты по странам и цены в валютах (курс дня считает сервер студии)
+const PAY_C = { KZ: ['Казахстан', 'KZT', '₸', 100, 'Kaspi на MBank'], UZ: ['Узбекистан', 'UZS', 'сум', 1000, 'Universal Bank на MBank'], RU: ['Россия', 'RUB', '₽', 100, 'перевод на банк «Компаньон»'], TJ: ['Таджикистан', 'TJS', 'сомони', 10, 'перевод на Visa MBank по номеру карты'] };
+const payLocalText = p => p ? `${money(p.amount)} ${PAY_C[p.country]?.[2] || p.currency}` : '';
+const payHow = p => `${PAY_C[p.country]?.[0] || p.country} · ${p.bank || PAY_C[p.country]?.[4] || ''}`;
+function drawPayCountries(j) {
+  const inp = (c, k, label, ph, max) => `<div class="form-group" style="margin:0"><label for="pc_${c}_${k}">${label}</label><input id="pc_${c}_${k}" maxlength="${max}" autocomplete="off" value="${esc(j.countries[c]?.[k] || '')}" placeholder="${esc(ph)}"></div>`;
+  $('pcList').innerHTML = Object.entries(PAY_C).map(([c, x]) => `<div style="border:1px solid var(--border);border-radius:10px;padding:.8rem;margin-bottom:.6rem">
+    <div style="display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.6rem"><b style="font-size:14px">${x[0]} · ${x[4]}</b>${(j.ready || []).includes(c) ? '<span class="badge badge-green">На сайте</span>' : '<span class="badge">Скрыто: нет реквизитов</span>'}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.7rem">
+      ${inp(c, 'number', 'Номер карты, счёта или телефона', 'пусто — на сайте не показываем', 60)}${inp(c, 'to', 'Получатель', 'имя, как его увидит плательщик', 80)}
+      ${inp(c, 'bank', 'Другое название способа', 'пусто: ' + x[4], 60)}${inp(c, 'note', 'Подсказка покупателю', 'необязательно', 200)}</div></div>`).join('');
+  $('pcRates').innerHTML = j.fx ? `<div style="font-size:12px;color:var(--muted);margin-bottom:.4rem">Цены на сайте по курсу от ${esc(j.fx.date.split('-').reverse().join('.'))} (обновляется сам)</div>
+    <div style="overflow-x:auto"><table style="white-space:nowrap"><thead><tr><th>Тариф</th><th>сом</th>${Object.values(PAY_C).map(x => `<th>${x[2]}</th>`).join('')}</tr></thead><tbody>${PLAN_IDS.map(id => { const p = Number(S.plans[id]?.price || 0);
+      return `<tr><td>${esc(planName(id))}</td><td>${money(p)}</td>${Object.values(PAY_C).map(x => `<td>${money(Math.round(p * j.fx.rates[x[1]] / x[3]) * x[3])}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>` : '<div class="page-sub">Курс сейчас недоступен.</div>';
+}
+window.loadPayCountries = async function() {
+  try { drawPayCountries(await studioApi('/admin/course/pay-countries')); $('pcSave').disabled = false; }
+  catch (e) { $('pcSave').disabled = true; $('pcList').innerHTML = `<div class="empty">Сервер не ответил: ${esc(e.message)}. Откройте раздел ещё раз.</div>`; }
+};
+window.savePayCountries = async function() {
+  const countries = Object.fromEntries(Object.keys(PAY_C).map(c => [c, Object.fromEntries(['bank', 'number', 'to', 'note'].map(k => [k, $(`pc_${c}_${k}`).value.trim()]))]));
+  const half = Object.keys(PAY_C).filter(c => !countries[c].number !== !countries[c].to).map(c => PAY_C[c][0]);
+  busy('pcSave', true, 'Сохраняю…');
+  try {
+    const j = await studioApi('/admin/course/pay-countries', { countries }); drawPayCountries(j);
+    logActivity('Реквизиты по странам обновлены');
+    const on = j.ready.map(c => PAY_C[c][0]).join(', ');
+    const note = '✓ Сохранено. На сайте: ' + (on || 'пока только MBank') + (half.length ? '. Не хватает номера или получателя: ' + half.join(', ') : '');
+    $('pcMsg').textContent = note; $('pcMsg').style.color = 'var(--green)'; saved('pcSave', true, 'Сохранить реквизиты', note);
+  } catch (e) { const note = '✕ Не сохранилось: ' + e.message; $('pcMsg').textContent = note; $('pcMsg').style.color = 'var(--red)'; saved('pcSave', false, 'Сохранить реквизиты', note); }
+};
 async function loadPlans() {
   try {
     const snap = await getDocs(collection(db, 'plans'));
@@ -1185,7 +1225,7 @@ window.openStudentDetail = function(id) {
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-wa" ${normPhone(u.phone) ? '' : 'disabled title="Добавьте номер"'} onclick="sendWa('${esc(u.id)}')">📲 Отправить в WhatsApp</button><button class="btn btn-sm" onclick="copyWaText('${esc(u.id)}', this)">📋 Скопировать текст</button></div>
       ${normPhone(u.phone) ? '' : '<div style="font-size:11px;color:var(--muted);margin-top:4px">Добавьте номер: «Редактировать» → «WhatsApp ученика».</div>'}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
-    <div class="detail-row"><div class="dk">Оплата</div><div class="dv">${payBadge(u)}${u.paidAmount ? ` <span style="font-size:12px;color:var(--muted)">· ${money(u.paidAmount)} сом${u.paidAt ? ', ' + fmtDate(u.paidAt) : ''} · MBank</span>` : ''}</div></div>
+    <div class="detail-row"><div class="dk">Оплата</div><div class="dv">${payBadge(u)}${u.paidAmount ? ` <span style="font-size:12px;color:var(--muted)">· ${money(u.paidAmount)} сом${u.paidAt ? ', ' + fmtDate(u.paidAt) : ''} · ${u.payLocal ? esc(payLocalText(u.payLocal) + ', ' + payHow(u.payLocal)) : 'MBank'}</span>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Модули</div><div class="dv">${esc(modsText(u.unlockedModules))}</div></div>
     <div class="detail-row"><div class="dk">Статус</div><div class="dv">${statusBadge(u)}${u.status === 'blocked' && u.blockReason ? `<div style="font-size:12px;color:var(--red);margin-top:4px">Причина: ${esc(u.blockReason)}${u.blockAuto ? ' (автоматически)' : ''}${u.blockedAt ? ` · ${fmtDate(u.blockedAt)}` : ''}</div>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Посл. вход</div><div class="dv">${lastHtml}</div></div>
@@ -1326,7 +1366,7 @@ window.loadOrders = async function(f) {
           + (o.status === 'paid' ? ` <button class="btn btn-sm" title="Электронное подтверждение оплаты для покупателя" onclick="orderReceipt('${esc(o.order)}')">🧾 PDF</button>` : '');
       return `<tr><td data-label="Дата" style="font-size:12px;color:var(--muted)">${fmtDate(o.createdAt)}</td>
         <td data-label="Покупатель">${esc(o.name)}<div style="font-size:12px"><a href="${wa}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(o.phone)}</a></div></td>
-        <td data-label="Тариф">${planBadge(o.plan)}</td><td data-label="Сумма"><b>${money(o.amount)}</b> сом</td>
+        <td data-label="Тариф">${planBadge(o.plan)}</td><td data-label="Сумма"><div><b>${money(o.amount)}</b> сом${o.pay ? `<div style="font-size:12px;color:var(--cyan)">к оплате ${payLocalText(o.pay)}<br>${esc(payHow(o.pay))}</div>` : ''}</div></td>
         <td data-label="Код" style="font-family:ui-monospace,Menlo,monospace">${esc(o.code)}</td>
         <td data-label="Статус"><span class="${st[1]}">${st[0]}</span>${o.note ? `<div style="font-size:11px;color:var(--muted)">${esc(o.note)}</div>` : ''}</td><td>${act}</td></tr>`;
     }).join('') : '<tr><td colspan="7" class="empty">Заявок нет</td></tr>';
@@ -1335,7 +1375,7 @@ window.loadOrders = async function(f) {
 // 15.12: электронное подтверждение оплаты (сумма, дата, код) — PDF для покупателя, можно отправить в WhatsApp
 window.orderReceipt = function (id) {
   const o = (S.orders || []).find(x => x.order === id); if (!o || !window.AALReceipt) return;
-  window.AALReceipt.download({ code: o.code, amount: o.amount, date: o.doneAt || o.createdAt, plan: o.plan, name: o.name, login: o.login, lang: 'ru' });
+  window.AALReceipt.download({ code: o.code, amount: o.amount, date: o.doneAt || o.createdAt, plan: o.plan, name: o.name, login: o.login, pay: o.pay || null, lang: 'ru' });
 };
 // счётчики: на каждой вкладке свой, в меню — сумма новых заявок (курс + пополнение)
 function updateOrdersBadge() {
@@ -1441,8 +1481,8 @@ window.confirmOrder = function(id) {
 };
 function orderBox(o, note) {
   const wa = 'https://wa.me/' + String(o.phone || '').replace(/\D/g, '');
-  $('sOrderBox').innerHTML = (note ? `<div style="font-size:12px;color:var(--cyan);margin-bottom:.5rem">${note}</div>` : '') + `<div style="font-size:12px;color:var(--muted)">Заявка · ${planBadge(o.plan)}</div><div class="ob-sum">${money(o.amount)} сом</div>
-    <div style="font-size:12px;color:var(--muted);margin-top:.5rem">Код заявки — сверьте с комментарием к переводу в MBank</div><div class="ob-code">${esc(o.code)}</div>
+  $('sOrderBox').innerHTML = (note ? `<div style="font-size:12px;color:var(--cyan);margin-bottom:.5rem">${note}</div>` : '') + `<div style="font-size:12px;color:var(--muted)">Заявка · ${planBadge(o.plan)}</div><div class="ob-sum">${o.pay ? payLocalText(o.pay) : money(o.amount) + ' сом'}</div>${o.pay ? `<div style="font-size:13px;color:var(--cyan)">${esc(payHow(o.pay))} · цена ${money(o.amount)} сом</div>` : ''}
+    <div style="font-size:12px;color:var(--muted);margin-top:.5rem">Код заявки — сверьте с комментарием к переводу${o.pay ? ' и чеком в WhatsApp' : ' в MBank'}</div><div class="ob-code">${esc(o.code)}</div>
     <div class="ob-grid"><span>Покупатель</span><span>${esc(o.name)}</span><span>Дата и время</span><span>${esc(fmtDate(o.createdAt))}</span>
       <span>WhatsApp</span><span><a href="${wa}" target="_blank" rel="noopener" style="color:var(--cyan)">${esc(o.phone)}</a></span></div>`;
   $('sOrderBox').style.display = '';
@@ -1458,7 +1498,7 @@ async function finishOrder(uid, email, password) {
   try {
     const j = await studioApi('/admin/course/confirm', { order: o.order, uid, login: email, password });
     // 15.12: данные оплаты сразу в карточку (для текста WhatsApp с подтверждением оплаты); на сервере они тоже записаны
-    const su = S.students.find(s => s.id === uid); if (su) Object.assign(su, { courseOrder: o.order, paidAmount: o.amount, paidAt: { seconds: Date.now() / 1000 } });
+    const su = S.students.find(s => s.id === uid); if (su) Object.assign(su, { courseOrder: o.order, paidAmount: o.amount, payLocal: o.pay || null, paidAt: { seconds: Date.now() / 1000 } });
     logActivity(`Оплата курса подтверждена: ${email}, ${planName(o.plan)}, ${money(o.amount)} сом${j.credits ? `, +${j.credits} кр. студии` : ''}`);
     if (S.ordersFilter) loadOrders(S.ordersFilter);
     return `Оплата подтверждена, доступ открыт${j.credits ? `, начислено ${j.credits} кредитов студии` : ''}. Покупатель видит логин и пароль на сайте — отправьте их ещё и в WhatsApp:`;
@@ -1490,7 +1530,7 @@ function waText(u) {
 function payText(u) {
   if (!u.paidAmount || !window.AALReceipt) return '';
   const code = window.AALReceipt.codeOf(u.courseOrder);
-  return `\n\n🧾 Подтверждение оплаты\nСумма: ${money(u.paidAmount)} сом\nДата: ${window.AALReceipt.fmtDate(u.paidAt, 'ru')}${code ? `\nКод заявки: ${code}` : ''}\nПолучатель в MBank: ${window.AALReceipt.RECIPIENT}\nPDF-подтверждение можно скачать в кабинете (блок «Подтверждение оплаты»).`;
+  return `\n\n🧾 Подтверждение оплаты\nСумма: ${money(u.paidAmount)} сом${u.payLocal ? ` (${payLocalText(u.payLocal)})` : ''}\nДата: ${window.AALReceipt.fmtDate(u.paidAt, 'ru')}${code ? `\nКод заявки: ${code}` : ''}${u.payLocal ? `\nСпособ: ${payHow(u.payLocal)}` : `\nПолучатель в MBank: ${window.AALReceipt.RECIPIENT}`}\nPDF-подтверждение можно скачать в кабинете (блок «Подтверждение оплаты»).`;
 }
 window.syncWaBtn = function(btnId, inputId) {
   const b = $(btnId); if (!b) return; const n = normPhone(inputId ? $(inputId).value : '');

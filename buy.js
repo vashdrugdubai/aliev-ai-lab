@@ -17,27 +17,31 @@
       okT: 'Оплата подтверждена 🎉', ok: 'Ваш доступ к курсу. Сохраните логин и пароль — они понадобятся для входа.', login: 'Логин', pass: 'Пароль', copy: 'Скопировать', copied: 'Скопировано ✓',
       go: 'Войти в кабинет', decT: 'Оплата не найдена', dec: 'Напишите нам в WhatsApp — разберёмся.', wa: 'Написать в WhatsApp', close: 'Закрыть',
       errName: 'Введите имя', errPhone: 'Введите номер WhatsApp', errSeats: 'Мест в этом тарифе не осталось.', errMany: 'Слишком много заявок. Напишите нам в WhatsApp.', errNet: 'Нет связи с сервером. Попробуйте ещё раз.',
-      noQr: 'QR сейчас недоступен — переведите по реквизитам ниже.', toHint: 'Имя получателя в MBank — проверьте его перед оплатой.', rcpNote: 'После подтверждения оплаты вы получите электронное подтверждение (PDF) с суммой, датой и кодом заявки.', rcpT: 'Подтверждение оплаты', rcpDl: '🧾 Скачать подтверждение (PDF)', rcpWa: 'Сохранить подтверждение в WhatsApp', rcpK: 'Подтверждение оплаты всегда можно скачать снова в кабинете.', date: 'Дата', myOrder: 'Ваша заявка на курс', cur: 'сом', prog: 'Статус', ownT: 'Курс открыт 🎉', own: 'Доступ открыт в вашем аккаунте: логин — ваша почта, пароль — тот же, что вы задали.', ownGo: 'Открыть курс' },
+      noQr: 'QR сейчас недоступен — переведите по реквизитам ниже.', toHint: 'Имя получателя в MBank — проверьте его перед оплатой.', rcpNote: 'После подтверждения оплаты вы получите электронное подтверждение (PDF) с суммой, датой и кодом заявки.', rcpT: 'Подтверждение оплаты', rcpDl: '🧾 Скачать подтверждение (PDF)', rcpWa: 'Сохранить подтверждение в WhatsApp', rcpK: 'Подтверждение оплаты всегда можно скачать снова в кабинете.', date: 'Дата', from: 'Откуда платите', payF: 'Оплата', f1: 'Переведите сумму по реквизитам ниже.', num: 'Номер', f3: 'В комментарии к переводу напишите код (если банк позволяет):', chk: 'После оплаты нажмите «Я оплатил» и пришлите чек в WhatsApp.', chkBtn: 'Отправить чек в WhatsApp', other: 'Другая страна', noM: 'Реквизиты для этой страны сейчас обновляются. Напишите нам в WhatsApp.', base: 'Цена тарифа', ask: 'Способ оплаты для этой страны пока по запросу. Можно оплатить через MBank в сомах или', askWa: 'написать в WhatsApp', rate: 'Сумма по курсу на день заявки', myOrder: 'Ваша заявка на курс', cur: 'сом', prog: 'Статус', ownT: 'Курс открыт 🎉', own: 'Доступ открыт в вашем аккаунте: логин — ваша почта, пароль — тот же, что вы задали.', ownGo: 'Открыть курс' },
     ky: { buy: 'Сатып алуу', plan: 'Тариф', name: 'Атыңыз жана фамилияңыз', phone: 'Байланыш үчүн WhatsApp', next: 'Төлөмгө өтүү',
       payT: 'MBank аркылуу төлөм', s1: 'MBank ачыңыз → «Төлөмдөр» → QR сканерлеңиз.', s2: 'Сумма:', s3: 'Которуунун комментарийине кодду жазыңыз:',
       to: 'Алуучу:', paid: 'Төлөдүм', back: '← Артка', waitT: 'Арыз жөнөтүлдү', wait: 'Төлөмдү текшерип жатабыз — адатта 1 саатка чейин (9:00дөн 22:00гө чейин). Баракты жаап койсоңуз болот: кайра кайтканда логин жана сырсөз ушул жерде болот.',
       okT: 'Төлөм ырасталды 🎉', ok: 'Курска кирүү маалыматыңыз. Логин менен сырсөздү сактап коюңуз.', login: 'Логин', pass: 'Сырсөз', copy: 'Көчүрүү', copied: 'Көчүрүлдү ✓',
       go: 'Кабинетке кирүү', decT: 'Төлөм табылган жок', dec: 'WhatsApp аркылуу жазыңыз — чечебиз.', wa: 'WhatsApp аркылуу жазуу', close: 'Жабуу',
       errName: 'Атыңызды жазыңыз', errPhone: 'WhatsApp номериңизди жазыңыз', errSeats: 'Бул тарифте орун калган жок.', errMany: 'Арыздар өтө көп. WhatsApp аркылуу жазыңыз.', errNet: 'Сервер менен байланыш жок. Кайра аракет кылыңыз.',
-      noQr: 'QR азыр жок — төмөнкү реквизиттер боюнча которуңуз.', toHint: 'MBankтагы алуучунун аты — төлөөдөн мурун текшериңиз.', rcpNote: 'Төлөм ырасталгандан кийин сумма, күн жана арыздын коду жазылган электрондук ырастама (PDF) аласыз.', rcpT: 'Төлөмдүн ырастамасы', rcpDl: '🧾 Ырастаманы жүктөп алуу (PDF)', rcpWa: 'Ырастаманы WhatsAppка сактоо', rcpK: 'Төлөмдүн ырастамасын кабинеттен каалаган убакта кайра жүктөп алсаңыз болот.', date: 'Күнү', myOrder: 'Курска арызыңыз', cur: 'сом', prog: 'Абалы', ownT: 'Курс ачылды 🎉', own: 'Курс сиздин аккаунтуңузда ачылды: логин — почтаңыз, сырсөз — өзүңүз койгон сырсөз.', ownGo: 'Курсту ачуу' },
+      noQr: 'QR азыр жок — төмөнкү реквизиттер боюнча которуңуз.', toHint: 'MBankтагы алуучунун аты — төлөөдөн мурун текшериңиз.', rcpNote: 'Төлөм ырасталгандан кийин сумма, күн жана арыздын коду жазылган электрондук ырастама (PDF) аласыз.', rcpT: 'Төлөмдүн ырастамасы', rcpDl: '🧾 Ырастаманы жүктөп алуу (PDF)', rcpWa: 'Ырастаманы WhatsAppка сактоо', rcpK: 'Төлөмдүн ырастамасын кабинеттен каалаган убакта кайра жүктөп алсаңыз болот.', date: 'Күнү', from: 'Кайсы өлкөдөн төлөйсүз', payF: 'Төлөм', f1: 'Сумманы төмөнкү реквизиттер боюнча которуңуз.', num: 'Номер', f3: 'Которуунун комментарийине кодду жазыңыз (банк мүмкүндүк берсе):', chk: 'Төлөгөндөн кийин «Төлөдүм» баскычын басып, чекти WhatsApp’ка жибериңиз.', chkBtn: 'Чекти WhatsApp’ка жөнөтүү', other: 'Башка өлкө', noM: 'Бул өлкөнүн реквизиттери азыр жаңыланууда. WhatsApp аркылуу жазыңыз.', base: 'Тарифтин баасы', ask: 'Бул өлкө үчүн төлөм ыкмасы азырынча суроо боюнча. MBank аркылуу сом менен төлөсөңүз болот же', askWa: 'WhatsApp’ка жазыңыз', rate: 'Сумма арыз берилген күндүн курсу боюнча', myOrder: 'Курска арызыңыз', cur: 'сом', prog: 'Абалы', ownT: 'Курс ачылды 🎉', own: 'Курс сиздин аккаунтуңузда ачылды: логин — почтаңыз, сырсөз — өзүңүз койгон сырсөз.', ownGo: 'Курсту ачуу' },
     en: { buy: 'Buy', plan: 'Plan', name: 'Your full name', phone: 'WhatsApp number', next: 'Continue to payment',
       payT: 'Pay with MBank', s1: 'Open MBank → “Payments” → scan the QR.', s2: 'Amount:', s3: 'Write this code in the transfer comment:',
       to: 'Recipient:', paid: 'I have paid', back: '← Back', waitT: 'Request sent', wait: 'We are checking the payment — usually within 1 hour (9:00–22:00). You can close this page: your login and password will be here when you come back.',
       okT: 'Payment confirmed 🎉', ok: 'Your course access. Save your login and password — you will need them to sign in.', login: 'Login', pass: 'Password', copy: 'Copy', copied: 'Copied ✓',
       go: 'Open my course', decT: 'Payment not found', dec: 'Message us on WhatsApp and we will sort it out.', wa: 'Message on WhatsApp', close: 'Close',
       errName: 'Enter your name', errPhone: 'Enter your WhatsApp number', errSeats: 'No seats left on this plan.', errMany: 'Too many requests. Please message us on WhatsApp.', errNet: 'No connection to the server. Please try again.',
-      noQr: 'QR is unavailable right now — use the details below.', toHint: 'Recipient name as shown in MBank — check it before paying.', rcpNote: 'Once the payment is confirmed, you will get an electronic payment confirmation (PDF) with the amount, date and order code.', rcpT: 'Payment confirmation', rcpDl: '🧾 Download confirmation (PDF)', rcpWa: 'Save the confirmation to WhatsApp', rcpK: 'You can download the payment confirmation again anytime in your account.', date: 'Date', myOrder: 'Your course order', cur: 'KGS', prog: 'Status', ownT: 'Course unlocked 🎉', own: 'The course is open in your account: your login is your email, and your password is the one you set.', ownGo: 'Open the course' }
+      noQr: 'QR is unavailable right now — use the details below.', toHint: 'Recipient name as shown in MBank — check it before paying.', rcpNote: 'Once the payment is confirmed, you will get an electronic payment confirmation (PDF) with the amount, date and order code.', rcpT: 'Payment confirmation', rcpDl: '🧾 Download confirmation (PDF)', rcpWa: 'Save the confirmation to WhatsApp', rcpK: 'You can download the payment confirmation again anytime in your account.', date: 'Date', from: 'Where are you paying from', payF: 'Payment', f1: 'Transfer the amount using the details below.', num: 'Number', f3: 'Write this code in the transfer comment (if your bank allows it):', chk: 'After paying, press “I have paid” and send the receipt on WhatsApp.', chkBtn: 'Send the receipt on WhatsApp', other: 'Another country', noM: 'The details for this country are being updated. Please message us on WhatsApp.', base: 'Plan price', ask: 'Payment from this country is on request for now. You can pay via MBank in KGS or', askWa: 'message us on WhatsApp', rate: 'Amount at the rate on the day of the request', myOrder: 'Your course order', cur: 'KGS', prog: 'Status', ownT: 'Course unlocked 🎉', own: 'The course is open in your account: your login is your email, and your password is the one you set.', ownGo: 'Open the course' }
   };
   // 21.12 (автор): новые названия тарифов; id basic/mentor/group прежние
   var NAMES = { basic: { ru: 'Старт', ky: 'Старт', en: 'Start' }, mentor: { ru: 'Полный курс с разбором', ky: 'Толук курс жана талдоо', en: 'Full course with reviews' }, group: { ru: 'С наставником', ky: 'Устат менен', en: 'With a mentor' } };
   /* 21.12 (автор): блок «Что будет после оплаты» и ссылки на оферту/возврат рядом с кнопкой оплаты */
-  var AFTER = {"ru": {"t": "Что будет после оплаты", "s": ["Оплачиваешь через MBank по QR.", "Мы проверяем платёж — обычно до часа, с 9:00 до 22:00.", "Присылаем логин и пароль сюда и в WhatsApp — и ты сразу на первом уроке. Доступ личный, максимум на 2 устройствах."], "links": "Перед оплатой: <a href=\"/oferta\" target=\"_blank\" rel=\"noopener\">публичная оферта</a> · <a href=\"/oferta#refund\" target=\"_blank\" rel=\"noopener\">условия возврата</a>"}, "ky": {"t": "Төлөгөндөн кийин эмне болот", "s": ["MBank аркылуу QR менен төлөйсүң.", "Биз төлөмдү текшеребиз — адатта бир саатка чейин, 9:00дөн 22:00гө чейин.", "Логин менен сырсөздү ушул жерге жана WhatsApp’ка жиберебиз — сен дароо биринчи сабактасың. Кирүү жеке, эң көп дегенде 2 түзмөктө."], "links": "Төлөөдөн мурун: <a href=\"/oferta\" target=\"_blank\" rel=\"noopener\">ачык оферта</a> · <a href=\"/oferta#refund\" target=\"_blank\" rel=\"noopener\">кайтаруу шарттары</a>"}, "en": {"t": "What happens after payment", "s": ["You pay via MBank by QR.", "We check the payment, usually within an hour, 9:00–22:00.", "We send your login and password here and on WhatsApp, and you go straight to lesson one. Access is personal, on 2 devices at most."], "links": "Before paying: <a href=\"/oferta\" target=\"_blank\" rel=\"noopener\">public offer</a> · <a href=\"/oferta#refund\" target=\"_blank\" rel=\"noopener\">refund terms</a>"}};
-  function afterHtml() { var a = AFTER[lang()] || AFTER.ru; return '<div class="aft"><b>' + a.t + '</b><ol>' + a.s.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></div>'; }
+  var AFTER = {"ru": {"t": "Что будет после оплаты", "s": ["Оплачиваешь через MBank по QR.", "Нажимаешь «Я оплатил» и присылаешь чек в WhatsApp. Мы проверяем платёж с 9:00 до 22:00, обычно до часа, и открываем доступ вручную.", "Присылаем логин и пароль сюда и в WhatsApp — и ты сразу на первом уроке. Доступ личный, максимум на 2 устройствах."], "links": "Перед оплатой: <a href=\"/oferta\" target=\"_blank\" rel=\"noopener\">публичная оферта</a> · <a href=\"/oferta#refund\" target=\"_blank\" rel=\"noopener\">условия возврата</a>"}, "ky": {"t": "Төлөгөндөн кийин эмне болот", "s": ["MBank аркылуу QR менен төлөйсүң.", "«Төлөдүм» баскычын басып, чекти WhatsApp’ка жибересиң. Биз төлөмдү 9:00дөн 22:00гө чейин, адатта бир сааттын ичинде текшерип, жеткини кол менен ачабыз.", "Логин менен сырсөздү ушул жерге жана WhatsApp’ка жиберебиз — сен дароо биринчи сабактасың. Кирүү жеке, эң көп дегенде 2 түзмөктө."], "links": "Төлөөдөн мурун: <a href=\"/oferta\" target=\"_blank\" rel=\"noopener\">ачык оферта</a> · <a href=\"/oferta#refund\" target=\"_blank\" rel=\"noopener\">кайтаруу шарттары</a>"}, "en": {"t": "What happens after payment", "s": ["You pay via MBank by QR.", "You press “I have paid” and send the receipt on WhatsApp. We check the payment from 9:00 to 22:00, usually within an hour, and open access by hand.", "We send your login and password here and on WhatsApp, and you go straight to lesson one. Access is personal, on 2 devices at most."], "links": "Before paying: <a href=\"/oferta\" target=\"_blank\" rel=\"noopener\">public offer</a> · <a href=\"/oferta#refund\" target=\"_blank\" rel=\"noopener\">refund terms</a>"}};
+  // 22.12: оплата из других стран — страны и курс из js/currency.js (AALCur); нет его или реквизитов — только MBank, как раньше
+  function C() { return window.AALCur || null; }
+  function payC(o) { return (o && o.pay && o.pay.country) || 'KG'; }
+  function sumTxt(o) { return o.pay && C() ? C().fmt(o.pay.amount, o.pay.currency) : money(o.amount) + ' ' + t('cur'); }
+  function afterHtml() { var a = AFTER[lang()] || AFTER.ru; return '<div class="aft"><b>' + a.t + '</b><ol>' + a.s.map(function (x, i) { return '<li>' + (i === 0 && C() && C().ready().length ? C().multi() : x) + '</li>'; }).join('') + '</ol></div>'; }
   function linksHtml() { return '<div class="lnk">' + (AFTER[lang()] || AFTER.ru).links + '</div>'; }
   function track(ev, p) { try { if (window.aalTrack) window.aalTrack(ev, p || {}); } catch (e) {} }
   function lang() { var l = ''; try { l = localStorage.getItem('lang') || ''; } catch (e) {} return T[l] ? l : 'ru'; }
@@ -57,7 +61,7 @@
   var css = '#buyBox{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit}'
     + '#buyBox .bx{background:#111113;border:1px solid #2a2a2e;border-radius:22px;width:100%;max-width:420px;max-height:92vh;overflow:auto;padding:26px 22px 20px;color:#f5f5f7;position:relative}'
     + '#buyBox h3{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}#buyBox .sub{color:#a1a1a6;font-size:14px;margin-bottom:16px}'
-    + '#buyBox label{display:block;font-size:13px;color:#a1a1a6;margin:12px 0 6px}#buyBox input{width:100%;box-sizing:border-box;background:#1c1c1f;border:1px solid #333;border-radius:12px;padding:13px 14px;font-size:16px;color:#fff}'
+    + '#buyBox label{display:block;font-size:13px;color:#a1a1a6;margin:12px 0 6px}#buyBox input,#buyBox select{width:100%;box-sizing:border-box;background:#1c1c1f;border:1px solid #333;border-radius:12px;padding:13px 14px;font-size:16px;color:#fff}'
     + '#buyBox .bb{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:50px;border-radius:999px;border:0;background:#f5f5f7;color:#000;font-weight:600;font-size:16px;margin-top:16px;cursor:pointer;text-decoration:none}'
     + '#buyBox .bb.bsec{background:rgba(255,255,255,.06);color:#f5f5f7;border:1px solid #4a4a50;min-height:48px;margin-top:10px}#buyBox .bb.bsec:hover{background:rgba(255,255,255,.12);border-color:#77777d}#buyBox .bb.wa{background:#25d366;color:#04210f}#buyBox .bb[disabled]{opacity:.5}'
     + '#buyBox .x{position:absolute;top:6px;right:6px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:none;border:0;color:#a1a1a6;font-size:26px;cursor:pointer}#buyBox .x:hover{background:rgba(255,255,255,.08);color:#fff}'
@@ -86,33 +90,86 @@
   function preQr() { if (qrImg) return; qrImg = new Image(); qrImg.src = API + '/course/qr'; }
   // шаг 1: имя и WhatsApp
   function start(plan) {
-    var o = saved(); if (o && o.plan === plan && (o.status === 'new' || o.status === 'pending')) return o.status === 'new' ? pay(o) : wait(o);
+    var o = saved(), want = C() && C().ready().indexOf(C().country()) >= 0 ? C().country() : 'KG';
+    // неоплаченную заявку открываем снова, только если страна оплаты та же
+    if (o && o.plan === plan && o.status === 'pending') return wait(o);
+    if (o && o.plan === plan && o.status === 'new' && (payC(o) === want || (C() && C().get() === 'KGS'))) return pay(o);
+    form(plan);
+  }
+  function form(plan) {
     var price = (window.__plans && window.__plans[plan] && window.__plans[plan].price) || '';
-    var b = box('<h3>' + esc(NAMES[plan][lang()]) + '</h3><div class="sub">' + t('plan') + (price ? ' · ' + money(price) + ' ' + t('cur') : '') + '</div>'
+    var b = box('<h3>' + esc(NAMES[plan][lang()]) + '</h3><div class="sub" id="bSub">' + t('plan') + (price ? ' · ' + money(price) + ' ' + t('cur') : '') + '</div>'
       + '<label>' + t('name') + '</label><input id="bName" autocomplete="name" maxlength="60">'
       + '<label>' + t('phone') + '</label><input id="bPhone" type="tel" autocomplete="tel" placeholder="+996 ___ ___ ___" maxlength="20">'
+      + '<div id="bFrom"></div>'
       + afterHtml()
       + '<div class="err" id="bErr"></div><button class="bb" id="bNext">' + t('next') + '</button>' + linksHtml() + '<button class="bb bsec" data-a="close">' + t('back') + '</button>');
     track('begin_checkout', { plan: plan, value: price || undefined, currency: 'KGS' });
     var pf = window.AALBuyPrefill || {}; if (pf.name) b.querySelector('#bName').value = pf.name; if (pf.phone) b.querySelector('#bPhone').value = pf.phone;
     loadCfg(); preQr();
+    if (C()) C().load().then(function () {
+      var w = b.querySelector('#bFrom'), rd = C().ready(), c0 = C().country(); if (!w) return;
+      if (rd.length) {
+        w.innerHTML = '<label for="bCountry">' + t('from') + '</label><select id="bCountry">' + ['KG'].concat(['KZ', 'UZ', 'RU', 'TJ'].filter(function (c) { return rd.indexOf(c) >= 0; })).map(function (c) { return '<option value="' + c + '">' + esc(C().land(c)) + ' · ' + esc(C().how(c)) + '</option>'; }).join('') + '</select>';
+        var s = w.querySelector('select'), upd = function () { var k = C().codeOf(s.value), v = price && C().conv(price, k); b.querySelector('#bSub').textContent = t('plan') + (v ? ' · ' + C().fmt(v, k) : '') + (k !== 'KGS' && v ? ' (' + money(price) + ' ' + t('cur') + ')' : ''); };
+        if (rd.indexOf(c0) >= 0) s.value = c0; s.onchange = upd; upd();
+      }
+      if (c0 !== 'KG' && rd.indexOf(c0) < 0) { var d = document.createElement('div'); d.className = 'step'; d.innerHTML = esc(C().land(c0)) + '. ' + t('ask') + ' <a style="color:#2dd4bf" target="_blank" rel="noopener" href="' + C().waUrl(c0) + '">' + t('askWa') + '</a>.'; w.appendChild(d); }
+    });
     b.querySelector('#bNext').onclick = function () {
       var name = b.querySelector('#bName').value.trim(), phone = b.querySelector('#bPhone').value.trim(), err = b.querySelector('#bErr');
       if (name.length < 2) { err.textContent = t('errName'); return; }
       if (phone.replace(/\D/g, '').length < 9) { err.textContent = t('errPhone'); return; }
       this.disabled = true;
-      var btn = this;
+      var btn = this, sel = b.querySelector('#bCountry'), country = sel ? sel.value : 'KG';
       // 15.12: невидимая проверка «я не робот» (Cloudflare Turnstile), токен проверяет сервер
       (window.AALGuard ? window.AALGuard.token('order') : Promise.resolve('')).then(function (ts) {
-        return api('/course/order', { plan: plan, name: name, phone: phone, ts: ts });
+        return api('/course/order', { plan: plan, name: name, phone: phone, country: country, ts: ts });
       }).then(function (j) {
-        if (j._status !== 200) { btn.disabled = false; err.textContent = j.error === 'no_seats' ? t('errSeats') : j.error === 'too_many' ? t('errMany') : j.error === 'bad_phone' ? t('errPhone') : j.error === 'bot' && window.AALGuard ? window.AALGuard.msg('bot') : t('errNet'); return; }
-        var o = { order: j.order, key: j.key, code: j.code, amount: j.amount, plan: plan, name: name, status: 'new' }; save(o); pay(o);
+        if (j._status !== 200) { btn.disabled = false; err.textContent = j.error === 'no_seats' ? t('errSeats') : j.error === 'no_method' ? t('noM') : j.error === 'too_many' ? t('errMany') : j.error === 'bad_phone' ? t('errPhone') : j.error === 'bot' && window.AALGuard ? window.AALGuard.msg('bot') : t('errNet'); return; }
+        var o = { order: j.order, key: j.key, code: j.code, amount: j.amount, plan: plan, name: name, status: 'new' }; if (j.pay) o.pay = j.pay; save(o); pay(o);
       }).catch(function () { btn.disabled = false; err.textContent = t('errNet'); });
     };
   }
+  function paidBtn(b, o) {
+    b.querySelector('#bPaid').onclick = function () {
+      var btn = this; btn.disabled = true;
+      api('/course/paid', { order: o.order, key: o.key }).then(function (j) {
+        if (j._status !== 200) { btn.disabled = false; b.querySelector('#bErr').textContent = t('errNet'); return; }
+        o.status = j.status; save(o); wait(o);
+      }).catch(function () { btn.disabled = false; b.querySelector('#bErr').textContent = t('errNet'); });
+    };
+    var c = b.querySelector('#bOther'); if (c) c.onclick = function () { form(o.plan); };
+  }
+  function otherBtn() { return C() && C().ready().length ? '<button class="bb bsec" id="bOther">' + t('other') + '</button>' : ''; }
+  // шаг 2 для других стран: реквизиты берём с сервера свежие (автор мог их сменить), сумма — из заявки
+  function payForeign(o) {
+    box('<div class="spin"></div>');
+    Promise.all([api('/course/status?order=' + encodeURIComponent(o.order) + '&key=' + encodeURIComponent(o.key)), C() ? C().load() : null]).then(function (r) {
+      var j = r[0]; if (j._status === 404) { save(null); return form(o.plan); }
+      if (j._status !== 200) throw new Error('net');
+      if (j.status !== 'new') { o.status = j.status; save(o); return reopen(o); }
+      var p = o.pay = j.pay || o.pay; save(o);
+      var land = C() ? C().land(p.country) : p.country, h = '<h3>' + t('payF') + ': ' + esc(land) + '</h3><div class="sub">' + esc(NAMES[o.plan][lang()]) + (C() ? ' · ' + esc(p.bank || C().how(p.country)) : '') + '</div>';
+      if (!p.number) { box(h + '<div class="step">' + t('noM') + '</div><a class="bb wa" target="_blank" rel="noopener" href="' + WA + '?text=' + encodeURIComponent('Оплата курса, ' + land + ', код ' + o.code) + '">' + t('wa') + '</a>' + otherBtn()); var x = document.getElementById('bOther'); if (x) x.onclick = function () { form(o.plan); }; return; }
+      var b = box(h + '<div class="step">' + t('f1') + '</div>'
+        + '<div class="row"><span>' + t('s2') + '</span><b>' + esc(sumTxt(o)) + '</b></div>'
+        + '<div class="row"><span>' + t('base') + '</span><span>' + money(o.amount) + ' ' + t('cur') + '</span></div>'
+        + '<div class="row"><span>' + t('num') + '</span><span style="text-align:right"><b style="user-select:all;overflow-wrap:anywhere">' + esc(p.number) + '</b></span></div>'
+        + '<button class="bb bsec" id="bNum" style="margin-top:8px">' + t('copy') + '</button>'
+        + '<div class="row"><span>' + t('to') + '</span><b style="text-align:right">' + esc(p.to) + '</b></div>'
+        + (p.note ? '<div class="step">' + esc(p.note) + '</div>' : '')
+        + '<div class="step" style="font-size:12px;color:#a1a1a6">' + t('rate') + '</div>'
+        + '<div class="step" style="margin-top:12px">' + t('f3') + '</div><div class="code">' + esc(o.code) + '</div>'
+        + '<div class="step">🧾 ' + t('chk') + '</div>'
+        + '<div class="err" id="bErr"></div><button class="bb" id="bPaid">' + t('paid') + '</button>' + linksHtml() + otherBtn() + '<button class="bb bsec" data-a="close">' + t('back') + '</button>');
+      b.querySelector('#bNum').onclick = function () { var btn = this; (navigator.clipboard ? navigator.clipboard.writeText(p.number) : Promise.reject()).then(function () { btn.textContent = t('copied'); }).catch(function () { prompt(t('copy'), p.number); }); };
+      paidBtn(b, o);
+    }).catch(function () { box('<div class="step">' + t('errNet') + '</div><button class="bb bsec" data-a="close">' + t('close') + '</button>'); });
+  }
   // шаг 2: QR, сумма, код
   function pay(o) {
+    if (o.pay) return payForeign(o);
     loadCfg().then(function (c) {
       var mb = (c && c.mbank) || {};
       var b = box('<h3>' + t('payT') + '</h3><div class="sub">' + esc(NAMES[o.plan][lang()]) + '</div>'
@@ -122,16 +179,10 @@
         + '<div class="row"><span>' + t('to') + '</span><span><b>' + esc(RECIPIENT[lang()] || mb.to) + '</b>' + (mb.acc ? '<br><small style="color:#a1a1a6">' + esc(mb.acc) + '</small>' : '') + '</span></div>'
         + '<div class="step" style="font-size:12px;color:#a1a1a6;margin-top:4px">' + t('toHint') + '</div>'
         + '<div class="step" style="margin-top:12px">' + t('s3') + '</div><div class="code">' + esc(o.code) + '</div>'
-        + '<div class="step" style="font-size:13px">🧾 ' + t('rcpNote') + '</div>'
-        + '<div class="err" id="bErr"></div><button class="bb" id="bPaid">' + t('paid') + '</button>' + linksHtml() + '<button class="bb bsec" data-a="close">' + t('back') + '</button>');
+        + '<div class="step" style="font-size:13px">🧾 ' + t('chk') + ' ' + t('rcpNote') + '</div>'
+        + '<div class="err" id="bErr"></div><button class="bb" id="bPaid">' + t('paid') + '</button>' + linksHtml() + otherBtn() + '<button class="bb bsec" data-a="close">' + t('back') + '</button>');
       var q = b.querySelector('#bQr'); if (q) q.onerror = function () { q.style.display = 'none'; b.querySelector('#bQrErr').style.display = ''; };
-      b.querySelector('#bPaid').onclick = function () {
-        var btn = this; btn.disabled = true;
-        api('/course/paid', { order: o.order, key: o.key }).then(function (j) {
-          if (j._status !== 200) { btn.disabled = false; b.querySelector('#bErr').textContent = t('errNet'); return; }
-          o.status = j.status; save(o); wait(o);
-        }).catch(function () { btn.disabled = false; b.querySelector('#bErr').textContent = t('errNet'); });
-      };
+      paidBtn(b, o);
     });
   }
   // шаг 3: ждём подтверждения
@@ -139,8 +190,8 @@
   function stopPoll() { if (pollT) { clearInterval(pollT); pollT = null; } }
   function wait(o) {
     box('<h3>' + t('waitT') + '</h3><div class="spin"></div><div class="step">' + t('wait') + '</div>'
-      + '<div class="row"><span>' + esc(NAMES[o.plan][lang()]) + '</span><b>' + money(o.amount) + ' ' + t('cur') + '</b></div><div class="row"><span>' + (lang() === 'en' ? 'Code' : 'Код') + '</span><span class="code" style="font-size:16px">' + esc(o.code) + '</span></div>'
-      + '<a class="bb wa" href="' + WA + '?text=' + encodeURIComponent('Оплатил курс, код ' + o.code) + '" target="_blank" rel="noopener">' + t('wa') + '</a><button class="bb bsec" data-a="close">' + t('close') + '</button>');
+      + '<div class="row"><span>' + esc(NAMES[o.plan][lang()]) + '</span><b>' + esc(sumTxt(o)) + '</b></div><div class="row"><span>' + (lang() === 'en' ? 'Code' : 'Код') + '</span><span class="code" style="font-size:16px">' + esc(o.code) + '</span></div>'
+      + '<a class="bb wa" href="' + WA + '?text=' + encodeURIComponent('Оплатил курс, код ' + o.code + (o.pay ? ', ' + sumTxt(o) : '') + '. Отправляю чек.') + '" target="_blank" rel="noopener">' + t('chkBtn') + '</a><button class="bb bsec" data-a="close">' + t('close') + '</button>');
     stopPoll(); check(o); pollT = setInterval(function () { check(o); }, 15000);
   }
   function check(o) {
@@ -156,7 +207,7 @@
   // шаг 4: доступ
   // получатель в MBank (автор 15.12): RU/KY «Акмарал А.», EN «Akmaral A.»; имя по языку главнее, чем studio_meta/mbank.to
   var RECIPIENT = { ru: 'Акмарал А.', ky: 'Акмарал А.', en: 'Akmaral A.' };
-  function rcpData(o, a) { return { code: o.code, amount: o.amount, date: o.paidAt || Date.now(), plan: o.plan, name: o.name || '', login: (a && a.login) || o.login || '', lang: lang() }; }
+  function rcpData(o, a) { return { code: o.code, amount: o.amount, date: o.paidAt || Date.now(), plan: o.plan, name: o.name || '', login: (a && a.login) || o.login || '', pay: o.pay || null, lang: lang() }; }
   function rcpDate(o) { return window.AALReceipt ? window.AALReceipt.fmtDate(o.paidAt || Date.now(), lang()) : new Date(o.paidAt || Date.now()).toLocaleString('ru-RU'); }
   function done(o, a) {
     o.status = 'paid'; o.login = a.login; save(o);
@@ -168,7 +219,7 @@
       + (a.own ? '' : '<button class="bb bsec" id="bCopy">' + t('copy') + '</button>')
       + '<a class="bb" id="bGo" href="' + (a.own ? '/kabinet' : 'kabinet?login=' + encodeURIComponent(short)) + '">' + t(a.own ? 'ownGo' : 'go') + '</a>'
       // 15.12: электронное подтверждение оплаты — сумма, дата, код заявки (PDF + текст в WhatsApp)
-      + '<div class="acc" style="margin-top:16px"><div class="row"><span>🧾 ' + t('rcpT') + '</span><b>' + money(o.amount) + ' ' + t('cur') + '</b></div>'
+      + '<div class="acc" style="margin-top:16px"><div class="row"><span>🧾 ' + t('rcpT') + '</span><b>' + esc(sumTxt(o)) + '</b></div>'
       + '<div class="row"><span>' + t('date') + '</span><span>' + esc(rcpDate(o)) + '</span></div>'
       + '<div class="row"><span>' + (lang() === 'en' ? 'Code' : 'Код') + '</span><code>' + esc(o.code) + '</code></div></div>'
       + '<button class="bb bsec" id="bRcp">' + t('rcpDl') + '</button>'

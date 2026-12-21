@@ -16,6 +16,11 @@
     en: { title: 'Payment confirmation', sub: 'ALIEV AI LAB online course', code: 'Order code', date: 'Confirmed on', sum: 'Amount', plan: 'Plan', buyer: 'Customer', login: 'Login', method: 'Payment method', methodV: 'MBank, QR transfer', to: 'Payment recipient', who: 'Contractor', status: 'Status', statusV: 'Paid', cur: 'KGS',
       foot1: 'This electronic confirmation was generated on alievai.com.', foot2: 'Terms: public offer at alievai.com/oferta. Contact: WhatsApp +971 589 300 286, aybek.alliev@gmail.com', file: 'Payment-confirmation' }
   };
+  // 22.12: оплата из другой страны (d.pay = { country, currency, amount, bank, to }) — сумма в валюте, способ и получатель этой страны
+  var UNIT = { KZT: '₸', UZS: 'сум', RUB: '₽', TJS: 'сомони' };
+  var HOW = { ru: { KZ: 'Kaspi на MBank', UZ: 'Universal Bank на MBank', RU: 'Перевод на банк «Компаньон»', TJ: 'Перевод на Visa MBank' }, ky: { KZ: 'Kaspi’ден MBank’ка', UZ: 'Universal Bank’тан MBank’ка', RU: '«Компаньон» банкына которуу', TJ: 'Visa MBank’ка которуу' }, en: { KZ: 'Kaspi to MBank', UZ: 'Universal Bank to MBank', RU: 'Transfer to Kompanion Bank', TJ: 'Transfer to Visa MBank' } };
+  function sumOf(d) { var l = lg(d), p = d.pay, base = money(d.amount) + ' ' + L[l].cur; return p && p.amount ? money(p.amount) + ' ' + (l === 'en' ? p.currency : UNIT[p.currency] || p.currency) + ' (' + base + ')' : base; }
+  function methodOf(d) { var l = lg(d), p = d.pay; return p && p.country ? p.bank || HOW[l][p.country] || p.country : L[l].methodV; }
   function lg(d) { var l = d.lang; if (!l) { try { l = localStorage.getItem('lang'); } catch (e) {} } return L[l] ? l : 'ru'; }
   function money(n) { return Number(n || 0).toLocaleString('ru-RU').replace(/\s/g, ' '); }
   function toDate(v) { if (!v) return new Date(); if (v instanceof Date) return v; if (typeof v === 'object' && v.seconds) return new Date(v.seconds * 1000); if (typeof v === 'object' && v.toDate) return v.toDate(); var d = new Date(v); return isNaN(d) ? new Date() : d; }
@@ -28,10 +33,10 @@
   function rows(d) {
     var l = lg(d), t = L[l], plan = d.planName || (PLANS[d.plan] && PLANS[d.plan][l]) || d.plan || '—';
     var login = String(d.login || '').replace(/@(alievai|alievacademy)\.com$/, '');
-    var r = [[t.code, d.code || '—'], [t.date, fmtDate(d.date, l)], [t.sum, money(d.amount) + ' ' + t.cur], [t.plan, plan]];
+    var r = [[t.code, d.code || '—'], [t.date, fmtDate(d.date, l)], [t.sum, sumOf(d)], [t.plan, plan]];
     if (d.name) r.push([t.buyer, d.name]);
     if (login) r.push([t.login, login]);
-    r.push([t.method, t.methodV], [t.to, d.to || RECIPIENTS[l]], [t.who, CONTRACTOR[l]], [t.status, t.statusV]);
+    r.push([t.method, methodOf(d)], [t.to, (d.pay && d.pay.to) || d.to || RECIPIENTS[l]], [t.who, CONTRACTOR[l]], [t.status, t.statusV]);
     return r;
   }
   function draw(d) {
@@ -107,5 +112,5 @@
     var l = lg(d), t = L[l];
     return '🧾 ' + t.title + ' — ALIEV AI LAB\n' + rows(d).map(function (r) { return r[0] + ': ' + r[1]; }).join('\n');
   }
-  window.AALReceipt = { blob: blob, download: download, text: text, fmtDate: fmtDate, RECIPIENT: RECIPIENT, recipient: function (l) { return RECIPIENTS[l] || RECIPIENT; }, codeOf: function (order) { return order ? 'AAL-' + String(order).slice(-5).toUpperCase() : ''; } };
+  window.AALReceipt = { sum: sumOf, method: methodOf, blob: blob, download: download, text: text, fmtDate: fmtDate, RECIPIENT: RECIPIENT, recipient: function (l) { return RECIPIENTS[l] || RECIPIENT; }, codeOf: function (order) { return order ? 'AAL-' + String(order).slice(-5).toUpperCase() : ''; } };
 })();

@@ -20,7 +20,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 <script src="/js/ddf-login.js?v=2"></script>
 <script src="/js/tapplay.js?v=2" defer></script>
 <script src="/free/free.js?v=7"></script>
-<script src="/free/free-kabinet.js?v=7"></script>
+<script src="/free/free-kabinet.js?v=8"></script>
 <script src="partner-links.js"></script>
 <script src="js/qrcode.js"></script>
 <script src="cert/cert.js?v=1"></script>
@@ -788,8 +788,8 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
     if (!sec) return;
     if (u?.preview || !d.paidAmount || !window.AALReceipt) { sec.style.display = 'none'; return; }
     const R = window.AALReceipt, code = R.codeOf(d.courseOrder);
-    const rd = { code, amount: d.paidAmount, date: d.paidAt, plan: d.plan, name: d.name || '', login: u.email, lang: 'ru' };
-    document.getElementById('payRcpInfo').textContent = 'Оплачено ' + Number(d.paidAmount).toLocaleString('ru-RU') + ' сом · ' + R.fmtDate(d.paidAt, 'ru') + (code ? ' · код ' + code : '') + '. Получатель платежа в MBank: ' + R.RECIPIENT;
+    const rd = { code, amount: d.paidAmount, date: d.paidAt, plan: d.plan, name: d.name || '', login: u.email, pay: d.payLocal || null, lang: 'ru' };
+    document.getElementById('payRcpInfo').textContent = 'Оплачено ' + R.sum(rd) + ' · ' + R.fmtDate(d.paidAt, 'ru') + (code ? ' · код ' + code : '') + (rd.pay ? '. ' + R.method(rd) + ', получатель: ' + (rd.pay.to || '—') : '. Получатель платежа в MBank: ' + R.RECIPIENT);
     document.getElementById('payRcpBtn').onclick = () => R.download(rd);
     sec.style.display = '';
   }
@@ -3028,7 +3028,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
-<script src="/js/receipt.js?v=2" defer></script>
+<script src="/js/receipt.js?v=3" defer></script>
 <script src="/domovoy/domovoy.js?v=11" defer></script>
 <script>
 /* 21.12 (автор): регистрация бесплатного урока без пароля — пароль придумал сервер, сайт показывает его ОДИН раз здесь.
