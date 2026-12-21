@@ -73,14 +73,17 @@ for (const [dname, btype, dev, LG] of [['iPhone', webkit, devices['iPhone 14'], 
   await step('назад в самое начало (0:00) — не отбрасывает обратно', async () => { await P('setCurrentTime', 0); await page.waitForTimeout(5000); const t = await now(); must(t < 8, 'отбросило на ' + t + ' с'); });
   await step('ползунок плеера тапом: вперёд на середину, потом в начало', async () => {
     const fr = page.frameLocator('#lessonVideo iframe');
-    const bar = fr.locator('.plyr__progress input[type=range], input[data-plyr="seek"], .plyr__progress').first();
-    await page.locator('#lessonVideo').tap({ position: { x: 60, y: 60 } }).catch(() => {});   // показать панель плеера
-    const bb = await bar.boundingBox({ timeout: 8000 }); must(bb, 'ползунок не найден');
-    await page.touchscreen.tap(bb.x + bb.width * 0.5, bb.y + bb.height / 2); await page.waitForTimeout(4000);
-    const a = await now(); await page.locator('#lessonVideo').tap({ position: { x: 60, y: 60 } }).catch(() => {});
-    const bb2 = await bar.boundingBox({ timeout: 8000 });
-    await page.touchscreen.tap(bb2.x + 2, bb2.y + bb2.height / 2); await page.waitForTimeout(5000);
-    const b = await now(); notes.push(`${bname}: ползунок середина → ${a} с, начало → ${b} с`); must(b < a - 20 && b < 10, `назад ползунком не ушло: ${a} → ${b}`);
+    const bar = fr.locator('.plyr__progress input[type=range]').first();
+    const vb = await page.locator('#lessonVideo iframe').boundingBox();
+    const reveal = async () => { await page.touchscreen.tap(vb.x + vb.width / 2, vb.y + vb.height * 0.35); await page.waitForTimeout(700); };   // тап по центру видео — плеер показывает панель
+    const tapBar = async (frac) => { for (let i = 0; i < 3; i++) { await reveal(); const bb = await bar.boundingBox({ timeout: 5000 }).catch(() => null);
+        const vis = await bar.evaluate((e) => { const c = e.closest('.plyr__controls'); return c ? getComputedStyle(c).opacity : '?'; }).catch(() => '?');
+        if (bb && bb.width > 20 && vis !== '0') { await page.touchscreen.tap(bb.x + Math.max(3, bb.width * frac), bb.y + bb.height / 2); return `bar ${Math.round(bb.width)}px op ${vis}`; } }
+      return 'панель не показалась'; };
+    const i1 = await tapBar(0.5); await page.waitForTimeout(4000); const a = await now();
+    const i2 = await tapBar(0); await page.waitForTimeout(4000); const b = await now();
+    notes.push(`${bname}: ползунок середина → ${a} с (${i1}), начало → ${b} с (${i2})`);
+    must(a > 30, 'вперёд ползунком не ушло: ' + a); must(b < 10, `назад ползунком не ушло: ${a} → ${b}`);
   });
   await page.screenshot({ path: `shots/free-${dname}-${LG}-2-end.png` });
   await step('место сохраняется у своего ученика', async () => { const k = await page.evaluate(() => Object.keys(localStorage).filter((x) => x.startsWith('kabPos:'))); notes.push(`${bname}: ключи места ${JSON.stringify(k.map((x) => x.split(':').length))}`); });
