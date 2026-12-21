@@ -415,7 +415,6 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 .films-v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .films-v .sndb{position:absolute;right:12px;top:12px;z-index:2}
 .films-cta{display:inline-block;margin-top:22px;color:var(--acc);font-size:16px;text-decoration:none}
-html[lang=en] .films{display:none}
 </style>
 <script type="application/ld+json">
 {
@@ -863,14 +862,20 @@ html[lang=en] .films{display:none}
     <div class="eyebrow rv"><span data-i18n="films_eyebrow">Это реально на курсе</span></div>
     <h2 class="h-l rv"><span data-i18n="films_title">Такие фильмы вы научитесь снимать</span></h2>
     <p class="prog-note rv d1"><span data-i18n="films_sub">AI-интервью: героини не существует — её создали нейросети. Сюжет, герой, сцены и монтаж — всё это разбираем в уроках.</span></p>
-    <div class="films-v rv"><video id="filmsV" src="/media/lida-interview.mp4" poster="/media/lida-interview.jpg" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+    <div class="films-v rv"><video id="filmsV" src="/media/lida-interview.mp4" poster="/media/lida-interview.jpg" data-ru="/media/lida-interview.mp4" data-en="/media/muse-interview-en.mp4?v=1" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
       <button class="sndb" id="filmsSnd" type="button"><span class="sic">🔇</span><span data-i18n="sound_on">Включить звук</span></button></div>
     <a class="films-cta rv" href="#plans" data-ev="cta_main"><span data-i18n="films_cta">Выбрать тариф ›</span></a>
   </div>
 </section>
 <script>(function(){ var v = document.getElementById('filmsV'), b = document.getElementById('filmsSnd'); if (!v || !b) return;
+  /* 21.12 (автор): RU/KY — интервью Лиды, EN — интервью Muse с английскими субтитрами */
+  window.__filmsPick = function (l) { var en = l === 'en', src = en ? v.dataset.en : v.dataset.ru; if (v.getAttribute('src') === src) return;
+    var was = !v.paused; v.pause(); v.muted = true; v.loop = true; v.controls = false; b.style.display = ''; v.poster = src.replace(/\.mp4.*$/, '.jpg'); v.setAttribute('src', src);
+    var lk = document.getElementById('filmsLink'); if (lk) lk.href = en ? '/?lang=en#plans' : '/kurs';
+    if (was) { var q = v.play(); if (q && q.catch) q.catch(function(){}); } };
+  try { window.__filmsPick(localStorage.getItem('lang') || 'ru'); } catch (e) {}
   var vis = false; function ru(){ return document.documentElement.lang !== 'en'; }
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; if (vis && ru()) { if (v.preload === 'none') v.preload = 'auto'; var q = v.play(); if (q && q.catch) q.catch(function(){}); } else if (!vis) v.pause(); }, { threshold: .35 }).observe(v);
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; if (vis) { if (v.preload === 'none') v.preload = 'auto'; var q = v.play(); if (q && q.catch) q.catch(function(){}); } else if (!vis) v.pause(); }, { threshold: .35 }).observe(v);
   b.addEventListener('click', function () { if (v.muted) { v.muted = false; v.loop = false; v.currentTime = 0; v.controls = true; b.style.display = 'none'; var q = v.play(); if (q && q.catch) q.catch(function(){}); } });
 })();</script>
 
@@ -1311,7 +1316,7 @@ const i18n = {
     club_open: '💬 Клубду Telegram\'да ачуу', faq_club: '💬 Сиз курстун окуучусусуз — Клубду Telegram\'да ачуу →'
   },
   en: {
-    films_eyebrow: 'Real course work', films_title: 'Films like this are what you learn to make', films_sub: 'An AI interview: the heroine does not exist.', films_cta: 'Choose a plan ›',
+    films_eyebrow: 'Made with AI', films_title: 'Films like this are what you’ll learn to make', films_sub: 'An AI interview: the heroine doesn’t exist — AI created her. Story, characters, scenes and editing are all covered in the lessons.', films_cta: 'Choose a plan ›',
     first_flow_d: 'There are no reviews yet: the course is just launching. In the first cohort you get reviews from the author personally and help shape the course.',
     first_flow_t: 'First cohort: you learn together with the author',
     works_link: 'Watch it on Instagram ↗',
@@ -1445,7 +1450,8 @@ function setLang(lang) {
   });
   document.documentElement.lang = lang;
   try { localStorage.setItem('lang', lang); } catch (e) {}
-  if (window.__heroPick) window.__heroPick(lang);   // 18.12: интро на языке сайта (EN — английское)
+  if (window.__heroPick) window.__heroPick(lang);
+  if (window.__filmsPick) window.__filmsPick(lang);   // 21.12: ролик-пример под язык (EN — интервью Muse)   // 18.12: интро на языке сайта (EN — английское)
 }
 (function () {
   let saved = 'ru';
