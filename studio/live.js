@@ -186,12 +186,12 @@
     if (!LIVE.me.admin && p > S.bal) { toast(t('toast_low')); go('balance'); return; }
     const btns = document.querySelectorAll('[onclick*="startGen"]'); btns.forEach((b) => (b.disabled = true));
     try {
-      const imgs = (await Promise.all([...S.photos, ...(S.custom ? S.refs : [])].slice(0, (LIVE.me.draftTpl || []).includes(S.tpl) ? 7 : 4).map((u) => shrink(u)))).filter(Boolean);
+      const imgs = (await Promise.all([...(X && !X.photos.length ? [] : S.photos), ...(S.custom ? S.refs : [])].slice(0, (LIVE.me.draftTpl || []).includes(S.tpl) ? 7 : 4).map((u) => shrink(u)))).filter(Boolean);
       // фото людей → нужна галочка «это я или человек дал согласие»
       const face = !!imgs.length;
       if (face && !($('faceOkBox') || {}).checked) { toast(t('face_ok')); const fo = $('faceOk'); if (fo) { fo.classList.remove('hidden'); fo.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
       const vals = Object.entries(S.vals || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('; ');
-      const prompt = S.custom && S.prompt ? S.prompt : idea + (vals ? ' (' + vals + ')' : '');
+      const prompt = S.custom && S.prompt ? S.prompt : X && X.story ? tplStory(X) : idea + (vals ? ' (' + vals + ')' : '');
       const title = X ? tr(X.n) + (S.vals.NAME || S.vals.HERO ? ' — ' + (S.vals.NAME || S.vals.HERO) : '') : idea.split(/[.:!?,—]/)[0].slice(0, 42);
       const body = { model: m.id, duration: c.len, parts: c.parts, res: resOf(m.id, S.res), ratio: S.ratio, prompt, title, images: imgs, audio: true, ...(face ? { consent: true } : {}),
         ...(S.tpl && !S.custom ? { tpl: S.tpl, vals: S.vals } : {}) };

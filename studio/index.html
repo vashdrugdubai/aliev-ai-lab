@@ -234,7 +234,7 @@ a{color:inherit}
 .tplhead{display:grid;grid-template-columns:150px 1fr;gap:1.1rem;align-items:start;margin-bottom:1.1rem}
 .tplhead .pv{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:9/16;border:1px solid rgba(255,255,255,.12)}
 .tplhead .pv.h{aspect-ratio:16/10}
-.tplhead .pv .tsnd{position:absolute;right:10px;bottom:10px;z-index:3;display:inline-flex;align-items:center;gap:.35rem;font:500 12px Inter,-apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:.35rem .75rem;cursor:pointer}
+.tplhead .pv .tsnd{position:absolute;right:10px;bottom:10px;z-index:3;display:inline-flex;align-items:center;gap:.35rem;font:500 12px Inter,-apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:.35rem .75rem;cursor:pointer}
 .tplhead .pv .tsnd.on{color:#5fe1e6;border-color:rgba(95,225,230,.5)}
 .tplhead .pv .art{animation:pan 7s linear infinite;background-size:220% 220%!important}
 .tplhead .pv .pbar{position:absolute;left:8px;right:8px;bottom:8px;height:2px;background:rgba(255,255,255,.2);border-radius:2px;z-index:3;overflow:hidden}
@@ -1001,6 +1001,8 @@ html,body{max-width:100%}
 .films-v .sndb{position:absolute;right:12px;top:12px;z-index:2}
 .films p{color:#a1a1a6;font-size:14.5px;margin:.4rem auto 0;max-width:640px}
 .films a{display:inline-block;margin-top:.9rem;color:var(--acc,#5fe1e6);text-decoration:none;font-size:15px}
+.noph>:not(#faceOk){display:none!important}
+@media(max-width:720px){.tplhead .pv .tsnd .sl{display:none}}
 </style>
 <link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=1"></script>
 </head>
@@ -1449,7 +1451,7 @@ ru:{
   s_fmt:'Формат', s_len:'Длина', s_model:'Модель', s_inc:'Включено', s_inc_v:'сценарий, голос, музыка, субтитры', s_total:'Итого',
   create_b:'Создать ролик', note_ok:'После списания останется {n} кр.', note_low:'Не хватает {n} кр. — пополните баланс',
   sound:'свой звук', fast:'быстро', hd:'Full HD',
-  tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', search_ph:'Поиск шаблонов: папа, ведьма, футбол…', scratch_b:'С нуля / свой промпт', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
+  tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', search_ph:'Поиск шаблонов: папа, ведьма, футбол…', scratch_b:'С нуля / свой промпт', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', create_s3:'Выберите варианты — промпт соберётся сам.', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
   gen_t:'Создаём ваш ролик…', gen_foot:'Можно закрыть страницу — готовый ролик появится в «Мои ролики». Если что-то пойдёт не так, кредиты вернутся автоматически.', cancel:'Отменить',
   st1:'Пишем сценарий', st2:'Проверяем фото и текст', st3:'Генерируем сцены', st4:'Озвучка и музыка', st5:'Монтаж и субтитры',
   t_cv:'Резюме', cv_t:'Резюме, фото и видео-визитка', cv_c1:'Конструктор резюме', cv_c1d:'Форма → ИИ улучшает текст → 3 шаблона → PDF. Языки KY / RU / EN.', cv_c2:'Фото для резюме', cv_c2d:'Из селфи — деловое фото: костюм, чистый фон. 2–4 варианта.', cv_c3:'Видео-визитка', cv_c3d:'15 сек: вы представляетесь работодателю.',
@@ -1491,7 +1493,7 @@ ky:{
   s_fmt:'Формат', s_len:'Узундугу', s_model:'Модель', s_inc:'Кошулган', s_inc_v:'сценарий, үн, музыка, субтитр', s_total:'Жалпы',
   create_b:'Ролик түзүү', note_ok:'Төлөгөндөн кийин {n} кр. калат', note_low:'{n} кр. жетпейт — балансты толуктаңыз',
   sound:'өз үнү', fast:'тез', hd:'Full HD',
-  stu_p:'окуучу', tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
+  stu_p:'окуучу', tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', create_s3:'Варианттарды тандаңыз — промпт өзү түзүлөт.', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
   gen_t:'Роликтиңизди түзүп жатабыз…', gen_foot:'Баракты жапсаңыз болот — даяр ролик «Менин роликтеримде» пайда болот. Ката чыкса, кредиттер автоматтык түрдө кайтарылат.', cancel:'Жокко чыгаруу',
   st1:'Сценарий жазып жатабыз', st2:'Сүрөт менен текстти текшерүү', st3:'Сахналарды түзүү', st4:'Үн жана музыка', st5:'Монтаж жана субтитр',
   t_cv:'Резюме', cv_t:'Резюме, сүрөт жана видео-визитка', cv_c1:'Резюме конструктору', cv_c1d:'Форма → ИИ текстти жакшыртат → 3 шаблон → PDF. Тилдер KY / RU / EN.', cv_c2:'Резюме үчүн сүрөт', cv_c2d:'Селфиден — иштиктүү сүрөт: костюм, таза фон. 2–4 вариант.', cv_c3:'Видео-визитка', cv_c3d:'15 сек: иш берүүчүгө өзүңүздү тааныштырасыз.',
@@ -1533,7 +1535,7 @@ en:{
   s_fmt:'Format', s_len:'Length', s_model:'Model', s_inc:'Included', s_inc_v:'script, voice, music, subtitles', s_total:'Total',
   create_b:'Create video', note_ok:'{n} cr. will remain after payment', note_low:'You need {n} more cr. — top up your balance',
   sound:'own sound', fast:'fast', hd:'Full HD',
-  stu_p:'student', tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
+  stu_p:'student', tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', create_s3:'Pick the options — the prompt builds itself.', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
   gen_t:'Creating your video…', gen_foot:'You can close this page — the finished video will appear in “My videos”. If something goes wrong, credits are refunded automatically.', cancel:'Cancel',
   st1:'Writing the script', st2:'Checking photos and text', st3:'Generating scenes', st4:'Voice and music', st5:'Editing and subtitles',
   t_cv:'CV', cv_t:'CV, photo and video intro', cv_c1:'CV builder', cv_c1d:'Form → AI polishes the text → 3 templates → PDF. KY / RU / EN.', cv_c2:'CV photo', cv_c2d:'From a selfie to a business photo: suit, clean background. 2–4 options.', cv_c3:'Video intro', cv_c3d:'15 sec: you introduce yourself to an employer.',
@@ -2367,6 +2369,64 @@ TEMPLATES.push({id:'japan', rec:'muse2', only:'muse2', cats:['fantasy','trends']
   d:L3('Ночь, дождь, красные фонари и один вопрос: кто предатель','Түн, жамгыр, кызыл чырактар жана бир суроо: чыккынчы ким','Night, rain, red lanterns and one question: who is the traitor'),
   idea:L3('Ночной Токио, дождь, красные фонари и неон за окном бара. Героиня с мокрыми волосами смотрит в камеру крупным планом и тихо говорит: «У тебя один шанс. Назови имя предателя». Кинематографичный свет, 15 секунд.','Түнкү Токио, жамгыр, бардын терезесинин артында кызыл чырактар жана неон. Чачы суу каарман камерага жакындан карап, акырын айтат: «Сенде бир мүмкүнчүлүк бар. Чыккынчынын атын айт». Кинодой жарык, 15 секунд.','Tokyo at night, rain, red lanterns and neon behind a bar window. The heroine, hair wet, looks into the camera in close-up and says quietly: “You have one chance. Name the traitor.” Cinematic light, 15 seconds.'),
   photos:[{l:L3('Ваше лицо (фото)','Сиздин жүз (сүрөт)','Your face (photo)')}], fields:[], video:'tpl/japan-1.mp4', poster:'tpl/japan-1.jpg'});
+// 22.12 (автор: «закинь и в шаблоны»): три шаблона по его мультикам. Фото не нужны: героев описывает промпт, клиент выбирает варианты.
+// story — готовый промпт (составлен по кадрам, автор его не присылал), {КЛЮЧ} заменяется выбором клиента, см. tplStory
+const P3 = (ru, ky, en, p) => Object.assign(L3(ru, ky, en), {p});   // p — как вариант описан в промпте
+TEMPLATES.push(
+  {id:'panda', rec:'seed2', cats:['kids','greet'], fmt:'cartoon', len:5, ar:'v', pa:'9/16', snd:true, bg:'linear-gradient(160deg,#141b3a 0%,#2a3f6e 55%,#d8743a 100%)',
+  ic:'<circle cx="12" cy="11" r="7"/><path d="M12 4V2M9 11h.01M15 11h.01M10 14a3 3 0 0 0 4 0M8 20h8"/>',
+  n:L3('Космонавт передаёт привет','Космонавт салам айтат','An astronaut says hello'),
+  d:L3('Пушистый герой машет лапой с космического корабля','Жүндүү каарман космос кемесинен кол булгалайт','A fluffy hero waves from a spaceship'),
+  idea:L3('Пушистый зверёк в скафандре и стеклянном шлеме сидит в космическом корабле, за иллюминатором звёзды. Он наклоняет голову, машет лапой и говорит вашу фразу. Выберите героя и напишите, что он скажет.','Скафандр жана айнек шлем кийген жүндүү жаныбар космос кемесинде отурат, терезенин артында жылдыздар. Ал башын ийип, буту менен кол булгалап, сиздин сөзүңүздү айтат. Каарманды тандап, эмне айтарын жазыңыз.','A fluffy animal in a spacesuit and a glass helmet sits inside a spaceship with stars outside the window. It tilts its head, waves a paw and says your line. Choose the hero and write what it says.'),
+  story:`3D animated family film, single continuous shot, vertical 9:16, 5 seconds.
+Hero: a small, very cute, fluffy {HERO} with big shiny eyes, wearing a white spacesuit with orange and turquoise stripes and a round clear glass helmet with a tiny blinking antenna on top. The suit has no letters or logos.
+Place: inside a cosy retro spaceship cabin, soft warm lamps and small coloured lights on the wall, a round porthole on the right with deep blue space, stars and a purple nebula.
+Action: medium close-up, the hero looks straight into the camera and tilts its head; then it raises one paw, waves happily and says in a clear, friendly, childlike voice: "{TEXT}". Lips move in sync with the words. At the end it lowers the paw, smiles softly and blinks.
+Camera: slow gentle push-in. Light: warm key light from inside, cool blue rim light from the porthole, soft reflections on the glass helmet.
+Sound: the hero's voice, quiet hum of the ship, light playful music in the background.
+Detailed soft fur, stable character, no morphing, no flickering, no on-screen text, no subtitles.`,
+  photos:[], fields:[{k:'HERO',l:L3('Герой','Каарман','Hero'),opts:[P3('Красная панда','Кызыл панда','Red panda','red panda'),P3('Котёнок','Мышык баласы','Kitten','ginger kitten'),P3('Медвежонок','Аюу баласы','Bear cub','brown bear cub'),P3('Лисёнок','Түлкү баласы','Fox cub','fox cub'),P3('Щенок','Күчүк','Puppy','golden puppy')]},
+    {k:'TEXT',l:L3('Что говорит (коротко)','Эмне айтат (кыскача)','What it says (keep it short)'),def:L3('Привет! Я передаю тебе привет из космоса!','Салам! Сага космостон салам айтам!','Hi! Greetings to you from space!')}],
+  video:'../previews/ar/panda.mp4', poster:'../previews/ar/panda.jpg'},
+  {id:'lednaya', rec:'seed2', cats:['kids'], fmt:'cartoon', len:15, ar:'v', pa:'9/16', snd:true, bg:'linear-gradient(180deg,#3a2f28 0%,#27527e 55%,#0c1a33 100%)',
+  ic:'<path d="M12 2v20M4 7l16 10M20 7L4 17"/>',
+  n:L3('Ледяная стена','Муз дубал','The wall of ice'),
+  d:L3('Крик ставит лёд между родителем и ребёнком, а объятие его ломает','Кыйкырык ата-эне менен баланын ортосуна муз тургузат, кучакташуу аны талкалайт','Shouting puts ice between a parent and a child, a hug breaks it'),
+  idea:L3('Родитель кричит на малыша, и между ними вырастает ледяная стена. Сквозь лёд видно, как ребёнок вырос и уходит. Родитель плачет, разбивает лёд и обнимает своего малыша. Выберите, кто в кадре.','Ата-эне кичинекей балага кыйкырат, экөөнүн ортосунда муз дубал өсөт. Муздун артынан баланын чоңоюп, кетип баратканы көрүнөт. Ата-эне ыйлап, музду талкалап, баласын кучактайт. Кадрда ким болорун тандаңыз.','A parent shouts at a little child and a wall of ice grows between them. Through the ice the child is seen grown up and leaving. The parent cries, breaks the ice and hugs the child. Choose who is in the scene.'),
+  story:`3D animated family drama with a warm, hopeful ending, vertical 9:16, 15 seconds, five shots, no dialogue.
+Characters, the same in every shot: {PARENT}; and {CHILD}, about two years old, in a cream long-sleeved bodysuit.
+Shot 1 (0-3 s): cosy living room, daylight, close-up in profile. The parent leans down and scolds the child with an angry face; the child looks up with big sad eyes and one tear. Clear ice starts to rise from the floor between them.
+Shot 2 (3-5 s): a tall wall of clear ice closes between the two faces with frost spreading over it. The light turns from warm to cold blue.
+Shot 3 (5-9 s): over the parent's shoulder, palms on the frosted ice. Behind the ice the child turns away and, in a smooth dreamlike transition, is seen as a grown-up graduate in a gown and cap on a snowy university lawn, smiling back and walking away.
+Shot 4 (9-12 s): frontal close-up through the frosted ice. The parent understands, cries and pushes the ice with both hands; bright cracks spread like a star and the ice bursts into sparkling pieces that harm no one.
+Shot 5 (12-15 s): the parent kneels among glittering ice crystals and tightly hugs the same two-year-old child; the child hugs back. The cold blue light slowly turns warm gold.
+Camera: smooth slow moves, shallow depth of field. Sound: muffled angry voice without words, cracking ice, then silence, soft piano and strings growing warm at the end.
+Expressive faces, stable characters, no morphing, no flickering, no on-screen text.`,
+  photos:[], fields:[{k:'PARENT',l:L3('Родитель','Ата-эне','Parent'),opts:[P3('Мама','Апа','Mum','a mother in her thirties with dark hair in a low bun, thin gold glasses and a black sleeveless suit'),P3('Папа','Ата','Dad','a father in his thirties with short dark hair, light stubble and a dark grey shirt')]},
+    {k:'CHILD',l:L3('Ребёнок','Бала','Child'),opts:[P3('Сын','Уул','Son','a little boy with curly red hair'),P3('Дочка','Кыз','Daughter','a little girl with curly red hair and a small bow')]}],
+  video:'../previews/ar/lednaya.mp4', poster:'../previews/ar/lednaya.jpg'},
+  {id:'ogon', rec:'seed2', cats:['love'], fmt:'cartoon', len:15, ar:'v', pa:'9/16', snd:true, bg:'linear-gradient(120deg,#1e4f8f 0%,#1b1416 50%,#b3261a 100%)',
+  ic:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-5 1-9z"/>',
+  n:L3('Объятие гасит ссору','Кучакташуу урушту өчүрөт','A hug puts out the fight'),
+  d:L3('Один горит от злости, другой гасит огонь объятием','Бири ачуудан күйөт, экинчиси отту кучактап өчүрөт','One burns with anger, the other puts it out with a hug'),
+  idea:L3('Вечер на кухне, пара ссорится. Один буквально загорается красным огнём от злости. Другой закрывает глаза, светится спокойным синим светом, подходит и обнимает, и огонь гаснет. Выберите, кто злится.','Ашканада кеч, жубайлар урушуп жатат. Бири ачуудан кызыл отко күйөт. Экинчиси көзүн жумуп, тынч көк нур чачып, жанына келип кучактайт, от өчөт. Ким ачууланарын тандаңыз.','Evening in the kitchen, a couple is arguing. One of them literally catches red fire with anger. The other closes their eyes, glows with calm blue light, comes closer and hugs, and the fire goes out. Choose who is angry.'),
+  story:`3D animated romantic drama with a tender ending, vertical 9:16, 15 seconds, five shots, no dialogue.
+Characters, the same in every shot: a man in his thirties with short dark wavy hair, black turtleneck and dark coat; a woman in her late twenties with dark hair in a low bun and a simple grey-blue dress. The angry one is {ANGRY}. The calm one is {CALM}.
+Place: a cosy dark-wood kitchen at night, two pendant lamps over a stone island, a dark window.
+Shot 1 (0-3 s): over the calm one's shoulder, the angry one leans on the island, points a finger and argues; small red flames appear on the shoulders.
+Shot 2 (3-5 s): the angry one shouts, stylised magical red fire rises from the shoulders and back and lights the room red. The fire is a symbol of anger, it burns nothing and hurts no one.
+Shot 3 (5-8 s): close-up of the calm one: closes the eyes, breathes in; a soft blue glow appears around the hair and shoulders; the eyes open with a gentle blue light.
+Shot 4 (8-11 s): wide shot, the calm one, glowing blue, slowly walks around the island to the angry one and opens the arms.
+Shot 5 (11-15 s): close-up of the hug. The angry one freezes with wide eyes, then the face softens and the eyes close; the red fire fades out and calm blue light covers them both; a hand gently rests on the back.
+Camera: smooth slow moves, shallow depth of field, strong contrast of warm red and cool blue light. Sound: muffled argument without words, roar of fire, then a deep breath, silence and soft warm piano.
+Expressive faces, stable characters, no morphing, no flickering, no on-screen text.`,
+  photos:[], fields:[{k:'ANGRY',l:L3('Кто злится','Ким ачууланат','Who is angry'),opts:[P3('Он','Эркек','He','the man'),P3('Она','Аял','She','the woman')]}],
+  video:'../previews/ar/ogon.mp4', poster:'../previews/ar/ogon.jpg'});
+// промпт шаблона с подставленным выбором клиента; ANGRY сам определяет, кто в кадре спокоен
+function tplStory(x){
+  const v = {}; x.fields.forEach(f => { v[f.k] = f.opts ? f.opts[S.vals[f.k]||0].p : String(S.vals[f.k] || '').replace(/["{}<>]/g, '').slice(0, 80); });
+  if (v.ANGRY) v.CALM = v.ANGRY === 'the man' ? 'the woman' : 'the man';
+  return x.story.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? ''); }
 // 15.12: значок звука везде один — белый динамик в полупрозрачном кружке (без красного перечёркнутого): выкл — 🔈, вкл — 🔊
 function sndIc(on){ return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M15.5 10a3 3 0 0 1 0 4"/>') + '</svg>'; }
 window.__sndUi = function(){ const v = $('welV'), b = $('welSnd'); if (!v || !b) return; b.classList.toggle('on', !v.muted); $('welIc').innerHTML = sndIc(!v.muted); const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); };
@@ -2404,7 +2464,7 @@ const tplVis = x => !x.draft || (typeof LIVE !== 'undefined' && LIVE.me && (LIVE
 // 16.12 решение автора: 6 шаблонов «перенос движения» — популярные тренды, всегда в самом верху
 const MOTION_TOP = ['lezginka','sirena','fireice','indiadance','selfiedance','robedance','alpsdance','grannydance','marbleface','battle','toddance','parkdance','palacepiano','celldance','camodance','kidsfilm','carprank'];
 const POPULAR = ['fashion','legend','witch','football','love90','homeland','doctor','retro','ghost','slowdance','evil'];
-const NEW_T = ['retro','mystic','ghost','puppets'];
+const NEW_T = ['panda','lednaya','ogon','retro','mystic','ghost','puppets'];
 /* 14.12 правка автора: названия шаблонов в стиле Higgsfield — понятно, что получится, с эмоцией (RU, EN; KY — после «ок» автора). Старые: см. историю. */
 const NEWN = {football:['Футболисты поздравляют твоего ребёнка','Football stars wish your kid happy birthday'], penalty:['Ты забиваешь победный пенальти на стадионе','You score the winning penalty in a packed stadium'], doctor:['Дочка-доктор лечит папину охрану','Little doctor treats dad’s bodyguards'], copydad:['Дочка копирует каждый жест папы','She copies every move her dad makes'], makeup:['Дочка делает папе-боссу макияж','Daughter gives her boss dad a makeover'], fish:['Утром папу в ванне ждёт рыба','Dad wakes up to a fish in the bathtub'], love90:['Ваша история любви в 90-х','Your love story in the 90s'], slowdance:['Ваш медленный танец в золотом свете','Your slow dance in golden light'], friends90:['Друзья борются в снегу, как в 90-х','Friends wrestling in the snow, 90s style'], vizitka:['Видео-визитка, которую досмотрят','A video intro employers watch to the end'], boxing:['Ты и друг на ринге 80-х','You and your friend in an 80s boxing ring'], busstop:['Встреча на остановке в 80-х','A bus stop encounter in the 80s'], dance:['Повтори любой танец по образцу','Copy any dance from a sample'], warrior:['Ты — воин в эпичном поздравлении','You as a warrior in an epic greeting'], homeland:['Аниме-путешествие по Кыргызстану','An anime journey across Kyrgyzstan'], witchhunt:['Ведьма узнала охотника и пощадила','The witch recognises the hunter and spares him'], fantasy:['Ты — герой фэнтези-фильма','You star in a fantasy film'], witch:['Трейлер: ты — мать всех ведьм','Trailer: you are the mother of all witches'], evil:['Древнее зло просыпается: хоррор-трейлер','Ancient evil awakens: a horror trailer'], puppets:['Жуткий вальс марионеток','A creepy marionette waltz'], ghost:['Призрак хотел напугать, но не вышло','The ghost tried to scare him and failed'], legend:['Трейлер о легенде твоего народа','A trailer about your people’s legend'], fashion:['Твой fashion-фильм на паркинге','Your fashion film in a car park'], seatbelt:['Пристегнись: ролик, который запомнят','Buckle up: an ad people remember'], retro:['Ты в 2000-х на старой видеокамере','You in the 2000s on an old camcorder'], mystic:['Сотни фигур разом смотрят на тебя','Hundreds of figures turn to look at you'], lookbook:['Твой лукбук, как в модном журнале','Your lookbook, straight from a fashion magazine'], supercar:['Ты и красный суперкар в студии','You and a red supercar in the studio'], horrorturn:['Твой портрет превращается в монстра','Your portrait turns into a monster'], darkfairy:['Ты превращаешься в тёмную фею','You transform into a dark fairy'], perfumechess:['Парфюм на гигантской шахматной доске','Perfume on a giant chessboard'], stadium:['Стадион мечты вырастает за секунды','A dream stadium rises in seconds'], pier:['Причал в форме твоего символа','A pier shaped like your symbol'], logointro:['Твой логотип в эпичной заставке','Your logo in an epic intro'], productlive:['Твой товар оживает в кадре','Your product comes alive on screen'], pianist:['Ты играешь на рояле во дворце','You play the piano in a palace'], butterflies:['Портрет в кресле среди бабочек','An armchair portrait among butterflies'], statue:['Твоя мраморная статуя оживает','Your marble statue comes to life'], knitdoll:['Ты — вязаная кукла на пляже','You as a knitted doll on the beach'], bwduo:['Ваш дуэт в чёрно-белом fashion-фильме','Your duo in a black-and-white fashion film'], lightdance:['Ленты света танцуют вокруг тебя','Ribbons of light dance around you'], familybrand:['Вся семья в одежде вашего бренда','The whole family in your brand’s clothes'], witchwolf:['Старуха оказывается ведьмой-оборотнем','The old woman turns out to be a shapeshifter witch'], court:['Муж в суде ведёт себя как судья','In court, the husband acts like the judge'], roof:['Ночь, дождь и покаяние на крыше','Night, rain and repentance on the rooftop'], brothers:['Братья: сцена из семейной легенды','Brothers: a scene from a family legend'], creepydoll:['Кукла на чердаке открывает глаза','The attic doll opens her eyes'], onephoto:['Одно фото — новые образы','One photo — new looks']};
 /* 14.12: KY-названия — «ок» автора 14.12 */
@@ -2429,7 +2489,7 @@ function renderTplBox(){
   const b = $('tplBox'), x = TEMPLATES.find(z => z.id === S.tpl);
   $('ideaSec').classList.toggle('hidden', !!x); $('fmtSec').classList.toggle('hidden', !!x);
   document.querySelector('.back-l').classList.toggle('hidden', !!x);
-  $('createT').textContent = t(x ? 'create_t2' : 'create_t'); $('createS').textContent = t(x ? 'create_s2' : 'create_s');
+  $('createT').textContent = t(x ? 'create_t2' : 'create_t'); $('createS').textContent = t(x ? (x.photos.length ? 'create_s2' : 'create_s3') : 'create_s');
   $('photoLbl').textContent = x ? t('photos_roles') : t('l_photo'); $('photoOpt').classList.toggle('hidden', !!x);
   if (!x) { b.classList.add('hidden'); b.innerHTML = ''; S.custom = false; renderCustom(); return; }
   b.classList.remove('hidden');
@@ -2451,6 +2511,7 @@ function tplSnd(btn){ const v = btn.parentNode.querySelector('video'); if (!v) r
 // собранный промпт (в прототипе — упрощённый; настоящий промпт автора придёт с сервера)
 function buildPrompt(){
   const x = TEMPLATES.find(z => z.id === S.tpl); if (!x) return '';
+  if (x.story) return tplStory(x);
   const val = f => f.opts ? f.opts[S.vals[f.k]||0].en : (S.vals[f.k] || '');
   const lines = [`// ${t('proto_prompt')}`, `TEMPLATE: ${x.n.en}`];
   x.photos.forEach((ph,i) => lines.push(`@Image${i+1} — ${ph.l.en}${ph.opt?' (optional)':''}: STRICT IDENTITY reference, keep the exact face in every shot. No morphing.`));
@@ -2483,7 +2544,7 @@ function renderPhotos(){
     h += p ? `<div class="slot"><img src="${p}" alt=""><span class="rm" onclick="rmPhoto(${i},event)">×</span><span class="who">${esc(who)}</span></div>`
            : `<div class="slot" onclick="S.refTarget=0;$('file').click()"><span class="plus">+</span>${ph ? `<span style="color:#dfeaf0">${esc(who)}</span><span style="font-size:10px;color:${ph.opt?'var(--dim)':'var(--gold)'}">${esc(sub)}</span>` : (i===S.photos.length?esc(t('add_photo')):'')}</div>`;
   }
-  $('photos').innerHTML = h;
+  $('photos').innerHTML = h; $('photos').parentNode.classList.toggle('noph', !!(XN && !XN.photos.length));   // шаблон без фото: блок «Фото героев» не показываем
   faceOkShow();
 }
 // галочка согласия: видна, когда загружено хоть одно фото (герои или свои референсы)
@@ -2821,6 +2882,7 @@ function renderTpls(){
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
   const home = !q && S.cat === 'all';
   const list = TEMPLATES.filter(x => x.video && (tplVis(x) || draftOk()) && tplShown(x) && (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q) && !(home && trendIds.has(x.id)));
+  list.sort((a, b) => !!b.story - !!a.story);   // 22.12: новые мультики автора — первыми в общей сетке, остальной порядок прежний
   if ($('allT')) $('allT').textContent = t(home ? 'more_tpl' : 'tpl_t');
   const mt = id => { const i = MOTION_TOP.indexOf(id); return i < 0 ? 99 : i; }; list.sort((a, b) => mt(a.id) - mt(b.id));   // перенос движения — наверх
   $('tplCount').textContent = t('n_tpl',{n:list.length});
@@ -3302,7 +3364,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
   } catch (e) { fail(e); }
 }
 </script>
-<script src="live.js?v=bal5"></script>
+<script src="live.js?v=bal6"></script>
 <script>
 /* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */
 (function () {

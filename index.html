@@ -1296,6 +1296,10 @@ const WORKS = [
 const TOONS = [
   { n: 'sud', k: 'fun', cap: ['Суд', 'Сот', 'The court'] },
   { n: 'iskusstvo', k: 'mood', cap: ['Искусство', 'Искусство', 'Art'] },
+  { n: 'ozhivshaya', k: 'mood', tall: false, cap: ['Ожившая картина', 'Жанданган сүрөт', 'The painting came alive'] },
+  { n: 'panda', k: 'fun', cap: ['Привет из космоса', 'Космостон салам', 'Hello from space'] },
+  { n: 'lednaya', k: 'mood', cap: ['Ледяная стена', 'Муз дубал', 'The wall of ice'] },
+  { n: 'ogon', k: 'mood', cap: ['Объятие гасит ссору', 'Кучакташуу урушту өчүрөт', 'A hug puts out the fight'] },
   { n: 'doctor', k: 'family fun', cap: ['Дочка босса — маленький доктор', 'Бостун кызы — кичинекей доктур', 'The boss’s daughter, little doctor'] },
   { n: 'slowdance', k: 'mood', cap: ['Медленный танец', 'Жай бий', 'The slow dance'] },
   { n: 'copydad', k: 'family fun', cap: ['Маленькая копия папы', 'Атанын кичинекей көчүрмөсү', 'Daddy’s little copy'] },
@@ -1304,7 +1308,7 @@ const TOONS = [
   { n: 'makeup', k: 'family', cap: ['Папа и дочкин макияж', 'Ата жана кызынын макияжы', 'Dad and the makeup kit'] },
   { n: 'puppets', k: 'mood', cap: ['Театр марионеток', 'Куурчак театры', 'Marionette theatre'] },
   { n: 'ghost', k: 'fun mood', cap: ['Призрак не испугал', 'Арбак коркуткан жок', 'The ghost didn’t scare him'] }
-].map(x => ({ ...x, tall: true, video: 'previews/ar/' + x.n + '.mp4', poster: '/media/toons/' + x.n + '.jpg' }));
+].map(x => ({ tall: true, ...x, video: 'previews/ar/' + x.n + '.mp4', poster: '/media/toons/' + x.n + '.jpg' }));
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.__filmsPick = lang => { Films.mount(document.getElementById('films'), WORKS, lang); Toons.mount(document.getElementById('toons'), TOONS, lang); };   // названия и английские версии роликов — под язык сайта
