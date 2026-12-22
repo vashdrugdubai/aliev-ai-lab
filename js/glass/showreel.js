@@ -16,7 +16,7 @@
   v.addEventListener('timeupdate', function () { if (v.paused || !v.currentTime) return; v.classList.add('on'); if (pic) { pic.remove(); pic = null; } });
   function live() {
     v.classList.remove('on'); if (pic) return;
-    pic = new Image(); pic.className = 'sreel on'; pic.alt = ''; pic.src = base + '.webp?v=1'; box.insertBefore(pic, v);
+    pic = new Image(); pic.className = 'sreel on'; pic.alt = ''; pic.src = base + '.webp?v=2'; box.insertBefore(pic, v);
   }
   function go() {
     if (!want()) { v.pause(); return; }
