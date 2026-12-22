@@ -1002,7 +1002,7 @@ html,body{max-width:100%}
 .films p{color:#a1a1a6;font-size:14.5px;margin:.4rem auto 0;max-width:640px}
 .films a{display:inline-block;margin-top:.9rem;color:var(--acc,#5fe1e6);text-decoration:none;font-size:15px}
 </style>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass")</script><script src="/js/glass/coverflow.js?v=1"></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(/[?&]light\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=1"><script src="/js/glass/light.js?v=1" defer></script><script src="/js/glass/coverflow.js?v=1"></script>
 </head>
 <body>
 <div class="space"><canvas id="stars"></canvas></div>
@@ -3339,7 +3339,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
-<script src="/domovoy/domovoy.js?v=11" defer></script>
+<script src="/domovoy/domovoy.js?v=12" defer></script>
 <script>/* 19.12 (автор): Домовой не на кнопке «С нуля» — первый экран главной студии на телефоне */
 (function(){ var de = document.documentElement, hv = document.getElementById('v-home');
   function upd(){ var onHome = hv && hv.offsetParent !== null && getComputedStyle(hv).display !== 'none'; de.classList.toggle('dmv-away', !!(onHome && innerWidth <= 720 && scrollY < Math.max(260, innerHeight * .55))); }

@@ -372,7 +372,7 @@
   function unhide() { hidden = false; tab.style.display = 'none'; root.style.display = ''; try { localStorage.removeItem('dmv_hidden'); } catch (e) {} place(home()); idle(); }
   root.querySelector('.x').onclick = function (e) { e.stopPropagation(); hide(); };
   tab.onclick = unhide;
-  window.DOMOVOY = { run: function (a) { clear(); if (open) closeChat(); if (perchEl) unperch(true); act = 'idle'; a === 'stroll' ? stroll() : B[a](); }, stroll: stroll, perchCand: perchCand, B: B, walkTo: walkTo, idle: idle, click: click, home: home, show: unhide };
+  window.DOMOVOY = { chat: function () { open ? closeChat() : openChat(); }, run: function (a) { clear(); if (open) closeChat(); if (perchEl) unperch(true); act = 'idle'; a === 'stroll' ? stroll() : B[a](); }, stroll: stroll, perchCand: perchCand, B: B, walkTo: walkTo, idle: idle, click: click, home: home, show: unhide };
 
   // старт: выглядывает из-за правого края
   texts(); layout();
