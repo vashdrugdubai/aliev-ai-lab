@@ -55,3 +55,4 @@ html.light .fl-card{box-shadow:0 26px 50px -22px rgba(58,44,26,.42)}
   .fl-tabs button{min-height:44px;padding:0 17px;font-size:15px;gap:8px}.fl-tabs button[aria-pressed=true]{padding:0 20px}.fl-tabs svg{width:19px;height:19px}
 }
 @media (prefers-reduced-motion:reduce){.fl-stage,.fl-dots>div{transition:none}}
+@media (min-width:761px) and (max-width:1100px){.fl-full{font-size:14px;padding:0 16px;min-height:44px}.fl:not(.ph) .fl-card.is-on:not(.tall) .fl-in{right:210px}.fl-in b{font-size:calc(16px + 6px*var(--c,0))}.fl-card.long .fl-in b{font-size:calc(14px + 4px*var(--c,0))}}
