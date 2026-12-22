@@ -101,7 +101,7 @@
     d.querySelector('.gm-x').addEventListener('click', function () { d.close(); }); d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
     d.addEventListener('close', function () { v.pause(); v.removeAttribute('src'); v.load(); d.remove(); me.box = null; if (back && back.focus) back.focus({ preventScroll: true }); me.settle(); });
   };
-  window.ModelGallery = { mount: function (el, items, lang, o) {
+  window.ModelGallery = { brands: BR, mount: function (el, items, lang, o) {
     var f = el._fl, key = JSON.stringify(items); if (!f) { f = el._fl = new G(el, items); f.o = o; f.key = key; f.lang(lang); return f; }
     f.o = o; if (f.key === key) { f.lang(lang); return f; }   // цены или список моделей изменились (вход, язык): перерисовываем, центральная модель остаётся
     var was = f.n ? f.items[f.cur()].id : ''; f.key = key; f.all = items; f.l = lang; f.t = T[lang] || T.ru; if (f.kind && !items.some(function (x) { return x.kinds.indexOf(f.kind) >= 0; })) f.kind = '';
