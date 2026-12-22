@@ -182,13 +182,23 @@ html.light.wel-on .top .tab.on,html.light.wel-on .top .tab[aria-current]{backgro
 html.light.wel-on .top .logo svg *{stroke:#fff}
 @media (max-width:720px){html.light{--wtop:58px;--wbot:0px}
   html.light .welv,html.light .welv+.home-hero{--wh:max(540px,100svh)}
-  html.light .welv+.home-hero{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+  html.light .welv+.home-hero{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}html.light .welv+.home-hero .h-title{margin-bottom:6px!important}
   html.light.light.light .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.42) 0,rgba(0,0,0,.04) 16%,rgba(0,0,0,.1) 36%,rgba(0,0,0,.6) 58%,rgba(0,0,0,.5) 76%,rgba(0,0,0,0) 90%),linear-gradient(180deg,rgba(255,255,255,0) 76%,rgba(255,255,255,.6) 88%,#fff 96%)!important}
-  html.light .welv+.home-hero .searchrow{padding:10px;border-radius:22px;gap:8px!important}}
+  html.light .welv+.home-hero .searchrow{padding:8px;border-radius:22px;gap:6px!important;margin-top:10px!important}}
+/* EN на телефоне: видео стоит на месте, а заголовок и поиск ниже лица — первый экран длиннее на 84px (22.12, автор) */
+@media (max-width:720px){
+  html.light[lang=en] .welv,html.light[lang=en] .welv+.home-hero{--wh:calc(max(540px,100svh) + 84px)}
+  html.light[lang=en] .welv{background:#07080c!important;overflow:hidden}
+  html.light[lang=en] .welv video,html.light[lang=en] .welv .vimg{height:max(540px,100svh)!important;bottom:auto!important}
+  html.light.light.light[lang=en] .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.42) 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 48%,rgba(7,8,12,.62) 62%,#07080c 86%,rgba(7,8,12,0) 95%),linear-gradient(180deg,rgba(255,255,255,0) 82%,rgba(255,255,255,.6) 91%,#fff 97%)!important}
+}
 /* английское интро на ПК вертикальное: тоже на весь экран — ролик по центру крупно, лицо целиком, бока растворяются в тёмном; текст поверх, как в RU */
 @media (min-width:901px){
-  html.light .welv.wel-en-pc{--vw3:min(calc(var(--wh)*.98),66vw);background:#07080c!important}
-  html.light .welv.wel-en-pc video,html.light .welv.wel-en-pc .vimg{left:calc(50% - var(--vw3)/2)!important;right:auto!important;width:var(--vw3)!important;object-position:50% 12%!important}
+  html.light .welv.wel-en-pc{--vh1:max(560px,100vh);--wh:calc(var(--vh1)*1.13)!important;--vw3:min(calc(var(--vh1)*.83),66vw);background:#07080c!important}
+  html.light .welv.wel-en-pc video,html.light .welv.wel-en-pc .vimg{left:calc(50% - var(--vw3)/2)!important;right:auto!important;width:var(--vw3)!important;height:calc(var(--vw3)*1.7778)!important;top:calc(var(--vw3)*-.05)!important;object-position:50% 0!important}
+  html.light .welv.wel-en-pc{overflow:hidden}html.light .welv.wel-en-pc + .home-hero{--wh:calc(max(560px,100vh)*1.13);padding-bottom:calc(max(560px,100vh)*.05)!important}
+  html.light.light.light .welv.wel-en-pc::after{background:linear-gradient(180deg,rgba(0,0,0,.42) 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 66%,rgba(7,8,12,.7) 78%,rgba(7,8,12,.86) 90%,rgba(7,8,12,0) 97%),linear-gradient(180deg,rgba(255,255,255,0) 90%,rgba(255,255,255,.5) 95%,#fff 99.5%)!important}
+  html.light .welv.wel-en-pc + .home-hero .h-title{font-size:clamp(34px,4.2vw,68px)!important;margin-bottom:8px!important}html.light .welv.wel-en-pc + .home-hero .searchrow{margin-top:14px!important;padding:10px}
   html.light .welv.wel-en-pc::before{content:"";display:block!important;position:absolute;top:0;bottom:0;left:calc(50% - var(--vw3)/2 - 1px);width:calc(var(--vw3) + 2px);z-index:1;pointer-events:none;background:linear-gradient(90deg,#07080c 0,rgba(7,8,12,.72) 9%,rgba(7,8,12,0) 27%,rgba(7,8,12,0) 73%,rgba(7,8,12,.72) 91%,#07080c 100%)}
 }
 html.light .h-title .ai{color:var(--l-live);text-shadow:none}
