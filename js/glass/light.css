@@ -390,3 +390,13 @@ html.light .free-cta{margin-top:14px}
 }
 @media (max-width:760px) and (prefers-reduced-motion:reduce){html.light .stick{transition:none}}
 @media (min-width:761px) and (max-width:1200px) and (orientation:landscape),(min-width:901px) and (max-width:1200px){html.light .hero#top .hero-copy{padding-top:52px}}   /* плашка DDF не ложится на строку над заголовком */
+/* переключатель валют стоит над карточками тарифов */
+html.light #plans [data-cur-switch]{margin-top:26px}html.light #plans [data-cur-switch]+.pricing-grid{margin-top:34px}
+html.light #plans .lead a{color:var(--l-acc);text-decoration:underline;text-underline-offset:3px}html.light #plans a.pay-badge{text-decoration:none}
+.cur-seg b{overflow-wrap:break-word;line-height:1.15}
+@media (max-width:760px){html.light #plans [data-cur-switch]{margin-top:16px}html.light #plans [data-cur-switch]+.pricing-grid{margin-top:28px}}
+/* в узком окне шапка без подписи под логотипом, кнопки не сжимаются; кыргызские слова длиннее, им места нужно больше */
+html.light .nav-studio,html.light .nav-free,html.light .nav-login,html.light .nav-links.lt a{flex-shrink:0;white-space:nowrap}
+@media (max-width:1560px){html.light:lang(ky) .lg em{display:none}html.light:lang(ky) .nav-links.lt{gap:clamp(12px,1.5vw,30px)}}
+@media (max-width:1439px){html.light .lg em{display:none}}
+@media (max-width:1340px){html.light:lang(ky) .nav-free{display:none!important}}

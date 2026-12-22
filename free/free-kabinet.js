@@ -94,7 +94,7 @@
   function loadScript(src) { return new Promise(function (res, rej) { if (document.querySelector('script[src="' + src + '"]')) return res(); var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
   function ensureBuy() {
     if (window.AALBuy) return Promise.resolve();
-    return Promise.all([loadScript('/js/receipt.js?v=3').catch(function () {}), loadScript('/js/currency.js?v=1').catch(function () {}), loadScript('/buy.js?v=sales12')]).then(function () { if (!window.AALBuy) throw new Error('buy'); });
+    return Promise.all([loadScript('/js/receipt.js?v=3').catch(function () {}), loadScript('/js/currency.js?v=2').catch(function () {}), loadScript('/buy.js?v=sales13')]).then(function () { if (!window.AALBuy) throw new Error('buy'); });
   }
   function loadPlans() {
     if (window.__plans) return Promise.resolve(window.__plans);

@@ -1,7 +1,8 @@
 /* Валюты и оплата из других стран (решение автора 22.12).
    Цены тарифов хранятся только в сомах; здесь — показ в тенге, сумах, рублях и сомони по курсу дня с сервера студии (/course/fx).
    Способ оплаты страны виден, только когда в /dubai → «Тарифы» вписаны её реквизиты (сервер присылает список готовых стран).
-   Разметка: <div data-cur-switch> под .pricing-grid, <div data-pay-badges> в «Способах оплаты», <span data-pay-faq> в ответе «Как оплатить курс?». */
+   Выбрана страна без реквизитов — подзаголовок, способ оплаты и кнопки тарифов честно ведут в WhatsApp («оплата по запросу»).
+   Разметка: <div data-cur-switch> над .pricing-grid, <p data-pay-lead> — подзаголовок тарифов, <… data-pay-note> — как проходит оплата, <div data-pay-badges> в «Способах оплаты», <span data-pay-faq> в ответе «Как оплатить курс?». */
 (function () {
   if (window.AALCur) return;
   var API = 'https://api.alievai.com';
@@ -11,17 +12,20 @@
       land: { KG: 'Кыргызстан', KZ: 'Казахстан', UZ: 'Узбекистан', RU: 'Россия', TJ: 'Таджикистан' },
       how: { KG: 'MBank', KZ: 'Kaspi на MBank', UZ: 'Universal Bank на MBank', RU: 'перевод на банк «Компаньон»', TJ: 'перевод на Visa MBank по номеру карты' },
       label: 'Валюта цен', today: 'Курс на сегодня, оплата по реквизитам вашей страны', old: 'Курс на {d}, оплата по реквизитам вашей страны', wait: 'Загружаем курс…', fail: 'Курс сейчас недоступен. Цены показаны в сомах.',
-      ask: 'Способ оплаты для этой страны пока по запросу:', wa: 'напишите в WhatsApp', faq: 'Способы оплаты по странам:', other: 'Если вашей страны нет в списке, напишите в WhatsApp, подберём удобный способ.', msg: 'Здравствуйте! Хочу оплатить курс ALIEV AI LAB. Страна: ', multi: 'Оплачиваешь через MBank по QR или по реквизитам своей страны.' },
-    ky: { name: { KGS: 'сом', KZT: 'теңге', UZS: 'сум', RUB: 'рубль', TJS: 'сомони' }, unit: { KGS: 'сом', KZT: '₸', UZS: 'сум', RUB: '₽', TJS: 'сомони' }, pl: { KGS: 'сом', KZT: 'теңге', UZS: 'сум', RUB: 'рубль', TJS: 'сомони' },
+      ask: 'оплата по запросу в WhatsApp', wa: 'Написать в WhatsApp', todayAsk: 'Курс на сегодня, оплата по запросу в WhatsApp', oldAsk: 'Курс на {d}, оплата по запросу в WhatsApp', once: 'Единоразовая оплата, без подписки.', flow: 'Идёт набор первого потока.', buy: 'Купить →',
+      noteAsk: 'Реквизитов для этой страны на сайте пока нет. Напишите в WhatsApp, и мы подскажем, как оплатить.', noteReady: 'Нажмите «Купить» и выберите свою страну: реквизиты и сумма появятся в окне оплаты. После перевода нажмите «Я оплатил». Мы проверяем платёж вручную, обычно до часа, с 9:00 до 22:00.', plan: 'Тариф: ', faq: 'Способы оплаты по странам:', other: 'Если вашей страны нет в списке, напишите в WhatsApp, подберём удобный способ.', msg: 'Здравствуйте! Хочу оплатить курс ALIEV AI LAB. Страна: ', multi: 'Оплачиваешь через MBank по QR или по реквизитам своей страны.' },
+    ky: { name: { KGS: 'сом', KZT: 'теңге', UZS: 'сум', RUB: 'орус рубли', TJS: 'сомони' }, unit: { KGS: 'сом', KZT: '₸', UZS: 'сум', RUB: '₽', TJS: 'сомони' }, pl: { KGS: 'сом', KZT: 'теңге', UZS: 'сум', RUB: 'орус рубли', TJS: 'сомони' },
       land: { KG: 'Кыргызстан', KZ: 'Казакстан', UZ: 'Өзбекстан', RU: 'Россия', TJ: 'Тажикстан' },
       how: { KG: 'MBank', KZ: 'Kaspi’ден MBank’ка', UZ: 'Universal Bank’тан MBank’ка', RU: '«Компаньон» банкына которуу', TJ: 'карта номери боюнча Visa MBank’ка которуу' },
       label: 'Баалардын валютасы', today: 'Бүгүнкү курс, төлөм өлкөңүздүн реквизиттери боюнча', old: '{d} күнкү курс, төлөм өлкөңүздүн реквизиттери боюнча', wait: 'Курс жүктөлүүдө…', fail: 'Курс азыр жеткиликсиз. Баалар сом менен көрсөтүлдү.',
-      ask: 'Бул өлкө үчүн төлөм ыкмасы азырынча суроо боюнча:', wa: 'WhatsApp’ка жазыңыз', faq: 'Өлкөлөр боюнча төлөм ыкмалары:', other: 'Өлкөңүз тизмеде жок болсо, WhatsApp’ка жазыңыз, ыңгайлуу жолун табабыз.', msg: 'Саламатсызбы! ALIEV AI LAB курсуна төлөгүм келет. Өлкө: ', multi: 'MBank аркылуу QR менен же өз өлкөңдүн реквизиттери боюнча төлөйсүң.' },
+      ask: 'төлөм WhatsApp аркылуу, суроо боюнча', wa: 'WhatsApp’ка жазуу', todayAsk: 'Бүгүнкү курс, төлөм WhatsApp аркылуу, суроо боюнча', oldAsk: '{d} күнкү курс, төлөм WhatsApp аркылуу, суроо боюнча', once: 'Бир жолку төлөм, жазылуусуз.', flow: 'Биринчи агымга кабыл алуу жүрүүдө.', buy: 'Сатып алуу →',
+      noteAsk: 'Бул өлкө үчүн реквизиттер сайтта азырынча жок. WhatsApp’ка жазыңыз, кантип төлөөнү айтып беребиз.', noteReady: '«Сатып алуу» баскычын басып, өлкөңүздү тандаңыз: реквизиттер жана сумма төлөм терезесинде чыгат. Которгондон кийин «Төлөдүм» баскычын басыңыз. Төлөмдү кол менен текшеребиз, адатта бир саатка чейин, 9:00дөн 22:00гө чейин.', plan: 'Тариф: ', faq: 'Өлкөлөр боюнча төлөм ыкмалары:', other: 'Өлкөңүз тизмеде жок болсо, WhatsApp’ка жазыңыз, ыңгайлуу жолун табабыз.', msg: 'Саламатсызбы! ALIEV AI LAB курсуна төлөгүм келет. Өлкө: ', multi: 'MBank аркылуу QR менен же өз өлкөңдүн реквизиттери боюнча төлөйсүң.' },
     en: { name: { KGS: 'som', KZT: 'tenge', UZS: 'soum', RUB: 'ruble', TJS: 'somoni' }, unit: { KGS: 'KGS', KZT: 'KZT', UZS: 'UZS', RUB: 'RUB', TJS: 'TJS' }, pl: { KGS: 'KGS', KZT: 'KZT', UZS: 'UZS', RUB: 'RUB', TJS: 'TJS' },
       land: { KG: 'Kyrgyzstan', KZ: 'Kazakhstan', UZ: 'Uzbekistan', RU: 'Russia', TJ: 'Tajikistan' },
       how: { KG: 'MBank', KZ: 'Kaspi to MBank', UZ: 'Universal Bank to MBank', RU: 'transfer to Kompanion Bank', TJ: 'transfer to a Visa MBank card by card number' },
       label: 'Price currency', today: 'Today’s rate, payment to the details for your country', old: 'Rate of {d}, payment to the details for your country', wait: 'Loading the rate…', fail: 'The rate is unavailable right now. Prices are shown in KGS.',
-      ask: 'Payment from this country is on request for now:', wa: 'message us on WhatsApp', faq: 'Payment methods by country:', other: 'If your country is not listed, message us on WhatsApp and we will find a convenient way.', msg: 'Hello! I would like to pay for the ALIEV AI LAB course. Country: ', multi: 'You pay via MBank by QR or using the details for your country.' }
+      ask: 'payment on request via WhatsApp', wa: 'Message us on WhatsApp', todayAsk: 'Today’s rate, payment on request via WhatsApp', oldAsk: 'Rate of {d}, payment on request via WhatsApp', once: 'One-time payment, no subscription.', flow: 'Enrolment for the first cohort is open.', buy: 'Buy →',
+      noteAsk: 'There are no payment details for this country on the site yet. Message us on WhatsApp and we will tell you how to pay.', noteReady: 'Press “Buy” and choose your country: the details and the amount appear in the payment window. After the transfer press “I have paid”. We check payments by hand, usually within an hour, 9:00–22:00.', plan: 'Plan: ', faq: 'Payment methods by country:', other: 'If your country is not listed, message us on WhatsApp and we will find a convenient way.', msg: 'Hello! I would like to pay for the ALIEV AI LAB course. Country: ', multi: 'You pay via MBank by QR or using the details for your country.' }
   };
   var cur = 'KGS', fx = null, methods = {}, state = 'wait', req = null;
   function lang() { var l = ''; try { l = localStorage.getItem('lang') || ''; } catch (e) {} return T[l] ? l : 'ru'; }
@@ -31,9 +35,10 @@
   function conv(kgs, code) { var r = fx && fx.rates && fx.rates[code], s = CUR[code].step; return code === 'KGS' ? kgs : r ? Math.round(kgs * r / s) * s : null; }
   function fmt(n, code) { return num(n) + ' ' + t().unit[code]; }
   function how(c) { return (methods[c] && methods[c].bank) || t().how[c]; }
-  function waUrl(c) { return 'https://wa.me/971589300286?text=' + encodeURIComponent(t().msg + t().land[c]); }
+  function waUrl(c, plan) { return 'https://wa.me/971589300286?text=' + encodeURIComponent(t().msg + t().land[c] + (plan ? '. ' + t().plan + plan : '')); }
+  function ask() { return cur !== 'KGS' && !methods[CUR[cur].c]; }   // у выбранной страны ещё нет реквизитов в /dubai
   // «сегодня» — курс вышел сегодня или вчера (источник обновляется раз в сутки), иначе честно показываем дату
-  function note() { if (!fx) return ''; var age = Date.now() - Date.parse(fx.date + 'T00:00:00Z'); return age < 48 * 3600e3 ? t().today : t().old.replace('{d}', fx.date.split('-').reverse().join('.')); }
+  function note() { if (!fx) return ''; var age = Date.now() - Date.parse(fx.date + 'T00:00:00Z'); var x = t(), a = ask(); return age < 48 * 3600e3 ? (a ? x.todayAsk : x.today) : (a ? x.oldAsk : x.old).replace('{d}', fx.date.split('-').reverse().join('.')); }
   function load() {
     if (fx) return Promise.resolve(true);
     if (!req) req = fetch(API + '/course/fx').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
@@ -65,32 +70,46 @@
       if (cur !== 'KGS') {
         if (!fx) h = '<p>' + (state === 'fail' ? x.fail : x.wait) + '</p>';
         else {
-          h = '<ul>' + [].map.call(document.querySelectorAll('#plans .plan-card[data-plan]'), function (card) { return '<li><span>' + esc(card.querySelector('.plan-name').textContent) + '</span><b>' + fmt(conv(kgsOf(card), cur), cur) + '</b></li>'; }).join('') + '</ul><p class="cur-m">' + esc(note()) + '</p>';
-          var c = CUR[cur].c; h += methods[c] ? '<p>' + esc(x.land[c] + ': ' + how(c)) + '</p>' : '<p>' + x.ask + ' <a href="' + waUrl(c) + '" target="_blank" rel="noopener">' + x.wa + '</a></p>';
+          // список цен нужен, только если переключатель стоит ниже карточек
+          var g = document.querySelector('#plans .pricing-grid'), below = g && (g.compareDocumentPosition(box) & 4);
+          if (below) h = '<ul>' + [].map.call(document.querySelectorAll('#plans .plan-card[data-plan]'), function (card) { return '<li><span>' + esc(card.querySelector('.plan-name').textContent) + '</span><b>' + fmt(conv(kgsOf(card), cur), cur) + '</b></li>'; }).join('') + '</ul><p class="cur-m">' + esc(note()) + '</p>';
+          if (!document.querySelector('[data-pay-lead]')) h += '<p>' + where() + '</p>';
         }
       }
       box.lastChild.innerHTML = h;
     });
   }
+  // «Казахстан: Kaspi на MBank» или «Казахстан: оплата по запросу в WhatsApp» (ссылкой)
+  function where() { var c = CUR[cur].c, x = t(); return esc(x.land[c]) + ': ' + (ask() ? '<a href="' + esc(waUrl(c)) + '" target="_blank" rel="noopener">' + x.ask + '</a>' : esc(how(c))) + '.'; }
+  // подзаголовок и порядок оплаты: для сома — тексты страницы, для других стран — свои
+  function swap(sel, html) {
+    document.querySelectorAll(sel).forEach(function (e) { var o = e.nextElementSibling; if (!o || !o.hasAttribute('data-pay-alt')) { if (!html) return; o = e.cloneNode(false); o.removeAttribute(sel.slice(1, -1)); o.setAttribute('data-pay-alt', ''); o.classList.remove('rv'); e.insertAdjacentElement('afterend', o); }
+      e.hidden = !!html; o.hidden = !html; o.innerHTML = html || ''; });
+  }
   function drawPay() {
     var x = t(), ready = ['KZ', 'UZ', 'RU', 'TJ'].filter(function (c) { return methods[c]; }), code = {}; Object.keys(CUR).forEach(function (k) { code[CUR[k].c] = k; });
     var line = function (c) { return x.land[c] + ': ' + how(c) + ', ' + x.pl[code[c]]; };
     document.querySelectorAll('[data-pay-badges]').forEach(function (b) {
-      b.innerHTML = ready.map(function (c) { return '<button type="button" class="pay-badge" data-pay-c="' + c + '">' + esc(line(c)) + '</button>'; }).join('');
+      var c = CUR[cur].c;
+      b.innerHTML = cur === 'KGS' ? '' : ask() ? '<a class="pay-badge" href="' + esc(waUrl(c)) + '" target="_blank" rel="noopener"><span>' + esc(x.land[c] + ': ' + x.ask) + '</span></a>' : '<button type="button" class="pay-badge" data-pay-c="' + c + '"><span>' + esc(line(c)) + '</span><em>' + x.buy + '</em></button>';
     });
-    document.querySelectorAll('[data-pay-kg]').forEach(function (b) { b.textContent = line('KG'); });
+    document.querySelectorAll('[data-pay-kg]').forEach(function (b) { b.textContent = line('KG'); b.parentNode.hidden = cur !== 'KGS'; });
+    swap('[data-pay-lead]', cur === 'KGS' ? '' : x.once + ' ' + where() + ' ' + x.flow);
+    swap('[data-pay-note]', cur === 'KGS' ? '' : esc(ask() ? x.noteAsk : x.noteReady));
+    document.querySelectorAll('.after-pay').forEach(function (e) { e.hidden = ask(); });
     document.querySelectorAll('[data-pay-faq]').forEach(function (b) {
       b.innerHTML = '<span class="pf-t">' + x.faq + '</span>' + ['KG'].concat(ready).map(function (c) { return '<span class="pf-l">' + esc(line(c)) + '</span>'; }).join('') + '<span class="pf-o">' + x.other + '</span>';
     });
     if (ready.length) document.querySelectorAll('[data-i18n="after_1"],[data-i="after_1"]').forEach(function (e) { e.textContent = x.multi; });
   }
-  function draw() { prices(); drawSwitch(); drawPay(); }
+  function draw() { prices(); drawSwitch(); drawPay(); if (window.AALBuy) window.AALBuy.wire(); }
   function set(code) {
     if (!CUR[code]) return; cur = code; if (window.aalTrack) window.aalTrack('currency_switch', { currency: code });
     if (!fx && code !== 'KGS') state = 'wait'; draw();
     if (!fx && code !== 'KGS') load().then(draw);
   }
   var css = '[data-cur-switch]{margin:28px auto 0;max-width:560px;text-align:center}'
+    + '[data-cur-switch]+.pricing-grid{margin-top:28px}'
     + '.cur-seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;border-radius:18px;background:rgba(14,20,28,.82);border:1px solid rgba(255,255,255,.12)}'
     + '.cur-seg button{min-height:48px;padding:6px 2px;border:0;border-radius:14px;background:none;color:#a1a1a6;font:inherit;cursor:pointer;line-height:1.2;transition:background .2s,color .2s}'
     + '.cur-seg b{display:block;font-size:15px;font-weight:600}.cur-seg small{display:block;font-size:11px;opacity:.75;margin-top:1px}'
@@ -99,8 +118,8 @@
     + '.cur-sum li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px;color:#d2d2d7;text-align:left}.cur-sum li b{color:#fff;white-space:nowrap}.cur-sum .cur-m{display:none}'
     + '.cur-note{font-size:12.5px;line-height:1.4;color:#a1a1a6;margin-top:4px}'
     + '[data-pay-badges]{display:contents}[data-pay-faq]{display:block;margin-top:10px}[data-pay-faq]>span{display:block}[data-pay-faq] .pf-l{padding-left:14px;position:relative;margin-top:4px}[data-pay-faq] .pf-l::before{content:"";position:absolute;left:0;top:.65em;width:5px;height:5px;border-radius:50%;background:#5fe1e6}[data-pay-faq] .pf-o{margin-top:8px}'
-    + '@media(max-width:960px){.cur-sum ul,.cur-sum .cur-m{display:block}}@media(max-width:480px){.cur-seg b{font-size:13.5px}#plans .pay-badge{white-space:normal}}';
-  window.AALCur = { get: function () { return cur; }, set: set, load: load, conv: conv, fmt: fmt, how: how, note: note, waUrl: waUrl, CUR: CUR,
+    + '#plans [hidden]{display:none!important}@media(max-width:960px){.cur-sum ul,.cur-sum .cur-m{display:block}}@media(max-width:480px){.cur-seg b{font-size:13.5px}#plans .pay-badge{white-space:normal}}';
+  window.AALCur = { get: function () { return cur; }, set: set, load: load, conv: conv, fmt: fmt, how: how, note: note, waUrl: waUrl, ask: ask, waText: function () { return t().wa; }, CUR: CUR,
     country: function () { return CUR[cur].c; }, codeOf: function (c) { return Object.keys(CUR).filter(function (k) { return CUR[k].c === c; })[0]; }, ready: function () { return Object.keys(methods); }, multi: function () { return t().multi; }, land: function (c) { return t().land[c]; }, name: function (k) { return t().name[k]; } };
   function init() {
     if (!document.querySelector('[data-cur-switch]')) return;
