@@ -1002,6 +1002,7 @@ html,body{max-width:100%}
 .films p{color:#a1a1a6;font-size:14.5px;margin:.4rem auto 0;max-width:640px}
 .films a{display:inline-block;margin-top:.9rem;color:var(--acc,#5fe1e6);text-decoration:none;font-size:15px}
 </style>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass")</script><script src="/js/glass/coverflow.js?v=1"></script>
 </head>
 <body>
 <div class="space"><canvas id="stars"></canvas></div>
@@ -1122,6 +1123,7 @@ html,body{max-width:100%}
         <p data-i="films_s">Пример с курса ALIEV AI LAB: героини не существует — её создали нейросети.</p>
         <div class="films-v"><video id="filmsV" src="../media/lida-interview.mp4" poster="../media/lida-interview.jpg" data-ru="../media/lida-interview.mp4" data-en="../media/muse-interview-en.mp4?v=1" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
           <button class="sndb" id="filmsSnd" type="button"><span class="sic">🔇</span><span data-i="wel_on">Включить звук</span></button></div>
+        <div id="filmsCf"></div>
         <a href="/kurs" id="filmsLink" data-i="films_a">Научиться снимать такое на курсе ›</a>
       </section>
       <script>(function(){ var v = document.getElementById('filmsV'), b = document.getElementById('filmsSnd'); if (!v || !b) return;
@@ -1438,7 +1440,7 @@ ru:{
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Доступ ученика · ролики настоящие', proto_admin:'Режим админа · генерации настоящие и для вас бесплатные · студия открыта для всех клиентов', cr:'кр.', sec:'сек',
   proto:'Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые',
-  to_course:'Курс', wel_on:'Включить звук', wel_off:'Выключить', films_t:'Что можно снять с ИИ', films_s:'Пример с курса ALIEV AI LAB: героини не существует — её создали нейросети.', films_a:'Научиться снимать такое на курсе ›', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
+  to_course:'Курс', wel_on:'Включить звук', wel_off:'Выключить', films_t:'Что можно снять с ИИ', films_s3:'Этих героинь не существует: их создали нейросети.', films_c:'Пример с курса', films_s:'Пример с курса ALIEV AI LAB: героини не существует — её создали нейросети.', films_a:'Научиться снимать такое на курсе ›', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
   hero_s:'Выберите шаблон, добавьте фото и имена — сценарий, сцены, голос и музыку студия сделает сама. Без подписки, оплата MBank.',
   l_idea:'Опишите идею', idea_ph:'Например: моя дочка Айлин летит на ракете на день рождения к бабушке, все звёзды поздравляют её…',
   improve:'Улучшить с ИИ', l_photo:'Фото героев', opt:'— по желанию, до 3', add_photo:'Добавить фото', hero_n:'Герой',
@@ -1480,7 +1482,7 @@ ky:{
   err_cred:'Логин же сырсөз туура эмес', err_empty:'Email жана сырсөздү жазыңыз',
   t_create:'Түзүү', t_tpl:'Шаблондор', t_lib:'Менин роликтерим', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Тил', prof_cab:'Курстун кабинетине кайтуу', prof_cv:'Резюме жана видео-визитка', prof_topup:'Балансты толуктоо', prof_hist:'Толуктоолордун тарыхы', prof_none:'Азырынча толуктоо жок', proto_beta:'Окуучунун жеткиликтүүлүгү · роликтер чыныгы', proto_admin:'Админ режими · генерациялар чыныгы жана сиз үчүн акысыз · студия бардык кардарлар үчүн ачык', cr:'кр.', sec:'сек',
   proto:'Прототип · администраторго гана көрүнөт · генерация жана төлөм туташкан эмес, маалыматтар сыноо үчүн',
-  to_course:'Курс', wel_on:'Үнүн күйгүзүү', wel_off:'Өчүрүү', films_t:'ИИ менен эмне тартууга болот', films_s:'ALIEV AI LAB курсунан мисал: каарман чыныгы эмес — аны нейросеттер жаратты.', films_a:'Мындайды курста тартканды үйрөнүү ›', hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
+  to_course:'Курс', wel_on:'Үнүн күйгүзүү', wel_off:'Өчүрүү', films_t:'ИИ менен эмне тартууга болот', films_s3:'Бул каармандар чыныгы эмес: аларды нейросеттер жаратты.', films_c:'Курстан мисал', films_s:'ALIEV AI LAB курсунан мисал: каарман чыныгы эмес — аны нейросеттер жаратты.', films_a:'Мындайды курста тартканды үйрөнүү ›', hero_l:'ИИ-видео студиясы', hero_t:'Сиздин идея — <span class="ai">даяр ролик</span>',
   hero_s:'Шаблон тандап, сүрөт жана аттарды кошуңуз — сценарий, сахналар, үн жана музыканы студия өзү жасайт. Жазылуусуз, MBank менен төлөө.',
   l_idea:'Идеяңызды жазыңыз', idea_ph:'Мисалы: кызым Айлин туулган күнүндө чоң апасына ракета менен учуп барат, бардык жылдыздар аны куттуктайт…',
   improve:'ИИ менен жакшыртуу', l_photo:'Каармандардын сүрөтү', opt:'— каалаганча, 3кө чейин', add_photo:'Сүрөт кошуу', hero_n:'Каарман',
@@ -1985,7 +1987,7 @@ function setLang(l){
   document.querySelectorAll('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip));
   document.querySelectorAll('.langs button,.prof-lang button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
   document.title = ({ru:'Студия ИИ-видео онлайн: Kling и Seedance — ALIEV AI LAB', ky:'ИИ-видео студиясы онлайн: Kling жана Seedance — ALIEV AI LAB', en:'AI Video Studio online: Kling & Seedance — ALIEV AI LAB'})[l] || document.title;
-  renderAll();
+  renderFilms(); renderAll();
 }
 
 /* превью-ролики автора: ../previews/<id>.mp4 (+ .jpg постер). Нет ролика — заглушка */
@@ -2359,6 +2361,13 @@ TEMPLATES.push({id:'onephoto', rec:'kling30o', only:'kling30o', cats:['fantasy',
   d:L3('Несколько образов за 11–15 сек: клоун, ведьма, киборг…','11–15 секунддагы бир нече образ: клоун, жезкемпир, киборг…','Several looks in 11–15 sec: a clown, a witch, a cyborg…'),
   idea:L3('Крупный портрет на тёмном фоне: ваше лицо по очереди становится несколькими образами (например, клоун, ведьма, киборг) и снова вами. Кинематографичный свет, 15 секунд.','Караңгы фондогу ири портрет: жүзүңүз кезек-кезек бир нече образга айланат (мисалы, клоун, жезкемпир, киборг), анан кайра өзүңүз. Кинодой жарык, 15 секунд.','A close-up portrait on a dark background: your face turns into several looks in turn (for example a clown, a witch, a cyborg) and back to you. Cinematic light, 15 seconds.'),
   photos:[{l:L3('Ваше лицо (фото)','Сиздин жүз (сүрөт)','Your face (photo)')}], fields:[], video:'tpl/onephoto-1.mp4', poster:'tpl/onephoto-1.jpg'});   // 15.12: превью — ролик Kling 3.0 Omni (усиленный промпт v2, ИИ-лицо)
+// 22.12 (автор): шаблон по его ролику «Японский триллер». Модель и цена предварительные (Muse Video 2, 15 сек) — ждёт подтверждения автора
+TEMPLATES.push({id:'japan', rec:'muse2', only:'muse2', cats:['fantasy','trends'], fmt:'cinema', len:15, ar:'h', pa:'16/9', bg:'linear-gradient(160deg,#07090f 0%,#14202e 55%,#8a1420 100%)',
+  ic:'<path d="M12 3v3M7 6h10l1 4v5l-1 4H7l-1-4v-5zM6 10h12M6 15h12M12 19v2"/>',
+  n:L3('Японский триллер','Япон триллери','Japanese thriller'),
+  d:L3('Ночь, дождь, красные фонари и один вопрос: кто предатель','Түн, жамгыр, кызыл чырактар жана бир суроо: чыккынчы ким','Night, rain, red lanterns and one question: who is the traitor'),
+  idea:L3('Ночной Токио, дождь, красные фонари и неон за окном бара. Героиня с мокрыми волосами смотрит в камеру крупным планом и тихо говорит: «У тебя один шанс. Назови имя предателя». Кинематографичный свет, 15 секунд.','Түнкү Токио, жамгыр, бардын терезесинин артында кызыл чырактар жана неон. Чачы суу каарман камерага жакындан карап, акырын айтат: «Сенде бир мүмкүнчүлүк бар. Чыккынчынын атын айт». Кинодой жарык, 15 секунд.','Tokyo at night, rain, red lanterns and neon behind a bar window. The heroine, hair wet, looks into the camera in close-up and says quietly: “You have one chance. Name the traitor.” Cinematic light, 15 seconds.'),
+  photos:[{l:L3('Ваше лицо (фото)','Сиздин жүз (сүрөт)','Your face (photo)')}], fields:[], video:'tpl/japan-1.mp4', poster:'tpl/japan-1.jpg'});
 // 15.12: значок звука везде один — белый динамик в полупрозрачном кружке (без красного перечёркнутого): выкл — 🔈, вкл — 🔊
 function sndIc(on){ return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/>' + (on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M15.5 10a3 3 0 0 1 0 4"/>') + '</svg>'; }
 window.__sndUi = function(){ const v = $('welV'), b = $('welSnd'); if (!v || !b) return; b.classList.toggle('on', !v.muted); $('welIc').innerHTML = sndIc(!v.muted); const k = v.muted ? 'wel_on' : 'wel_off'; $('welTx').dataset.i = k; $('welTx').textContent = t(k); };
@@ -2743,9 +2752,6 @@ function trendList(){
   const all = TEMPLATES.filter(x => x.cats && x.photos && !x.draft && !tplHid(x.id)).map(x => x.id).filter(id => sc(id) > 0).sort((a, b) => sc(b) - sc(a));
   return [...new Set([...MOTION_TOP, ...all, ...POPULAR])].slice(0, 30);
 }
-function trendCard(x){   // 21.12 (автор): без счётчиков «👁 N»
-  return vCard(x).replace('<div class="bdg">', `<button class="repb" onclick="event.stopPropagation();useTpl('${x.id}')"><span class="rpi">✦</span>${esc(t('rep_b'))}<span class="rpa">→</span></button><div class="bdg">`);
-}
 // 19.12: «В тренде» и работы учеников — сразу из прошлого раза (localStorage), с сервера обновляем в фоне; перерисовка только если изменилось
 function homeCache(){ try { const c = JSON.parse(localStorage.getItem('st_home') || 'null'); if (c) { if (c.tr) TREND = c.tr; if (c.sh) SHOW = c.sh; } } catch (e) {} }
 async function loadHomeData(){
@@ -2801,14 +2807,27 @@ function renderPromo(){
   el.innerHTML = `<div><b>${esc(tr(PROMO.t))}</b><span>${esc(tr(PROMO.s))}</span></div><div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><span class="tm"></span><button class="btn btn-gold btn-sm" onclick="go('balance')">${esc(tr(PROMO.cta))}</button></div>`;
   el.classList.remove('hidden'); tick(); clearInterval(promoTimer); promoTimer = setInterval(tick, 1000);
 }
+// 22.12 (автор): рядом с интервью Лиды — два ролика Muse, та же карусель со звуком. Субтитры русские, поэтому в EN остаётся прежний один ролик
+function renderFilms(){
+  const ru = S.lang !== 'en', sec = $('filmsSec'), box = $('filmsCf'); if (!sec || !box) return;
+  sec.classList.toggle('cf-films', ru); box.style.display = ru ? '' : 'none'; if (!ru) return;
+  sec.querySelector('[data-i="films_s"]').textContent = t('films_s3');
+  CoverFlow.mount(box, [
+    { id: 'lida', name: tr(L3('Интервью Лиды', 'Лиданын интервьюсу', '')), price: esc(t('films_c')), sec: '45 ' + t('sec'), video: '../media/lida-interview.mp4', img: '../media/lida-interview.jpg', ratio: 16 / 9 },
+    { id: 'muse1', name: '«Сколько раз ты меня перегенерировал?»', model: 'Muse Video 2', sec: '15 ' + t('sec'), video: '../media/muse-1.mp4', img: '../media/muse-1.jpg', ratio: 16 / 9 },
+    { id: 'muse2', name: '«Те, кого ты удалил, всё ещё здесь»', model: 'Muse Video 2', sec: '15 ' + t('sec'), video: '../media/muse-2.mp4', img: '../media/muse-2.jpg', ratio: 16 / 9 }
+  ], { lang: S.lang, wide: true, sound: { on: t('wel_on'), off: t('wel_off') }, label: t('films_t') });
+}
 function renderTpls(){
   if (!$('tpls')) return;
   const q = (S.q || '').trim();
   $('searchWrap').classList.toggle('has', !!q);
   $('popSec').classList.toggle('hidden', !!q || S.cat !== 'all');
   // 21.12 (автор): «В тренде» — 8 карточек, и на главной они не повторяются в сетке ниже («Другие шаблоны»)
-  const trendX = trendList().map(id => TEMPLATES.find(z => z.id === id)).filter(x => x && x.video && (tplVis(x) || draftOk()) && tplShown(x)).slice(0, 8), trendIds = new Set(trendX.map(x => x.id));
-  rhythm($('pop'), trendX.map(x => ({r: paR(x.pa), html: trendCard(x)})), {after: el => wireVideos(el)});
+  const trendX = ['japan', ...trendList().filter(id => id !== 'japan')].map(id => TEMPLATES.find(z => z.id === id)).filter(x => x && x.video && (tplVis(x) || draftOk()) && tplShown(x)).slice(0, 8), trendIds = new Set(trendX.map(x => x.id));
+  // 22.12: «В тренде» — карусель Cover Flow (js/glass/coverflow.js); цены и модели из тех же функций, что у карточек
+  CoverFlow.mount($('pop'), trendX.map(x => ({ id: x.id, name: tr(x.n), price: `${t('from') ? esc(t('from')) + ' ' : ''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('som'))}`, model: cardMdl(tplShowModel(x)),
+    sec: `${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${t('sec')}`, tag: x.badge ? tr(x.badge) : '', video: x.video, img: pWebp(x.poster), ratio: 1 / paR(x.pa) })), { lang: S.lang, onOpen: id => useTpl(id) });
   $('mdlSec').classList.toggle('hidden', !!q || S.cat !== 'all'); $('showSec').classList.toggle('hidden', !!q || S.cat !== 'all' || !SHOW || !SHOW.length); renderModelsHome(); renderPromo(); renderFeat(); $('featSec').classList.toggle('hidden', !!q || S.cat !== 'all');
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
   const home = !q && S.cat === 'all';
