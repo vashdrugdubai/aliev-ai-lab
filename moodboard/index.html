@@ -6,8 +6,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- SEO -->
-<title>Мудборд Midjourney: 100 кадров с промптами — ALIEV AI LAB</title>
-<meta name="description" content="100 кадров из Midjourney с промптами для ИИ-видео: идеи для героев, сцен и стиля. Промпты открываются после бесплатного входа. Мудборд курса нейросетей ALIEV AI LAB.">
+<title>Мудборд Midjourney: кадры с промптами — ALIEV AI LAB</title>
+<meta name="description" content="Кадры из Midjourney с промптами для ИИ-видео: идеи для героев, сцен и стиля. Промпты открываются после бесплатного входа. Мудборд курса нейросетей ALIEV AI LAB.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://alievai.com/moodboard/">
 <link rel="alternate" hreflang="ru" href="https://alievai.com/moodboard/">
@@ -18,7 +18,7 @@
 <meta property="og:site_name" content="ALIEV AI LAB">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:url" content="https://alievai.com/moodboard/">
-<meta property="og:title" content="Мудборд Midjourney — 100 кадров с промптами">
+<meta property="og:title" content="Мудборд Midjourney — кадры с промптами">
 <meta property="og:description" content="Идеи для героев, сцен и стиля ваших ИИ-роликов. Kling, Seedance, Midjourney.">
 <meta property="og:image" content="https://alievai.com/og/moodboard.jpg">
 <meta property="og:image:secure_url" content="https://alievai.com/og/moodboard.jpg">
@@ -27,7 +27,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Мудборд Midjourney ALIEV AI LAB">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Мудборд Midjourney — 100 кадров с промптами">
+<meta name="twitter:title" content="Мудборд Midjourney — кадры с промптами">
 <meta name="twitter:description" content="Идеи для героев, сцен и стиля ваших ИИ-роликов. Kling, Seedance, Midjourney.">
 <meta name="twitter:image" content="https://alievai.com/og/moodboard.jpg">
 <link rel="icon" href="/og/icon.svg" type="image/svg+xml">
@@ -122,6 +122,25 @@ h1{font-size:clamp(40px,8vw,84px);font-weight:700;letter-spacing:-.035em;line-he
 .err{font-size:13px;color:#ff8c78;min-height:0}
 .au .x2{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;color:var(--dim)}
 .au .reg{font-size:13px;color:var(--dim);text-align:center}.au .reg a{color:var(--acc)}
+/* «Управлять»: только у автора */
+.login-top.manage{background:var(--acc)}.login-top[disabled]{opacity:.5}
+.mbar{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 20px 6px;font-size:13px;color:var(--mute);text-align:center;scroll-margin-top:60px}.mbar .copy{padding:13px 22px}
+.cell{break-inside:avoid;margin:0 0 14px}.cell .card{margin-bottom:6px}
+.mbtn{display:block;width:100%;min-height:44px;border-radius:12px;font-size:14px;font-weight:600;color:#ff9d8c;background:rgba(255,120,100,.10);border:1px solid rgba(255,120,100,.28)}
+.mbtn.back{color:var(--acc);background:rgba(95,225,230,.08);border-color:rgba(95,225,230,.3)}.mbtn[disabled]{opacity:.5}
+.chip.gone{color:#ff9d8c;border-color:rgba(255,120,100,.35)}.chip.gone.on{background:#ff9d8c;color:#1c0500}
+.btn2.del{color:#ff9d8c;border-color:rgba(255,120,100,.35)}
+.ad .box{max-width:460px;max-height:calc(100dvh - 32px);overflow:auto}
+.ad .chips{justify-content:flex-start;margin:0;min-height:0}
+.ad textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#05080d;color:var(--ink);font:inherit;font-size:16px;resize:vertical}
+.ad textarea:focus{outline:none;border-color:rgba(95,225,230,.6)}
+.fl{font-size:13px;font-weight:600;color:var(--dim);margin-bottom:-6px}
+.drop{display:flex;align-items:center;justify-content:center;min-height:150px;border:1px dashed rgba(255,255,255,.25);border-radius:14px;cursor:pointer;text-align:center;font-size:13px;color:var(--dim);overflow:hidden;position:relative}
+.drop b{font-size:15px;color:var(--ink)}.drop img{max-width:100%;max-height:220px;display:block}
+.drop input{position:absolute;inset:0;opacity:0;padding:0;cursor:pointer}.drop:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.copy[disabled]{opacity:.6;cursor:wait}
+#toast{z-index:80;width:max-content}#toast button{flex:none}
+body.manage #stickyFree,body.manage #dmv,body.manage #dmvTab{display:none!important}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:0 20px 50px}
 footer a{color:var(--dim)}
 </style>
@@ -130,14 +149,16 @@ footer a{color:var(--dim)}
 <header class="top">
  <a class="logo" href="/"><svg viewBox="0 0 32 32" fill="none"><polygon points="16,2 30,28 2,28" stroke="#f5f5f7" stroke-width="1.6"/><line x1="8" y1="21" x2="24" y2="21" stroke="#f5f5f7" stroke-width="1.2"/></svg>ALIEV AI LAB</a>
  <div class="langs"><button data-l="ru">RU</button><button data-l="ky">KY</button><button data-l="en">EN</button></div>
+ <button class="login-top manage" id="topManage" hidden>Управлять</button>
  <button class="login-top" id="topLogin" data-t="login" hidden>Войти</button><span class="me" id="topMe" hidden></span>
 </header>
 <section class="hero">
- <div class="eyebrow" data-t="eyebrow">Midjourney · 100 кадров</div>
+ <div class="eyebrow" id="eyebrow">Midjourney</div>
  <h1 data-t="title">Мудборд</h1>
  <p class="lead" data-t="lead">Кадры, которые я сделал в Midjourney. Нажмите на любой — увидите промпт целиком и сможете скопировать его для своего ролика.</p>
  <div class="chips" id="chips"></div>
 </section>
+<div class="mbar" id="mbar" hidden><button class="copy" id="mbAdd">+ Добавить картинку</button><span>Удалённую картинку можно вернуть: она останется в «Удалённых».</span></div>
 <main class="grid" id="grid"></main>
 <div class="upl" id="upl" hidden><span id="uplTxt">Полные картинки</span><button id="uplGo">Залить</button></div>
 <footer><span data-t="foot">Картинки созданы в Midjourney автором курса.</span> <a href="/" data-t="back">← На главную</a></footer>
@@ -158,6 +179,7 @@ footer a{color:var(--dim)}
    <div class="params" id="lbParams"></div>
    <button class="copy" id="lbCopy" data-t="copy">Скопировать промпт</button>
    <button class="btn2" id="lbFull" data-t="full">Скачать в полном качестве</button>
+   <button class="btn2 del" id="lbDel" hidden></button>
    <div class="note" data-t="note">Вставьте промпт в Midjourney или в студию и поменяйте детали под свою историю.</div>
   </div>
   <div class="lock" id="lbLock" hidden>
@@ -166,6 +188,21 @@ footer a{color:var(--dim)}
   </div>
  </aside>
 </div>
+
+<div class="au ad" id="ad" role="dialog" aria-modal="true" aria-label="Добавить картинку">
+ <div class="box">
+  <button class="x2" id="adX" aria-label="Закрыть">✕</button>
+  <h3>Добавить картинку</h3>
+  <label class="drop" id="adDrop"><input type="file" id="adFile" accept="image/png,image/jpeg,image/webp"><img id="adPrev" alt="" hidden><span id="adHint"><b>Выбрать картинку</b><br>PNG, JPG или WebP до 25 МБ</span></label>
+  <label class="fl" for="adPrompt">Промпт</label>
+  <textarea id="adPrompt" rows="4" maxlength="4300" placeholder="Вставьте промпт целиком, вместе с --ar и --v"></textarea>
+  <div class="fl">Категория</div>
+  <div class="chips" id="adCats"></div>
+  <div class="err" id="adErr" role="alert"></div>
+  <button class="copy" id="adGo">Добавить в мудборд</button>
+ </div>
+</div>
+<div class="upl" id="toast" role="status" hidden><span id="toastTxt"></span><button id="toastGo"></button></div>
 
 <div class="au" id="au" role="dialog" aria-modal="true">
  <div class="box">
@@ -185,22 +222,24 @@ footer a{color:var(--dim)}
 <script>
 const API='https://api.alievai.com';
 const I18N={
- ru:{eyebrow:'Midjourney · 100 кадров',title:'Мудборд',lead:'Кадры, которые я сделал в Midjourney. Смотреть может каждый, а промпт, копирование и картинку в полном качестве получают ученики курса и клиенты студии.',prompt:'ПРОМПТ',copy:'Скопировать промпт',copied:'Скопировано ✓',full:'Скачать в полном качестве',fullWait:'Готовлю файл…',fullErr:'Не получилось скачать, попробуйте ещё раз',note:'Вставьте промпт в Midjourney или в студию и поменяйте детали под свою историю.',foot:'Картинки созданы в Midjourney автором курса.',back:'← На главную',
+ ru:{title:'Мудборд',lead:'Кадры, которые я сделал в Midjourney. Смотреть может каждый, а промпт, копирование и картинку в полном качестве получают ученики курса и клиенты студии.',prompt:'ПРОМПТ',copy:'Скопировать промпт',copied:'Скопировано ✓',full:'Скачать в полном качестве',fullWait:'Готовлю файл…',fullErr:'Не получилось скачать, попробуйте ещё раз',note:'Вставьте промпт в Midjourney или в студию и поменяйте детали под свою историю.',foot:'Картинки созданы в Midjourney автором курса.',back:'← На главную',
   studio:'✦ Сделать похожее в студии',login:'Войти',lockTxt:'Промпт, копирование и картинка в полном качестве — для учеников курса и клиентов студии.',lockBtn:'Войдите, чтобы получить промпт',loading:'Загружаю промпт…',
   auT:'Вход',auS:'Логин ученика курса или аккаунт студии',auGoogle:'Войти через Google',auOr:'или',auEmailPh:'Логин или email',auPassPh:'Пароль',auGo:'Войти',auNo:'Нет аккаунта?',auReg:'Создать в студии',errEmpty:'Введите логин и пароль',errCred:'Неверный логин или пароль',errPopup:'Окно Google закрыто',errNet:'Нет связи с сервером, попробуйте позже',
   cats:{all:'Все',epic:'Кыргызский эпос',portrait:'Портреты',cinema:'Кино и сцены',fashion:'Мода',objects:'Предметы и эмблемы',anim:'Анимация'}},
- ky:{eyebrow:'Midjourney · 100 кадр',title:'Мудборд',lead:'Мен Midjourney’де жасаган кадрлар. Көрүү баарына ачык, ал эми промпт, көчүрүү жана толук сапаттагы сүрөт курстун окуучуларына жана студиянын кардарларына.',prompt:'ПРОМПТ',copy:'Промптту көчүрүү',copied:'Көчүрүлдү ✓',full:'Толук сапатта жүктөп алуу',fullWait:'Файл даярдалууда…',fullErr:'Жүктөлбөй калды, кайра аракет кылыңыз',note:'Промптту Midjourney’ге же студияга коюп, деталдарын өз окуяңызга ылайыктаңыз.',foot:'Сүрөттөр курстун автору тарабынан Midjourney’де жасалган.',back:'← Башкы бетке',
+ ky:{title:'Мудборд',lead:'Мен Midjourney’де жасаган кадрлар. Көрүү баарына ачык, ал эми промпт, көчүрүү жана толук сапаттагы сүрөт курстун окуучуларына жана студиянын кардарларына.',prompt:'ПРОМПТ',copy:'Промптту көчүрүү',copied:'Көчүрүлдү ✓',full:'Толук сапатта жүктөп алуу',fullWait:'Файл даярдалууда…',fullErr:'Жүктөлбөй калды, кайра аракет кылыңыз',note:'Промптту Midjourney’ге же студияга коюп, деталдарын өз окуяңызга ылайыктаңыз.',foot:'Сүрөттөр курстун автору тарабынан Midjourney’де жасалган.',back:'← Башкы бетке',
   studio:'✦ Студияда ушундайды жасоо',login:'Кирүү',lockTxt:'Промпт, көчүрүү жана толук сапаттагы сүрөт — курстун окуучуларына жана студиянын кардарларына.',lockBtn:'Промптту алуу үчүн кириңиз',loading:'Промпт жүктөлүүдө…',
   auT:'Кирүү',auS:'Курстун логини же студиянын аккаунту',auGoogle:'Google аркылуу кирүү',auOr:'же',auEmailPh:'Логин же email',auPassPh:'Сырсөз',auGo:'Кирүү',auNo:'Аккаунтуңуз жокпу?',auReg:'Студияда түзүү',errEmpty:'Логин жана сырсөздү жазыңыз',errCred:'Логин же сырсөз туура эмес',errPopup:'Google терезеси жабылды',errNet:'Сервер менен байланыш жок, кийинчерээк аракет кылыңыз',
   cats:{all:'Баары',epic:'Кыргыз эпосу',portrait:'Портреттер',cinema:'Кино жана сахналар',fashion:'Мода',objects:'Буюмдар жана эмблемалар',anim:'Анимация'}},
- en:{eyebrow:'Midjourney · 100 frames',title:'Moodboard',lead:'Frames I made in Midjourney. Anyone can look; the prompt, copying and the full-quality image are for course students and studio clients.',prompt:'PROMPT',copy:'Copy prompt',copied:'Copied ✓',full:'Download full quality',fullWait:'Preparing the file…',fullErr:'Download failed, please try again',note:'Paste the prompt into Midjourney or the studio and change the details to fit your story.',foot:'Images made in Midjourney by the course author.',back:'← Home',
+ en:{title:'Moodboard',lead:'Frames I made in Midjourney. Anyone can look; the prompt, copying and the full-quality image are for course students and studio clients.',prompt:'PROMPT',copy:'Copy prompt',copied:'Copied ✓',full:'Download full quality',fullWait:'Preparing the file…',fullErr:'Download failed, please try again',note:'Paste the prompt into Midjourney or the studio and change the details to fit your story.',foot:'Images made in Midjourney by the course author.',back:'← Home',
   studio:'✦ Make something similar in the studio',login:'Sign in',lockTxt:'The prompt, copying and the full-quality image are for course students and studio clients.',lockBtn:'Sign in to get the prompt',loading:'Loading the prompt…',
   auT:'Sign in',auS:'Course login or studio account',auGoogle:'Sign in with Google',auOr:'or',auEmailPh:'Login or email',auPassPh:'Password',auGo:'Sign in',auNo:'No account?',auReg:'Create one in the studio',errEmpty:'Enter your login and password',errCred:'Wrong login or password',errPopup:'The Google window was closed',errNet:'No connection to the server, try again later',
   cats:{all:'All',epic:'Kyrgyz epic',portrait:'Portraits',cinema:'Cinema & scenes',fashion:'Fashion',objects:'Objects & emblems',anim:'Animation'}}
 };
 const ORDER=['all','epic','portrait','cinema','fashion','objects','anim'];
 let lang=(()=>{try{return localStorage.getItem('lang')||'ru'}catch(e){return'ru'}})(); if(!I18N[lang])lang='ru';
-let DATA=[],cat='all',view=[],cur=-1;
+let BASE=null,EDITS={removed:[],added:[]};   // BASE — data.json сайта; EDITS — правки автора с сервера (скрытые и добавленные картинки)
+let DATA=[],GONE=[],manage=false,cat='all',view=[],cur=-1;
+const ADMIN_EMAILS=['aybek.alliev@gmail.com'], isAdmin=()=>!!AUTH.user&&ADMIN_EMAILS.includes(String(AUTH.user.email||'').toLowerCase());
 const AUTH={user:null,ready:false,prompts:null,loading:null};   // промпты приходят с сервера только вошедшим
 const $=id=>document.getElementById(id);
 const t=k=>I18N[lang][k];
@@ -210,11 +249,17 @@ function applyLang(){
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
  document.querySelectorAll('.langs button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
- document.title=({ru:'Мудборд Midjourney: 100 кадров с промптами — ALIEV AI LAB',ky:'Midjourney мудборду: промпттору менен 100 кадр — ALIEV AI LAB',en:'Midjourney moodboard: 100 frames with prompts — ALIEV AI LAB'})[lang]||document.title;
+ countText();
  renderChips(); if(cur>=0) show(cur);
 }
+function countText(){ if(!BASE)return; const n=DATA.length, w=frames(n);
+ $('eyebrow').textContent='Midjourney · '+w;
+ document.title=({ru:`Мудборд Midjourney: ${w} с промптами — ALIEV AI LAB`,ky:`Midjourney мудборду: промпттору менен ${w} — ALIEV AI LAB`,en:`Midjourney moodboard: ${w} with prompts — ALIEV AI LAB`})[lang]; }
+function frames(n){ if(lang==='en')return n+(n===1?' frame':' frames'); if(lang==='ky')return n+' кадр';
+ const a=n%10,b=n%100; return n+(a===1&&b!==11?' кадр':a>=2&&a<=4&&(b<12||b>14)?' кадра':' кадров'); }
 function renderChips(){
  const c=$('chips'); c.innerHTML='';
+ if(manage&&GONE.length){ const b=document.createElement('button'); b.className='chip gone'+(cat==='gone'?' on':''); b.innerHTML=`Удалённые<small>${GONE.length}</small>`; b.onclick=()=>{cat='gone';renderChips();renderGrid()}; c.appendChild(b); }
  ORDER.forEach(k=>{const n=k==='all'?DATA.length:DATA.filter(d=>d.c===k).length; if(!n)return;
   const b=document.createElement('button'); b.className='chip'+(k===cat?' on':''); b.innerHTML=`${t('cats')[k]}<small>${n}</small>`;
   b.onclick=()=>{cat=k;renderChips();renderGrid()}; c.appendChild(b);});
@@ -222,11 +267,14 @@ function renderChips(){
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -40px'}):null;
 function renderGrid(){
  const g=$('grid'); g.innerHTML='';
- view=DATA.filter(d=>cat==='all'||d.c===cat);
+ view=cat==='gone'?GONE:DATA.filter(d=>cat==='all'||d.c===cat);
  view.forEach((d,i)=>{const b=document.createElement('button'); b.className='card'; b.setAttribute('aria-label',t('cats')[d.c]+' '+d.n);
-  b.innerHTML=`<img src="img/${d.n}-s.webp" width="${d.w}" height="${d.h}" loading="lazy" decoding="async" alt="${t('cats')[d.c]} — кадр Midjourney № ${d.n}" draggable="false">`;
-  b.onclick=()=>open(i); g.appendChild(b); io?io.observe(b):b.classList.add('in');});
+  b.innerHTML=`<img src="${imgUrl(d,1)}" width="${d.w}" height="${d.h}" loading="lazy" decoding="async" alt="${t('cats')[d.c]} — кадр Midjourney № ${d.n}" draggable="false">`;
+  b.onclick=()=>open(i);
+  if(manage){ const w=document.createElement('div'); w.className='cell'; w.append(b,manageBtn(d)); g.appendChild(w); } else g.appendChild(b);
+  io?io.observe(b):b.classList.add('in');});
 }
+const imgUrl=(d,s)=>d.u?`${API}/m/moodboard/${d.n}${s?'-s':''}.jpg`:`img/${d.n}${s?'-s':''}.webp`;
 const promptOf=d=>AUTH.prompts&&AUTH.prompts[d.n];
 function renderSide(){
  if(cur<0)return; const d=view[cur], pr=promptOf(d);
@@ -236,19 +284,20 @@ function renderSide(){
   $('lbCopy').disabled=!pr; $('lbFull').disabled=false; $('lbFull').textContent=t('full');
  }
  const c=$('lbCopy'); c.classList.remove('done'); c.textContent=t('copy');
+ $('lbDel').hidden=!isAdmin(); $('lbDel').textContent=EDITS.removed.includes(d.n)?'↩ Вернуть в мудборд':'Удалить из мудборда';
 }
 function show(i){
  cur=(i+view.length)%view.length; const d=view[cur];
- $('lbImg').src=`img/${d.n}.webp`; $('lbNum').textContent=`№ ${d.n} · ${cur+1} / ${view.length}`;
+ $('lbImg').src=imgUrl(d); $('lbNum').textContent=`№ ${d.n} · ${cur+1} / ${view.length}`;
  $('lbTag').textContent=t('cats')[d.c]; renderSide();
- [cur-1,cur+1].forEach(k=>{const n=view[(k+view.length)%view.length]; if(n)(new Image()).src=`img/${n.n}.webp`;});
+ [cur-1,cur+1].forEach(k=>{const n=view[(k+view.length)%view.length]; if(n)(new Image()).src=imgUrl(n);});
 }
 function open(i){show(i);$('lb').classList.add('open');document.body.style.overflow='hidden';$('lbX').focus(); if(AUTH.user)loadPrompts();}
 function close(){$('lb').classList.remove('open');document.body.style.overflow='';cur=-1;}
 $('lbX').onclick=close; $('lbPrev').onclick=()=>show(cur-1); $('lbNext').onclick=()=>show(cur+1);
 $('lb').addEventListener('click',e=>{if(e.target.classList.contains('stage'))close()});
 $('lbImg').addEventListener('contextmenu',e=>{if(!AUTH.user)e.preventDefault()});
-document.addEventListener('keydown',e=>{ if($('au').classList.contains('open')){ if(e.key==='Escape')auClose(); return; } if(cur<0)return; if(e.key==='Escape')close(); if(e.key==='ArrowLeft')show(cur-1); if(e.key==='ArrowRight')show(cur+1);});
+document.addEventListener('keydown',e=>{ if($('ad').classList.contains('open')){ if(e.key==='Escape')addClose(); return; } if($('au').classList.contains('open')){ if(e.key==='Escape')auClose(); return; } if(cur<0)return; if(e.key==='Escape')close(); if(e.key==='ArrowLeft')show(cur-1); if(e.key==='ArrowRight')show(cur+1);});
 let sx=null; $('lb').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
 $('lb').addEventListener('touchend',e=>{if(sx==null)return; const dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>50)show(cur+(dx<0?1:-1)); sx=null;});
 $('lbCopy').onclick=async()=>{const pr=promptOf(view[cur]); if(!pr)return; const s=pr.p+(pr.a?' '+pr.a:'');
@@ -259,7 +308,7 @@ $('lbStudio').onclick=()=>{const pr=cur>=0&&promptOf(view[cur]); try{ if(pr) ses
 $('lbFull').onclick=async()=>{ const d=view[cur], b=$('lbFull'); if(!AUTH.user)return auOpen();
  b.disabled=true; b.textContent=t('fullWait');
  try{ const tok=await AUTH.user.getIdToken(); const r=await fetch(`${API}/moodboard/full/${d.n}`,{headers:{Authorization:'Bearer '+tok}}); if(!r.ok)throw r.status;
-  const url=URL.createObjectURL(await r.blob()); const a=document.createElement('a'); a.href=url; a.download=`aliev-ai-moodboard-${d.n}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
+  const bl=await r.blob(), url=URL.createObjectURL(bl); const a=document.createElement('a'); a.href=url; a.download=`aliev-ai-moodboard-${d.n}.${({'image/jpeg':'jpg','image/webp':'webp'})[bl.type]||'png'}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
   b.textContent=t('full'); }
  catch(e){ b.textContent=t('fullErr'); }
  b.disabled=false; };
@@ -269,9 +318,8 @@ async function loadPrompts(){
    const j=await r.json(); AUTH.prompts=Object.fromEntries(j.list.map(x=>[x.n,x])); }catch(e){ AUTH.prompts=null; if(cur>=0){$('lbPrompt').textContent=t('errNet');} } finally{ AUTH.loading=null; renderSide(); } })();
  return AUTH.loading;
 }
-function setUser(u){ AUTH.user=u; AUTH.prompts=null; $('topLogin').hidden=!!u||!AUTH.ready; $('topMe').hidden=!u; $('topMe').textContent=u?(u.email||'').replace(/@(alievai|alievacademy)\.com$/,''):''; if(u&&cur>=0)loadPrompts(); renderSide(); if(u)uplCheck().catch(()=>{}); }
+function setUser(u){ AUTH.user=u; AUTH.prompts=null; $('topLogin').hidden=!!u||!AUTH.ready; $('topMe').hidden=!u; $('topMe').textContent=u?(u.email||'').replace(/@(alievai|alievacademy)\.com$/,''):''; if(u&&cur>=0)loadPrompts(); renderSide(); if(u)uplCheck().catch(()=>{}); $('topManage').hidden=!isAdmin(); if(!isAdmin()&&manage)setManage(false); }
 // админ, один раз: alievai.com/moodboard?upload — браузер берёт полные PNG с CDN Midjourney и заливает их на сервер (серверу CDN их не отдаёт)
-const ADMIN_EMAILS=['aybek.alliev@gmail.com'];
 async function uplCheck(){
  if(!/[?&]upload\b/.test(location.search)||!AUTH.user||!ADMIN_EMAILS.includes(String(AUTH.user.email||'').toLowerCase()))return;
  const tok=await AUTH.user.getIdToken(); const r=await fetch(`${API}/moodboard/src`,{headers:{Authorization:'Bearer '+tok}}); if(!r.ok){$('upl').hidden=false;$('uplTxt').textContent='Сервер: '+r.status;$('uplGo').hidden=true;return;}
@@ -289,7 +337,60 @@ function auClose(){ $('au').classList.remove('open'); }
 $('auX').onclick=auClose; $('au').addEventListener('click',e=>{if(e.target.id==='au')auClose()});
 $('lbLogin').onclick=auOpen; $('topLogin').onclick=auOpen;
 document.querySelectorAll('.langs button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem('lang',lang)}catch(e){};applyLang();});
-fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;applyLang();renderGrid();});
+/* ───── «Управлять» (22.12): автор сам удаляет, возвращает и добавляет картинки. Кнопки видит только он, а права каждый раз проверяет сервер ───── */
+const CAT_KEYS=ORDER.filter(k=>k!=='all');
+function rebuild(){ const all=[...EDITS.added,...BASE], gone=new Set(EDITS.removed); DATA=all.filter(d=>!gone.has(d.n)); GONE=all.filter(d=>gone.has(d.n));
+ if(cat!=='all'&&!(cat==='gone'?manage&&GONE.length:DATA.some(d=>d.c===cat)))cat='all'; }
+function redraw(){ rebuild(); countText(); renderChips(); renderGrid(); }
+async function adm(path,body){ const h={Authorization:'Bearer '+await AUTH.user.getIdToken()}; if(body&&!(body instanceof FormData)){h['Content-Type']='application/json';body=JSON.stringify(body);}
+ const r=await fetch(API+'/moodboard/admin/'+path,{method:body?'POST':'GET',headers:h,body}); const j=await r.json().catch(()=>({})); if(!r.ok)throw new Error(j.error||r.status); return j; }
+async function setManage(on){
+ if(on){ $('topManage').disabled=true; try{ EDITS=await adm('list'); }catch(e){ $('topManage').disabled=false; return toast('Не получилось открыть управление. Проверьте интернет и попробуйте ещё раз.'); } $('topManage').disabled=false; }
+ manage=on; document.body.classList.toggle('manage',on); $('topManage').textContent=on?'Готово':'Управлять'; $('mbar').hidden=!on; if(!on&&cat==='gone')cat='all'; redraw(); }
+$('topManage').onclick=()=>setManage(!manage);
+function manageBtn(d){ const gone=EDITS.removed.includes(d.n), b=document.createElement('button'); b.className='mbtn'+(gone?' back':''); b.textContent=gone?'↩ Вернуть':'Удалить'; b.setAttribute('aria-label',(gone?'Вернуть':'Удалить')+' картинку '+d.n); b.onclick=()=>setGone(d,!gone,b); return b; }
+async function setGone(d,gone,b){ if(b)b.disabled=true;
+ try{ EDITS.removed=(await adm(gone?'remove':'restore',{n:d.n})).removed; }catch(e){ if(b)b.disabled=false; return toast('Не сохранилось. Проверьте интернет и попробуйте ещё раз.'); }
+ const cell=b&&b.closest('.cell'); rebuild(); countText(); renderChips();
+ // убираем одну карточку, а не всю сетку: страница не прыгает, можно удалять подряд
+ if(cell&&view.includes(d)&&cat!=='all'&&!(cat==='gone'?GONE:DATA).length||!cell)renderGrid(); else { cell.remove(); view=view.filter(x=>x!==d); [...$('grid').children].forEach((w,i)=>w.firstChild.onclick=()=>open(i)); if(!view.length)renderGrid(); }
+ toast(gone?'Картинка удалена':'Картинка снова в мудборде','Отменить',()=>setGone(d,!gone).catch(()=>{})); }
+$('lbDel').onclick=async()=>{ const d=view[cur], gone=!EDITS.removed.includes(d.n); $('lbDel').disabled=true; await setGone(d,gone); $('lbDel').disabled=false; if(EDITS.removed.includes(d.n)===gone)close(); };
+let toastT; function toast(txt,act,fn){ clearTimeout(toastT); $('toastTxt').textContent=txt; $('toastGo').hidden=!act; $('toastGo').textContent=act||''; $('toastGo').onclick=()=>{$('toast').hidden=true;fn();}; $('toast').hidden=false; toastT=setTimeout(()=>$('toast').hidden=true,act?7000:5000); }
+// форма «Добавить картинку»
+let addImg=null,addUrl=null;
+function addReset(){ addImg=null; if(addUrl)URL.revokeObjectURL(addUrl); addUrl=null; $('adFile').value=''; $('adPrompt').value=''; $('adPrev').hidden=true; $('adHint').hidden=false; $('adErr').textContent=''; }
+function addOpen(){ $('toast').hidden=true; addReset(); $('adCats').innerHTML=''; CAT_KEYS.forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.className='chip'; b.dataset.c=k; b.textContent=t('cats')[k]; b.setAttribute('aria-pressed','false'); b.onclick=()=>addCat(k); $('adCats').appendChild(b); }); if(CAT_KEYS.includes(cat))addCat(cat); $('ad').classList.add('open'); document.body.style.overflow='hidden'; }
+function addCat(k){ $('adErr').textContent=''; $('adCats').querySelectorAll('button').forEach(b=>{const on=b.dataset.c===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}); }
+function addClose(){ if($('adGo').disabled)return; $('ad').classList.remove('open'); document.body.style.overflow=''; }
+$('mbAdd').onclick=addOpen; $('adX').onclick=addClose; $('ad').addEventListener('click',e=>{if(e.target.id==='ad'&&!$('adPrompt').value&&!addImg)addClose()});
+async function addPick(f){ $('adErr').textContent=''; if(!f)return;
+ if(!/^image\/(png|jpeg|webp)$/.test(f.type)){ $('adErr').textContent='Подходят картинки PNG, JPG и WebP.'; return; }
+ if(f.size>25e6){ $('adErr').textContent='Картинка больше 25 МБ. Возьмите файл поменьше.'; return; }
+ const url=URL.createObjectURL(f), im=new Image(); im.src=url; try{ await im.decode(); }catch(e){ URL.revokeObjectURL(url); $('adErr').textContent='Не получилось открыть эту картинку.'; return; }
+ if(addUrl)URL.revokeObjectURL(addUrl); addUrl=url; addImg={f,im}; $('adPrev').src=url; $('adPrev').hidden=false; $('adHint').hidden=true; }
+$('adFile').onchange=e=>addPick(e.target.files[0]);
+['dragover','drop'].forEach(v=>$('adDrop').addEventListener(v,e=>{e.preventDefault(); if(v==='drop')addPick(e.dataTransfer.files[0]);}));
+// уменьшенная копия с тем же водяным знаком, что у остальных картинок
+function shrink(im,max,mark){ const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)), W=Math.max(1,Math.round(im.naturalWidth*k)), H=Math.max(1,Math.round(im.naturalHeight*k)), c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+ x.fillStyle='#000'; x.fillRect(0,0,W,H); x.imageSmoothingQuality='high'; x.drawImage(im,0,0,W,H);
+ const S=Math.min(W,H), f1=S*.036, pad=S*.036, txt='ALIEV AI'; x.textBaseline='alphabetic'; x.fillStyle=x.strokeStyle='rgba(255,255,255,.6)'; x.font=`500 ${f1}px Inter,sans-serif`; const tw=x.measureText(txt).width, bx=W-pad-tw, by=H-pad;
+ x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=f1*.3; x.fillText(txt,bx,by); x.lineWidth=Math.max(1,f1*.08); const a=f1*.85, ax=bx-f1*.5-a; x.beginPath(); x.moveTo(ax+a/2,by-a*.86); x.lineTo(ax+a,by); x.lineTo(ax,by); x.closePath(); x.stroke();
+ if(mark){ x.shadowBlur=0; x.textAlign='center'; x.fillStyle='rgba(255,255,255,.13)'; x.font=`600 ${S*.1}px Inter,sans-serif`; x.fillText(txt,W/2,H/2+S*.035); }
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('canvas')),'image/jpeg',.84)); }
+const ADD_ERR={prompt:'Впишите промпт.',prompt_long:'Промпт слишком длинный, до 4000 знаков.',cat:'Выберите категорию.',image:'Сервер не принял картинку. Попробуйте PNG или JPG.',limit:'В мудборде закончились номера (999).',admin:'Нет доступа. Войдите под почтой администратора.'};
+$('adGo').onclick=async()=>{ const p=$('adPrompt').value.trim(), on=$('adCats').querySelector('.on'); $('adErr').textContent=!addImg?'Выберите картинку.':!p?ADD_ERR.prompt:!on?ADD_ERR.cat:''; if($('adErr').textContent)return;
+ const b=$('adGo'); b.disabled=true; b.textContent='Добавляю…';
+ try{ await document.fonts.load('500 20px Inter').catch(()=>{}); const [big,small]=await Promise.all([shrink(addImg.im,1200,1),shrink(addImg.im,560,0)]), f=new FormData();
+  f.append('p',p); f.append('c',on.dataset.c); f.append('w',addImg.im.naturalWidth); f.append('h',addImg.im.naturalHeight); f.append('full',addImg.f); f.append('big',big,'b.jpg'); f.append('small',small,'s.jpg');
+  const r=await adm('add',f); EDITS.added.unshift(r.item); AUTH.prompts=null; b.disabled=false; addClose(); cat='all'; redraw(); $('mbar').scrollIntoView({block:'start'}); toast('Картинка добавлена, она первая в мудборде'); }
+ catch(e){ $('adErr').textContent=ADD_ERR[e.message]||'Не получилось добавить. Проверьте интернет и попробуйте ещё раз.'; }
+ b.disabled=false; b.textContent='Добавить в мудборд'; };
+// правки автора: ждём сервер до 2,5 с, иначе берём запомненные с прошлого раза
+const editsP=(async()=>{ const c=new AbortController(), tm=setTimeout(()=>c.abort(),2500);
+ try{ const r=await fetch(API+'/moodboard/list',{signal:c.signal}); if(!r.ok)throw 0; const j=await r.json(); try{localStorage.setItem('mb_edits',JSON.stringify(j))}catch(e){} return j; }
+ catch(e){ try{ return JSON.parse(localStorage.getItem('mb_edits')) }catch(x){ return null } } finally{ clearTimeout(tm); } })();
+Promise.all([fetch('data.json').then(r=>r.json()),editsP]).then(([d,e])=>{BASE=d; if(e&&e.removed&&!manage)EDITS=e; rebuild(); applyLang(); renderGrid();});
 </script>
 <script src="/guard.js?v=3"></script>
 <script type="module">
