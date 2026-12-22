@@ -49,7 +49,7 @@
     this.el.setAttribute('aria-label', t.reg); this.el.querySelector('.fl-prev').setAttribute('aria-label', t.prev); this.el.querySelector('.fl-next').setAttribute('aria-label', t.next); this.fullM.innerHTML = esc(t.full) + ' <i aria-hidden="true">↗</i>';
     this.stage.innerHTML = it.map(function (x, i) {
       var s = me.l === 'en' && x.sEn || x.s, p = me.l === 'en' && x.en || x.video;
-      return '<div class="fl-card' + (x.tall ? ' tall' : '') + (x.sub ? ' sub' : '') + '" data-i="' + i + '"><img alt="" decoding="async" draggable="false" data-img="' + esc(x.poster || p.replace(/\.mp4.*$/, '.jpg')) + '">' +
+      return '<div class="fl-card' + (x.tall ? ' tall' : '') + (x.sub ? ' sub' : '') + (x.cap[l].length > 44 ? ' long' : '') + '" data-i="' + i + '"><img alt="" decoding="async" draggable="false" data-img="' + esc(x.poster || p.replace(/\.mp4.*$/, '.jpg')) + '">' +
         '<video muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="fl-shade"></div>' +
         '<div class="fl-play">' + IC.play + '</div><button type="button" class="fl-snd" tabindex="-1">' + IC.mute + '</button>' +
         '<div class="fl-in"><b>' + esc(x.cap[l]) + '</b><div class="fl-tags"><span>' + esc(t.k[x.k]) + '</span>' + (x.note ? '<span>' + esc(x.note[l]) + '</span>' : '') + '<span>' + time(s) + '</span></div></div>' +
