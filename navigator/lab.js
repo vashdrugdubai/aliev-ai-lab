@@ -17,7 +17,7 @@ let lang = 'ru'; try { const l = localStorage.getItem('lang'); if (['ru', 'ky', 
 const tr = o => typeof o === 'string' ? o : o[lang] || o.ru;
 const UI = {
   n1: L3('Главная', 'Башкы бет', 'Home'), n2: L3('Проекты', 'Долбоорлор', 'Projects'), n3: L3('О нас', 'Биз жөнүндө', 'About'),
-  free: L3('Первый урок бесплатно', 'Биринчи сабак акысыз', 'Notify me'), studio: L3('Студия', 'Студия', 'Studio'), login: L3('Войти', 'Кирүү', 'Log in'),
+  free: L3('Первый урок бесплатно', 'Биринчи сабак акысыз', 'Notify me'), studio: L3('Студия', 'Студия', 'Studio'), login: L3('Войти', 'Кирүү', 'Login'),
   lead: L3('Исследуйте лучшие AI-инструменты для видео, изображений, голоса и анимации. Выбирайте, тестируйте и создавайте.', 'Видео, сүрөт, үн жана анимация үчүн мыкты AI-куралдарды изилдеңиз. Тандаңыз, сынаңыз жана жаратыңыз.', 'Explore the best AI tools for video, images, voice and animation. Choose, test and create.'),
   explore: L3('Исследовать инструменты', 'Куралдарды изилдөө', 'Explore the tools'), tools: L3('Инструменты', 'Куралдар', 'Tools'),
   h_sub: L3('Создавай кино. Генерируй видео. Воплощай идеи.', 'Кино жарат. Видео түз. Идеяларды ишке ашыр.', 'Create cinema. Generate video. Bring ideas to life.'),
@@ -37,7 +37,7 @@ const T = [
  ['ChatGPT', 'text', L3('Пишет сценарии и идеи для роликов, создаёт картинки и персонажей по описанию.', 'Роликтерге сценарий жана идея жазат, сүрөттөмө боюнча сүрөт жана каармандарды жаратат.', 'Writes scripts and video ideas, creates images and characters from a description.'), FREE, 'https://chatgpt.com', .26, .30],
  ['Claude', 'text', L3('Пишет длинные сценарии и сюжеты, рекламные тексты, помогает доработать ваши идеи.', 'Узун сценарийлерди, сюжеттерди жана жарнама тексттерин жазат, идеяларыңызды жакшыртууга жардам берет.', 'Writes long scripts, plots and ad copy, and helps you refine your ideas.'), FREE, 'https://claude.ai', .70, .27],
  ['Midjourney', 'img', L3('Создаёт красивые кадры и персонажей в стиле мультфильма или кино.', 'Мультфильм же кино стилиндеги кооз кадрларды жана каармандарды жаратат.', 'Creates beautiful frames and characters in cartoon or film style.'), L3('Платная', 'Акылуу', 'Paid'), 'https://midjourney.com', .16, .47],
- ['Dreamina', 'img', L3('Создаёт картинки и оживляет их в видео (видео — модель Seedance). Один из главных инструментов курса.', 'Сүрөт жаратып, аны видеого айландырат (видео — Seedance модели). Курстун негизги куралдарынын бири.', 'Creates images and turns them into video (video runs on the Seedance model). One of the main course tools.'), L3('Есть бесплатные кредиты', 'Акысыз кредиттери бар', 'Free credits available'), 'https://dreamina.capcut.com', .52, .42],
+ ['Dreamina', 'img', L3('Создаёт картинки и оживляет их в видео (видео — модель Seedance). Один из главных инструментов курса.', 'Сүрөт жаратып, аны видеого айландырат (видео — Seedance модели). Курстун негизги куралдарынын бири.', 'Creates images and turns them into video (video runs on the Seedance model). One of the main course tools.'), null, 'https://dreamina.capcut.com', .52, .42],
  ['ALIEV Studio', 'video', L3('Наша студия ИИ-видео: шаблоны, свои идеи, озвучка героев. Вход тем же логином, что в кабинете курса.', 'Биздин ИИ-видео студия: шаблондор, өз идеяларыңыз, каармандарды үндөштүрүү. Курстун кабинетиндеги логин менен киресиз.', 'Our own AI video studio: templates, your ideas, character voices. Log in with your course account.'), L3('Без подписки · от 39 кр.', 'Жазылуусуз · 39 кр. баштап', 'No subscription · from 39 cr.'), '../studio/', .47, .55,
   [L3('Без подписки — платите только за ролики', 'Жазылуусуз — роликтер үчүн гана төлөйсүз', 'No subscription, you pay only for videos'), L3('Оплата через MBank', 'MBank аркылуу төлөм', 'Payment via MBank'), L3('Интерфейс на кыргызском (и русском, английском)', 'Интерфейс кыргызча (орусча жана англисче да)', 'Interface in Kyrgyz, Russian and English'), [L3('От 39 кр. за ролик', 'Ролик үчүн 39 кр. баштап', 'From 39 cr. per video'), L3('4 сек, 480p · ролик 5 сек 720p — 69 кр.', '4 сек, 480p · 5 сек 720p ролик — 69 кр.', '4 sec, 480p · a 5 sec 720p video is 69 cr.')], L3('Модели Seedance 2.0 и 2.5', 'Seedance 2.0 жана 2.5 моделдери', 'Seedance 2.0 and 2.5 models')]],
  ['Kling AI', 'video', L3('Делает реалистичное видео из картинки или текста с плавными движениями.', 'Сүрөттөн же тексттен кыймылы жумшак реалдуу видео жасайт.', 'Makes realistic video with smooth motion from an image or text.'), L3('Есть бесплатные кредиты', 'Акысыз кредиттери бар', 'Free credits available'), 'https://klingai.com', .82, .45],
@@ -94,9 +94,10 @@ function open(i){
   $('cCat').textContent = tr(cat); $('cCat').style.color = c; $('cName').textContent = s[0]; $('cDesc').textContent = tr(s[2]);
   $('cArt').hidden = !a; if (a) $('cArt').src = '/media/lab/' + a + '.webp?v=1'; $('cLogo').innerHTML = LOGO[s[0]] || '';
   const own = OWN.has(s[0]);
-  if (own && s[7]) { const ul = document.createElement('ul'); ul.className = 'plus'; s[7].forEach(p => { const li = document.createElement('li'); if (Array.isArray(p)) { li.textContent = tr(p[0]); const sm = document.createElement('small'); sm.textContent = tr(p[1]); li.appendChild(sm); } else li.textContent = tr(p); ul.appendChild(li); }); $('cDesc').appendChild(ul); }
+  if (own) loadStudio();
+  if (own && s[7]) { const ul = document.createElement('ul'); ul.className = 'plus'; (ST ? ownList(s[7]) : s[7]).forEach(p => { const li = document.createElement('li'); if (Array.isArray(p)) { li.textContent = tr(p[0]); const sm = document.createElement('small'); sm.textContent = tr(p[1]); li.appendChild(sm); } else li.textContent = tr(p); ul.appendChild(li); }); $('cDesc').appendChild(ul); }
   const inC = COURSE.has(s[0]); $('cCourse').textContent = tr(own ? L3('★ Наш', '★ Биздики', '★ Ours') : inC ? L3('⭐ В курсе', '⭐ Курста бар', '⭐ In the course') : L3('Для знакомства', 'Таанышуу үчүн', 'Good to know')); $('cCourse').className = 'chip ' + (own ? 'own' : inC ? 'course' : 'intro');
-  $('cPrice').textContent = tr(s[3]);
+  $('cPrice').hidden = !s[3]; $('cPrice').textContent = own && ST ? ownPrice() : s[3] ? tr(s[3]) : '';
   const pl = window.partnerLink ? partnerLink(s[4]) : { href: s[4], partner: false }, go = $('cGo'); go.href = pl.href; $('cNote').hidden = !pl.partner; $('cNote').textContent = window.partnerNote ? partnerNote(lang) : ''; go.rel = pl.partner ? 'noopener sponsored nofollow' : 'noopener';
   go.textContent = tr(own ? L3('Открыть студию →', 'Студияны ачуу →', 'Open the studio →') : L3('Открыть сайт →', 'Сайтты ачуу →', 'Open website →')); if (own) go.removeAttribute('target'); else go.target = '_blank';
   card.classList.add('open'); shade.classList.add('open'); document.body.classList.add('lock'); card.scrollTop = 0; mark();
@@ -149,17 +150,31 @@ function parseStudio(src){
   const cu = [...src.matchAll(/\bcur:'([^']*)'/g)].map(m => m[1]);   // подпись цен по языку — та же, что в студии (ключ cur: RU, KY, EN)
   return { ...M, names, slugs, cur: cu.length === 3 ? L3(...cu) : L3('₽', 'сом', 'credits') };
 }
+const openIds = () => ST.HOME_M.filter(id => ST.CATALOG[id] && (ST.CATALOG[id].prov === 'ark' || ST.CATALOG[id].pub));   // только открытые всем модели, как в студии
+const cost = (id, sec, res) => ST.price({ id, mk: ST.CATALOG[id].mk }, sec, res, '9:16');
+const cheapest = () => Math.min(...openIds().map(id => { const m = ST.CATALOG[id]; return cost(id, m.dmin || Math.min(...m.dlist), Object.keys(m.rates)[0]); }));
+const all3 = f => { const o = {}; ['ru', 'ky', 'en'].forEach(l => { o[l] = f(l); }); return o; };
+const ownPrice = () => tr(L3('Без подписки · от {x}', 'Жазылуусуз · {x} баштап', 'No subscription · from {x}')).replace('{x}', cheapest() + ' ' + tr(ST.cur));
+/* окно ALIEV Studio: цена, модели и качество из каталога студии; новая модель в каталоге появится здесь сама */
+function ownList(base){
+  const ids = openIds(), G = ST.CATALOG, m = cheapest(), res = [...new Set(ids.flatMap(id => Object.keys(G[id].rates)))].sort((a, b) => parseInt(a === '4k' ? 2160 : a) - parseInt(b === '4k' ? 2160 : b)).map(ST.resLbl);
+  const names = [...new Set(ids.map(id => G[id].name.replace(/ Draft.*$/, '')))].sort((a, b) => b.localeCompare(a, 'en', { numeric: true })).join(', ');
+  return [...base.slice(0, 3),
+    [all3(l => ({ ru: 'От {x} за ролик', ky: 'Ролик үчүн {x} баштап', en: 'From {x} per video' })[l].replace('{x}', m + ' ' + ST.cur[l])), L3('Самый короткий ролик, 4 секунды', 'Эң кыска ролик, 4 секунд', 'The shortest video, 4 seconds')],
+    [all3(l => ({ ru: 'Качество до {x}', ky: 'Сапаты {x} чейин', en: 'Quality up to {x}' })[l].replace('{x}', res[res.length - 1])), all3(() => res.join(', '))],
+    [L3('Модели', 'Моделдер', 'Models'), all3(() => names)]];
+}
 function renderStudio(){
   $('tpls').innerHTML = TPLS.filter(([id]) => !ST || ST.names[id]).map(([id, im]) => '<a href="../studio/#/template/' + (ST && ST.slugs[id] || id) + '"><img src="/' + im + '" alt="" loading="lazy" decoding="async"><span>' + (ST ? esc(tr(ST.names[id])) : '') + '</span></a>').join('');
   const tb = $('models'), nt = $('mdN'); if (!ST) { $('mdT').hidden = true; return; }
-  ST.S.lang = lang; const G = ST.CATALOG, ids = ST.HOME_M.filter(id => G[id] && (G[id].prov === 'ark' || G[id].pub)); let min = Infinity;   // только открытые всем модели, как в студии
-  tb.innerHTML = ids.map(id => { const m = G[id], r = Object.keys(m.rates), top = ST.resLbl(r[r.length - 1]), d0 = m.dmin || Math.min(...m.dlist), len = ST.durOk(id, m.def, 15) ? 15 : ST.maxDur(id, m.def); min = Math.min(min, ST.price({ id, mk: m.mk }, d0, r[0], '9:16'));
+  ST.S.lang = lang; const G = ST.CATALOG, ids = openIds(), min = cheapest();
+  tb.innerHTML = ids.map(id => { const m = G[id], r = Object.keys(m.rates), d0 = m.dmin || Math.min(...m.dlist), len = ST.durOk(id, m.def, 15) ? 15 : ST.maxDur(id, m.def);
     const nm = ST.NM[id] || ST.MNAME[id];
-    return '<li><b>' + esc(nm ? tr(nm) : m.name) + '</b><i>' + esc(m.name) + '</i><span class="rs">' + (r.length > 1 ? tr(L3('до {x}', '{x} чейин', 'up to {x}')).replace('{x}', top) : top) + ', ' + d0 + '–' + ST.maxDur(id, m.def) + ' ' + tr(L3('сек', 'сек', 'sec')) + '</span><strong>' + ST.price({ id, mk: m.mk }, len, m.def, '9:16') + ' ' + tr(ST.cur) + '</strong></li>'; }).join('');
+    return '<li><b>' + esc(nm ? tr(nm) : m.name) + '</b><i>' + esc(m.name) + '</i><span class="rs">' + r.map(ST.resLbl).join(', ') + '<br>' + d0 + '–' + ST.maxDur(id, m.def) + ' ' + tr(L3('сек', 'сек', 'sec')) + '</span><strong>' + ST.price({ id, mk: m.mk }, len, m.def, '9:16') + ' ' + tr(ST.cur) + '</strong></li>'; }).join('');
   $('mdT').hidden = false;
   nt.textContent = tr(L3('Цена за вертикальный ролик 15 секунд в обычном качестве модели. Самый короткий ролик от {m}. Точную сумму студия покажет перед созданием.', 'Моделдин кадимки сапатындагы 15 секунддук тик роликтин баасы. Эң кыска ролик: {m}. Так сумманы студия жасоонун алдында көрсөтөт.', 'Price of a 15-second vertical video at the model’s standard quality. The shortest video starts at {m}. The studio shows the exact price before you create.')).replace('{m}', min + ' ' + tr(ST.cur));
 }
-function loadStudio(){ if (loadStudio.on) return; loadStudio.on = 1; fetch('../studio/').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(s => { ST = parseStudio(s); renderStudio(); }).catch(e => { console.warn('LAB: цены студии не прочитались', e); }); }
+function loadStudio(){ if (loadStudio.on) return; loadStudio.on = 1; fetch('../studio/').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(s => { ST = parseStudio(s); renderStudio(); if (card.classList.contains('open') && OWN.has(T[cur][0])) open(cur); }).catch(e => { console.warn('LAB: цены студии не прочитались', e); }); }
 if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); loadStudio(); } }, { rootMargin: '900px' }); io.observe($('studio')); } else loadStudio();
 
 /* ── язык ── */
