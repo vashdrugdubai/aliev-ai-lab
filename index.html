@@ -694,7 +694,7 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
  ]
 }
 </script>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(/[?&]light\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=1"><script src="/js/glass/light.js?v=1" defer></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=1"><script src="/js/glass/light.js?v=1" defer></script>
 </head>
 <body>
 
@@ -745,7 +745,7 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
 <!-- HERO (14.12): приветственный ролик ahaa.mp4 (16:9, озвучка автора); на телефоне в портрете — вертикальная версия ahaa-v.mp4 (кроп по лицу). Прежний трейлер — hero.mp4 -->
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
-    <img class="lt hero-art" src="/media/svet/hero.webp?v=1" srcset="/media/svet/hero-m.webp?v=1 1000w, /media/svet/hero.webp?v=1 2000w" sizes="(max-width:760px) 150vw, 67vw" width="2000" height="1195" alt="" fetchpriority="high">
+    <img class="lt hero-art" src="/media/svet/hero.webp?v=1" srcset="/media/svet/hero-m.webp?v=1 1000w, /media/svet/hero.webp?v=1 1467w" sizes="(max-width:760px) 150vw, 67vw" width="1467" height="877" alt="" fetchpriority="high">
     <!-- 15.12: картинка-заставка поверх видео убрана: она лежала над роликом (position:absolute) и закрывала его — ролик шёл под ней. Заставка теперь только poster у видео, как в студии -->
     <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512" data-src-en="intro-en.mp4?v=1912" data-src-v-en="intro-en-v.mp4?v=1912" data-poster-en="intro-en.jpg?v=1912" data-poster-v-en="intro-en-v.jpg?v=1912"></video>
     <script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
