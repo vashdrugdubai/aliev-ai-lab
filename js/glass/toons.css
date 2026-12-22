@@ -39,5 +39,5 @@
   .tn-box{width:calc(100vw - 20px);margin-top:44px;border-radius:28px;padding:26px 0 18px}.tn-bg::before{width:640px;height:130px;margin:-65px 0 0 -350px}.tn-head{padding:0 12px}.tn-head .works-sub,html.light .tn-head .works-sub{font-size:15px;margin-top:6px;text-wrap:balance}.tn-eye{font-size:13px}.tn-eye svg{width:21px;height:21px}
   .tn .fl-view{padding:12px 0 32px}.tn-in{border-radius:24px}
   .tn .fl-arr{display:grid;top:50%;width:44px;height:44px;margin-top:-29px}.tn .fl-prev{left:10px}.tn .fl-next{right:10px}
-  .tn .fl-tabs{margin-top:4px;padding:2px 16px 6px}
+  .tn .fl-tabs{margin-top:4px;padding:2px 16px 6px}.tn .fl-tabs button[aria-pressed=true]{box-shadow:none}
 }
