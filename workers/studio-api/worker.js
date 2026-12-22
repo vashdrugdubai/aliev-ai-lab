@@ -51,7 +51,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-22.143';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-22.144';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2956,11 +2956,54 @@ export async function mbSeedTick(env, D, enc) {
   let full = 0; for (const x of list) if (await env.MEDIA.head(mbFullKey(x.n))) full++;
   await D.commit([upd('studio_meta/moodboard', { iv: enc.iv, total: list.length, full, err: null, at: new Date() })]);
 }
+/* 22.12: автор сам управляет мудбордом (alievai.com/moodboard → «Управлять», только админ).
+   Правки лежат отдельно от посева: removed — скрытые номера (можно вернуть), added — новые картинки, last — последний выданный номер (номера не повторяются).
+   Уменьшенные картинки с водяным знаком делает браузер автора → R2 moodboard/NNN(-s).jpg (открыто через /m/); оригинал → private/moodboard/full/NNN.png (только вошедшим). */
+const MB_EDITS = 'private/moodboard/edits.json', MB_CATS = ['epic', 'portrait', 'cinema', 'fashion', 'objects', 'anim'];
+async function mbEdits(env) {
+  const o = env.MEDIA && await env.MEDIA.get(MB_EDITS), e = o ? JSON.parse(await new Response(o.body).text()) : {};
+  return { removed: e.removed || [], added: e.added || [], last: Number(e.last) || 0 };
+}
+const mbSaveEdits = (env, e) => env.MEDIA.put(MB_EDITS, JSON.stringify(e), { httpMetadata: { contentType: 'application/json' } });
+// публично, без промптов: что скрыто и что добавлено
+const mbPublic = (e) => ({ removed: e.removed, added: e.added.filter((x) => !e.removed.includes(x.n)).map((x) => ({ n: x.n, c: x.c, w: x.w, h: x.h, u: 1 })) });
+const imgType = (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/jpeg'
+  : String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP' ? 'image/webp' : null;
+async function mbAdmin(req, env, D, path, origin, d) {
+  const e = await mbEdits(env), known = (n) => !!d?.list.some((x) => x.n === n) || e.added.some((x) => x.n === n);
+  if (req.method === 'GET' && path === '/moodboard/admin/list') return json(200, { removed: e.removed, added: e.added.map((x) => ({ n: x.n, c: x.c, w: x.w, h: x.h, u: 1 })) }, origin);
+  if (req.method === 'POST' && (path === '/moodboard/admin/remove' || path === '/moodboard/admin/restore')) {
+    const n = String((await req.json().catch(() => ({}))).n || ''); if (!known(n)) return json(404, { error: 'not_found' }, origin);
+    e.removed = e.removed.filter((x) => x !== n); if (path.endsWith('/remove')) e.removed.push(n);
+    await mbSaveEdits(env, e); return json(200, { ok: true, removed: e.removed }, origin);
+  }
+  if (req.method === 'POST' && path === '/moodboard/admin/add') {
+    if (!d) return json(503, { error: 'not_ready' }, origin);
+    let f; try { f = await req.formData(); } catch (x) { return json(400, { error: 'form' }, origin); }
+    const text = String(f.get('p') || '').trim(), c = String(f.get('c') || ''), w = Math.round(Number(f.get('w'))), h = Math.round(Number(f.get('h')));
+    if (!text) return json(400, { error: 'prompt' }, origin); if (text.length > 4300) return json(400, { error: 'prompt_long' }, origin);
+    if (!MB_CATS.includes(c)) return json(400, { error: 'cat' }, origin);
+    if (!(w > 0 && h > 0 && w <= 20000 && h <= 20000)) return json(400, { error: 'image' }, origin);
+    const file = async (k, max) => { const x = f.get(k); if (!x || typeof x === 'string' || x.size > max) return null; const b = new Uint8Array(await x.arrayBuffer()), type = imgType(b); return type ? { b, type } : null; };
+    const full = await file('full', 25e6), big = await file('big', 3e6), small = await file('small', 1e6);
+    if (!full || !big || !small) return json(400, { error: 'image' }, origin);
+    const num = Math.max(e.last, ...d.list.map((x) => Number(x.n)), ...e.added.map((x) => Number(x.n))) + 1; if (num > 999) return json(409, { error: 'limit' }, origin);
+    const n = String(num).padStart(3, '0');
+    const at = text.search(/(^|\s)--[a-z]/i), p = (at < 0 ? text : text.slice(0, at)).trim(), a = at < 0 ? '' : text.slice(at).trim();   // «--ar 9:16 …» — отдельно, как у остальных
+    if (!p) return json(400, { error: 'prompt' }, origin);
+    await Promise.all([[mbFullKey(n), full], [`moodboard/${n}.jpg`, big], [`moodboard/${n}-s.jpg`, small]].map(([k, x]) => env.MEDIA.put(k, x.b, { httpMetadata: { contentType: x.type } })));
+    e.last = num; e.added.unshift({ n, c, w, h, p, a, at: new Date().toISOString() });   // запись — последней: пока файлы не легли, картинки на сайте нет
+    await mbSaveEdits(env, e); return json(200, { ok: true, item: { n, c, w, h, u: 1 } }, origin);
+  }
+  return json(404, { error: 'not_found' }, origin);
+}
 async function mbRoutes(req, env, D, me, path, origin) {
   const d = await mbRead(env);
+  if (path.startsWith('/moodboard/admin/')) return me.admin ? mbAdmin(req, env, D, path, origin, d) : json(403, { error: 'admin' }, origin);
   if (req.method === 'GET' && path === '/moodboard/data') {
     if (!d) return json(503, { error: 'not_ready' }, origin);
-    return json(200, { list: d.list.map((x) => ({ n: x.n, p: x.p, a: x.a })) }, origin);
+    const e = await mbEdits(env);
+    return json(200, { list: [...e.added, ...d.list].filter((x) => me.admin || !e.removed.includes(x.n)).map((x) => ({ n: x.n, p: x.p, a: x.a })) }, origin);
   }
   // админ: каких полных картинок ещё нет в R2 и откуда их взять (CDN Midjourney отдаёт их браузеру, но не серверу)
   if (req.method === 'GET' && path === '/moodboard/src') {
@@ -2981,8 +3024,10 @@ async function mbRoutes(req, env, D, me, path, origin) {
   }
   const m = /^\/moodboard\/full\/(\d{3})$/.exec(path);
   if (req.method === 'GET' && m) {
+    if (!me.admin && (await mbEdits(env)).removed.includes(m[1])) return json(404, { error: 'not_found' }, origin);
     const o = await env.MEDIA.get(mbFullKey(m[1])); if (!o) return json(404, { error: 'not_ready' }, origin);
-    return new Response(o.body, { headers: { ...cors(origin), 'Content-Type': 'image/png', 'Content-Disposition': `attachment; filename="aliev-ai-moodboard-${m[1]}.png"`, 'Cache-Control': 'private, max-age=3600' } });
+    const type = o.httpMetadata?.contentType || 'image/png', ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
+    return new Response(o.body, { headers: { ...cors(origin), 'Content-Type': type, 'Content-Disposition': `attachment; filename="aliev-ai-moodboard-${m[1]}.${ext}"`, 'Cache-Control': 'private, max-age=3600' } });
   }
   return null;
 }
@@ -3424,6 +3469,9 @@ export default {
     }
     if (req.method === 'GET' && path === '/facekey') {   // открытый ключ для шифрования фото пробы (закрытый — только на сервере)
       try { return json(200, { jwk: await faceKey(await getDb()) }, origin); } catch (e) { return json(500, { error: e.message }, origin); }
+    }
+    if (req.method === 'GET' && path === '/moodboard/list') {   // мудборд: скрытые и добавленные автором картинки (без промптов)
+      try { return json(200, mbPublic(await mbEdits(env)), origin); } catch (e) { return json(500, { error: 'server' }, origin); }
     }
     if (req.method === 'GET' && path === '/moodboard/status') {   // мудборд: сколько полных картинок уже в R2 (без промптов)
       let m = null; try { m = (await (await getDb()).get('studio_meta/moodboard'))?.data; } catch (e) {}

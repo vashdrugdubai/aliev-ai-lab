@@ -1010,6 +1010,31 @@ await t('мудборд: промпты и полные картинки тол�
     files: { '002': 'mb-002.png.enc.json', '001': 'mb-001.png.enc.json', '../x': 'mb-002.png.enc.json' } };
   await W.scheduled({}, env, {});
   eq([store['studio_meta/moodboard'].data.full, (await r2Bytes('private/moodboard/full/002.png')).length, (await r2Bytes('private/moodboard/full/001.png')).length], [2, 3000, 3000], '002 из probe-media, 001 не перезаписан');
+  // 22.12: автор сам удаляет, возвращает и добавляет картинки; остальным нельзя
+  const J2 = (r) => r.json(), get = (p, tok) => W.fetch(req(p, null, tok), env), post = (p, b, tok) => W.fetch(req(p, b, tok), env);
+  const form = (o = {}) => { const f = new FormData(), v = { p: 'a new hero --ar 9:16 --v 7', c: 'epic', w: '900', h: '1600', full: png, big: jpg, small: jpg, ...o };
+    for (const [k, x] of Object.entries(v)) if (x !== null) f.append(k, x instanceof Uint8Array ? new Blob([x]) : x); return f; };
+  const jpg = new Uint8Array(500); jpg.set([0xff, 0xd8, 0xff]);
+  const add = (tok, o) => W.fetch(new Request('https://studio.example/moodboard/admin/add', { method: 'POST', headers: { Origin: O, ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: form(o) }), env);
+  eq(await J2(await get('/moodboard/list', null)), { removed: [], added: [] }, 'до правок');
+  for (const tok of ['user', 'stu']) { eq((await post('/moodboard/admin/remove', { n: '001' }, tok)).status, 403); eq((await post('/moodboard/admin/restore', { n: '001' }, tok)).status, 403); eq((await add(tok)).status, 403); eq((await get('/moodboard/admin/list', tok)).status, 403); }
+  eq((await post('/moodboard/admin/remove', { n: '001' }, null)).status, 401); eq((await add(null)).status, 401);
+  eq((await post('/moodboard/admin/remove', { n: '777' }, 'admin')).status, 404);
+  eq((await post('/moodboard/admin/remove', { n: '001' }, 'admin')).status, 200); eq((await J2(await post('/moodboard/admin/remove', { n: '001' }, 'admin'))).removed, ['001'], 'повтор не дублирует');
+  eq((await J2(await get('/moodboard/list', null))).removed, ['001']);
+  eq((await J2(await get('/moodboard/data', 'user'))).list.map((x) => x.n), ['002', '003'], 'промпт удалённой ученику не отдаём'); eq((await J2(await get('/moodboard/data', 'admin'))).list.length, 3);
+  eq([(await get('/moodboard/full/001', 'user')).status, (await get('/moodboard/full/001', 'admin')).status], [404, 200]);
+  eq([(await add('admin', { p: ' ' })).status, (await add('admin', { p: '--ar 1:1' })).status, (await add('admin', { c: 'x' })).status, (await add('admin', { full: new Uint8Array(500) })).status, (await add('admin', { small: null })).status, (await add('admin', { w: '0' })).status], [400, 400, 400, 400, 400, 400]);
+  eq((await J2(await add('admin'))).item, { n: '004', c: 'epic', w: 900, h: 1600, u: 1 });
+  const pub2 = await J2(await get('/moodboard/list', null)); eq(pub2.added, [{ n: '004', c: 'epic', w: 900, h: 1600, u: 1 }], 'публично — без промпта');
+  eq((await J2(await get('/moodboard/data', 'user'))).list[0], { n: '004', p: 'a new hero', a: '--ar 9:16 --v 7' });
+  eq([(await get('/m/moodboard/004.jpg', null)).status, (await get('/m/moodboard/004-s.jpg', null)).status, (await get('/moodboard/full/004', null)).status, (await get('/moodboard/full/004', 'user')).status, (await get('/m/private/moodboard/edits.json', null)).status], [200, 200, 401, 200, 404]);
+  await post('/moodboard/admin/remove', { n: '004' }, 'admin'); eq((await J2(await get('/moodboard/list', null))).added, []); eq((await J2(await get('/moodboard/admin/list', 'admin'))).added.length, 1);
+  eq((await J2(await add('admin', { full: jpg }))).item.n, '005', 'номер не повторяется'); eq((await get('/moodboard/full/005', 'user')).headers.get('Content-Type'), 'image/jpeg');
+  await post('/moodboard/admin/restore', { n: '001' }, 'admin'); await post('/moodboard/admin/restore', { n: '004' }, 'admin');
+  const back = await J2(await get('/moodboard/list', null)); eq([back.removed, back.added.map((x) => x.n)], [[], ['005', '004']], 'вернули');
+  // новый посев (cron) правки автора не стирает
+  await post('/moodboard/admin/remove', { n: '002' }, 'admin'); delete store['studio_meta/moodboard']; await W.scheduled({}, env, {}); eq((await J2(await get('/moodboard/list', null))).removed, ['002']);
 });
 
 await t('Домовой: Haiku по базе знаний, лимит 20 в сутки, потолок $3, вопросы без ответа — в админку', async () => {
