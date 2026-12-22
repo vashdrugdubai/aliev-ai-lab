@@ -81,3 +81,6 @@
   .gm-box[open],.gm-box.wide[open]{display:block;overflow-y:auto}.gm-box{width:calc(100vw - 16px);height:calc(100dvh - 24px);border-radius:24px}.gm-bv{height:36dvh}.gm-bi{overflow:visible;padding:20px 20px 0}.gm-act{margin:0 -20px;padding:14px 20px 18px}.gm-x{position:fixed;right:20px;top:24px}.gm-bi .gm-top{padding:0}
 }
 @media (prefers-reduced-motion:reduce){.gm-in,.gm-more{transition:none}}
+
+/* 23.12: «credits» длиннее «сом» и «₽» — цена на карточке в одну строку */
+html[lang=en] .gm-pr{white-space:nowrap}html[lang=en] .gm-pr em{font-size:15px}html[lang=en] .gm-pr small{font-size:12px}
