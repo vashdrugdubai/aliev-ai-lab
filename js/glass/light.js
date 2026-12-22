@@ -31,6 +31,10 @@
     function arm() { if (!io) return; document.querySelectorAll('.cf').forEach(function (c) { if (seen[c.id] || c.classList.contains('wait')) return; c.classList.add('wait'); io.observe(c); }); }
     arm(); ['pop', 'filmsCf'].forEach(function (id) { var e = document.getElementById(id); if (e) new MutationObserver(arm).observe(e, { childList: true }); });
 
+    // студия: пока видео первого экрана под шапкой — шапка прозрачная (линия на 35% высоты ещё внутри видео)
+    var wel = document.getElementById('welSec');
+    if (wel && 'IntersectionObserver' in window) new IntersectionObserver(function (es) { H.classList.toggle('wel-on', es[es.length - 1].isIntersecting); }, { rootMargin: '-35% 0px -64% 0px' }).observe(wel);
+
     if (!document.querySelector('script[src*="domovoy"]')) return;
     var b = document.createElement('button'), L0 = H.lang; b.type = 'button'; b.className = 'lh gl off'; b.innerHTML = '<i></i>';
     b.setAttribute('aria-label', L0 === 'en' ? 'Questions and WhatsApp' : L0 === 'ky' ? 'Суроолор жана WhatsApp' : 'Вопросы и WhatsApp'); document.body.appendChild(b);
