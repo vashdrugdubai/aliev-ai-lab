@@ -198,17 +198,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media(hover:hover){
 .plan-card,.cert{transition:transform .6s var(--ease),box-shadow .6s var(--ease),border-color .6s}
 .plan-card:hover,.cert:hover{transform:translateY(-6px);box-shadow:0 24px 60px rgba(0,0,0,.45)}}
-.toons-h{margin-top:54px}.toons-h h3{font-size:clamp(24px,3vw,40px);font-weight:700;letter-spacing:-.02em;margin:0}.toons-h .works-sub{margin-top:8px}
 /* бегущая лента мультиков: каждая карточка сама проходит весь круг (без копий и без стыка); края растворяются в фоне страницы */
-.toons{--tw:max(150px,15vw);--p:calc(var(--tw) + 6px);--fon:var(--bg);--fon0:color-mix(in srgb,var(--bg) 0%,transparent);position:relative;height:calc(var(--tw)*16/9);margin-top:22px;overflow:hidden;pointer-events:none}
-.toon{position:absolute;left:0;top:0;width:var(--tw);height:100%;overflow:hidden;animation:toon calc(var(--n)*5s) linear calc(var(--i)*-5s) infinite;animation-play-state:paused;will-change:transform}
-.toons.go .toon{animation-play-state:running}
-.toon img,.toon video{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover}
-.toon::after{content:"";position:absolute;inset:-1px;background:linear-gradient(90deg,var(--fon) 5px,var(--fon0) 15%,var(--fon0) 85%,var(--fon) calc(100% - 5px)),linear-gradient(var(--fon) 5px,var(--fon0) 11%,var(--fon0) 89%,var(--fon) calc(100% - 5px))}
-.toons::before,.toons::after{content:"";position:absolute;top:0;bottom:0;width:12vw;z-index:2}
-.toons::before{left:0;background:linear-gradient(90deg,var(--fon),transparent)}.toons::after{right:0;background:linear-gradient(270deg,var(--fon),transparent)}
-@keyframes toon{from{transform:translate3d(calc((var(--n) - 1)*var(--p)),0,0)}to{transform:translate3d(calc(-1*var(--p)),0,0)}}
-@media(prefers-reduced-motion:reduce){.toons{overflow-x:auto;pointer-events:auto}.toon{animation:none;left:calc(var(--k)*var(--p))}}
 .note{font-size:13px;color:var(--mute);margin-top:14px}
 
 /* program */
@@ -623,7 +613,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
  ]
 }
 </script>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=8"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><script src="/js/glass/films.js?v=1"></script><script src="/js/glass/light.js?v=6" defer></script><script src="/js/glass/showreel.js?v=3" defer></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=8"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><link rel="stylesheet" href="/js/glass/toons.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/toons.js?v=1"></script><script src="/js/glass/light.js?v=6" defer></script><script src="/js/glass/showreel.js?v=3" defer></script>
 </head>
 <body>
 
@@ -732,13 +722,17 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     <h2 class="h-l rv"><span data-i18n="films_title">Такие фильмы вы научитесь снимать</span></h2>
   </div>
   <div class="fl" id="films"></div>
-  <!-- мультики: бегущая лента, список — TOONS внизу страницы -->
-  <div class="wrap center toons-h">
-    <h3 class="rv"><span data-i18n="toons_title">И мультики тоже</span></h3>
-    <p class="works-sub rv d1"><span data-i18n="works_top">Самый популярный ролик — 3,1 млн просмотров</span></p>
-    <a class="works-ig" id="igTop" href="#" target="_blank" rel="noopener" hidden><span data-i18n="works_link">Смотреть ролик в Instagram ↗</span></a>
+  <!-- мультики: тёмный кино-блок с карточками дугой (js/glass/toons.js), список — TOONS внизу страницы -->
+  <div class="tn-box">
+    <div class="tn-bg" aria-hidden="true"></div>
+    <div class="tn-head">
+      <div class="tn-eye rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18v10H3zM3 10 2.200 6.500 19.500 3l.8 3.500zM7 5.500l2.500 3.200M12 4.500l2.500 3.200"/></svg><span data-i18n="toons_label">Мультфильмы</span></div>
+      <h3 class="rv"><span data-i18n="toons_title">И мультики тоже</span></h3>
+      <p class="works-sub rv d1"><span data-i18n="works_top">Самый популярный ролик — 3,1 млн просмотров</span></p>
+      <a class="works-ig" id="igTop" href="#" target="_blank" rel="noopener" hidden><span data-i18n="works_link">Смотреть ролик в Instagram ↗</span></a>
+    </div>
+    <div id="toons"></div>
   </div>
-  <div class="toons" id="toons"></div>
 </section>
 
 
@@ -986,7 +980,7 @@ const i18n = {
     ab3: 'После всех уроков тарифа — сертификат',
     ab2: 'Ролики делаете в нашей ИИ-студии',
     ab1: 'Практика в каждом уроке',
-    films_title: 'Такие фильмы вы научитесь снимать', toons_title: 'И мультики тоже', 
+    films_title: 'Такие фильмы вы научитесь снимать', toons_label: 'Мультфильмы', toons_title: 'И мультики тоже', 
     works_link: 'Смотреть ролик в Instagram ↗',
     pay_links: 'Перед оплатой: <a href="/oferta" target="_blank" rel="noopener">публичная оферта</a> · <a href="/oferta#refund" target="_blank" rel="noopener">условия возврата</a>',
     after_3: 'Присылаем логин и пароль сюда и в WhatsApp — и ты сразу на первом уроке. Доступ личный, максимум на 2 устройствах.',
@@ -1073,7 +1067,7 @@ const i18n = {
     ab3: 'Тарифтин бардык сабактарынан кийин — күбөлүк',
     ab2: 'Роликтерди биздин AI-студияда жасайсыз',
     ab1: 'Ар бир сабакта практика',
-    films_title: 'Мындай тасмаларды тартканды үйрөнөсүз', toons_title: 'Мультфильмдер да', 
+    films_title: 'Мындай тасмаларды тартканды үйрөнөсүз', toons_label: 'Мультфильмдер', toons_title: 'Мультфильмдер да', 
     works_link: 'Роликти Instagram’да көрүү ↗',
     pay_links: 'Төлөөдөн мурун: <a href="/oferta" target="_blank" rel="noopener">ачык оферта</a> · <a href="/oferta#refund" target="_blank" rel="noopener">кайтаруу шарттары</a>',
     after_3: 'Логин менен сырсөздү ушул жерге жана WhatsApp’ка жиберебиз — сен дароо биринчи сабактасың. Кирүү жеке, эң көп дегенде 2 түзмөктө.',
@@ -1160,7 +1154,7 @@ const i18n = {
     ab3: 'A certificate after all lessons in your plan',
     ab2: 'You make videos in our own AI studio',
     ab1: 'Practice in every lesson',
-    films_title: 'Films like this are what you’ll learn to make', toons_title: 'And cartoons too', 
+    films_title: 'Films like this are what you’ll learn to make', toons_label: 'Cartoons', toons_title: 'And cartoons too', 
     works_link: 'Watch it on Instagram ↗',
     pay_links: 'Before paying: <a href="/oferta" target="_blank" rel="noopener">public offer</a> · <a href="/oferta#refund" target="_blank" rel="noopener">refund terms</a>',
     after_3: 'We send your login and password here and on WhatsApp, and you go straight to lesson one. Access is personal, on 2 devices at most.',
@@ -1272,7 +1266,7 @@ function setLang(lang) {
 // ── Мои ролики: замените файлы и число просмотров, когда будут готовы ──
 const WORKS = [
   // k — раздел: film, trailer, talk (интервью), tall (вертикальные); s — настоящая длительность, секунды (sEn — английской версии); sub — в кадре субтитры; карусель — js/glass/films.js
-  // 22.12 (автор): в ленте только фильмы, у всех есть звук и название; порядок задал автор, ролик «Фэнтези» убран; мультики — отдельной бегущей лентой TOONS
+  // 22.12 (автор): в ленте только фильмы, у всех есть звук и название; порядок задал автор, ролик «Фэнтези» убран; мультики — отдельно, TOONS
   // en — своя версия для английского сайта (английские субтитры); cap — название [ru, ky, en], note — третья плашка
   { k: 'talk', s: 15, sub: true, video: '/media/muse-1.mp4', en: '/media/muse-1-en.mp4', cap: ['Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'] },
   { k: 'film', s: 37, sub: true, video: '/media/film/yaponiya.mp4', poster: '/media/film/yaponiya.jpg', cap: ['Японский триллер', 'Япон триллери', 'Japanese thriller'] },
@@ -1297,14 +1291,23 @@ const WORKS = [
   { k: 'tall', s: 11, tall: true, ar: 9 / 16, video: '/media/film/nimby.mp4', cap: ['Мы всегда были здесь', 'Биз дайыма ушул жерде болгонбуз', 'We were always here'] },
   { k: 'tall', s: 29, tall: true, ar: 2 / 3, video: '/media/film/retro.mp4', cap: ['Я в 2000-х', 'Мен 2000-жылдарда', 'Me in the 2000s'] }
 ];
-// мультики: лента едет сама и без остановки (CSS), карточки маленькие — берём лёгкие копии 360×640
+// мультики: карусель дугой, js/glass/toons.js; k — разделы: family (папа и дочка), fun (смешные), mood (атмосферные); previews/ar — копии со звуком
 // 22.12 (автор): первым «Суд», вторым «Искусство»
-const TOONS = ['sud', 'iskusstvo', 'doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', 'puppets', 'ghost'].map(n => 'previews/' + n);
+const TOONS = [
+  { n: 'sud', k: 'fun', cap: ['Суд', 'Сот', 'The court'] },
+  { n: 'iskusstvo', k: 'mood', cap: ['Искусство', 'Искусство', 'Art'] },
+  { n: 'doctor', k: 'family fun', cap: ['Дочка босса — маленький доктор', 'Бостун кызы — кичинекей доктур', 'The boss’s daughter, little doctor'] },
+  { n: 'slowdance', k: 'mood', cap: ['Медленный танец', 'Жай бий', 'The slow dance'] },
+  { n: 'copydad', k: 'family fun', cap: ['Маленькая копия папы', 'Атанын кичинекей көчүрмөсү', 'Daddy’s little copy'] },
+  { n: 'fish', k: 'family fun', cap: ['Рыба в ванне', 'Ваннадагы балык', 'A fish in the bathtub'] },
+  { n: 'homeland', k: 'mood', cap: ['Путешествие по родине', 'Мекен боюнча саякат', 'Journey across the homeland'] },
+  { n: 'makeup', k: 'family', cap: ['Папа и дочкин макияж', 'Ата жана кызынын макияжы', 'Dad and the makeup kit'] },
+  { n: 'puppets', k: 'mood', cap: ['Театр марионеток', 'Куурчак театры', 'Marionette theatre'] },
+  { n: 'ghost', k: 'fun mood', cap: ['Призрак не испугал', 'Арбак коркуткан жок', 'The ghost didn’t scare him'] }
+].map(x => ({ ...x, tall: true, video: 'previews/ar/' + x.n + '.mp4', poster: '/media/toons/' + x.n + '.jpg' }));
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.getElementById('toons').innerHTML = TOONS.map((n, i) => `<div class="toon" style="--i:${(2 * TOONS.length - 2 - i) % TOONS.length};--k:${i}"><img src="${n}.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="${n}.mp4"></video></div>`).join('');
-  document.getElementById('toons').style.setProperty('--n', TOONS.length);
-  window.__filmsPick = lang => Films.mount(document.getElementById('films'), WORKS, lang);   // названия и английские версии роликов — под язык сайта
+  window.__filmsPick = lang => { Films.mount(document.getElementById('films'), WORKS, lang); Toons.mount(document.getElementById('toons'), TOONS, lang); };   // названия и английские версии роликов — под язык сайта
   if (typeof setLang === 'function') { try { setLang(localStorage.getItem('lang') || 'ru'); } catch (e) {} }
   // Видео ролика грузится и играет только когда виден; если файла нет — остаётся постер
   function loadVideo(v, onok) {
@@ -1327,9 +1330,6 @@ const TOONS = ['sud', 'iskusstvo', 'doctor', 'slowdance', 'copydad', 'fish', 'ho
       const v = e.target;
       if (e.isIntersecting) { vis.add(v); clearTimeout(idle); idle = setTimeout(playVisible, 140); } else { vis.delete(v); if (!v.paused) v.pause(); }
     }), { threshold: .4 });
-    // лента мультиков едет, только пока блок на экране: за экраном не тратим батарею
-    new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('go', e.isIntersecting)), { threshold: .35 }).observe(document.getElementById('toons'));
-    document.querySelectorAll('#toons video').forEach(v => { v.style.opacity = 0; v.style.transition = 'opacity .6s'; near.observe(v); vo.observe(v); });
   }
 
   // Hero-видео — ровно как приветственное видео студии (просьба автора 14.12): без звука, по кругу ВСЕГДА,
