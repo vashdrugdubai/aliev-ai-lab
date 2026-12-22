@@ -1,0 +1,58 @@
+/* 22.12 «Мои ролики» по макету автора, см. films.js. Размытия поверх играющего видео нет (правило 14.12) */
+.fl{isolation:isolate;--gold1:#e9c27c;--gold2:#b98a3a;position:relative;width:100vw;margin:26px 0 0 calc(50% - 50vw);-webkit-user-select:none;user-select:none}
+.fl-view{position:relative;padding:20px 0 34px;overflow:hidden;overflow:clip;overflow-clip-margin:40px}
+.fl-stage{position:relative;touch-action:pan-y;outline:none;transition:height .45s cubic-bezier(.2,.7,.2,1)}
+.fl-card{position:absolute;left:50%;top:50%;border-radius:26px;overflow:hidden;background:#17130f;cursor:pointer;will-change:transform,width;contain:layout paint;-webkit-tap-highlight-color:transparent}
+.fl-card img,.fl-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.fl-card.tall :is(img,video){object-position:50% 22%}
+.fl-card video{opacity:0;transition:opacity .4s}.fl-card.run video{opacity:1}
+.fl-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 48%,rgba(12,9,6,.5) 74%,rgba(12,9,6,.86));transition:opacity .5s}
+.fl-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;border:1px solid rgba(255,255,255,.35)}
+.fl-card.is-on::after{border:2px solid var(--gold1);box-shadow:inset 0 -14px 26px -16px rgba(255,205,120,.75)}
+.fl-in{position:absolute;left:clamp(16px,2.6vw,38px);right:16px;bottom:clamp(14px,2vw,30px);color:#fff;pointer-events:none;transition:opacity .5s}
+.fl-in b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-weight:700;letter-spacing:-.015em;line-height:1.18;text-shadow:0 1px 14px rgba(0,0,0,.45);font-size:calc(18px + 10px*var(--c,0));text-wrap:balance}
+.fl-card.long .fl-in b{-webkit-line-clamp:4;font-size:calc(16px + 6px*var(--c,0))}
+.fl-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.fl-tags span{font-size:13px;line-height:1;font-weight:600;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(20,16,12,.42);font-variant-numeric:tabular-nums}
+.fl-tags span:first-child{border-color:rgba(255,255,255,.6)}
+.fl-full{font:inherit;font-size:16px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;min-height:48px;padding:0 24px;border-radius:999px;border:2px solid var(--gold1);background:rgba(20,15,9,.62);color:#f6d79b;transition:background .25s,color .25s,opacity .3s}
+.fl-full i{font-style:normal;margin-left:4px}
+.fl-card .fl-full{position:absolute;right:clamp(16px,2.2vw,32px);bottom:clamp(14px,2vw,30px);opacity:0;pointer-events:none}
+.fl-card.is-on .fl-full{opacity:1;pointer-events:auto}
+.fl-full:hover{background:var(--gold1);color:#1d150a}
+.fl:not(.ph) .fl-card.is-on:not(.tall) .fl-in{right:calc(clamp(16px,2.2vw,32px) + 250px)}
+.fl:not(.ph) .fl-card.is-on.tall .fl-full{left:16px;right:16px;bottom:16px;padding:0 8px}.fl:not(.ph) .fl-card.is-on.tall .fl-in{left:20px;bottom:80px}
+.fl-snd{position:absolute;right:16px;top:16px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.32);background:rgba(20,16,12,.6);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s,background .25s}
+.fl-snd svg{width:21px;height:21px}.fl-card.is-on .fl-snd{opacity:1;pointer-events:auto}.fl-snd[aria-pressed=true]{background:#fff;color:#1d1812}
+.fl-play{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;border:2px solid rgba(255,255,255,.72);background:rgba(20,16,12,.45);color:#fff;display:grid;place-items:center;pointer-events:none;transition:opacity .3s}
+.fl-play svg{width:25px;height:25px;margin-left:2px}.fl-card.is-on .fl-play{transform:scale(1.3)}.fl-card.run .fl-play{opacity:0}
+/* со звуком (и у роликов с субтитрами) подпись уходит, чтобы не закрывать кадр; наведение возвращает */
+.fl-card.loud :is(.fl-in,.fl-shade),.fl-card.sub.run :is(.fl-in,.fl-shade,.fl-full){opacity:0;transition-delay:2.6s}
+@media (hover:hover){.fl-card.loud:not(.sub):hover :is(.fl-in,.fl-shade){opacity:1;transition-delay:0s}}
+.fl-card.sub.is-on:hover .fl-full,.fl-card.is-on .fl-full:focus-visible{opacity:1;transition-delay:0s}
+.fl-arr{position:absolute;top:50%;margin-top:-33px;z-index:60;width:52px;height:52px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;cursor:pointer;background:#fff;color:#171513;box-shadow:0 2px 6px rgba(58,44,26,.10),0 12px 30px -8px rgba(58,44,26,.34);transition:transform .25s}
+.fl-arr svg{width:22px;height:22px}.fl-arr:hover{transform:scale(1.06)}.fl-arr:active{transform:scale(.95)}
+.fl-prev{left:max(18px,calc(50vw - 860px))}.fl-next{right:max(18px,calc(50vw - 860px))}
+.fl-dots{overflow:hidden;margin:0 auto;height:26px}.fl-dots>div{display:flex;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.fl-dots button{flex:0 0 24px;height:26px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.fl-dots i{width:10px;height:10px;border-radius:50%;background:#cfccc7;transition:background .3s,transform .3s}.fl-dots .far i{transform:scale(.6)}.fl-dots .on i{background:var(--gold2)}
+.fl-tabs{position:relative;display:flex;justify-content:center;gap:14px;margin-top:26px;padding:2px 22px 6px}
+.fl-tabs button{flex:0 0 auto;display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 26px;border-radius:999px;border:1.5px solid #e3e0db;background:#fff;color:#171513;font:inherit;font-size:16px;font-weight:600;cursor:pointer;transition:border-color .25s}
+.fl-tabs button:hover{border-color:#c9a466}.fl-tabs svg{width:21px;height:21px}
+.fl-tabs button[aria-pressed=true]{border-color:transparent;background:linear-gradient(100deg,#8a6528,#b98a3a);color:#fff;padding:0 32px}
+.fl :focus-visible{outline:2px solid #8a6528;outline-offset:3px}.fl-stage:focus-visible{outline:none}.fl-stage:focus-visible .is-on::after{border-width:4px}
+.fl-full-m{display:none}
+html.light .fl-card{box-shadow:0 26px 50px -22px rgba(58,44,26,.42)}
+.fl .fl-card.is-on{box-shadow:0 0 26px rgba(226,178,96,.5),0 34px 60px -26px rgba(120,82,28,.6)}
+.reel-box.tall{width:min(calc(84vh*2/3),calc(100vw - 32px))}.reel-box.tall video{aspect-ratio:auto;width:auto;max-width:100%;margin:0 auto}
+@media (max-width:760px){
+  .fl{margin-top:8px}.fl-view{padding:14px 0 24px}.fl-card{border-radius:20px}
+  .fl-in b,.fl-card.long .fl-in b{font-size:16px;line-height:1.22}.fl-in{left:16px;bottom:14px}.fl-tags{margin-top:8px;gap:6px}.fl-tags span{font-size:12px;padding:6px 10px}
+  .fl-snd{right:10px;top:10px}.fl-play{width:46px;height:46px;margin:-23px 0 0 -23px}.fl-play svg{width:20px;height:20px}.fl-card:not(.is-on) .fl-in,.fl-card:not(.is-on) .fl-play{opacity:0}
+  .fl-card .fl-full{display:none}.fl-full-m{display:block;margin:8px auto 0;background:#fff;color:#171513;border-width:1.5px;border-color:var(--gold2)}
+  .fl-arr{top:auto;bottom:auto;display:none}
+  .fl-tabs{justify-content:flex-start;gap:8px;margin-top:18px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.fl-tabs::-webkit-scrollbar{display:none}
+  .fl-tabs button{min-height:44px;padding:0 17px;font-size:15px;gap:8px}.fl-tabs button[aria-pressed=true]{padding:0 20px}.fl-tabs svg{width:19px;height:19px}
+}
+@media (prefers-reduced-motion:reduce){.fl-stage,.fl-dots>div{transition:none}}
+@media (min-width:761px) and (max-width:1100px){.fl-full{font-size:14px;padding:0 16px;min-height:44px}.fl:not(.ph) .fl-card.is-on:not(.tall) .fl-in{right:210px}.fl-in b{font-size:calc(16px + 6px*var(--c,0))}.fl-card.long .fl-in b{font-size:calc(14px + 4px*var(--c,0))}}
