@@ -220,3 +220,45 @@ html.light #dmvChat form{border-top-color:var(--l-line)}html.light #dmvChat inpu
 html.light #plans [data-cur-switch] .cur-sum li,html.light #plans [data-cur-switch] .cur-sum li span{color:var(--l-ink2);border-color:var(--l-line)}
 html.light #plans [data-cur-switch] a{color:var(--l-acc)}
 .cf button,.gp button,.lh{-webkit-tap-highlight-color:transparent}
+
+/* ───── внутренние экраны студии (22.12): то, что не покрывает light-studio.css ───── */
+html.light{--green:#0a7a3c;--red:#c2253f}
+html.light .vid .bd b,html.light .slot b,html.light .slot span{color:var(--l-ink)}
+html.light .vid,html.light .pack,html.light .panel{box-shadow:0 1px 2px rgba(11,15,20,.04),0 12px 32px -18px rgba(11,15,20,.18)}
+html.light .vid .th .st,html.light .vid .th .st.work{background:rgba(8,12,17,.72);color:#fff}
+html.light .vid .th .st.ready{color:#8ff0bd}html.light .vid .th .st.err{color:#ffb3c0}
+html.light .slot{border-color:rgba(11,15,20,.2);background:var(--l-soft)}
+html.light [data-i="fail_refund"]{color:var(--l-ink2)!important}
+html.light .btn-main{background:var(--l-ink);border-color:var(--l-ink);color:#fff;box-shadow:0 12px 28px -14px rgba(11,15,20,.55)}
+html.light .btn-main:hover{background:#222a33;color:#fff}
+html.light .tplbox .th b,html.light .tplbox .x{color:var(--l-ink)}
+html.light .cmp .cv{background:#dfe4e9}
+html.light .gate-card input,html.light .nback{background:var(--l-soft);border-color:rgba(11,15,20,.12)}
+html.light .pm-card h3{padding-right:44px}
+
+/* окна поверх сайта: покупка курса, бесплатный урок (в их стилях цвета заданы жёстко) */
+html.light :is(#buyBox,#freeBox){background:rgba(233,237,241,.72)}
+html.light :is(#buyBox,#freeBox) .bx{background:#fff;border-color:var(--l-line);color:var(--l-ink);box-shadow:0 40px 90px -40px rgba(11,15,20,.4)}
+html.light :is(#buyBox,#freeBox) :is(.sub,label,.agree,.lnk,.step,.x){color:var(--l-ink2)}
+html.light :is(#buyBox,#freeBox) .x:hover{background:var(--l-soft);color:var(--l-ink)}
+html.light :is(#buyBox,#freeBox) :is(input,select){background:var(--l-soft);border-color:rgba(11,15,20,.14);color:var(--l-ink)}
+html.light :is(#buyBox,#freeBox) .bb{background:var(--l-ink);color:#fff}
+html.light #buyBox .bb.bsec,html.light #buyBox .bb.bsec:hover{background:#fff;color:var(--l-ink);border-color:rgba(11,15,20,.22)}
+html.light #buyBox .bb.wa{background:#25d366;color:#04210f}
+html.light #buyBox .row{border-color:var(--l-line)}
+html.light #buyBox :is(.aft,.acc){background:var(--l-soft);border-color:var(--l-line);color:var(--l-ink2)}
+html.light #buyBox :is(.aft b,.acc code){color:var(--l-ink)}
+html.light #buyBox :is(.lnk a,.code),html.light #freeBox :is(.kick,.agree a){color:var(--l-acc);border-color:rgba(10,127,136,.35)}
+html.light :is(#buyBox,#freeBox) .err{color:#c2253f}
+html.light #buyBox .spin{border-color:var(--l-line);border-top-color:var(--l-acc)}
+html.light #buyBar{background:#fff;border-color:var(--l-line);color:var(--l-ink);box-shadow:0 10px 30px -10px rgba(11,15,20,.3)}
+html.light .tplbox b{color:var(--l-ink)!important}
+html.light .slot span[style*="dfeaf0"]{color:var(--l-ink)!important}
+html.light .slot .rm,html.light .slot .who{color:#fff!important}
+html.light #olBox{background:rgba(233,237,241,.8)}
+html.light #olBox .ol-c{background:#fff;border-color:var(--l-line);color:var(--l-ink);box-shadow:0 40px 90px -40px rgba(11,15,20,.4)}
+html.light #olBox p,html.light #olBox .ol-d,html.light #olBox .ol-2,html.light #olBox .ol-l button{color:var(--l-ink2);border-color:rgba(11,15,20,.16)}
+html.light #olBox .ol-d{background:var(--l-soft)}
+html.light #olBox :is(p b,.ol-d b,.ol-l button.on){color:var(--l-ink)}
+html.light .tplbox .tplhead .mline b{font-size:inherit!important;letter-spacing:0!important}
+html.light .tplbox .tplhead p{color:var(--l-ink2)}
