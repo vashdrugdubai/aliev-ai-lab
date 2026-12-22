@@ -1004,7 +1004,7 @@ html,body{max-width:100%}
 .noph>:not(#faceOk){display:none!important}
 @media(max-width:720px){.tplhead .pv .tsnd .sl{display:none}}
 </style>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=2"></script><link rel="stylesheet" href="/js/glass/trend.css?v=1"><script src="/js/glass/trend.js?v=1"></script><link rel="stylesheet" href="/js/glass/idea.css?v=1"><script src="/js/glass/idea.js?v=1"></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=2"></script><link rel="stylesheet" href="/js/glass/trend.css?v=1"><script src="/js/glass/trend.js?v=1"></script><link rel="stylesheet" href="/js/glass/idea.css?v=1"><script src="/js/glass/idea.js?v=1"></script><link rel="stylesheet" href="/js/glass/story.css?v=1"><script src="/js/glass/story.js?v=1"></script>
 </head>
 <body>
 <div class="space"><canvas id="stars"></canvas></div>
@@ -1150,11 +1150,7 @@ html,body{max-width:100%}
         <div class="rowh"><div class="sec-t" data-i="show_t">Работы учеников</div><small data-i="show_s">сделано в нашей студии</small></div>
         <div class="strip" id="show"></div>
       </div>
-      <section class="tpl-sec" id="tpl" style="padding-top:1.2rem">
-        <div class="rowh" style="margin-top:.8rem"><div class="sec-t" id="allT" data-i="tpl_t">Все шаблоны</div><small id="tplCount"></small></div>
-        <div class="filters cats" id="cats" style="margin-bottom:1.1rem"></div>
-        <div class="vgrid" id="tpls"></div>
-      </section>
+      <section class="tpl-sec" id="tpl"></section><!-- 22.12: STORY EXPLORER, js/glass/story.js; данные — renderStory() -->
       <div style="height:3rem"></div>
     </div>
   </main>
@@ -2672,12 +2668,6 @@ function tplCtaGo(){
   if (x.photos && x.photos.length) { $('photos').scrollIntoView({behavior:'smooth', block:'center'}); if (!S.photos.length) { S.refTarget = 0; $('file').click(); } }
   else ($('tplBox').nextElementSibling || $('tplBox')).scrollIntoView({behavior:'smooth', block:'start'});
 }
-function vCard(x){
-  return `<div class="vt rv${paR(x.pa) < 1 ? ' wd' : ''}" style="aspect-ratio:${x.pa || '9/16'}" onclick="useTpl('${x.id}')">
-    <div class="media">${art(x.id)}${x.video&&x.poster?`<img class="po" src="${pWebp(x.poster)}" alt="" loading="lazy" decoding="async">`:''}${x.video?`<video data-src="${x.video}" data-poster="${x.poster}" ${x.videos&&x.videos.length>1&&!x.gridOne?`data-list="${x.videos.join(',')}"`:'loop'} muted playsinline preload="none"></video>`:''}</div>
-    <div class="bdg">${x.draft?`<span class="drf">${esc(t('draft_b'))}</span>`:''}${tplHid(x.id)?`<span class="drf">🙈</span>`:``}${x.badge?`<span class="ser">${esc(tr(x.badge))}</span>`:''}${NEW_T.includes(x.id)&&!x.badge?`<span class="nv">${esc(t('new_b'))}</span>`:''}<span>${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${esc(t('sec'))}</span></div>
-    <div class="tx"><b>${esc(tr(x.n))}</b><div class="pr"><span>${t('from')?esc(t('from'))+' ':''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('som'))}</span><span class="go">${esc(t('use'))} →</span></div><span class="mdl"><i>●</i>${esc(cardMdl(tplShowModel(x)))}</span></div></div>`;
-}
 function tplMatch(x, q){
   if (!q) return true;
   const hay = [x.n, x.d, x.idea].flatMap(o => [o.ru, o.ky, o.en]).concat(x.cats.flatMap(c => ['ru','ky','en'].map(l => (I[l]||{})['c_'+c]||''))).concat(x.badge ? [x.badge.ru, x.badge.en] : []).join(' ').toLowerCase();
@@ -2806,7 +2796,7 @@ function trendRank(){
   const sc = x => TREND ? (TREND.uses[x.id] || 0) * 3 + (TREND.views[x.id] || 0) : 0, base = [...POPULAR, ...MOTION_TOP], at = x => { const i = base.indexOf(x.id); return i < 0 ? 99 : i; };
   return TEMPLATES.filter(x => x.video && x.poster && x.cats && !x.draft && tplVis(x) && tplShown(x)).sort((a, b) => (b.id === 'japan') - (a.id === 'japan') || sc(b) - sc(a) || at(a) - at(b));
 }
-const TPOS = {fashion:'0%', retro:'0%', copydad:'8%', boxing:'46%', doctor:'46%', football:'36%', puppets:'46%', ghost:'46%', carprank:'46%'};   // где лицо на вертикальной обложке, если общий кадр карты его срезает
+const TPOS = {fashion:'0%', retro:'0%', copydad:'8%', boxing:'46%', doctor:'46%', football:'36%', puppets:'46%', ghost:'46%', carprank:'46%', panda:'40%', lednaya:'30%'};   // где лицо на вертикальной обложке, если общий кадр карты его срезает
 function renderTrend(list){
   const el = $('pop'); if (!el || !window.TrendMap || !list.length) return;
   const plain = h => String(h).replace(/<[^>]+>/g, '').trim(), from = p => plain(`${t('from') ? t('from') + ' ' : ''}${dualP(() => p)} ${t('som')}`), low = list.reduce((a, b) => fromPrice(b) < fromPrice(a) ? b : a), cn = c => t('c_' + c);
@@ -2867,24 +2857,34 @@ function renderFilms(){
     part('part3', L3('Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'), 15, 'muse-2', 'muse-2-en', 'Muse Video 2')
   ], { lang: S.lang, wide: true, sound: { on: t('wel_on'), off: t('wel_off') }, label: t('films_t') });
 }
+// 22.12 (автор): STORY EXPLORER вместо сетки «Другие шаблоны». Коллекции — по категориям шаблона (cats), 90-е и история — по списку ниже; фильтры — по виду (fmt)
+const STORY = { n90: ['love90', 'friends90'], hist: ['legend', 'warrior', 'witchhunt'] };
+const STORY_COLS = ['fam', 'n90', 'fant', 'hist', 'biz', 'dad', 'love', 'friends', 'greet', 'travel', 'fashion', 'trends'];
+function storyCols(x){
+  const has = c => x.cats.includes(c), o = STORY_COLS.slice(5).filter(has);
+  if (has('kids') || has('dad')) o.push('fam'); if (has('fantasy')) o.push('fant'); if (has('biz') || x.fmt === 'ad') o.push('biz');
+  return o.concat(Object.keys(STORY).filter(k => STORY[k].includes(x.id)));
+}
+const storyKind = x => x.fmt === 'ad' ? 'ad' : x.fmt === 'cartoon' ? 'anim' : MOTION_TOP.includes(x.id) || x.fmt === 'greeting' ? 'video' : 'film';
+function renderStory(q, rank, trendIds){
+  if (!window.StoryExplorer) return;
+  const at = x => { const i = rank.indexOf(x); return i < 0 ? 999 : i; }, last = x => !q && trendIds.has(x.id) ? 1 : 0;
+  const list = TEMPLATES.filter(x => x.video && (tplVis(x) || draftOk()) && tplShown(x) && tplMatch(x, q)).sort((a, b) => last(a) - last(b) || !!b.story - !!a.story || at(a) - at(b));   // новые мультики автора — первыми, как и раньше
+  StoryExplorer.mount($('tpl'), { q, empty: t('nofound'), cols: STORY_COLS.map(c => [c, CATS.includes(c) ? t('c_' + c) : c]),
+    items: list.map(x => ({ id: x.id, name: tr(x.n), model: cardMdl(tplShowModel(x)), sec: (tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len) + ' ' + t('sec'), price: `${t('from') ? t('from') + ' ' : ''}${dualP(() => fromPrice(x))} ${t('som')}`.replace(/<[^>]+>/g, ''),
+      poster: pWebp(x.poster), video: x.video, pos: TPOS[x.id] || '', kind: storyKind(x), cols: storyCols(x), badges: [x.draft && t('draft_b'), tplHid(x.id) && '🙈', x.badge ? tr(x.badge) : NEW_T.includes(x.id) && t('new_b')].filter(Boolean) })) }, S.lang, { onTry: id => useTpl(id) });
+}
 function renderTpls(){
-  if (!$('tpls')) return;
+  if (!$('tpl')) return;
   const q = (S.q || '').trim();
   $('searchWrap').classList.toggle('has', !!q);
   $('popSec').classList.toggle('hidden', !!q || S.cat !== 'all');
-  // 21.12 (автор): «В тренде» — 8 карточек, и на главной они не повторяются в сетке ниже («Другие шаблоны»)
+  // 21.12 (автор): «В тренде» — 8 карточек; в «Популярных» ниже они идут последними, чтобы не повторяться подряд
   // 22.12: карта трендов (js/glass/trend.js): на «Все тренды» — по одному самому популярному шаблону из каждого направления
   const trendAll = trendRank(), seenC = {}, trendTop = trendAll.filter(x => seenC[x.cats[0]] ? false : (seenC[x.cats[0]] = true)), trendX = [...trendTop, ...trendAll.filter(x => !trendTop.includes(x))].slice(0, 8), trendIds = new Set(trendX.map(x => x.id));
   renderTrend([...trendX, ...trendAll.filter(x => !trendIds.has(x.id))]);
   $('mdlSec').classList.toggle('hidden', !!q || S.cat !== 'all'); $('showSec').classList.toggle('hidden', !!q || S.cat !== 'all' || !SHOW || !SHOW.length); renderModelsHome(); renderPromo(); renderFeat(); $('featSec').classList.toggle('hidden', !!q || S.cat !== 'all');
-  $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
-  const home = !q && S.cat === 'all';
-  const list = TEMPLATES.filter(x => x.video && (tplVis(x) || draftOk()) && tplShown(x) && (S.cat==='all' || x.cats.includes(S.cat)) && tplMatch(x, q) && !(home && trendIds.has(x.id)));
-  list.sort((a, b) => !!b.story - !!a.story);   // 22.12: новые мультики автора — первыми в общей сетке, остальной порядок прежний
-  if ($('allT')) $('allT').textContent = t(home ? 'more_tpl' : 'tpl_t');
-  const mt = id => { const i = MOTION_TOP.indexOf(id); return i < 0 ? 99 : i; }; list.sort((a, b) => mt(a.id) - mt(b.id));   // перенос движения — наверх
-  $('tplCount').textContent = t('n_tpl',{n:list.length});
-  masonry($('tpls'), list.map(x => ({html: vCard(x), r: paR(x.pa)})), {wideFull: true, empty: `<div class="nofound">${esc(t('nofound'))}</div>`, after: el => wireVideos(el)});
+  renderStory(q, trendAll, trendIds);
   wireVideos($('v-home'));
 }
 function stBadge(st){ return st==='ready'?`<span class="st ready">● ${esc(t('s_ready'))}</span>`:st==='work'?`<span class="st work">◌ ${esc(t('s_work'))}</span>`:`<span class="st err">● ${esc(t('s_err'))}</span>`; }
