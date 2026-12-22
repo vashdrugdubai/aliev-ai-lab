@@ -1,19 +1,36 @@
 /* Главная: шоу-рил на первом экране. Постер уже в HTML, видео подключается после первой отрисовки, без звука и по кругу.
-   Вне экрана и на скрытой вкладке пауза; при «уменьшении движения» остаётся постер. Со звуком — кнопка «Смотреть шоу-рил» (light.js) */
+   22.12 (автор): играет само и без остановки, значка Play нет нигде. Если браузер запретил автозапуск видео (энергосбережение на iPhone,
+   «Никогда не воспроизводить» в Safari на Mac), вместо него идёт тот же ролик живой картинкой WebP: её запрет не касается.
+   Вне экрана и на скрытой вкладке пауза. Со звуком — кнопка «Смотреть шоу-рил» (light.js) */
 (function () {
   var box = document.getElementById('heroMedia');
-  if (!box || !document.documentElement.classList.contains('light') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  var ph = matchMedia('(max-width:760px),(orientation:portrait) and (max-width:900px)').matches, vis = true, v = document.createElement('video');
+  if (!box || !document.documentElement.classList.contains('light')) return;
+  var ph = matchMedia('(max-width:760px),(orientation:portrait) and (max-width:900px)').matches,
+    base = '/media/shoureel/reel-' + (ph ? 'ph' : 'pc'), vis = true, pic = null, v = document.createElement('video');
   v.className = 'sreel'; v.muted = v.defaultMuted = v.loop = v.autoplay = v.playsInline = true;
-  ['muted', 'autoplay', 'loop', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture'].forEach(function (a) { v.setAttribute(a, ''); });
+  ['muted', 'autoplay', 'loop', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture', 'disableremoteplayback'].forEach(function (a) { v.setAttribute(a, ''); });
   v.preload = 'metadata'; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true');
-  v.addEventListener('playing', function () { v.classList.add('on'); });
-  function go() { if (vis && !document.hidden && !document.querySelector('.reel-box')) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
+
+  function want() { return vis && !document.hidden && !document.querySelector('.reel-box'); }
+  // видео видно, только пока оно действительно идёт: остановленное Safari рисует со своим значком Play
+  v.addEventListener('timeupdate', function () { if (v.paused || !v.currentTime) return; v.classList.add('on'); if (pic) { pic.remove(); pic = null; } });
+  function live() {
+    v.classList.remove('on'); if (pic) return;
+    pic = new Image(); pic.className = 'sreel on'; pic.alt = ''; pic.src = base + '.webp?v=1'; box.insertBefore(pic, v);
+  }
+  function go() {
+    if (!want()) { v.pause(); return; }
+    if (!v.paused) return;
+    var p = v.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === 'NotAllowedError' && want()) live(); });
+  }
   requestAnimationFrame(function () { setTimeout(function () {
-    v.src = '/media/shoureel/reel-' + (ph ? 'ph' : 'pc') + '.mp4?v=1'; box.insertBefore(v, box.querySelector('script')); go();
+    v.src = base + '.mp4?v=1'; box.insertBefore(v, box.querySelector('script')); go();
     new IntersectionObserver(function (e) { vis = e[e.length - 1].isIntersecting; go(); }, { threshold: .1 }).observe(box);
     new MutationObserver(go).observe(document.body, { childList: true });   // открыт шоу-рил со звуком — фоновый ждёт
+    setInterval(function () { if (!pic) go(); }, 2000);                     // система остановила ролик — запускаем снова
   }, 0); });
   document.addEventListener('visibilitychange', go);
-  addEventListener('touchstart', go, { once: true, passive: true });   // энергосбережение на iPhone: старт с первым касанием
+  addEventListener('pageshow', go);
+  // касание снимает запрет на автозапуск: дальше идёт само видео
+  ['touchend', 'click', 'keydown'].forEach(function (n) { addEventListener(n, go, { passive: true }); });
 })();
