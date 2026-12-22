@@ -29,6 +29,12 @@
   // 21.12 (автор): внешние ссылки — в новой вкладке с rel="noopener" (кроме ссылок «Открыть студию» и т. п. на свой сайт)
   function ext() { document.querySelectorAll('a[href^="http"]').forEach(function (a) { try { if (new URL(a.href).host === location.host) return; } catch (e) { return; }
     a.target = '_blank'; var r = (a.getAttribute('rel') || '').split(/\s+/).filter(Boolean); if (r.indexOf('noopener') < 0) r.push('noopener'); a.setAttribute('rel', r.join(' ')); }); }
-  function ready() { ig(); ext(); }
+  // 22.12 (автор): ссылки на Instagram на телефоне открывают сразу приложение. iPhone: обычный переход без новой вкладки (так система сама отдаёт ссылку приложению);
+  // Android: intent с приложением Instagram, если его нет — та же страница в браузере
+  function app() { var U = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(U) || (/Macintosh/.test(U) && navigator.maxTouchPoints > 1), and = /Android/.test(U); if (!ios && !and) return;
+    document.querySelectorAll('a[href*="instagram.com/"]').forEach(function (a) { var u; try { u = new URL(a.href); } catch (e) { return; } if (!/(^|\.)instagram\.com$/.test(u.hostname)) return;
+      if (u.hostname === 'instagram.com') u.hostname = 'www.instagram.com'; a.removeAttribute('target');
+      a.href = and ? 'intent://' + u.host + u.pathname + '#Intent;scheme=https;package=com.instagram.android;S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end' : u.href; }); }
+  function ready() { ig(); ext(); app(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
