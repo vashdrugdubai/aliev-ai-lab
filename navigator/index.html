@@ -27,147 +27,83 @@
 <meta name="twitter:image" content="https://alievai.com/og/main.jpg">
 <link rel="icon" href="/og/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/og/icon-180.png">
-<meta name="claude:search" content="Интерактивная звёздная карта нейросетей для креаторов. Каждая нейросеть — светящаяся звезда в созвездии; нажатие открывает карточку с описанием, ценой и ссылкой. Тёмный космический стиль, цвета по категориям: тексты, картинки, видео, голос, музыка, монтаж.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}.pnote{margin-top:6px;text-align:center;font-size:11px;color:#8b98a5;opacity:.8}
-</style>
-<style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#070b16;color:#e8eef4;font-family:-apple-system,"Inter","Segoe UI",Roboto,sans-serif;overflow:hidden}
-#sky{position:fixed;inset:0}
-header{position:fixed;top:0;left:0;right:0;padding:22px 20px 0;text-align:center;z-index:3;pointer-events:none}
-.brand{font-size:12px;letter-spacing:.35em;color:#8fa3b6;text-decoration:none;pointer-events:auto}
-.brand:hover{color:#6ee0e8}
-h1{font-family:Montserrat,-apple-system,sans-serif;font-weight:700;font-size:30px;letter-spacing:.12em;margin-top:6px}
-h1 b{color:#6ee0e8;font-weight:700}
-.hint{font-size:13px;color:#8fa3b6;margin-top:8px}
-.legend{position:fixed;bottom:18px;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 14px;z-index:3}
-.legend span{font-size:11px;padding:6px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:rgba(10,16,30,.6);backdrop-filter:blur(6px);display:flex;align-items:center;gap:6px}
-.legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
-.star{position:fixed;z-index:2;transform:translate(-50%,-9px);display:flex;flex-direction:column;align-items:center;cursor:pointer;animation:float 6s ease-in-out infinite}
-.dot{width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c),0 0 30px var(--c),0 0 60px var(--c);position:relative}
-.dot:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:1px solid var(--c);opacity:.5;animation:pulse 2.6s ease-out infinite}
-.star small{white-space:nowrap;margin-top:10px;font-size:13px;font-weight:600;letter-spacing:.03em;text-shadow:0 0 8px #000}
-.star.seen .dot{opacity:.55}
-@keyframes pulse{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.8);opacity:0}}
-@keyframes float{0%,100%{margin-top:0}50%{margin-top:-6px}}
-#shade{position:fixed;inset:0;background:rgba(3,6,12,.55);opacity:0;pointer-events:none;transition:.3s;z-index:4}
-#card{position:fixed;left:0;right:0;bottom:0;z-index:5;transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.9,.2,1);
- background:linear-gradient(160deg,rgba(25,34,54,.97),rgba(10,15,28,.98));border-top:1px solid rgba(255,255,255,.12);border-radius:28px 28px 0 0;padding:14px 24px 34px;max-width:560px;margin:0 auto}
-#cName{padding-right:44px}
-#card.open{transform:none}#shade.open{opacity:1;pointer-events:auto}
-#cClose{position:absolute;top:14px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:#c6d2dd;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
-#cClose:hover{border-color:#6ee0e8;color:#fff}
-#cClose:focus-visible,.nav button:focus-visible,.go:focus-visible{outline:2px solid #6ee0e8;outline-offset:2px}
-.chip.course{background:#ffd76e;color:#081018}.chip.intro{background:transparent;border:1px solid rgba(255,255,255,.25);color:#c6d2dd}
-.star.course small:before{content:"⭐ "}
-.chip.own{background:linear-gradient(135deg,#ffd76e,#ff8c78);color:#081018}
-/* 14.12: ALIEV Studio — главная звезда: крупнее, золото→бирюза, свечение, медленная пульсация */
-.star.own{z-index:3;transform:translate(-50%,-20px)}
-.star.own .dot{width:40px;height:40px;background:radial-gradient(circle at 36% 34%,#fffbe8 0,#ffe39a 22%,#ffd76e 46%,#7fe7ea 100%);
- box-shadow:0 0 16px rgba(255,215,110,.9),0 0 42px rgba(255,215,110,.55),0 0 90px rgba(95,225,230,.45);animation:ownpulse 3.6s ease-in-out infinite}
-.star.own .dot:after{inset:-16px;border-color:#ffd76e;opacity:.6;animation-duration:3.6s}
-.star.own .dot:before{content:"";position:absolute;inset:-30px;border-radius:50%;background:radial-gradient(circle,rgba(255,215,110,.28),rgba(95,225,230,.12) 45%,transparent 70%);animation:ownglow 3.6s ease-in-out infinite}
-@keyframes ownpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
-@keyframes ownglow{0%,100%{opacity:.7}50%{opacity:1}}
-.star.own small{margin-top:16px;font-size:19px;font-weight:800;letter-spacing:.02em;color:#ffd76e;text-shadow:0 0 14px rgba(255,215,110,.55),0 0 8px #000;white-space:nowrap}
-.star.own small:before{content:"★ "}
-.star.own em{font-style:normal;margin-top:3px;font-size:12.5px;font-weight:600;letter-spacing:.03em;color:#7fe7ea;text-shadow:0 0 8px #000;white-space:nowrap}
-.star.own.seen .dot{opacity:1}
-@media (max-width:600px){.star.own{transform:translate(-50%,-17px)}.star.own .dot{width:34px;height:34px}.star.own small{font-size:16px;margin-top:13px}.star.own em{font-size:11.5px}}
-.plus{margin:12px 0 0;padding:0;list-style:none}.plus li{padding:4px 0 4px 22px;position:relative;color:#e6edf3}.plus li small{display:block;font-size:12.5px;color:#8fa0b2;margin-top:2px}.plus li:before{content:"✓";position:absolute;left:0;color:#78dc96;font-weight:700}
-.grip{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 18px}
-.cat{font-size:12px;letter-spacing:.2em;font-weight:700}
-#cName{font-size:40px;font-weight:800;margin:6px 0 10px}
-#cDesc{font-size:16px;line-height:1.5;color:#c6d2dd}
-.row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
-.chip{font-size:13px;font-weight:600;padding:9px 14px;border-radius:20px;color:#081018}
-.go{display:block;text-align:center;margin-top:22px;padding:16px;border-radius:16px;font-weight:700;font-size:16px;color:#081018;text-decoration:none}
-.nav{display:flex;justify-content:space-between;margin-top:14px}
-.nav button{background:none;border:1px solid rgba(255,255,255,.15);color:#c6d2dd;border-radius:12px;padding:10px 16px;font-size:14px}
-.count{text-align:center;font-size:12px;color:#6ee0e8;margin-top:6px;min-height:15px}
-</style>
+<meta name="claude:search" content="AI Multiverse: карта нейросетей для креаторов. Каждый инструмент — карточка с описанием, ценой и ссылкой, есть фильтры по категориям и звёздная карта; отдельный блок — собственная студия ALIEV STUDIO.">
+<script src="/js/lang.js?v=1"></script>
+<link rel="stylesheet" href="/fonts/inter.css">
+<link rel="preload" as="image" href="/media/lab/hero.webp?v=1" media="(min-width:641px)" fetchpriority="high"><link rel="preload" as="image" href="/media/lab/hero-m.webp?v=1" media="(max-width:640px)" fetchpriority="high">
+<link rel="stylesheet" href="lab.css?v=1">
 </head>
 <body>
-<canvas id="sky"></canvas>
-<header>
- <a class="brand" href="../">△ ALIEV AI LAB</a>
- <h1>НАВИГАТОР <b>ИИ</b></h1>
- <div class="hint">Нажмите на звезду — узнаете, что она умеет. ⭐ — инструменты курса</div>
-<div class="count" id="count"></div>
+<header class="mv-nav">
+ <a class="mv-logo" href="../">ALIEV AI</a>
+ <nav class="mv-links"><a href="../" data-t="n1"></a><a href="../studio/">Studio</a><a href="../#program">Academy</a><a class="on" href="./" aria-current="page">Lab</a><a href="../#works" data-t="n2"></a><a href="../#author" data-t="n3"></a></nav>
+ <div class="mv-r">
+  <button class="mv-lang" id="langB" type="button" aria-expanded="false" aria-label="Язык / Тил / Language"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M2.500 12h19M12 2.500c3.200 3.200 3.200 15.800 0 19M12 2.500c-3.200 3.200-3.200 15.800 0 19"/></svg><span id="langC">RU</span><svg viewBox="0 0 12 8" width="10" height="7" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m1 1 5 5 5-5"/></svg></button>
+  <div class="mv-langs" id="langs"><button type="button" onclick="setLang('ru')">RU</button><button type="button" onclick="setLang('ky')">KY</button><button type="button" onclick="setLang('en')">EN</button></div>
+  <a class="pill g free" id="freeB" href="../#free-lesson" data-t="free" data-ev="cta_nav"></a>
+  <a class="pill" href="../studio/" data-t="studio"></a>
+  <a class="pill" href="../kabinet" data-t="login"></a>
+ </div>
 </header>
-<div id="stars"></div>
-<div class="legend" id="legend"></div>
+<main>
+<section class="mv-hero">
+ <div class="mv-art"><picture><source media="(max-width:640px)" srcset="/media/lab/hero-m.webp?v=1"><img src="/media/lab/hero.webp?v=1" width="3072" height="1032" alt="" fetchpriority="high"></picture><div class="mv-beam"></div>
+  <button class="hs" type="button" data-tool="Midjourney" aria-label="Midjourney" style="--x:515;--y:200;--w:137;--h:205"></button>
+  <button class="hs" type="button" data-tool="ChatGPT" aria-label="ChatGPT" style="--x:652;--y:150;--w:133;--h:245"></button>
+  <button class="hs" type="button" data-tool="ALIEV Studio" aria-label="ALIEV Studio" style="--x:788;--y:68;--w:198;--h:340"></button>
+  <button class="hs" type="button" data-tool="Dreamina" aria-label="Dreamina" style="--x:988;--y:112;--w:165;--h:296"></button>
+  <button class="hs" type="button" data-tool="Kling AI" aria-label="Kling AI" style="--x:1157;--y:148;--w:160;--h:258"></button>
+  <button class="hs" type="button" data-tool="Claude" aria-label="Claude" style="--x:1322;--y:200;--w:156;--h:205"></button>
+ </div>
+ <div class="mv-copy">
+  <div class="mv-eye"><span aria-hidden="true">△</span><span>ALIEV AI LAB</span></div>
+  <h1>AI MULTIVERSE</h1>
+  <p data-t="lead"></p>
+  <a class="mv-cta" href="#tools"><svg class="pl" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="13" fill="#171003"/><path d="M10 7.800v10.400l8.500-5.200z" fill="#ffc64f"/></svg><span data-t="explore"></span><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
+ </div>
+</section>
+<section class="mv-tools" id="tools">
+ <div class="mv-bar"><h2 data-t="tools"></h2><div class="mv-f" id="filters" role="group"></div></div>
+ <div class="mv-grid" id="grid"></div>
+ <div class="count" id="count" aria-live="polite"></div>
+</section>
+<section class="hub" id="studio">
+ <div class="portal"><img src="/media/lab/portal.webp?v=1" alt="" loading="lazy"><svg class="a" viewBox="0 0 32 30" fill="none" aria-hidden="true"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd36a"/><stop offset="1" stop-color="#f0a020"/></linearGradient></defs><path d="M4.200 26.500 16 4.500l11.800 22" stroke="url(#gA)" stroke-width="5.600" stroke-linejoin="round" stroke-linecap="butt"/></svg><h2>ALIEV<br>STUDIO</h2><p data-t="h_sub"></p><a class="mv-cta" href="../studio/" data-ev="lab_studio"><span data-t="h_go"></span><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a></div>
+ <div>
+  <ul class="ft">
+   <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12.500" height="12" rx="2.500"/><path d="m15.500 10.500 5.500-3v9l-5.500-3"/></svg><span><b data-t="f1"></b><span data-t="f1d"></span></span></li>
+   <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="m4 17.500 5-4.500 3.500 3 3.500-4 4.500 4.500"/></svg><span><b data-t="f2"></b><span data-t="f2d"></span></span></li>
+   <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v8.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500zM4 10l-.6-3.200 15.600-3 .6 3M8.500 6l2.300 3M13.500 5l2.300 3"/></svg><span><b data-t="f3"></b><span data-t="f3d"></span></span></li>
+   <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h1.500M7.500 8.500v7M11 5v14M14.500 8v8M18 10.500v3M21 12h.01"/></svg><span><b data-t="f4"></b><span data-t="f4d"></span></span></li>
+  </ul>
+  <h3 data-t="h_tpl"></h3>
+  <div class="tp" id="tpls"></div>
+ </div>
+ <div class="mdw" id="mdT" hidden><h3 data-t="h_mod"></h3><ul class="md" id="models"></ul><p class="nt" id="mdN"></p></div>
+</section>
+<section class="map">
+ <button class="pill" type="button" id="mapB" aria-expanded="false" aria-controls="mapbox"><span aria-hidden="true">✦</span><span id="mapL"></span></button>
+ <div class="mapbox" id="mapbox" hidden><canvas id="sky"></canvas><div class="hint" data-t="hint"></div><div id="stars"></div><div class="lgd" id="legend"></div></div>
+</section>
+</main>
+<footer class="mv-foot"><a href="../">© 2026 ALIEV AI Lab</a></footer>
 <div id="shade"></div>
-<div id="card">
- <button id="cClose" type="button" aria-label="Закрыть">✕</button>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="cName">
+ <button id="cClose" type="button">✕</button>
  <div class="grip"></div>
+ <div class="cart"><img id="cArt" alt=""><span class="lg" id="cLogo"></span></div>
+ <div class="cin">
  <div class="cat" id="cCat"></div>
  <div id="cName"></div>
  <div id="cDesc"></div>
  <div class="row"><span class="chip" id="cCourse"></span><span class="chip" id="cPrice"></span></div>
- <a class="go" id="cGo" target="_blank" rel="noopener">Открыть сайт →</a>
- <div class="pnote" id="cNote" hidden>партнёрская ссылка</div>
- <div class="nav"><button id="prev">← Назад</button><button id="next">Дальше →</button></div>
+ <a class="go" id="cGo" target="_blank" rel="noopener"></a>
+ <div class="pnote" id="cNote" hidden></div>
+ <div class="cnav"><button id="prev" type="button" data-t="back"></button><button id="next" type="button" data-t="fwd"></button></div>
+ </div>
 </div>
 <script src="../partner-links.js"></script>
-<script>
-const C={text:["ТЕКСТЫ И КАРТИНКИ","#6ee0e8"],img:["КАРТИНКИ И ВИДЕО","#b08cff"],video:["ВИДЕО","#ff8c78"],voice:["ГОЛОС И АВАТАРЫ","#78dc96"],music:["МУЗЫКА","#ffbe5a"],edit:["МОНТАЖ","#6eaaff"]};
-const T=[
- ["ChatGPT","text","Пишет сценарии и идеи для роликов, создаёт картинки и персонажей по описанию.","Есть бесплатная версия","https://chatgpt.com",.26,.30],
- ["Claude","text","Пишет длинные сценарии и сюжеты, рекламные тексты, помогает доработать ваши идеи.","Есть бесплатная версия","https://claude.ai",.70,.27],
- ["Midjourney","img","Создаёт красивые кадры и персонажей в стиле мультфильма или кино.","Платная","https://midjourney.com",.16,.47],
- ["Dreamina","img","Создаёт картинки и оживляет их в видео (видео — модель Seedance). Один из главных инструментов курса.","Есть бесплатные кредиты","https://dreamina.capcut.com",.52,.42],
- ["ALIEV Studio","video","Наша студия ИИ-видео: шаблоны, свои идеи, озвучка героев. Вход тем же логином, что в кабинете курса.","Без подписки · от 39 кр.","../studio/",.47,.55,["Без подписки — платите только за ролики","Оплата через MBank","Интерфейс на кыргызском (и русском, английском)",["От 39 кр. за ролик","4 сек, 480p · ролик 5 сек 720p — 69 кр."],"Модели Seedance 2.0 и 2.5"]],
- ["Kling AI","video","Делает реалистичное видео из картинки или текста с плавными движениями.","Есть бесплатные кредиты","https://klingai.com",.82,.45],
- ["Higgsfield","video","Видео с кинематографичными движениями камеры и эффектами. Отлично для рекламы.","Есть пробные кредиты","https://higgsfield.ai",.66,.58],
- ["ElevenLabs","voice","Озвучка: разные голоса для персонажей и копия вашего собственного голоса.","Есть бесплатный лимит","https://elevenlabs.io",.28,.62],
- ["HeyGen","voice","Говорящие аватары: персонаж двигает губами под текст. Переводит видео на другие языки.","Есть пробный режим","https://heygen.com",.14,.76],
- ["Suno","music","Создаёт музыку и песни за минуту — для мультфильмов, роликов и рекламы.","Есть бесплатный лимит","https://suno.com",.50,.73],
- ["CapCut","edit","Собирает сцены, озвучку и музыку в готовый ролик. Субтитры, переходы, эффекты.","Есть бесплатная версия","https://www.capcut.com",.82,.80]
-];
-const COURSE=new Set(['ChatGPT','Claude','Dreamina','ElevenLabs','CapCut']);
-const OWN=new Set(['ALIEV Studio']);   // наша студия — пометка «Наш» и кнопка «Открыть студию»
-const links=[[0,1],[0,2],[0,3],[1,3],[1,5],[3,6],[5,6],[2,7],[3,7],[7,8],[7,9],[6,9],[9,10],[6,10],[3,4],[4,6],[4,7]];   // 4 = ALIEV Studio
-const OWN_I=T.findIndex(s=>OWN.has(s[0]));
-const sparks=Array.from({length:14},()=>({a:Math.random()*6.28,v:(Math.random()<.5?-1:1)*(.08+Math.random()*.18),r:34+Math.random()*30,f:.6+Math.random()*1.2,p:Math.random()*6.28,s:.6+Math.random()*1.1}));
-const cv=document.getElementById('sky'),x=cv.getContext('2d');let W,H,bg=[],t=0;
-function size(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
- bg=Array.from({length:180},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4*devicePixelRatio,p:Math.random()*6}));place()}
-// телефон вертикально: своя раскладка, чтобы подписи не налезали друг на друга (порядок как в T)
-const PORT=[[.24,.28],[.74,.26],[.14,.43],[.53,.37],[.50,.51],[.86,.44],[.82,.61],[.18,.61],[.13,.73],[.50,.69],[.85,.73]];
-function pos(i){const pt=innerWidth<700&&innerHeight>innerWidth;return[(pt?PORT[i][0]:T[i][5])*innerWidth,(pt?PORT[i][1]:T[i][6])*innerHeight]}
-function draw(){t+=.016;x.clearRect(0,0,W,H);
- const g=x.createRadialGradient(W*.7,H*.25,0,W*.7,H*.25,W*.9);g.addColorStop(0,'rgba(60,90,130,.25)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
- bg.forEach(s=>{x.globalAlpha=.4+.4*Math.sin(t*1.5+s.p);x.fillStyle='#dfe8f2';x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()});
- x.globalAlpha=1;x.lineWidth=1*devicePixelRatio;
- links.forEach(([a,b])=>{const[p,q]=[pos(a),pos(b)];const gr=x.createLinearGradient(p[0]*devicePixelRatio,p[1]*devicePixelRatio,q[0]*devicePixelRatio,q[1]*devicePixelRatio);
-  const own=a===OWN_I||b===OWN_I;x.lineWidth=(own?1.8:1)*devicePixelRatio;
-  const ca=a===OWN_I?'#ffd76ecc':C[T[a][1]][1]+(own?'bb':'55'),cb=b===OWN_I?'#ffd76ecc':C[T[b][1]][1]+(own?'bb':'55');
-  gr.addColorStop(0,ca);gr.addColorStop(1,cb);x.strokeStyle=gr;x.beginPath();x.moveTo(p[0]*devicePixelRatio,p[1]*devicePixelRatio);x.lineTo(q[0]*devicePixelRatio,q[1]*devicePixelRatio);x.stroke()});
- // лёгкие искры вокруг ALIEV Studio: 14 точек, без теней и фильтров — дёшево для iPhone
- const[sx,sy]=pos(OWN_I),D=devicePixelRatio;x.fillStyle='#ffe7a8';
- sparks.forEach(k=>{const a=k.a+t*k.v,r=(k.r+6*Math.sin(t*k.f+k.p))*D;x.globalAlpha=.25+.55*Math.max(0,Math.sin(t*k.f*1.7+k.p));x.beginPath();x.arc(sx*D+Math.cos(a)*r,sy*D+Math.sin(a)*r,k.s*D,0,7);x.fill()});
- x.globalAlpha=1;
- requestAnimationFrame(draw)}
-const box=document.getElementById('stars');let els=[];
-T.forEach((s,i)=>{const d=document.createElement('div');d.className='star'+(COURSE.has(s[0])?' course':'')+(OWN.has(s[0])?' own':'');d.style.setProperty('--c',C[s[1]][1]);d.style.animationDelay=(i*.6)+'s';
- d.innerHTML='<div class="dot"></div><small>'+s[0]+'</small>'+(OWN.has(s[0])?'<em>наша студия · цены в сомах, без подписки</em>':'');d.onclick=()=>open(i);box.appendChild(d);els.push(d)});
-function place(){els.forEach((d,i)=>{const[a,b]=pos(i);d.style.left=a+'px';d.style.top=b+'px'})}
-const lg=document.getElementById('legend');Object.values(C).forEach(([n,c])=>{lg.innerHTML+='<span><i style="background:'+c+';box-shadow:0 0 8px '+c+'"></i>'+n+'</span>'});
-let cur=0;const seen=new Set();
-function open(i){cur=i;const s=T[i],[cat,c]=C[s[1]];seen.add(i);els[i].classList.add('seen');
- cCat.textContent=cat;cCat.style.color=c;cName.textContent=s[0];cDesc.textContent=s[2];
- const own=OWN.has(s[0]);if(own&&s[7]){const ul=document.createElement('ul');ul.className='plus';s[7].forEach(p=>{const li=document.createElement('li');if(Array.isArray(p)){li.textContent=p[0];const sm=document.createElement('small');sm.textContent=p[1];li.appendChild(sm)}else li.textContent=p;ul.appendChild(li)});cDesc.appendChild(ul)}
- const inC=COURSE.has(s[0]);cCourse.textContent=own?'★ Наш':inC?'⭐ В курсе':'Для знакомства';cCourse.className='chip '+(own?'own':inC?'course':'intro');
- cPrice.textContent=s[3];cPrice.style.background=s[3]=='Платная'?'#f0c46e':c;const pl=window.partnerLink?partnerLink(s[4]):{href:s[4],partner:false};cGo.href=pl.href;cNote.hidden=!pl.partner;cGo.rel=pl.partner?'noopener sponsored nofollow':'noopener';cGo.style.background=own?'linear-gradient(135deg,#ffd76e,#7fe7ea)':c;cGo.textContent=own?'Открыть студию →':'Открыть сайт →';if(own)cGo.removeAttribute('target');else cGo.target='_blank';
- card.classList.add('open');shade.classList.add('open');count.textContent='Изучено '+seen.size+' из '+T.length}
-function close(){card.classList.remove('open');shade.classList.remove('open')}
-shade.onclick=close;cClose.onclick=close;addEventListener('keydown',e=>{if(!card.classList.contains('open'))return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')next.click();else if(e.key==='ArrowLeft')prev.click()});prev.onclick=()=>open((cur+T.length-1)%T.length);next.onclick=()=>open((cur+1)%T.length);
-let sy=0;card.addEventListener('touchstart',e=>sy=e.touches[0].clientY);card.addEventListener('touchend',e=>{if(e.changedTouches[0].clientY-sy>70)close()});
-addEventListener('resize',size);size();draw();
-</script>
+<script src="lab.js?v=1"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="/js/site-config.js?v=2"></script>
 <script src="/js/analytics.js?v=1"></script>
