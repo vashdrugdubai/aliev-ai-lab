@@ -1004,7 +1004,7 @@ html,body{max-width:100%}
 .noph>:not(#faceOk){display:none!important}
 @media(max-width:720px){.tplhead .pv .tsnd .sl{display:none}}
 </style>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=2"></script><link rel="stylesheet" href="/js/glass/trend.css?v=1"><script src="/js/glass/trend.js?v=1"></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=2"></script><link rel="stylesheet" href="/js/glass/trend.css?v=1"><script src="/js/glass/trend.js?v=1"></script><link rel="stylesheet" href="/js/glass/idea.css?v=1"><script src="/js/glass/idea.js?v=1"></script>
 </head>
 <body>
 <div class="space"><canvas id="stars"></canvas></div>
@@ -1145,7 +1145,7 @@ html,body{max-width:100%}
       <div id="popSec">
         <div id="pop"></div><!-- 22.12: карта трендов, js/glass/trend.js; данные — renderTrend() -->
       </div>
-      <div id="featSec"></div>
+      <div id="featSec"></div><!-- 22.12: «Одна идея», js/glass/idea.js -->
       <div id="showSec" class="hidden">
         <div class="rowh"><div class="sec-t" data-i="show_t">Работы учеников</div><small data-i="show_s">сделано в нашей студии</small></div>
         <div class="strip" id="show"></div>
@@ -2839,25 +2839,10 @@ function playShow(card, id){
   if (sb) { sb.classList.toggle('on', !v.muted); sb.querySelector('.sic').innerHTML = sndIc(!v.muted); sb.querySelector('.sl').textContent = t(v.muted ? 'wel_on' : 'wel_off'); }
   if (!card._seen) { card._seen = 1; fetch(STUDIO_PUB + '/public/showcase/view', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id})}).catch(()=>{}); }
 }
-// большой блок на всю ширину: шаблон «Love story 90-х» (решение автора 13.12)
-const FEAT_TPL = 'love90';
-const FEAT_WIDE = { love90: '../previews/love90-wide' };   // 14.12: для большого блока — ролик в исходных пропорциях 16:9 (в карточках — 9:16)
+// 22.12 (автор): «Одна идея — бесконечно возможностей» вместо большого блока «Ваша история любви в 90-х» (сам шаблон остался в «В тренде» и в сетке)
 function renderFeat(){
-  const el = $('featSec'), x = TEMPLATES.find(z => z.id === FEAT_TPL); if (!el || !x) return;
-  if (el.dataset.lang === S.lang && el.innerHTML) return;   // видео не перезапускаем при каждой перерисовке ленты
-  el.dataset.lang = S.lang;
-  el.innerHTML = `<div class="feat rv${x.ar==='h'?' wide':''}"${x.ar==='h'?' style="--far:16/9"':''} onclick="useTpl('${x.id}')">${x.video?`<video class="fbg" data-fsrc="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" muted loop autoplay playsinline aria-hidden="true"></video>`:''}
-    <div class="ftx"><small>${esc(t('trend_t'))}</small><b>${esc(tr(x.n))}</b><p>${esc(tr(x.idea))}</p>
-      <span class="fm">${esc(cardMdl(tplModel(x)))} · ${t('from')?esc(t('from'))+' ':''}<em>${num(fromPrice(x))}</em> ${esc(t('som'))}</span>
-      <button class="frep" onclick="event.stopPropagation();useTpl('${x.id}')"><span class="rpi">✦</span>${esc(t('rep_b'))}<span class="rpa">→</span></button></div>
-    <div class="fv">${x.video?`<video data-fsrc="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.mp4':x.video}" ${x.poster?`poster="${FEAT_WIDE[x.id]?FEAT_WIDE[x.id]+'.jpg':x.poster}"`:''} muted loop autoplay playsinline preload="auto"></video>`:art(x.id)}</div></div>`;
-  // 18.12 скорость: большой ролик (0,7 МБ) грузим, когда блок рядом с экраном (не на «Балансе» и не сразу при входе)
-  const fl = () => el.querySelectorAll('video[data-fsrc]').forEach(v => { v.src = v.dataset.fsrc; v.removeAttribute('data-fsrc'); v.muted = true; v.play().catch(()=>{}); });
-  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fl(); } }, {rootMargin:'600px'}); io.observe(el); } else fl();
-  const fv = el.querySelector('.fv video'), box = el.querySelector('.feat');   // пропорции рамки — из самого ролика
-  const fit = () => { if (!fv.videoWidth) return; box.style.setProperty('--far', fv.videoWidth + '/' + fv.videoHeight); box.classList.toggle('wide', fv.videoWidth > fv.videoHeight); };
-  if (fv && box) { fv.addEventListener('loadedmetadata', fit); fit(); }
-  reveal(el);
+  const el = $('featSec'); if (!el || !window.IdeaHall) return;
+  IdeaHall.mount(el, S.lang, { onTry: () => { clearTpl(); go('create'); } });   // тот же вход, что и кнопка «С нуля / свой промпт»
 }
 // баннер акции с таймером. Пока выключен (on:false); включить — поставить on:true и дату конца.
 const PROMO = { on:false, ends:'2026-12-31T23:59:00+06:00', t:L3('Скидка на кредиты','Кредиттерге арзандатуу','Discount on credits'), s:L3('Пакет 5 000 сом — +15 % кредитов','5 000 сом пакети — +15 % кредит','5,000 som pack — +15 % credits'), cta:L3('Пополнить','Толуктоо','Top up') };
