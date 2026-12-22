@@ -613,7 +613,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
  ]
 }
 </script>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=8"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><link rel="stylesheet" href="/js/glass/toons.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/toons.js?v=1"></script><script src="/js/glass/light.js?v=6" defer></script><script src="/js/glass/showreel.js?v=3" defer></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=8"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><link rel="stylesheet" href="/js/glass/toons.css?v=2"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/toons.js?v=2"></script><script src="/js/glass/light.js?v=6" defer></script><script src="/js/glass/showreel.js?v=3" defer></script>
 </head>
 <body>
 
@@ -1296,7 +1296,7 @@ const WORKS = [
 const TOONS = [
   { n: 'sud', k: 'fun', cap: ['Суд', 'Сот', 'The court'] },
   { n: 'iskusstvo', k: 'mood', cap: ['Искусство', 'Искусство', 'Art'] },
-  { n: 'ozhivshaya', k: 'mood', tall: false, cap: ['Ожившая картина', 'Жанданган сүрөт', 'The painting came alive'] },
+  { n: 'ozhivshaya', k: 'mood', tall: false, card: 'ozhivshaya-k', full: 'previews/ar/ozhivshaya.mp4', cap: ['Ожившая картина', 'Жанданган сүрөт', 'The painting came alive'] },
   { n: 'panda', k: 'fun', cap: ['Привет из космоса', 'Космостон салам', 'Hello from space'] },
   { n: 'lednaya', k: 'mood', cap: ['Ледяная стена', 'Муз дубал', 'The wall of ice'] },
   { n: 'ogon', k: 'mood', cap: ['Объятие гасит ссору', 'Кучакташуу урушту өчүрөт', 'A hug puts out the fight'] },
@@ -1308,7 +1308,7 @@ const TOONS = [
   { n: 'makeup', k: 'family', cap: ['Папа и дочкин макияж', 'Ата жана кызынын макияжы', 'Dad and the makeup kit'] },
   { n: 'puppets', k: 'mood', cap: ['Театр марионеток', 'Куурчак театры', 'Marionette theatre'] },
   { n: 'ghost', k: 'fun mood', cap: ['Призрак не испугал', 'Арбак коркуткан жок', 'The ghost didn’t scare him'] }
-].map(x => ({ tall: true, ...x, video: 'previews/ar/' + x.n + '.mp4', poster: '/media/toons/' + x.n + '.jpg' }));
+].map(x => ({ tall: true, ...x, video: 'previews/ar/' + (x.card || x.n) + '.mp4', lite: '/media/toons/lite/' + x.n + '.mp4', poster: '/media/toons/' + x.n + '.jpg' }));
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.__filmsPick = lang => { Films.mount(document.getElementById('films'), WORKS, lang); Toons.mount(document.getElementById('toons'), TOONS, lang); };   // названия и английские версии роликов — под язык сайта

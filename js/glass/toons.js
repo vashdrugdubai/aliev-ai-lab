@@ -1,6 +1,6 @@
 /* 22.12 «И мультики тоже» по второму макету автора: наклонённые карточки стоят дугой, центральная самая большая, в золотой рамке.
    Toons.mount(el, items, lang). items — массив TOONS из index.html: { video, poster, cap, k }, k — разделы через пробел (family, fun, mood).
-   Пружина, листание пальцем, звук и окно «целиком» — общие с «Моими роликами» (films.js подключается раньше). Играет только центральный. */
+   Пружина, листание пальцем, звук и окно «целиком» — общие с «Моими роликами» (films.js подключается раньше). Центральный — полный ролик со звуком по кнопке; видимые соседи играют без звука лёгкими копиями 360×640 (x.lite). */
 (function () {
   if (window.Toons || !window.Films) return;
   var T = {
@@ -24,16 +24,19 @@
   P.cls = 'fl tn'; P.T = T;
   P.build = function (at) {
     var me = this, t = this.t, l = Math.max(0, ['ru', 'ky', 'en'].indexOf(this.l)); this.stop(); cancelAnimationFrame(this.raf); this.raf = 0; this.held = false;
+    (this.sv || []).forEach(function (s) { s.pause(); s.removeAttribute('src'); s.load(); }); this.sv = [];
     var it = this.items = this.all.filter(function (x) { return has(x, me.kind); }); this.n = it.length; this.name = function (x) { return x.cap[l]; };
     this.el.setAttribute('aria-label', t.reg); this.el.querySelector('.fl-prev').setAttribute('aria-label', t.prev); this.el.querySelector('.fl-next').setAttribute('aria-label', t.next);
     this.stage.innerHTML = it.map(function (x, i) {
       return '<div class="tn-card" data-i="' + i + '"><div class="tn-in"><div class="tn-pic"><img alt="" decoding="async" draggable="false" data-img="' + esc(x.poster) + '">' +
-        '<video muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div>' +
+        '<video class="sv" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video>' +
+        '<video class="mv" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div>' +
         '<div class="fl-play">' + this.IC.play + '</div></div><button type="button" class="fl-snd" tabindex="-1">' + this.IC.mute + '</button></div>'; }, this).join('');
-    this.cards = [].slice.call(this.stage.children); this.vids = this.cards.map(function (c) { return c.querySelector('video'); });
+    this.cards = [].slice.call(this.stage.children); this.vids = this.cards.map(function (c) { return c.querySelector('.mv'); }); this.sv = this.cards.map(function (c) { return c.querySelector('.sv'); });
     this.cards.forEach(function (c, i) {
       var v = me.vids[i]; v.muted = true;
-      v.addEventListener('timeupdate', function () { if (i === me.live && !v.paused && v.currentTime) c.classList.add('run'); });
+      v.addEventListener('timeupdate', function () { if (i === me.live && !v.paused && v.currentTime && !c.classList.contains('run')) { c.classList.add('run'); setTimeout(function () { if (c.classList.contains('run')) me.sv[i].pause(); }, 450); } });
+      me.sv[i].muted = true; me.sv[i].addEventListener('timeupdate', function () { if (this.currentTime) c.classList.add('srun'); });
       c.querySelector('.fl-snd').addEventListener('click', function (e) { e.stopPropagation(); me.sound(v.muted); });
     });
     // раздел без мультиков не показываем
@@ -41,6 +44,24 @@
     this.tabs.innerHTML = [''].concat(have).map(function (k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + (k === me.kind) + '">' + (k ? IC[k] + esc(t.f[k]) : esc(t.all)) + '</button>'; }).join('');
     if (at < 0) at = 0; else if (!at && this.kind && this.n > 2) at = 1;   // «Все» открываются с первого, в разделе по центру второй: соседи видны с обеих сторон
     this.pos = this.to = clamp(at, 0, this.n - 1); this.v = 0; this.shown = -1; this.layout(); this.mark(); this.settle();
+  };
+  // соседи: на телефоне по одному с каждой стороны, на компьютере до трёх; за пределами дуги, вне экрана и под окном «целиком» — пауза
+  P.sides = function () {
+    if (!this.sv || !this.n) return;
+    var on = this.seen && !document.hidden && !this.box && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData);
+    var k = this.cur(), far = this.ph ? 1 : this.W < 1100 ? 2 : 3;
+    this.sv.forEach(function (s, i) {
+      if (!on || Math.abs(this.near(i, k)) > far || this.cards[i].classList.contains('run')) { s.pause(); return; }
+      if (!s.getAttribute('src')) { if (i === k || !this.items[i].lite) return; s.preload = 'auto'; s.src = this.items[i].lite; }   // центральному копия не нужна: сразу грузится полный ролик
+      if (s.paused) { var p = s.play(); if (p && p.catch) p.catch(function () {}); }
+    }, this);
+  };
+  P.src = function (x) { return this.box && x.full || F.prototype.src.call(this, x); };   // full — горизонтальный оригинал для окна «целиком», в карточке идёт кадр под её формат
+  P.settle = function () { F.prototype.settle.call(this); if (!this.raf && !this.held) this.sides(); };
+  P.stop = function () {   // ролик уходит из центра: копия продолжает с того же места
+    var i = this.live, v = this.vids && this.vids[i], s = this.sv && this.sv[i];
+    if (v && s && s.getAttribute('src') && v.currentTime) try { s.currentTime = v.currentTime; } catch (e) {}
+    F.prototype.stop.call(this); this.sides();
   };
   // меньше семи карточек круг не замыкают: стоят от первой до последней
   P.lim = function (p) { return this.n < 7 ? clamp(p, 0, this.n - 1) : p; };
