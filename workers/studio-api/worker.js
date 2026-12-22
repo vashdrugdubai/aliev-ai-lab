@@ -30,6 +30,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 //   GET  /me                         → {credits, admin, student, markup, favVoices, myVoice, byteplus?}
 //   GET  /prices                     → цены моделей и голоса для этого пользователя
 //   POST /jobs   {model, res, duration, ratio, prompt, tpl, vals, images[], parts, audio, voice?}  → {group, jobs[], charged}
+//   POST /images {prompt, ratio, quality, images[], consent}  → {job, charged}   GPT Image 2.6 (OPENAI_API_KEY; IMG_OPEN = "on" — всем)
 //   GET  /jobs                       → последние ролики пользователя (и обновляет статусы активных)
 //   GET  /jobs/:id                   → один ролик (обновляет статус)
 //   POST /tts    {text, voice, lang}  → {url, chars, charged}            озвучка (ElevenLabs)
@@ -52,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-22.145';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-22.146';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -137,6 +138,7 @@ function cors(origin) {
 }
 const json = (status, body, origin) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors(origin) } });
+const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join('');
 const rand = (n = 16) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const newId = (p) => p + Date.now().toString(36) + rand(4);
 
@@ -609,7 +611,7 @@ async function tsGuard(env, D, req, token, what, origin, v0, ctx) {
 }
 const humanSince = (env) => Date.parse(env.HUMAN_SINCE || HUMAN_SINCE_DEF) || 0;
 // маршруты, куда новый аккаунт без отметки «человек» не пускаем (только когда Turnstile включён)
-export const HUMAN_ROUTES = ['POST /jobs', 'POST /tts', 'POST /voices/clone', 'POST /cv/ai', 'POST /cv/unlock', 'POST /check-photo', 'POST /pay/manual', 'GET /moodboard/data', 'GET /moodboard/full'];
+export const HUMAN_ROUTES = ['POST /jobs', 'POST /images', 'POST /tts', 'POST /voices/clone', 'POST /cv/ai', 'POST /cv/unlock', 'POST /check-photo', 'POST /pay/manual', 'GET /moodboard/data', 'GET /moodboard/full'];
 export async function needHuman(env, D, me, req, path) {
   if (!env.TURNSTILE_SECRET || env.TS_MODE === 'soft' || me.admin || me.e2e) return false;
   const p = path.startsWith('/moodboard/full/') ? '/moodboard/full' : path;
@@ -1415,11 +1417,11 @@ const MOD_SCHEMA = { type: 'object', additionalProperties: false, required: ['ok
 export const HAIKU_USD_IN = 0.10 / 1e6, HAIKU_USD_OUT = 0.50 / 1e6;   // claude-haiku-5-5, до 100K токенов, 12.12.2026
 
 // → {ok, code, reason_ru, reason_ky, usd, skipped?}. Нет ключа или сбой Claude → пропускаем (BytePlus сам не берёт деньги за отклонённые).
-export async function moderate(env, prompt, images = []) {
+export async function moderate(env, prompt, images = [], kind = 'Video') {
   if (!env.ANTHROPIC_API_KEY) return { ok: true, code: 'none', skipped: 'no_key', usd: 0 };
   const content = images.map((u) => { const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(u);
     return m && { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }; }).filter(Boolean);
-  content.push({ type: 'text', text: `Video prompt:\n<prompt>\n${prompt}\n</prompt>\nPhotos attached: ${content.length}.` });
+  content.push({ type: 'text', text: `${kind} prompt:\n<prompt>\n${prompt}\n</prompt>\nPhotos attached: ${content.length}.` });
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2026-10-21' },
@@ -1783,7 +1785,7 @@ export const provKey = (env, m) => ({ ark: env.ARK_API_KEY, ltx: env.LTX_API_KEY
 const ACTIVE = ['queued', 'running', 'submitted'];
 export const SUBMIT_TIMEOUT = 3 * 60e3;   // 3 мин без taskId → возврат
 const jobPath = (uid, id) => `studio_users/${uid}/jobs/${id}`;
-const pubJob = (j, id) => ({ id, kind: j.kind || 'video', audio: j.audioKey ? '/m/' + j.audioKey : null, group: j.group, part: j.part, parts: j.parts, model: j.model, duration: j.duration, ratio: j.ratio, res: j.res || null,
+const pubJob = (j, id) => ({ id, ...(j.kind === 'image' ? { image: j.imageKey ? '/m/' + j.imageKey : null, quality: j.quality, size: j.size, edit: !!j.photos } : {}), kind: j.kind || 'video', audio: j.audioKey ? '/m/' + j.audioKey : null, group: j.group, part: j.part, parts: j.parts, model: j.model, duration: j.duration, ratio: j.ratio, res: j.res || null,
   title: j.title, tpl: j.tpl, status: j.status, show: !!j.show, credits: j.credits, createdAt: j.createdAt, video: j.videoKey ? '/m/' + j.videoKey : null,
   lastFrame: j.frameKey ? '/m/' + j.frameKey : null, error: j.status === 'failed' ? (j.errorText || 'error') : null,
   ...(j.costUsd !== undefined ? { costUsd: j.costUsd, tokens: j.tokens } : {}) });
@@ -1832,7 +1834,8 @@ async function refundJob(env, D, uid, id, doc, reason, err) {
   if (back > 0) w.push(inc(`studio_users/${uid}`, 'credits', j.credits),
     upd(`studio_users/${uid}/history/${id}-refund`, { kind: 'refund', credits: j.credits, job: id, at: new Date() }));
   try { await D.commit(w); } catch (e) { return j; }
-  if (isBalanceError(err)) await notify(env, `BytePlus отказал из-за баланса: ${reason}`);
+  if (j.kind === 'image') { if (isBalanceError(err)) await notify(env, `OpenAI (GPT Image) отказал из-за баланса или лимита: ${reason}. Пополнить — platform.openai.com → Billing.`); }
+  else if (isBalanceError(err)) await notify(env, `BytePlus отказал из-за баланса: ${reason}`);
   return { ...j, status: 'failed', errorText: reason };
 }
 
@@ -1852,6 +1855,72 @@ async function chargeAndCreate(D, uid, total, jobs, free, extra = []) {
     try { await D.commit(w); return free ? credits : credits - total; } catch (e) { if (e.status !== 400 && e.status !== 409) throw e; }
   }
   throw new Error('busy');
+}
+
+/* ───────── картинки: OpenAI GPT Image 2.6 (22.12) ─────────
+   Модель gpt-image-2.6-sunburst (точная; gpt-image-2.6-flare — та же цена за токен, быстрее). Только картинки: текст → картинка (/images/generations)
+   и картинка + текст → правка (/images/edits). Ключ — секрет OPENAI_API_KEY. Пока нет IMG_OPEN = "on" — только админ.
+   Цены OpenAI за 1 млн токенов (developers.openai.com/api/docs/pricing, 22.12.2026): текст $5, картинка на входе $8, картинка на выходе $30.
+   Токены на выходе — калькулятор OpenAI: q × round(q × короткая/длинная) × (2 000 000 + ш×в) / 4 000 000; high q = 48, xhigh q = 64. */
+const OPENAI = 'https://api.openai.com/v1';
+export const IMG_MODEL = 'gpt-image-2.6-sunburst', IMG_MAX_PHOTOS = 4, IMG_TIMEOUT = 170e3;   // меньше SUBMIT_TIMEOUT: сначала ответ, потом возврат по cron
+export const IMG_USD = { text: 5 / 1e6, image: 8 / 1e6, out: 30 / 1e6 };
+export const IMG_Q = {   // «Стандарт» и «Высокое» студии → quality OpenAI и размер (стороны кратны 16)
+  std:  { q: 'high',  f: 48, px: { '1:1': [1024, 1024], '9:16': [864, 1536], '16:9': [1536, 864] } },
+  high: { q: 'xhigh', f: 64, px: { '1:1': [1280, 1280], '9:16': [1152, 2048], '16:9': [2048, 1152] } },
+};
+const IMG_IN_PHOTO = 1550, IMG_IN_TEXT = 500, IMG_MOD_USD = 0.0006;   // оценка входа: фото ≈ 1 550 токенов, текст до ≈ 500, проверка Haiku
+export function imgOutTokens(quality, ratio) {
+  const Q = IMG_Q[quality], [w, h] = Q.px[ratio];
+  return Math.ceil(Q.f * Math.round(Q.f * Math.min(w, h) / Math.max(w, h)) * (2e6 + w * h) / 4e6);
+}
+export const imgCostUsd = (quality, ratio, photos = 0) => imgOutTokens(quality, ratio) * IMG_USD.out + photos * IMG_IN_PHOTO * IMG_USD.image + IMG_IN_TEXT * IMG_USD.text + IMG_MOD_USD;
+export const imagePrice = (quality, ratio, photos, student) => round9(imgCostUsd(quality, ratio, photos) * USD_RATE * (student ? STUDENT_MK : 1.5));
+export const imgOpen = (env, me) => !!me?.admin || env.IMG_OPEN === 'on';
+// для /me: цены [без фото, 1 фото, … 4 фото] по качеству и формату — страница сама ничего не считает
+export function imgInfo(env, me, student) {
+  if (!imgOpen(env, me) || (!env.OPENAI_API_KEY && !me?.admin)) return null;
+  const prices = (st) => Object.fromEntries(Object.keys(IMG_Q).map((q) => [q, Object.fromEntries(Object.keys(IMG_Q[q].px).map((r) => [r, Array.from({ length: IMG_MAX_PHOTOS + 1 }, (_, n) => imagePrice(q, r, n, st))]))]));
+  return { ready: !!env.OPENAI_API_KEY, open: env.IMG_OPEN === 'on', maxPhotos: IMG_MAX_PHOTOS, prices: prices(student), ...(me?.admin ? { stuPrices: prices(true) } : {}),
+    sizes: Object.fromEntries(Object.entries(IMG_Q).map(([k, v]) => [k, v.px])) };
+}
+async function openaiImage(env, { prompt, quality, ratio, images = [], uid }) {
+  const Q = IMG_Q[quality], f = { model: IMG_MODEL, prompt, size: Q.px[ratio].join('x'), quality: Q.q, n: 1, output_format: 'jpeg', output_compression: 92,
+    safety_identifier: await sha256hex('aliev-studio:' + uid) };
+  const headers = { Authorization: `Bearer ${env.OPENAI_API_KEY}` }; let body;
+  if (images.length) {
+    body = new FormData(); Object.entries(f).forEach(([k, v]) => body.append(k, String(v)));
+    images.forEach((u, i) => { const m = /^data:(image\/(\w+));base64,(.*)$/.exec(u); body.append('image[]', new Blob([Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0))], { type: m[1] }), `photo${i + 1}.${m[2].replace('jpeg', 'jpg')}`); });
+  } else { headers['Content-Type'] = 'application/json'; body = JSON.stringify(f); }
+  const j = await pjson(await fetch(`${OPENAI}/images/${images.length ? 'edits' : 'generations'}`, { method: 'POST', headers, body, signal: AbortSignal.timeout(IMG_TIMEOUT) }), 'openai');
+  const b64 = j.data?.[0]?.b64_json; if (!b64) throw new Error('openai: пустой ответ');
+  const u = j.usage || {}, d = u.input_tokens_details || {}, img = Number(d.image_tokens || 0), txt = Number(d.text_tokens ?? Math.max(0, Number(u.input_tokens || 0) - img));
+  return { bytes: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), usage: { text: txt, image: img, out: Number(u.output_tokens || 0) },
+    costUsd: Math.round((txt * IMG_USD.text + img * IMG_USD.image + Number(u.output_tokens || 0) * IMG_USD.out) * 1e5) / 1e5 };
+}
+const imgErrText = (e) => /moderation|safety|content_policy/i.test(`${e.ark?.code || ''} ${e.message}`) ? 'OpenAI отклонил запрос по своим правилам. Измените текст или фото.'
+  : e.name === 'TimeoutError' ? 'OpenAI не ответил вовремя' : isBalanceError(e.ark) ? 'GPT Image временно недоступна' : 'GPT Image: ' + e.message;
+// Одна картинка: OpenAI → R2 → готово; любая ошибка → кредиты назад. Если cron уже вернул кредиты по таймауту — картинку не отдаём.
+async function runImage(env, D, uid, id, a) {
+  try {
+    const r = await openaiImage(env, { ...a, uid }), key = `i/${uid}/${id}-${rand(8)}.jpg`;
+    await env.MEDIA.put(key, r.bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+    const d = await D.get(jobPath(uid, id)), fields = { status: 'succeeded', imageKey: key, costUsd: r.costUsd, tokens: r.usage.out, usage: r.usage, doneAt: new Date() };
+    if (!ACTIVE.includes(d?.data.status)) { await env.MEDIA.delete(key); return d?.data || { status: 'failed' }; }
+    try { await D.commit([upd(jobPath(uid, id), fields, { merge: true, updateTime: d.updateTime }), del(`studio_active/${id}`)]); }
+    catch (e) { await env.MEDIA.delete(key); throw e; }
+    return { ...d.data, ...fields };
+  } catch (e) {
+    console.log('image', id, e.message);
+    const d = await D.get(jobPath(uid, id)); if (!d || !ACTIVE.includes(d.data.status)) return d?.data || { status: 'failed' };
+    return refundJob(env, D, uid, id, d, imgErrText(e), e.ark);
+  }
+}
+// Safari рвёт запрос после 60 сек тишины, а «Высокое» может рисоваться дольше → раз в 10 сек шлём пробел, в конце JSON (пробелы перед ним разрешены)
+function slowJson(work, origin) {
+  const ts = new TransformStream(), w = ts.writable.getWriter(), enc = new TextEncoder(), ping = setInterval(() => w.write(enc.encode(' ')).catch(() => {}), 10e3);
+  const done = work.catch((e) => { console.log('slowJson', e.message); return { error: 'server' }; }).then(async (r) => { clearInterval(ping); try { await w.write(enc.encode(JSON.stringify(r))); await w.close(); } catch (e) {} });
+  return { done, res: new Response(ts.readable, { status: 200, headers: { ...cors(origin), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } }) };
 }
 
 /* ───────── ElevenLabs ───────── */
@@ -3712,6 +3781,7 @@ export default {
           favVoices: u?.data.favVoices || {}, myVoice: u?.data.myVoice || null,
           models: Object.keys(CATALOG).filter((m) => provKey(env, m) && modelAllowed(env, me, m)),   // модели с ключом; остальные страница показывает «Скоро»
           tplSoon: tplSoonList((await D.get('studio_meta/facetest'))?.data, env, me), tplModel: tplModelMap(env), tplPhoto: tplPhotoMap(env), tplPhotoMin: PHOTO_MIN, tplDrawn: me.admin ? realCheckTpl(env) : [...tplDrawnOnly(env), ...seedFaceTpl(env)], tplHidden: await tplHiddenList(D), draftTpl: me.admin ? [...Object.keys(DRAFT_TPL), ...Object.keys(MOTION_TPL)] : env.MOTION_TPL === 'on' ? Object.keys(MOTION_TPL) : [], tplPhotoMin: PHOTO_MIN, tplDraft: newTplDraft(env, me) };   // шаблоны с реальными лицами — «Скоро»
+        const im = imgInfo(env, me, student); if (im) out.image = im;   // 22.12 GPT Image: раздел виден, только если сервер прислал
         if (me.admin) { const b = budgetOf(await D.get('studio_meta/byteplus')); out.byteplus = { budgetUsd: b.budget, monthUsd: b.used, leftUsd: b.left, month: b.month, stopUsd: Number(env.STOP_USD || 5) }; }
         try { out.name = (await D.get(`students/${me.uid}`))?.data.name || ''; } catch (e) { out.name = ''; }   // имя из кабинета курса (вкладка «Профиль»)
         return json(200, out, origin);
@@ -3868,7 +3938,7 @@ export default {
 
       if (req.method === 'GET' && (path === '/jobs' || path.startsWith('/jobs/'))) {
         const one = path.startsWith('/jobs/') ? path.slice(6) : null;
-        const docs = one ? [await D.get(jobPath(me.uid, one))].filter(Boolean) : await D.list(`studio_users/${me.uid}/jobs`, '?pageSize=40&orderBy=createdAt%20desc');
+        const docs = one ? [await D.get(jobPath(me.uid, one))].filter(Boolean) : await D.list(`studio_users/${me.uid}/jobs`, '?pageSize=100&orderBy=createdAt%20desc');
         if (one && !docs.length) return json(404, { error: 'not_found' }, origin);
         const out = [];
         for (const d of docs) {
@@ -3878,6 +3948,49 @@ export default {
         }
         const u = await D.get(`studio_users/${me.uid}`);
         return json(200, { jobs: one ? undefined : out, job: one ? out[0] : undefined, credits: Number(u?.data.credits || 0) }, origin);
+      }
+
+      // 22.12 GPT Image: {prompt, ratio, quality: std|high, images[], consent} → {job, charged, credits}
+      if (req.method === 'POST' && path === '/images') {
+        if (!imgOpen(env, me)) return json(409, { error: 'model_soon' }, origin);
+        if (!env.OPENAI_API_KEY) return json(503, { error: 'provider_not_configured', prov: 'openai' }, origin);
+        const b = await req.json(), quality = b.quality === undefined ? 'std' : String(b.quality), ratio = String(b.ratio || '1:1'), prompt = String(b.prompt || '').trim().slice(0, 2500);
+        if (!Object.hasOwn(IMG_Q, quality) || !Object.hasOwn(IMG_Q[quality].px, ratio)) return json(400, { error: 'bad_size' }, origin);
+        if (prompt.length < 3) return json(400, { error: 'empty_prompt' }, origin);
+        const sent = Array.isArray(b.images) ? b.images : [], images = sent.filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(u) && u.length < 6e6);
+        if (images.length !== sent.length || images.length > IMG_MAX_PHOTOS) return json(400, { error: 'bad_photo' }, origin);   // не рисуем «с нуля» вместо правки
+        if (images.length && b.consent !== true && !me.admin) return json(400, { error: 'consent_required' }, origin);
+        const act = (await D.list(`studio_users/${me.uid}/jobs`, '?pageSize=30&orderBy=createdAt%20desc')).filter((j) => ACTIVE.includes(j.data.status));
+        if (act.length >= 4) return json(429, { error: 'too_many_active', active: act.length }, origin);
+        const today = dayKey(), estUsd = imgCostUsd(quality, ratio, images.length), u0 = await D.get(`studio_users/${me.uid}`); let spend = null;
+        if (!me.admin) {
+          const used = u0?.data.imgDayKey === today ? Number(u0.data.dayImgs || 0) : 0, max = Number(env.DAY_IMGS || 40), cap = Number(env.DAY_USD || 40);
+          if (used >= max || (await rlHit(D, 'jobsip', clientIp(req), [Number(env.JOBS_IP_DAY || RL.jobsip[0]), RL.jobsip[1]])).over) return json(429, { error: 'day_limit', limit: max, used }, origin);
+          spend = await D.get(`studio_meta/spend-${today}`);
+          if (Number(spend?.data.usd || 0) + estUsd > cap) return json(503, { error: 'day_cap' }, origin);
+        }
+        const mv = await moderate(env, prompt, images, 'Image'), streak = Number(u0?.data.blockStreak || 0);
+        if (!mv.ok) {
+          const n = streak + 1;
+          await D.commit([upd(`studio_users/${me.uid}`, { blockStreak: n, lastBlockAt: new Date(), lastBlockCode: mv.code }, { merge: true }),
+            upd(`studio_blocks/${newId('b')}`, { uid: me.uid, code: mv.code, reason: mv.reason_ru || '', prompt: prompt.slice(0, 500), photos: images.length, usd: mv.usd, kind: 'image', at: new Date() })]);
+          return json(422, { error: 'blocked', code: mv.code, reason: mv.reason_ru, reasonKy: mv.reason_ky, streak: n, charged: 0, ...(n >= 3 ? { warning: true, rules: MOD_RULES_RU, rulesKy: MOD_RULES_KY } : {}) }, origin);
+        }
+        if (streak) await D.commit([upd(`studio_users/${me.uid}`, { blockStreak: 0 }, { merge: true })]);
+        const price = imagePrice(quality, ratio, images.length, student), id = newId('i');
+        const data = { uid: me.uid, group: id, kind: 'image', model: IMG_MODEL, quality, ratio, size: IMG_Q[quality].px[ratio].join('x'), photos: images.length, title: prompt.slice(0, 80), prompt, status: 'submitted', credits: price, free: me.admin, createdAt: new Date() };
+        let left;
+        try { left = await chargeAndCreate(D, me.uid, price, [{ id, data }], me.admin); }
+        catch (e) { if (e.code === 'low_balance') return json(402, { error: 'low_balance', need: price, credits: e.credits }, origin); throw e; }
+        if (!me.admin) { try { const u1 = await D.get(`studio_users/${me.uid}`);
+          await D.commit([upd(`studio_users/${me.uid}`, { imgDayKey: today, dayImgs: (u1?.data.imgDayKey === today ? Number(u1.data.dayImgs || 0) : 0) + 1 }, { merge: true }),
+            upd(`studio_meta/spend-${today}`, { usd: Math.round((Number(spend?.data.usd || 0) + estUsd) * 10000) / 10000 }, { merge: true })]); } catch (e) { console.log('img limits', e.message); } }
+        if (images.length && b.consent === true) { try { await D.commit([upd(`studio_consents/${me.uid}-${id}`, { uid: me.uid, email: me.email || '', kind: 'photo_person', group: id, tpl: '', photos: images.length,
+          at: new Date(), ua: String(req.headers.get('User-Agent') || '').slice(0, 200) })]); } catch (e) {} }
+        const { done, res } = slowJson(runImage(env, D, me.uid, id, { prompt, quality, ratio, images }).then((j) => {
+          const pj = pubJob(j, id), ok = j.status === 'succeeded'; if (!me.admin) { delete pj.costUsd; delete pj.tokens; }
+          return { job: pj, charged: me.admin || !ok ? 0 : price, credits: ok || me.admin ? left : left + price }; }), origin);
+        ctx?.waitUntil?.(done); return res;
       }
 
       if (req.method === 'POST' && path === '/tts') {

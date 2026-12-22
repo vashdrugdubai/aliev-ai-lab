@@ -17,6 +17,7 @@ const TOKENS = {
 };
 
 /* ── поддельный Firestore ── */
+const okOai = () => Response.json({ data: [{ b64_json: Buffer.from('JPEG').toString('base64') }], usage: { input_tokens: 40, input_tokens_details: { image_tokens: 0, text_tokens: 40 }, output_tokens: 1078 } }); let oaiReply = okOai;
 let provReply, store, tick, calls, arkReply, arkTask, claudeReply, r2, tg, tgUpdates;
 const P = 'projects/aliev-ai-lab/databases/(default)/documents/';
 const vOut = (v) => v === null || v === undefined ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map((x) => vOut(x)) } } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
@@ -68,6 +69,7 @@ globalThis.fetch = async (url, opt = {}) => {
     return Response.json(arkTask(url.split('/').pop()));
   }
   if (/^https:\/\/(api\.ltx\.io|api\.minimax\.io|api-singapore\.klingai\.com|queue\.fal\.run)\//.test(url)) { (calls.prov ||= []).push({ url, method: opt.method || 'GET', body: opt.body ? JSON.parse(opt.body) : null }); return provReply(url, opt); }
+  if (url.startsWith('https://api.openai.com/v1/')) { (calls.oai ||= []).push({ url, headers: opt.headers, body: opt.body instanceof FormData ? opt.body : JSON.parse(opt.body) }); return oaiReply(); }
   if (url.startsWith('https://api.elevenlabs.io/')) { (calls.xi ||= []).push({ url, method: opt.method || 'GET' });
     if (url.includes('/v1/voices/add/')) return Response.json({ voice_id: 'acc-' + url.split('/').pop() });
     if (url.includes('/v1/text-to-speech/')) return new Response(new Uint8Array([1, 2, 3]), { headers: { 'character-cost': '45' } });
@@ -1776,6 +1778,59 @@ await t('21.12 Muse Video 2 открыта (MUSE_OPEN=on): заказ тесто
   eq(calls.prov.find((x) => x.method === 'POST').url, 'https://queue.fal.run/meta/muse-video-2/text-to-video');
   await W.scheduled({}, env, {}); await mod.museE2ETick(env, D, W);
   const e2 = store['studio_meta/e2e-muse'].data; eq([e2.status, e2.costUsd, e2.creditsAfter], ['succeeded', 0.4, 31]);
+});
+/* ── 22.12 GPT Image 2.6 ── */
+const PIC = { prompt: 'Нарисованный мальчик-космонавт у юрты', ratio: '9:16', quality: 'std' };
+const IMGENV = { OPENAI_API_KEY: 'ok', IMG_OPEN: 'on' };
+await t('GPT Image: токены как в калькуляторе OpenAI, цены 9/19 и доплата за фото', () => {
+  eq([mod.imgOutTokens('std', '1:1'), mod.imgOutTokens('std', '9:16'), mod.imgOutTokens('std', '16:9')], [1756, 1078, 1078]);
+  const p = (q, r, st) => [0, 1, 2, 3, 4].map((n) => mod.imagePrice(q, r, n, st)); console.log('  std', p('std', '1:1'), p('std', '9:16'), 'high', p('high', '1:1'), p('high', '9:16'), 'ученик', p('std', '1:1', true), p('std', '9:16', true), p('high', '1:1', true), p('high', '9:16', true));
+  for (const q of Object.keys(mod.IMG_Q)) for (const r of Object.keys(mod.IMG_Q[q].px)) { const [w, h] = mod.IMG_Q[q].px[r]; eq([w % 16, h % 16], [0, 0]); const [a, b] = r.split(':').map(Number); eq(w * b, h * a, q + r);
+    for (const st of [false, true]) for (let n = 0; n < 5; n++) if (mod.imagePrice(q, r, n, st) < mod.imgCostUsd(q, r, n) * 87.5 * (st ? 1.3 : 1.5)) throw new Error('ниже наценки'); }
+});
+await t('GPT Image: пока только админ (IMG_OPEN=0): клиенту 409 и нет раздела в /me; админу бесплатно', async () => {
+  reset({ OPENAI_API_KEY: 'ok', IMG_OPEN: '0' }); oaiReply = okOai; put('studio_users/u1', { credits: 100 });
+  eq((await W.fetch(req('/images', PIC, 'user'), env)).status, 409); eq((await (await W.fetch(req('/me', null, 'user'), env)).json()).image, undefined); eq(calls.oai, undefined); eq(cr('u1'), 100);
+  const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq([me.image.ready, me.image.open, me.image.prices.std['1:1'][0]], [true, false, 9]);
+  const j = await (await W.fetch(req('/images', PIC, 'admin'), env)).json(); eq([j.job.status, j.charged, j.job.kind, j.job.costUsd], ['succeeded', 0, 'image', 0.03254]);
+});
+await t('GPT Image: нет ключа → 503, у админа ready=false', async () => {
+  reset({ IMG_OPEN: '0' }); eq((await W.fetch(req('/images', PIC, 'admin'), env)).status, 503); eq((await (await W.fetch(req('/me', null, 'admin'), env)).json()).image.ready, false);
+});
+await t('GPT Image: текст → картинка: generations, модель, размер, списание, файл в R2, себестоимость не видна клиенту', async () => {
+  reset(IMGENV); oaiReply = okOai; put('studio_users/u1', { credits: 100 });
+  const j = await (await W.fetch(req('/images', PIC, 'user'), env)).json(), c = calls.oai[0];
+  eq([c.url, c.body.model, c.body.size, c.body.quality, c.headers.Authorization], ['https://api.openai.com/v1/images/generations', 'gpt-image-2.6-sunburst', '864x1536', 'high', 'Bearer ok']);
+  eq([j.charged, j.credits, cr('u1'), j.job.costUsd], [9, 91, 91, undefined]); eq(r2.m.has(j.job.image.slice(3)), true); eq(Object.keys(store).some((k) => k.startsWith('studio_active/')), false);
+  eq((await (await W.fetch(req('/jobs', null, 'user'), env)).json()).jobs[0].kind, 'image');
+});
+await t('GPT Image: фото + текст → правка: edits, multipart с фото; без согласия 400; плохое фото 400', async () => {
+  reset(IMGENV); oaiReply = okOai; put('studio_users/u1', { credits: 100 });
+  eq((await W.fetch(req('/images', { ...PIC, images: [IMG] }, 'user'), env)).status, 400); eq((await W.fetch(req('/images', { ...PIC, images: ['data:image/gif;base64,AA'], consent: true }, 'user'), env)).status, 400); eq(calls.oai, undefined);
+  const j = await (await W.fetch(req('/images', { ...PIC, quality: 'high', images: [IMG, IMG], consent: true }, 'user'), env)).json(), c = calls.oai[0];
+  eq([c.url, c.body.getAll('image[]').length, c.body.get('quality'), c.body.get('size'), c.body.getAll('image[]')[0].type], ['https://api.openai.com/v1/images/edits', 2, 'xhigh', '1152x2048', 'image/jpeg']);
+  eq(j.charged, mod.imagePrice('high', '9:16', 2)); eq(!!store['studio_consents/u1-' + j.job.id], true);
+});
+await t('GPT Image: ошибка OpenAI, отказ модерации, пустой ответ → кредиты назад один раз', async () => {
+  for (const [rep, re] of [[() => new Response('x', { status: 500 }), /GPT Image/], [() => Response.json({ error: { code: 'moderation_blocked', message: 'rejected by safety system' } }, { status: 400 }), /правилам/], [() => Response.json({ data: [] }), /пустой/]]) {
+    reset(IMGENV); oaiReply = rep; put('studio_users/u1', { credits: 100 });
+    const j = await (await W.fetch(req('/images', PIC, 'user'), env)).json(); eq([j.job.status, j.charged, j.credits, cr('u1')], ['failed', 0, 100, 100]); eq(re.test(j.job.error), true, j.job.error);
+    await W.scheduled({}, env, {}); eq(cr('u1'), 100);
+  }
+});
+await t('GPT Image: нет денег на счёте OpenAI → возврат + Telegram', async () => {
+  reset(IMGENV); oaiReply = () => Response.json({ error: { code: 'insufficient_quota', message: 'You exceeded your current quota' } }, { status: 429 }); put('studio_users/u1', { credits: 100 });
+  await (await W.fetch(req('/images', PIC, 'user'), env)).json(); eq(cr('u1'), 100); eq(tg.some((x) => /OpenAI/.test(x)), true); eq(tg.some((x) => /BytePlus/.test(x)), false);
+});
+await t('GPT Image: cron уже вернул кредиты по таймауту → поздняя картинка не отдаётся, двойного возврата нет', async () => {
+  reset(IMGENV); put('studio_users/u1', { credits: 100 });
+  oaiReply = async () => { const k = Object.keys(store).find((x) => /^studio_users\/u1\/jobs\//.test(x)); store[k].data.createdAt = new Date(Date.now() - 4 * 60e3).toISOString(); await W.scheduled({}, env, {}); return okOai(); };
+  const j = await (await W.fetch(req('/images', PIC, 'user'), env)).json(); eq([j.job.status, cr('u1')], ['failed', 100]); eq([...r2.m.keys()].some((k) => k.startsWith('i/')), false); oaiReply = okOai;
+});
+await t('GPT Image: проверка Haiku до списания, мало кредитов 402, лимит в сутки 429', async () => {
+  reset(IMGENV); put('studio_users/u1', { credits: 100 }); claudeReply = BLOCK; eq((await W.fetch(req('/images', PIC, 'user'), env)).status, 422); eq([cr('u1'), calls.oai], [100, undefined]);
+  reset(IMGENV); put('studio_users/u1', { credits: 5 }); eq((await W.fetch(req('/images', PIC, 'user'), env)).status, 402); eq(calls.oai, undefined);
+  reset({ ...IMGENV, DAY_IMGS: '1' }); put('studio_users/u1', { credits: 100 }); await (await W.fetch(req('/images', PIC, 'user'), env)).text(); eq((await W.fetch(req('/images', PIC, 'user'), env)).status, 429); eq(cr('u1'), 91);
 });
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
