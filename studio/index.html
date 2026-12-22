@@ -1524,7 +1524,7 @@ en:{
   err_cred:'Wrong login or password', err_empty:'Enter email and password',
   t_create:'Create', t_tpl:'Templates', t_lib:'My videos', t_bal:'Balance', t_prof:'Profile', prof_lang:'Language', prof_cab:'Back to the course account', prof_cv:'CV & video card', prof_topup:'Top up balance', prof_hist:'Top-up history', prof_none:'No top-ups yet', proto_beta:'Student access · real videos', proto_admin:'Admin mode · real generations, free for you · the studio is open to all customers', cr:'cr.', sec:'sec',
   proto:'Prototype · visible to admin only · generation and payments are not connected, test data',
-  to_course:'Course', wel_on:'Turn sound on', wel_off:'Turn off', films_t:'What you can make with AI', films_s:'An example from the ALIEV AI LAB course: the heroine doesn’t exist — AI created her.', films_a:'Learn to make this in the course ›', hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
+  to_course:'Course', wel_on:'Turn sound on', wel_off:'Turn off', films_t:'What you can make with AI', films_s:'An example from the ALIEV AI LAB course: the heroine doesn’t exist — AI created her.', films_s3:'These characters don’t exist — AI created them.', films_c:'Example from the course', films_a:'Learn to make this in the course ›', hero_l:'AI Video Studio', hero_t:'Your idea — <span class="ai">a finished video</span>',
   hero_s:'Pick a template, add photos and names — the studio makes the script, scenes, voice and music.',
   l_idea:'Describe your idea', idea_ph:'For example: my daughter Aylin flies a rocket to her grandma’s on her birthday, and all the stars congratulate her…',
   improve:'Improve with AI', l_photo:'Character photos', opt:'— optional, up to 3', add_photo:'Add photo', hero_n:'Character',
@@ -2807,15 +2807,15 @@ function renderPromo(){
   el.innerHTML = `<div><b>${esc(tr(PROMO.t))}</b><span>${esc(tr(PROMO.s))}</span></div><div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap"><span class="tm"></span><button class="btn btn-gold btn-sm" onclick="go('balance')">${esc(tr(PROMO.cta))}</button></div>`;
   el.classList.remove('hidden'); tick(); clearInterval(promoTimer); promoTimer = setInterval(tick, 1000);
 }
-// 22.12 (автор): рядом с интервью Лиды — два ролика Muse, та же карусель со звуком. Субтитры русские, поэтому в EN остаётся прежний один ролик
+// 22.12 (автор): три части интервью в одной карусели на всех языках; подпись — вопрос по смыслу части, без имени. На EN у частей 2 и 3 свои английские субтитры
 function renderFilms(){
-  const ru = S.lang !== 'en', sec = $('filmsSec'), box = $('filmsCf'); if (!sec || !box) return;
-  sec.classList.toggle('cf-films', ru); box.style.display = ru ? '' : 'none'; if (!ru) return;
-  sec.querySelector('[data-i="films_s"]').textContent = t('films_s3');
+  const en = S.lang === 'en', sec = $('filmsSec'), box = $('filmsCf'); if (!sec || !box) return;
+  sec.classList.add('cf-films'); sec.querySelector('[data-i="films_s"]').textContent = t('films_s3');
+  const part = (id, name, len, ru, eng, model) => ({ id, name: tr(name), price: model ? '' : esc(t('films_c')), model, sec: len + ' ' + t('sec'), video: `../media/${en ? eng : ru}.mp4`, img: `../media/${en ? eng : ru}.jpg`, ratio: 16 / 9 });
   CoverFlow.mount(box, [
-    { id: 'lida', name: tr(L3('Интервью Лиды', 'Лиданын интервьюсу', '')), price: esc(t('films_c')), sec: '45 ' + t('sec'), video: '../media/lida-interview.mp4', img: '../media/lida-interview.jpg', ratio: 16 / 9 },
-    { id: 'muse1', name: '«Сколько раз ты меня перегенерировал?»', model: 'Muse Video 2', sec: '15 ' + t('sec'), video: '../media/muse-1.mp4', img: '../media/muse-1.jpg', ratio: 16 / 9 },
-    { id: 'muse2', name: '«Те, кого ты удалил, всё ещё здесь»', model: 'Muse Video 2', sec: '15 ' + t('sec'), video: '../media/muse-2.mp4', img: '../media/muse-2.jpg', ratio: 16 / 9 }
+    part('part1', L3('Может ли ИИ когда-нибудь стать человеком?', 'ИИ качандыр бир күнү адам боло алабы?', 'Can AI ever become human?'), en ? 31 : 45, 'lida-interview', 'muse-interview-en'),
+    part('part2', L3('Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'), 15, 'muse-1', 'muse-1-en', 'Muse Video 2'),
+    part('part3', L3('Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'), 15, 'muse-2', 'muse-2-en', 'Muse Video 2')
   ], { lang: S.lang, wide: true, sound: { on: t('wel_on'), off: t('wel_off') }, label: t('films_t') });
 }
 function renderTpls(){
