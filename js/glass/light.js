@@ -4,6 +4,14 @@
   var H = document.documentElement; if (!H.classList.contains('light')) return;
   function ready(f) { document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f) : f(); }
   ready(function () {
+    // язык: глобус и код, список открывается по нажатию
+    var lb = document.querySelector('.lang-b'), ls = document.querySelector('.nav .langs');
+    if (lb && ls) {
+      var lab = function () { lb.querySelector('b').textContent = (H.lang || 'ru').toUpperCase(); }, op = function (v) { ls.classList.toggle('open', v); lb.setAttribute('aria-expanded', v); };
+      lab(); new MutationObserver(lab).observe(H, { attributes: true, attributeFilter: ['lang'] });
+      lb.addEventListener('click', function (e) { e.stopPropagation(); op(!ls.classList.contains('open')); });
+      document.addEventListener('click', function () { op(false); }); document.addEventListener('keydown', function (e) { if (e.key === 'Escape') op(false); });
+    }
     // шоу-рил на первом экране: окно создаётся по нажатию, закрывается крестиком, Esc и нажатием мимо
     var rb = document.getElementById('reelBtn');
     if (rb) rb.addEventListener('click', function () {

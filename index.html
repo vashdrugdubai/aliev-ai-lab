@@ -714,11 +714,14 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
 </div>
 
 <nav class="nav" id="nav">
-  <a class="logo" href="./">
+  <a class="logo" href="./"><span class="lt lg"><b>ALIEV AI</b><em>STUDIO · ACADEMY · LAB</em></span><span class="dk lgd">
     <svg viewBox="0 0 32 32" fill="none"><polygon points="16,2 30,28 2,28" stroke="#f5f5f7" stroke-width="1.6"/><line x1="8" y1="21" x2="24" y2="21" stroke="#f5f5f7" stroke-width="1.2"/></svg>
-    ALIEV AI LAB
+    ALIEV AI LAB</span>
   </a>
-  <div class="nav-links">
+  <div class="nav-links lt">
+    <a class="on" href="#top"><span data-i18n="l_n1">Главная</span></a><a href="studio/">Studio</a><a href="#program">Academy</a><a href="navigator/">Lab</a><a href="#works"><span data-i18n="l_n2">Проекты</span></a><a href="#author"><span data-i18n="l_n3">О нас</span></a>
+  </div>
+  <div class="nav-links dk">
     <a href="#program"><span data-i18n="nav_program">Программа</span></a>
     <a href="#club" data-club-nav><span data-i18n="nav_club">Клуб</span></a>
     <a href="#plans"><span data-i18n="nav_plans">Тарифы</span></a>
@@ -726,13 +729,14 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
     <a href="navigator/"><span data-i18n="nav_navigator">Навигатор ИИ</span></a>
     <a href="moodboard/"><span data-i18n="nav_moodboard">Мудборд</span></a>
   </div>
+  <button class="lang-b lt" type="button" aria-expanded="false" aria-label="Язык / Тил / Language"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b></b><svg viewBox="0 0 12 8" width="10" height="7" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m1 1 5 5 5-5"/></svg></button>
   <div class="langs">
     <button onclick="setLang('ru')" id="btn-ru">RU</button>
     <button onclick="setLang('ky')" id="btn-ky">KY</button>
     <button onclick="setLang('en')" id="btn-en">EN</button>
   </div>
   <button class="nav-help" onclick="document.getElementById('helpOverlay').classList.add('open')"><span data-i18n="help">Нужна помощь?</span></button>
-  <a class="nav-studio" href="studio/"><span aria-hidden="true">✦</span> <span data-i18n="nav_studio">Студия</span></a>
+  <a class="nav-studio" href="studio/"><span class="dk" aria-hidden="true">✦</span> <span class="dk" data-i18n="nav_studio">Студия</span><span class="lt" data-i18n="l_start">Начать проект</span><span class="lt ar" aria-hidden="true">↗</span></a>
   <a class="nav-login" href="kabinet"><span data-i18n="login">Войти</span></a>
   <span class="nav-ddf nav-ddf-soon"><span aria-hidden="true">🛍</span> Dubai Duty Free staff — coming soon</span>
 </nav>
@@ -741,6 +745,7 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
 <!-- HERO (14.12): приветственный ролик ahaa.mp4 (16:9, озвучка автора); на телефоне в портрете — вертикальная версия ahaa-v.mp4 (кроп по лицу). Прежний трейлер — hero.mp4 -->
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
+    <img class="lt hero-art" src="/media/svet/hero.webp?v=1" srcset="/media/svet/hero-m.webp?v=1 1000w, /media/svet/hero.webp?v=1 2000w" sizes="(max-width:760px) 150vw, 67vw" width="2000" height="1195" alt="" fetchpriority="high">
     <!-- 15.12: картинка-заставка поверх видео убрана: она лежала над роликом (position:absolute) и закрывала его — ролик шёл под ней. Заставка теперь только poster у видео, как в студии -->
     <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512" data-src-en="intro-en.mp4?v=1912" data-src-v-en="intro-en-v.mp4?v=1912" data-poster-en="intro-en.jpg?v=1912" data-poster-v-en="intro-en-v.jpg?v=1912"></video>
     <script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
@@ -752,8 +757,8 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
       /* 18.12 (автор): на компьютере EN — то же интро без размытых полос: вертикальная версия на весь экран (cover), кадр под лицо, текст внизу на затемнении (класс hero-en-pc). Телефон и RU/KY без изменений */
       var hero = v.closest('.hero');
       function calc(){ ph = !!v.dataset.srcV && mqPh.matches; pc = !ph && (!mqC.matches || mqW.matches); }
-      /* 22.12 светлая тема: кино-кадр из трейлера автора, один для всех языков, без звука */
-      if (document.documentElement.classList.contains('light')) { v.muted = true; v.poster = '/media/kino-hero.jpg?v=1'; v.src = '/media/kino-hero.mp4?v=1'; window.__heroPick = function () {}; var pl = v.play(); if (pl && pl.catch) pl.catch(function(){}); return; }
+      /* 22.12 светлая тема: справа кадр с макета автора, ролик не грузим */
+      if (document.documentElement.classList.contains('light')) { v.removeAttribute('poster'); v.remove(); window.__heroPick = function () {}; return; }
       window.__heroPick = function (lang) { calc(); curLang = lang; var en = lang === 'en', enpc = en && pc;
         if (hero) hero.classList.toggle('hero-en-pc', enpc);
         var src = (ph || enpc) ? (en ? v.dataset.srcVEn : v.dataset.srcV) : (en ? v.dataset.srcEn : v.dataset.src);
@@ -767,11 +772,11 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
     <button id="soundBtn" class="sound sndb" onclick="toggleMusic()"><span class="sic" id="soundIcon"></span><span id="soundLabel"><span data-i18n="sound_on">Включить звук</span></span></button>
   </div>
   <div class="hero-copy" id="heroCopy">
-    <div class="eyebrow"><span data-i18n="tagline">Лаборатория искусственного интеллекта</span></div>
-    <h1 class="h-xl"><span class="dk">ALIEV <span class="ai">AI</span> LAB</span><span class="lt" data-i18n="l_h1">Создаём то, чего не существует</span></h1>
-    <p class="lead"><span class="lt" data-i18n="l_lead">Кино, реклама и обучение с искусственным интеллектом</span><span class="dk" data-i18n="subtitle">Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели</span></p>
+    <div class="eyebrow"><span class="lt">Creative intelligence</span><span class="dk" data-i18n="tagline">Лаборатория искусственного интеллекта</span></div>
+    <h1 class="h-xl"><span class="dk">ALIEV <span class="ai">AI</span> LAB</span><span class="lt" data-i18n="l_h1">We create what doesn’t exist</span></h1>
+    <p class="lead"><span class="lt" data-i18n="l_lead">Кино, реклама, контент и обучение на стыке креативности и искусственного интеллекта.</span><span class="dk" data-i18n="subtitle">Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели</span></p>
     <div class="hero-btns lt">
-      <button class="btn btn-p" type="button" id="reelBtn"><i class="tri" aria-hidden="true"></i><span data-i18n="l_reel">Смотреть шоу-рил</span></button>
+      <button class="btn btn-p" type="button" id="reelBtn"><i class="tri" aria-hidden="true"></i><span data-i18n="l_reel">Смотреть шоу-рил</span><span class="ar" aria-hidden="true">↗</span></button>
       <a class="btn btn-o" id="pickCourse" href="#plans" data-ev="cta_main"><span data-i18n="l_pick">Выбрать курс</span></a>
     </div>
     <div class="hero-btns dk">
@@ -783,9 +788,9 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
   </div>
   <!-- 22.12 светлая тема: три направления -->
   <div class="trio lt">
-    <a class="tri-c" href="studio/"><img src="/previews/homeland.jpg" alt="" loading="lazy"><span><b>Studio</b><small data-i18n="l_t1">Готовые шаблоны: ваше фото становится роликом</small></span><i aria-hidden="true">→</i></a>
-    <a class="tri-c" href="#program"><img src="/previews/doctor.jpg" alt="" loading="lazy"><span><b>Academy</b><small data-i18n="l_t2">Курс: от идеи до своего фильма</small></span><i aria-hidden="true">→</i></a>
-    <a class="tri-c" href="navigator/"><img src="/previews/mystic.jpg" alt="" loading="lazy"><span><b>Lab</b><small data-i18n="l_t3">Навигатор по нейросетям: что для чего</small></span><i aria-hidden="true">→</i></a>
+    <a class="tri-c t-st" href="studio/"><img src="/media/svet/studio.webp?v=1" alt=""><span><b>Studio</b><small data-i18n="l_t1">Производство AI‑фильмов, рекламы и контента</small><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></a>
+    <a class="tri-c t-ac" href="#program"><img src="/media/svet/academy.webp?v=1" alt=""><span><b>Academy</b><small data-i18n="l_t2">Обучение созданию AI‑видео, изображений и кино</small><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></a>
+    <a class="tri-c t-lb" href="navigator/"><img src="/media/svet/lab.webp?v=1" alt=""><span><b>Lab</b><small data-i18n="l_t3">Эксперименты, технологии и новые форматы</small><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></a>
   </div>
 </section>
 
@@ -1068,6 +1073,7 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
 <footer>
   <div class="wrap">
     <div class="foot">
+      <div class="lt"><h5><span data-i18n="l_foot">Разделы</span></h5><a href="#plans"><span data-i18n="nav_plans">Тарифы</span></a><a href="#club"><span data-i18n="nav_club">Клуб</span></a><a href="#faq"><span data-i18n="nav_faq">Вопросы</span></a><a href="moodboard/"><span data-i18n="nav_moodboard">Мудборд</span></a></div>
       <div><h5><span data-i18n="footer_about">О платформе</span></h5><a href="oferta"><span data-i18n="footer_oferta">Публичная оферта</span></a><a href="privacy"><span data-i18n="footer_privacy">Политика конфиденциальности</span></a></div>
       <div><h5><span data-i18n="footer_contacts">Контакты</span></h5><a href="mailto:aybek.alliev@gmail.com">aybek.alliev@gmail.com</a><a href="https://wa.me/971589300286">+971 589 300 286</a></div>
       <div><h5><span data-i18n="footer_social">Соцсети</span></h5><a href="https://instagram.com/alievkgz" target="_blank" rel="noopener">instagram.com/alievkgz</a></div>
@@ -1121,7 +1127,7 @@ const i18n = {
     a17: 'Идёт набор первого потока. Дата старта первого потока будет объявлена в WhatsApp и Telegram. Уроки открываются поэтапно по мере выхода, доступ сохраняется на весь срок работы платформы.',
     q17: 'Когда старт курса?',
     prog_start: 'Дата старта первого потока будет объявлена в WhatsApp и Telegram. Уроки открываются поэтапно по мере выхода, доступ сохраняется на весь срок работы платформы.',
-    l_h1: 'Создаём то, чего не существует', l_lead: 'Кино, реклама и обучение с искусственным интеллектом', l_reel: 'Смотреть шоу-рил', l_pick: 'Выбрать курс', l_t1: 'Готовые шаблоны: ваше фото становится роликом', l_t2: 'Курс: от идеи до своего фильма', l_t3: 'Навигатор по нейросетям: что для чего',
+    l_h1: 'We create what doesn’t exist', l_lead: 'Кино, реклама, контент и обучение на стыке креативности и искусственного интеллекта.', l_reel: 'Смотреть шоу-рил', l_pick: 'Выбрать курс', l_t1: 'Производство AI‑фильмов, рекламы и контента', l_t2: 'Обучение созданию AI‑видео, изображений и кино', l_t3: 'Эксперименты, технологии и новые форматы', l_n1: 'Главная', l_n2: 'Проекты', l_n3: 'О нас', l_start: 'Начать проект', l_foot: 'Разделы',
     hero_badge: 'От 4 999 сом · оплата MBank · курс на русском',
     hero_h1: 'Сними свой первый AI-мультфильм за неделю',
     nav_navigator: 'Навигатор ИИ', nav_moodboard: 'Мудборд', nav_studio: 'Студия',
@@ -1239,7 +1245,7 @@ const i18n = {
     a17: 'Биринчи агымга кабыл алуу жүрүүдө. Биринчи агымдын башталыш күнү WhatsApp жана Telegram аркылуу жарыяланат. Сабактар чыккан сайын этап-этабы менен ачылат, кирүү платформа иштеген бүт мөөнөткө сакталат.',
     q17: 'Курс качан башталат?',
     prog_start: 'Биринчи агымдын башталыш күнү WhatsApp жана Telegram аркылуу жарыяланат. Сабактар чыккан сайын этап-этабы менен ачылат, кирүү платформа иштеген бүт мөөнөткө сакталат.',
-    l_h1: 'Болбогон нерсени жаратабыз', l_lead: 'Кино, жарнама жана окутуу — жасалма интеллект менен', l_reel: 'Шоу-рилди көрүү', l_pick: 'Курсту тандоо', l_t1: 'Даяр шаблондор: сүрөтүңүз роликке айланат', l_t2: 'Курс: идеядан өз фильмиңизге чейин', l_t3: 'Нейросеттер боюнча навигатор: кайсынысы эмне үчүн',
+    l_h1: 'We create what doesn’t exist', l_lead: 'Чыгармачылык менен жасалма интеллект тогушкан жерде: кино, жарнама, контент жана окутуу.', l_reel: 'Шоу-рилди көрүү', l_pick: 'Курсту тандоо', l_t1: 'AI‑фильмдерди, жарнаманы жана контентти өндүрүү', l_t2: 'AI‑видео, сүрөт жана кино жасоону үйрөтүү', l_t3: 'Эксперименттер, технологиялар жана жаңы форматтар', l_n1: 'Башкы бет', l_n2: 'Долбоорлор', l_n3: 'Биз жөнүндө', l_start: 'Долбоор баштоо', l_foot: 'Бөлүмдөр',
     hero_badge: '4 999 сомдон · MBank менен төлөө · курс орус тилинде',
     hero_h1: 'Биринчи AI-мультфильмиңди бир жумада тарт',
     nav_navigator: 'AI-навигатор', nav_moodboard: 'Мудборд', nav_studio: 'Студия',
@@ -1357,7 +1363,7 @@ const i18n = {
     a17: 'Enrolment for the first cohort is open. The start date of the first cohort will be announced on WhatsApp and Telegram. Lessons open step by step as they are released; access stays for as long as the platform runs.',
     q17: 'When does the course start?',
     prog_start: 'The start date of the first cohort will be announced on WhatsApp and Telegram. Lessons open step by step as they are released; access stays for as long as the platform runs.',
-    l_h1: 'We create what doesn’t exist', l_lead: 'Film, advertising and training, made with AI', l_reel: 'Watch the showreel', l_pick: 'Choose a course', l_t1: 'Ready templates: your photo becomes a video', l_t2: 'The course: from an idea to your own film', l_t3: 'AI navigator: which tool does what',
+    l_h1: 'We create what doesn’t exist', l_lead: 'Film, advertising, content and training where creativity meets artificial intelligence.', l_reel: 'Watch the showreel', l_pick: 'Choose a course', l_t1: 'AI films, advertising and content production', l_t2: 'Learn to make AI video, images and film', l_t3: 'Experiments, technology and new formats', l_n1: 'Home', l_n2: 'Projects', l_n3: 'About', l_start: 'Start a project', l_foot: 'Sections',
     hero_badge: 'From 4,999 KGS · MBank payment · the course is in Russian',
     hero_h1: 'Make your first AI cartoon in a week',
     nav_navigator: 'AI Navigator', nav_moodboard: 'Moodboard', nav_studio: 'Studio',
