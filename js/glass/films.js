@@ -24,7 +24,7 @@
 
   function F(el, all) {
     var me = this; this.el = el; this.all = all; this.kind = ''; this.pos = this.to = this.v = 0; this.live = -1; this.seen = this.near1 = false; this.n = 0;
-    el.className = 'fl'; el.setAttribute('role', 'region'); el.setAttribute('aria-roledescription', 'carousel');
+    el.className = this.cls; el.setAttribute('role', 'region'); el.setAttribute('aria-roledescription', 'carousel');
     el.innerHTML = '<div class="fl-view"><div class="fl-stage" tabindex="0"></div><button type="button" class="fl-arr fl-prev">' + IC.prev + '</button><button type="button" class="fl-arr fl-next">' + IC.next + '</button></div>' +
       '<div class="fl-dots"><div></div></div><button type="button" class="fl-full fl-full-m"></button><div class="fl-tabs"></div>';
     var q = function (s) { return el.querySelector(s); };
@@ -40,8 +40,9 @@
     var io = new IntersectionObserver(function (es) { if (es[es.length - 1].isIntersecting) { me.near1 = true; io.disconnect(); me.draw(); } }, { rootMargin: '80% 0px' }); io.observe(el);   // обложки — незадолго до показа
     document.addEventListener('visibilitychange', function () { document.hidden ? me.stop() : me.settle(); });
   }
-  var P = F.prototype;
-  P.lang = function (l) { if (!T[l]) l = 'ru'; if (this.l === l) return; var at = this.n ? this.cur() : -1; this.l = l; this.t = T[l]; this.build(at); };
+  var P = F.prototype; P.cls = 'fl'; P.T = T; P.IC = IC;   // общий движок: «Мультики» (toons.js) меняют только вид и тексты
+  P.lim = function (p) { return p; };
+  P.lang = function (l) { if (!this.T[l]) l = 'ru'; if (this.l === l) return; var at = this.n ? this.cur() : -1; this.l = l; this.t = this.T[l]; this.build(at); };
   P.src = function (x) { return this.l === 'en' && x.en || x.video; };
   P.build = function (at) {
     var me = this, t = this.t, l = Math.max(0, ['ru', 'ky', 'en'].indexOf(this.l)); this.stop(); cancelAnimationFrame(this.raf); this.raf = 0; this.held = false;
@@ -107,7 +108,7 @@
       me.draw(); me.raf = requestAnimationFrame(f);
     });
   };
-  P.move = function (to) { this.to = to; this.mark(); if (this.live !== this.cur()) this.stop(); if (calm.matches) { this.pos = this.to = this.cur(); this.v = 0; this.draw(); this.settle(); } else this.run(); };
+  P.move = function (to) { this.to = to = this.lim(to); this.mark(); if (this.live !== this.cur()) this.stop(); if (calm.matches) { this.pos = this.to = this.cur(); this.v = 0; this.draw(); this.settle(); } else this.run(); };
   P.step = function (k) { this.move(Math.round(this.to) + k); };
   P.go = function (i) { this.move(Math.round(this.to) + this.near(i, Math.round(this.to))); };
   P.settle = function () {
@@ -135,12 +136,14 @@
       if (e.pointerId !== id) return; var dx = e.clientX - x0;
       if (!on) { if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY - y0)) return; on = me.held = true; p0 = me.pos; x0 = e.clientX; dx = 0; try { st.setPointerCapture(id); } catch (x) {} me.stop(); }
       var k = me.size[me.cur()][0] * .8, dt = e.timeStamp - lt; if (dt > 0) { vx = lerp(vx, -(e.clientX - lx) / k / dt * 1000, .5); lx = e.clientX; lt = e.timeStamp; }
-      me.pos = me.to = p0 - dx / k; me.mark(); me.run(); });
-    var end = function (e) { if (e.pointerId !== id) return; id = null; if (!on) return; on = false; me.held = false; me.skip = Date.now(); if (e.timeStamp - lt > 90) vx = 0; me.v = vx; me.move(Math.round(me.pos + clamp(vx * .16, -1, 1))); };
+      me.pos = me.to = me.lim(p0 - dx / k); me.mark(); me.run(); });
+    var end = function (e) { if (e.pointerId !== id) return; id = null; if (!on) return; on = false; me.held = false; me.skip = Date.now(); if (e.timeStamp - lt > 90) vx = 0; me.v = vx; var go = Math.round(me.pos + clamp(vx * .16, -1, 1)), was = Math.round(p0), dp = me.pos - p0;
+      if (go === was && Math.abs(dp) > .15 && vx * dp >= 0) go = was + (dp > 0 ? 1 : -1);   // короткого движения пальцем хватает на одну карточку
+      me.move(go); };
     st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
-    st.addEventListener('click', function (e) { if (Date.now() - (me.skip || 0) < 80) return; var c = e.target.closest('.fl-card'); if (!c) return; var i = +c.dataset.i; if (i !== me.cur()) return me.go(i);
+    st.addEventListener('click', function (e) { if (Date.now() - (me.skip || 0) < 80) return; var c = e.target.closest('[data-i]'); if (!c) return; var i = +c.dataset.i; if (i !== me.cur()) return me.go(i);
       if (!c.classList.contains('run')) { me.stop(); me.live = i; me.start(i); } else me.open(); });   // стоит (автозапуск запрещён) — запускаем; идёт — открываем целиком
     var sum = 0, lock = 0; st.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); var now = Date.now(); if (now < lock) return; sum += e.deltaX; if (Math.abs(sum) > 40) { me.step(sum > 0 ? 1 : -1); sum = 0; lock = now + 380; } }, { passive: false });
   };
-  window.Films = { mount: function (el, items, lang) { var f = el._fl || (el._fl = new F(el, items)); f.lang(lang); return f; } };
+  window.Films = { F: F, mount: function (el, items, lang) { var f = el._fl || (el._fl = new F(el, items)); f.lang(lang); return f; } };
 })();
