@@ -1002,7 +1002,7 @@ html,body{max-width:100%}
 .films p{color:#a1a1a6;font-size:14.5px;margin:.4rem auto 0;max-width:640px}
 .films a{display:inline-block;margin-top:.9rem;color:var(--acc,#5fe1e6);text-decoration:none;font-size:15px}
 </style>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=1"></script>
 </head>
 <body>
 <div class="space"><canvas id="stars"></canvas></div>
@@ -1138,8 +1138,7 @@ html,body{max-width:100%}
       })();</script>
       <div id="promoSec" class="promo hidden"></div>
       <div id="mdlSec">
-        <div class="rowh"><div class="sec-t" data-i="mdl_t">Модели</div><small data-i="mdl_s">на чём снимать</small></div>
-        <div class="mgrid" id="mdlCards"></div>
+        <div id="mdlCards"></div><!-- 22.12: тёмная кино-галерея моделей, js/glass/models.js; данные — renderModelsHome() -->
       </div>
       <div id="popSec">
         <div class="rowh"><div class="sec-t" data-i="trend_t">В тренде</div></div>
@@ -2712,36 +2711,26 @@ const Carousel = {
 };
 /* ═════════ главная: модели, «В тренде», «Работы учеников», баннер акции ═════════ */
 const STUDIO_PUB = 'https://api.alievai.com';
-const HOME_M = ['flash25','seed2','seed25','draft25','fast2','mini','kling30o','kling30'];
+const HOME_M = ['flash25','seed2','muse2','seed25','draft25','fast2','mini','kling30o','kling30'];
 const MBADGE = {flash25:'trend', seed25:'k4', draft25:'new', kling30o:'new'};
-const MNAME = {kling30o:L3('Мультик с вашим лицом','Сиздин жүзүңүз мультфильмде','Cartoon with your face'), kling30:L3('Ваше лицо в кино','Сиздин жүзүңүз кинодо','Your face in a movie')};
-// фон карточки модели: короткий пример 3 сек без звука (previews/models/<id>.mp4, до 160 КБ); на телефоне и при «меньше движения» — только первый кадр
-const MCARD_LITE = matchMedia('(max-width:720px), (hover:none), (prefers-reduced-motion:reduce)').matches;
-const MPA = {flash25:'9/16', seed2:'9/16', seed25:'16/9', draft25:'9/16', fast2:'9/16', mini:'426/640', kling30o:'9/16', kling30:'16/9'};   // пропорции роликов карточек (previews/models-ar)
-// 19.12 (автор: «почему не играют до конца»): фон карточки — ПОЛНЫЙ ролик-пример (models-ar/*.mp4 были обрезки по 3 сек тех же роликов)
-const MFULL = {fast2:'../previews/ar/slowdance.mp4', flash25:'../previews/ar/fashion.mp4', kling30:'../previews/ar/boxing.mp4', kling30o:'../previews/ar/homeland.mp4',
-  mini:'../previews/ar/retro.mp4', seed2:'../previews/ar/doctor.mp4', draft25:'tpl/lightdance-1.mp4', seed25:'../previews/models-ar/seed25-full.mp4'};
-function mcardBg(id){ const b = '../previews/models-ar/' + id;
-  return MCARD_LITE ? `<img class="mbg" src="${b}.jpg" alt="" loading="lazy" decoding="async">`
-    : `<video class="mbg" data-msrc="${MFULL[id] || b + '.mp4'}" poster="${b}.jpg" loop muted playsinline preload="none" aria-hidden="true"></video>`; }
-// ролики карточек грузятся и играют, только когда карточка рядом с экраном; ушла — пауза (продолжит с того же места)
-let mObs = null;
-function mcardPlay(root){
-  const vs = [...root.querySelectorAll('video.mbg[data-msrc]')];
-  if (!('IntersectionObserver' in window)) { vs.forEach(v => { v.src = v.dataset.msrc; v.play().catch(()=>{}); }); return; }
-  if (!mObs) mObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
-    if (e.isIntersecting) { if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = v.dataset.msrc; } v.muted = true; v.play().catch(()=>{}); } else if (!v.paused) v.pause(); }), {rootMargin:'200px'});
-  vs.forEach(v => mObs.observe(v));
-}
+const MNAME = {kling30o:L3('Мультик с вашим лицом','Сиздин жүзүңүз мультфильмде','Cartoon with your face'), kling30:L3('Ваше лицо в кино','Сиздин жүзүңүз кинодо','Your face in a movie'), muse2:L3('Живые эмоции','Жандуу эмоциялар','Lively emotions')};
+// 22.12: ролики-примеры галереи «Модели» (без звука, играет только центральный): модель → [ролик, обложка, 1 = горизонтальный]
+const MVID = {flash25:['../previews/gallery/flash25.mp4','../previews/gallery/flash25.jpg'], seed2:['../previews/doctor.mp4','../media/toons/doctor.jpg'], muse2:['../previews/gallery/muse2.mp4','../previews/gallery/muse2.jpg',1],
+  seed25:['../previews/models-ar/seed25-full.mp4','../previews/gallery/seed25.jpg',1], fast2:['../previews/slowdance.mp4','../media/toons/slowdance.jpg'], mini:['../previews/gallery/mini.mp4','../previews/gallery/mini.jpg'],
+  draft25:['tpl/lightdance-1.mp4','../previews/gallery/draft25.jpg'], kling30o:['../previews/homeland.mp4','../media/toons/homeland.jpg'], kling30:['../previews/boxing.mp4','../previews/gallery/kling30.jpg',1]};
+const MKIND = {flash25:['cinema'], seed25:['cinema'], muse2:['cinema'], kling30:['cinema'], seed2:['cartoon'], kling30o:['cartoon'], fast2:['save'], mini:['save'], draft25:['save']};   // «До 4K» и «До 30 секунд» считаются из CATALOG
+const MBRAND = {ark:'bytedance', kling:'kling', fal:'meta'};
 function renderModelsHome(){
   renderPriceFact();
-  const el = $('mdlCards'); if (!el) return;
-  const items = HOME_M.map(id => { const m = model(id); if (!m || !usable(id)) return null; /* 21.12 (автор): модель «Скоро» на главной студии не показываем, пока не готова */ const ok = usable(id), b = ok ? MBADGE[id] : 'soon';
-    const nm = m.nm ? tr(m.nm) : MNAME[id] ? tr(MNAME[id]) : m.n, ver = CATALOG[id].prov === 'kling' ? m.n.replace(/ Omni$/, '') : m.n;
-    return {r: paR(MPA[id]), html: `<div class="mcard mv rv ${ok?'':'off'}${paR(MPA[id]) < 1 ? ' wd' : ''}" style="aspect-ratio:${MPA[id] || '9/16'}" onclick="homeModel('${id}')">${mcardBg(id)}${b?`<span class="mbdg ${b}">${esc(t(b==='k4'?'b_4k':b==='new'?'b_new':b==='trend'?'b_trend':'soon_b'))}</span>`:''}
-      <span class="ic">${CATALOG[id].prov === 'kling' ? '✦' : '◆'}</span><b>${esc(nm)}</b><span class="v">${esc(ver)}</span><span class="c">${esc(t('cap_'+id))}</span>
-      ${ok?`<span class="p">${t('m_from15',{p:'<em>'+dualP(() => price(m,15,CATALOG[id].def||'720p','9:16'))+'</em>', r:resRange(id)})}</span>`:''}</div>`}; }).filter(Boolean);
-  rhythm(el, items, {after: (r) => { reveal(r); mcardPlay(el); }});
+  const el = $('mdlCards'); if (!el || !window.ModelGallery) return;
+  const items = HOME_M.filter(id => model(id) && usable(id) && MVID[id]).map(id => {   // 21.12 (автор): модель «Скоро» не показываем, пока не готова
+    const m = model(id), C = CATALOG[id], res = Object.keys(C.rates), len = [5, 10, 15, 30].filter(d => res.some(r => durOk(id, r, d))), b = MBADGE[id];
+    return { id, name: C.prov === 'kling' ? m.n.replace(/ Omni$/, '') : m.n, type: m.nm ? tr(m.nm) : MNAME[id] ? tr(MNAME[id]) : t('cap_' + id), desc: tr(m.d), eta: tr(m.eta), brand: MBRAND[C.prov] || '', badge: b && b !== 'k4' ? t(b === 'new' ? 'b_new' : 'b_trend') : '',
+      kinds: [...(MKIND[id] || []), ...(C.rates['4k'] !== undefined ? ['k4'] : []), ...(maxDur(id, C.def) >= 30 ? ['long'] : [])],
+      res: res.map(resLbl), top: resLbl(res[res.length - 1]), dur: [C.dmin ?? Math.min(...C.dlist), maxDur(id, C.def)], sound: C.audio, lips: C.lips, ratios: C.ratios,
+      len: 15, price: dualP(() => price(m, 15, C.def, '9:16')), prices: { len, rows: res.map(r => [resLbl(r), len.map(d => durOk(id, r, d) ? dualP(() => price(m, d, r, '9:16')) : '')]) },
+      video: MVID[id][0], poster: MVID[id][1], wide: !!MVID[id][2] }; });
+  ModelGallery.mount(el, items, S.lang, { onCreate: homeModel });
 }
 function homeModel(id){ if (!usable(id)) { toast(t('soon_b')); return; } clearTpl(); go('create'); pickModel(id); }
 let TREND = null, SHOW = null;
