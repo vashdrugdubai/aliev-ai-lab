@@ -20,6 +20,11 @@
       document.body.appendChild(d); d.showModal(); var v = d.querySelector('video'), p = v.play(); if (p && p.catch) p.catch(function () {});
       d.addEventListener('click', function (e) { if (e.target !== v) d.close(); }); d.addEventListener('close', function () { v.pause(); d.remove(); rb.focus(); });
     });
+    // телефон: «Первый урок бесплатно» закреплён снизу; на первом экране (там свои кнопки) и в тарифах скрыт
+    var st = document.getElementById('stick'), pl = document.getElementById('plans'), hb = document.querySelector('.hero-btns.lt'), ph = matchMedia('(max-width:760px)');
+    function inPlans() { if (!pl) return false; var r = pl.getBoundingClientRect(); return r.top < innerHeight * .8 && r.bottom > innerHeight * .25; }
+    if (st && hb) { var bar = function () { st.classList.toggle('on', hb.getBoundingClientRect().bottom < 60 && !inPlans()); };
+      bar(); addEventListener('scroll', bar, { passive: true }); addEventListener('resize', bar); addEventListener('load', bar); }
     // карусель выезжает один раз, когда до неё долистали
     var seen = {}, io = 'IntersectionObserver' in window && new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { seen[e.target.id] = 1; e.target.classList.remove('wait'); io.unobserve(e.target); } }); }, { threshold: .12 });
@@ -30,10 +35,10 @@
     var b = document.createElement('button'), en = H.lang === 'en'; b.type = 'button'; b.className = 'lh gl off'; b.innerHTML = '<i></i>';
     b.setAttribute('aria-label', en ? 'Questions and WhatsApp' : 'Вопросы и WhatsApp'); document.body.appendChild(b);
     b.addEventListener('click', function () { if (window.DOMOVOY && DOMOVOY.chat) DOMOVOY.chat(); setTimeout(place, 60); });
-    var SEL = 'a,button,input,select,textarea,summary,h1,h2,h3,h4,p,li,img,video,iframe,.vt,.mcard,.feat,.plan-card,.cf-panel,.cf-hud,.cf-card,.cur-seg,.cur-sum,.films-v,.hero-media,.welv';
+    var SEL = 'span,b,small,em,label,td,th,figure,.en-soon,.points,a,button,input,select,textarea,summary,h1,h2,h3,h4,p,li,img,video,iframe,.vt,.mcard,.feat,.plan-card,.cf-panel,.cf-hud,.cf-card,.cur-seg,.cur-sum,.films-v,.hero-media,.welv';
     function place() {
       if (b.classList.contains('dock')) return b.classList.remove('off');
-      var chat = document.getElementById('dmvChat'), busy = !!(chat && chat.classList.contains('on'));
+      var chat = document.getElementById('dmvChat'), busy = !!(chat && chat.classList.contains('on')) || (ph.matches && inPlans());   // в тарифах на телефоне Домового нет
       if (!busy) { var z = b.getBoundingClientRect(), L = z.left - 8, T = z.top - 8, R = z.right + 8, B = z.bottom + 8;   // по рамкам: у части текста pointer-events:none, elementsFromPoint его не видит
         busy = [].some.call(document.querySelectorAll(SEL), function (e) { if (b.contains(e) || e.closest('#dmv,#dmvChat')) return false;
           var q = e.getBoundingClientRect(); return q.width && q.left < R && q.right > L && q.top < B && q.bottom > T && (!e.checkVisibility || e.checkVisibility({ visibilityProperty: true })); }); }
