@@ -35,10 +35,10 @@ User-agent: Webzio-Extended
 User-agent: img2dataset
 Disallow: /
 
+# Googlebot, Bingbot и остальные поисковики — можно.
+# /kabinet и /studio/ закрыты от индексации меткой noindex на самих страницах: здесь их не запрещаем, иначе поисковик не увидит метку.
 User-agent: *
 Allow: /
-Disallow: /kabinet
-Disallow: /student
 Disallow: /__/
 Disallow: /index-old
 Disallow: /studio/montazh-test

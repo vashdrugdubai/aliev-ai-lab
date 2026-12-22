@@ -96,7 +96,7 @@ html.light .tri-c:focus-visible,html.light .hero-btns.lt .btn:focus-visible,html
 @media (max-width:760px),(orientation:portrait) and (max-width:900px){
   html.light .nav{height:56px;gap:8px;padding:0 16px}html.light .lg b{font-size:20px}html.light .lang-b{min-height:44px;gap:5px;font-size:13px}html.light .nav-studio{padding:0 12px;min-height:40px;font-size:13px;border-radius:10px}html.light .nav-studio .ar{display:none!important}html.light .nav-login{font-size:13px}html.light .nav .langs{right:16px}
   html.light .hero#top{padding:56px 0 40px;display:flex;flex-direction:column}
-  html.light .hero#top .hero-copy{order:0;width:auto;min-height:0;padding:58px 20px 0}
+  html.light .hero#top .hero-copy{order:0;width:auto;min-height:0;padding:22px 20px 0}
   html.light .hero#top .hero-copy .eyebrow{margin:0 0 8px;letter-spacing:.12em}
   html.light .hero#top .hero-copy .h-xl{font-size:clamp(34px,11.3vw,84px)}
   html.light .hero#top .hero-copy .lead{font-size:17px;line-height:1.38;margin:14px 0 20px}
@@ -113,10 +113,6 @@ html.light .tri-c:focus-visible,html.light .hero-btns.lt .btn:focus-visible,html
 .reel-box video{display:block;width:100%;aspect-ratio:16/9;max-height:84vh;border-radius:24px;background:#000;box-shadow:0 50px 100px -30px rgba(0,0,0,.6)}
 .reel-box button{position:absolute;right:0;top:-54px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#25211e;font-size:22px;line-height:1;cursor:pointer}
 @media (prefers-reduced-motion:reduce){html.light .hero-art{animation:none}html.light .tri-c,html.light .hero-btns .btn{transition:none}}
-/* плашка DDF: своя строка под шапкой, при прокрутке прячется */
-html.light .nav-ddf{left:max(24px,4.8vw);transform:none;top:calc(100% + 10px);white-space:nowrap;color:var(--l-ink2);background:var(--l-soft);border-color:transparent;box-shadow:none;opacity:1}
-html.light .nav-ddf-soon:hover{border-color:transparent;box-shadow:none}
-html.light .nav.scrolled .nav-ddf{transform:translateY(-6px);visibility:hidden}
 
 /* ───────── Главная: остальные секции только перекрашены ───────── */
 html.light .films,html.light .story,html.light .about,html.light .works,html.light .program,html.light .club,html.light .author,html.light .plans,html.light .faq,html.light footer{background:none!important}
@@ -313,7 +309,6 @@ html.light .gate{background-color:var(--l-page)}
 html.light ::placeholder{color:#6f6f6f!important}
 html.light .seg button.on{border-color:rgba(176,138,78,.5)!important;box-shadow:none!important}
 html.light :is(#buyBox,#freeBox) .bb:not(.bsec):not(.wa){background:var(--l-gold);color:var(--l-ink)}
-@media (max-width:760px){html.light .nav-ddf{left:20px}}
 /* кнопки по дизайн-системе: мягкий прямоугольник, светлое золото с тёмным текстом */
 html.light :is(.cf-go,.btn-main,.btn,.btn-buy,.nback,.back-l),html.light.glass #plans .plan-card .btn-buy,html.light :is(#buyBox,#freeBox) .bb{border-radius:12px!important}
 
