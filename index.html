@@ -44,7 +44,7 @@
 <meta name="twitter:image" content="https://alievai.com/og/main.jpg">
 <link rel="icon" href="/og/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/og/icon-180.png">
-<link href="/fonts/inter.css?v=1512" rel="stylesheet">
+<link href="/fonts/inter.css?v=1512" rel="stylesheet"><link href="/fonts/nunito.css?v=1" rel="stylesheet">
 <style>
 /* VOICE: apple.com — коротко, крупно, много воздуха; тёмный космос, но строго.
    IDEA: главная как кинотрейлер курса: видео, затем «кадры» прокрутки.
@@ -752,6 +752,8 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
       /* 18.12 (автор): на компьютере EN — то же интро без размытых полос: вертикальная версия на весь экран (cover), кадр под лицо, текст внизу на затемнении (класс hero-en-pc). Телефон и RU/KY без изменений */
       var hero = v.closest('.hero');
       function calc(){ ph = !!v.dataset.srcV && mqPh.matches; pc = !ph && (!mqC.matches || mqW.matches); }
+      /* 22.12 светлая тема: кино-кадр из трейлера автора, один для всех языков, без звука */
+      if (document.documentElement.classList.contains('light')) { v.muted = true; v.poster = '/media/kino-hero.jpg?v=1'; v.src = '/media/kino-hero.mp4?v=1'; window.__heroPick = function () {}; var pl = v.play(); if (pl && pl.catch) pl.catch(function(){}); return; }
       window.__heroPick = function (lang) { calc(); curLang = lang; var en = lang === 'en', enpc = en && pc;
         if (hero) hero.classList.toggle('hero-en-pc', enpc);
         var src = (ph || enpc) ? (en ? v.dataset.srcVEn : v.dataset.srcV) : (en ? v.dataset.srcEn : v.dataset.src);
@@ -766,14 +768,24 @@ html[data-kf] .hero:not(.hero-en-pc)+.films{background:linear-gradient(180deg,#0
   </div>
   <div class="hero-copy" id="heroCopy">
     <div class="eyebrow"><span data-i18n="tagline">Лаборатория искусственного интеллекта</span></div>
-    <h1 class="h-xl">ALIEV <span class="ai">AI</span> LAB</h1>
-    <p class="lead"><span data-i18n="subtitle">Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели</span></p>
-    <div class="hero-btns">
+    <h1 class="h-xl"><span class="dk">ALIEV <span class="ai">AI</span> LAB</span><span class="lt" data-i18n="l_h1">Создаём то, чего не существует</span></h1>
+    <p class="lead"><span class="lt" data-i18n="l_lead">Кино, реклама и обучение с искусственным интеллектом</span><span class="dk" data-i18n="subtitle">Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели</span></p>
+    <div class="hero-btns lt">
+      <button class="btn btn-p" type="button" id="reelBtn"><i class="tri" aria-hidden="true"></i><span data-i18n="l_reel">Смотреть шоу-рил</span></button>
+      <a class="btn btn-o" id="pickCourse" href="#plans" data-ev="cta_main"><span data-i18n="l_pick">Выбрать курс</span></a>
+    </div>
+    <div class="hero-btns dk">
       <!-- 15.12 (автор): бесплатный урок 1 после регистрации — окно из /free/free.js -->
       <a class="btn btn-p btn-free" href="#free-lesson" data-free-lesson data-ev="cta_main"><span data-i18n="free_btn">Смотреть первый урок бесплатно</span></a>
       <a class="btn btn-l" href="#plans"><span data-i18n="nav_plans">Тарифы</span></a>
       <a class="btn btn-l" href="#program"><span data-i18n="btn_program">Смотреть программу</span></a>
     </div>
+  </div>
+  <!-- 22.12 светлая тема: три направления -->
+  <div class="trio lt">
+    <a class="tri-c" href="studio/"><img src="/previews/homeland.jpg" alt="" loading="lazy"><span><b>Studio</b><small data-i18n="l_t1">Готовые шаблоны: ваше фото становится роликом</small></span><i aria-hidden="true">→</i></a>
+    <a class="tri-c" href="#program"><img src="/previews/doctor.jpg" alt="" loading="lazy"><span><b>Academy</b><small data-i18n="l_t2">Курс: от идеи до своего фильма</small></span><i aria-hidden="true">→</i></a>
+    <a class="tri-c" href="navigator/"><img src="/previews/mystic.jpg" alt="" loading="lazy"><span><b>Lab</b><small data-i18n="l_t3">Навигатор по нейросетям: что для чего</small></span><i aria-hidden="true">→</i></a>
   </div>
 </section>
 
@@ -1109,6 +1121,7 @@ const i18n = {
     a17: 'Идёт набор первого потока. Дата старта первого потока будет объявлена в WhatsApp и Telegram. Уроки открываются поэтапно по мере выхода, доступ сохраняется на весь срок работы платформы.',
     q17: 'Когда старт курса?',
     prog_start: 'Дата старта первого потока будет объявлена в WhatsApp и Telegram. Уроки открываются поэтапно по мере выхода, доступ сохраняется на весь срок работы платформы.',
+    l_h1: 'Создаём то, чего не существует', l_lead: 'Кино, реклама и обучение с искусственным интеллектом', l_reel: 'Смотреть шоу-рил', l_pick: 'Выбрать курс', l_t1: 'Готовые шаблоны: ваше фото становится роликом', l_t2: 'Курс: от идеи до своего фильма', l_t3: 'Навигатор по нейросетям: что для чего',
     hero_badge: 'От 4 999 сом · оплата MBank · курс на русском',
     hero_h1: 'Сними свой первый AI-мультфильм за неделю',
     nav_navigator: 'Навигатор ИИ', nav_moodboard: 'Мудборд', nav_studio: 'Студия',
@@ -1226,6 +1239,7 @@ const i18n = {
     a17: 'Биринчи агымга кабыл алуу жүрүүдө. Биринчи агымдын башталыш күнү WhatsApp жана Telegram аркылуу жарыяланат. Сабактар чыккан сайын этап-этабы менен ачылат, кирүү платформа иштеген бүт мөөнөткө сакталат.',
     q17: 'Курс качан башталат?',
     prog_start: 'Биринчи агымдын башталыш күнү WhatsApp жана Telegram аркылуу жарыяланат. Сабактар чыккан сайын этап-этабы менен ачылат, кирүү платформа иштеген бүт мөөнөткө сакталат.',
+    l_h1: 'Болбогон нерсени жаратабыз', l_lead: 'Кино, жарнама жана окутуу — жасалма интеллект менен', l_reel: 'Шоу-рилди көрүү', l_pick: 'Курсту тандоо', l_t1: 'Даяр шаблондор: сүрөтүңүз роликке айланат', l_t2: 'Курс: идеядан өз фильмиңизге чейин', l_t3: 'Нейросеттер боюнча навигатор: кайсынысы эмне үчүн',
     hero_badge: '4 999 сомдон · MBank менен төлөө · курс орус тилинде',
     hero_h1: 'Биринчи AI-мультфильмиңди бир жумада тарт',
     nav_navigator: 'AI-навигатор', nav_moodboard: 'Мудборд', nav_studio: 'Студия',
@@ -1343,6 +1357,7 @@ const i18n = {
     a17: 'Enrolment for the first cohort is open. The start date of the first cohort will be announced on WhatsApp and Telegram. Lessons open step by step as they are released; access stays for as long as the platform runs.',
     q17: 'When does the course start?',
     prog_start: 'The start date of the first cohort will be announced on WhatsApp and Telegram. Lessons open step by step as they are released; access stays for as long as the platform runs.',
+    l_h1: 'We create what doesn’t exist', l_lead: 'Film, advertising and training, made with AI', l_reel: 'Watch the showreel', l_pick: 'Choose a course', l_t1: 'Ready templates: your photo becomes a video', l_t2: 'The course: from an idea to your own film', l_t3: 'AI navigator: which tool does what',
     hero_badge: 'From 4,999 KGS · MBank payment · the course is in Russian',
     hero_h1: 'Make your first AI cartoon in a week',
     nav_navigator: 'AI Navigator', nav_moodboard: 'Moodboard', nav_studio: 'Studio',
