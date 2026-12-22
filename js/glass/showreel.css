@@ -12,4 +12,5 @@ html.light .hero#top .hero-media::before{content:"";position:absolute;inset:-1px
   html.light .hero#top .hero-media{aspect-ratio:4/3;margin-top:4px;-webkit-mask:none;mask:none}
   html.light .hero#top .hero-media::before{background:linear-gradient(180deg,#fff 0,rgba(255,255,255,.75) 5%,rgba(255,255,255,.25) 12%,rgba(255,255,255,0) 19%),linear-gradient(0deg,#fff 0,rgba(255,255,255,.75) 5%,rgba(255,255,255,.25) 12%,rgba(255,255,255,0) 19%)}
 }
-@media (prefers-reduced-motion:reduce){.sreel{display:none}}
+/* системный значок Play у роликов без панели управления не показываем */
+html.light video:not([controls])::-webkit-media-controls-start-playback-button,html.light video:not([controls])::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}
