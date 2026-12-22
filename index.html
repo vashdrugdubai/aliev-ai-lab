@@ -211,6 +211,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .work-cap{position:absolute;left:20px;right:20px;bottom:18px;z-index:2}
 .work-cap b{display:block;font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1}
 .work-cap span{font-size:14px;color:#d2d2d7}
+.toons-h{margin-top:54px}.toons-h h3{font-size:clamp(24px,3vw,40px);font-weight:700;letter-spacing:-.02em;margin:0}.toons-h .works-sub{margin-top:8px}
+/* бегущая лента мультиков: каждая карточка сама проходит весь круг (без копий и без стыка); края растворяются в фоне страницы */
+.toons{--tw:max(150px,15vw);--p:calc(var(--tw) + 6px);--fon:var(--bg);--fon0:color-mix(in srgb,var(--bg) 0%,transparent);position:relative;height:calc(var(--tw)*16/9);margin-top:22px;overflow:hidden;pointer-events:none}
+.toon{position:absolute;left:0;top:0;width:var(--tw);height:100%;overflow:hidden;animation:toon calc(var(--n)*5s) linear calc(var(--i)*-5s) infinite;animation-play-state:paused;will-change:transform}
+.toons.go .toon{animation-play-state:running}
+.toon img,.toon video{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover}
+.toon::after{content:"";position:absolute;inset:-1px;background:linear-gradient(90deg,var(--fon) 5px,var(--fon0) 15%,var(--fon0) 85%,var(--fon) calc(100% - 5px)),linear-gradient(var(--fon) 5px,var(--fon0) 11%,var(--fon0) 89%,var(--fon) calc(100% - 5px))}
+.toons::before,.toons::after{content:"";position:absolute;top:0;bottom:0;width:12vw;z-index:2}
+.toons::before{left:0;background:linear-gradient(90deg,var(--fon),transparent)}.toons::after{right:0;background:linear-gradient(270deg,var(--fon),transparent)}
+@keyframes toon{from{transform:translate3d(calc((var(--n) - 1)*var(--p)),0,0)}to{transform:translate3d(calc(-1*var(--p)),0,0)}}
+@media(prefers-reduced-motion:reduce){.toons{overflow-x:auto;pointer-events:auto}.toon{animation:none;left:calc(var(--i)*var(--p))}}
+html[lang=en] .work.no-en{display:none}
+/* телефон: широкий фильм целиком в своих пропорциях, без размытых полос сверху и снизу */
+@media(max-width:760px){html #works #reel{--rh:250px;align-items:center}.work.wide{height:auto;width:calc(100vw - 44px)}
+  #reel .sndb{padding:5px}#reel .sndb .sic{width:28px;height:28px}#reel .sndb [data-i18n]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}   /* на узкой карточке — только значок, чтобы не закрывать лицо */
 .reel-nav{display:flex;gap:12px;justify-content:flex-end;max-width:1080px;margin:18px auto 0;padding:0 22px}
 .reel-nav button{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);font-size:20px}
 .reel-nav button:hover{background:rgba(255,255,255,.18)}
@@ -729,16 +744,21 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
   </div>
 </section>
 
-<!-- МОИ РОЛИКИ: список роликов (мультики + фильмы) — в массиве WORKS внизу страницы; ar — пропорции ролика -->
+<!-- МОИ РОЛИКИ: фильмы — в массиве WORKS, мультики — в TOONS внизу страницы; ar — пропорции ролика -->
 <section class="sec works" id="works">
   <div class="wrap center">
     <div class="eyebrow rv"><span data-i18n="works_label">Мои ролики</span></div>
     <h2 class="h-l rv"><span data-i18n="films_title">Такие фильмы вы научитесь снимать</span></h2>
-    <p class="works-sub rv d1"><span data-i18n="works_top">Самый популярный ролик — 3,1 млн просмотров</span></p>
-    <a class="works-ig" id="igTop" href="#" target="_blank" rel="noopener" hidden><span data-i18n="works_link">Смотреть ролик в Instagram ↗</span></a>
   </div>
   <div class="reel" id="reel"></div>
   <div class="reel-nav"><button id="reelPrev" aria-label="←">‹</button><button id="reelNext" aria-label="→">›</button></div>
+  <!-- мультики: бегущая лента, список — TOONS внизу страницы -->
+  <div class="wrap center toons-h">
+    <h3 class="rv"><span data-i18n="toons_title">И мультики тоже</span></h3>
+    <p class="works-sub rv d1"><span data-i18n="works_top">Самый популярный ролик — 3,1 млн просмотров</span></p>
+    <a class="works-ig" id="igTop" href="#" target="_blank" rel="noopener" hidden><span data-i18n="works_link">Смотреть ролик в Instagram ↗</span></a>
+  </div>
+  <div class="toons" id="toons"></div>
 </section>
 
 <!-- ПРОГРАММА -->
@@ -985,7 +1005,7 @@ const i18n = {
     ab3: 'После всех уроков тарифа — сертификат',
     ab2: 'Ролики делаете в нашей ИИ-студии',
     ab1: 'Практика в каждом уроке',
-    films_title: 'Такие фильмы вы научитесь снимать', 
+    films_title: 'Такие фильмы вы научитесь снимать', toons_title: 'И мультики тоже', 
     works_link: 'Смотреть ролик в Instagram ↗',
     pay_links: 'Перед оплатой: <a href="/oferta" target="_blank" rel="noopener">публичная оферта</a> · <a href="/oferta#refund" target="_blank" rel="noopener">условия возврата</a>',
     after_3: 'Присылаем логин и пароль сюда и в WhatsApp — и ты сразу на первом уроке. Доступ личный, максимум на 2 устройствах.',
@@ -1072,7 +1092,7 @@ const i18n = {
     ab3: 'Тарифтин бардык сабактарынан кийин — күбөлүк',
     ab2: 'Роликтерди биздин AI-студияда жасайсыз',
     ab1: 'Ар бир сабакта практика',
-    films_title: 'Мындай тасмаларды тартканды үйрөнөсүз', 
+    films_title: 'Мындай тасмаларды тартканды үйрөнөсүз', toons_title: 'Мультфильмдер да', 
     works_link: 'Роликти Instagram’да көрүү ↗',
     pay_links: 'Төлөөдөн мурун: <a href="/oferta" target="_blank" rel="noopener">ачык оферта</a> · <a href="/oferta#refund" target="_blank" rel="noopener">кайтаруу шарттары</a>',
     after_3: 'Логин менен сырсөздү ушул жерге жана WhatsApp’ка жиберебиз — сен дароо биринчи сабактасың. Кирүү жеке, эң көп дегенде 2 түзмөктө.',
@@ -1159,7 +1179,7 @@ const i18n = {
     ab3: 'A certificate after all lessons in your plan',
     ab2: 'You make videos in our own AI studio',
     ab1: 'Practice in every lesson',
-    films_title: 'Films like this are what you’ll learn to make', 
+    films_title: 'Films like this are what you’ll learn to make', toons_title: 'And cartoons too', 
     works_link: 'Watch it on Instagram ↗',
     pay_links: 'Before paying: <a href="/oferta" target="_blank" rel="noopener">public offer</a> · <a href="/oferta#refund" target="_blank" rel="noopener">refund terms</a>',
     after_3: 'We send your login and password here and on WhatsApp, and you go straight to lesson one. Access is personal, on 2 devices at most.',
@@ -1271,41 +1291,46 @@ function setLang(lang) {
 // ── Мои ролики: замените файлы и число просмотров, когда будут готовы ──
 const WORKS = [
   // ar: '9/16' вертикальный, '16/9' широкий — карточка берёт пропорции ролика, высота у всех одна
-  { video: 'work1.mp4', poster: 'work1.jpg', ar: '9/16' },
-  { talk: true, video: '/media/lida-interview.mp4', poster: '/media/lida-interview.jpg', ar: '16/9' },   // AI-интервью: RU/KY — Лида, EN — Muse с английскими субтитрами; единственный ролик со звуком
+  // 22.12 (автор): в ленте только фильмы, три ролика с девушкой — через один; мультики — отдельной бегущей лентой TOONS
+  { talk: true, snd: true, video: '/media/lida-interview.mp4', poster: '/media/lida-interview.jpg', ar: '16/9' },   // AI-интервью: RU/KY — Лида, EN — Muse с английскими субтитрами
   { video: 'previews/love90-wide.mp4', poster: 'previews/love90-wide.jpg', ar: '16/9' },   // «Love story 90-х», фильм
-  { video: 'work4.mp4', poster: 'work4.jpg', ar: '9/16' },
-  { video: 'previews/legend.mp4', poster: 'previews/legend.jpg', ar: '9/16' },
-  { video: 'work3.mp4', poster: 'work3.jpg', ar: '9/16' },
-  { video: 'previews/homeland.mp4', poster: 'previews/homeland.jpg', ar: '9/16' },
-  { video: 'work5.mp4', poster: 'work5.jpg', ar: '9/16' },
-  { video: 'previews/copydad.mp4', poster: 'previews/copydad.jpg', ar: '9/16' },
-  { video: 'work2.mp4', poster: 'work2.jpg', ar: '9/16' },
+  { snd: true, noEn: true, video: '/media/muse-1.mp4', poster: '/media/muse-1.jpg', ar: '16/9' },   // noEn: русские субтитры, на EN вместо трёх интервью одно английское
+  { video: 'studio/tpl/japan-1.mp4', poster: 'studio/tpl/japan-1.jpg', ar: '16/9' },   // «Японский триллер»
+  { snd: true, noEn: true, video: '/media/muse-2.mp4', poster: '/media/muse-2.jpg', ar: '16/9' },
+  { snd: true, video: 'hero.mp4', poster: 'hero.jpg', ar: '16/9' },   // трейлер «Акмарал»
+  { video: 'previews/boxing.mp4', poster: 'previews/boxing.jpg', ar: '9/16' },
   { video: 'previews/warrior.mp4', poster: 'previews/warrior.jpg', ar: '9/16' },
-  { video: 'previews/puppets.mp4', poster: 'previews/puppets.jpg', ar: '9/16' },
-  { video: 'previews/boxing.mp4', poster: 'previews/boxing.jpg', ar: '9/16' }
+  { video: 'previews/legend.mp4', poster: 'previews/legend.jpg', ar: '9/16' }
 ];
+// мультики: лента едет сама и без остановки (CSS), карточки маленькие — берём лёгкие копии 360×640
+const TOONS = ['doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', 'puppets', 'ghost'].map(n => 'previews/' + n);
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reel = document.getElementById('reel');
   reel.innerHTML = WORKS.map((w, i) =>
-    `<a class="work rv${i % 3 ? ' d' + (i % 3) : ''}${w.ar === '16/9' ? ' wide' : ''}" style="--ar:${esc(w.ar || '9/16')}"${w.url ? ` href="${esc(w.url)}" target="_blank" rel="noopener"` : ''}>
+    `<a class="work rv${i % 3 ? ' d' + (i % 3) : ''}${w.ar === '16/9' ? ' wide' : ''}${w.noEn ? ' no-en' : ''}" style="--ar:${esc(w.ar || '9/16')}"${w.url ? ` href="${esc(w.url)}" target="_blank" rel="noopener"` : ''}>
       ${w.ar === '16/9' ? `<img class="wbg" src="${esc(w.poster)}" alt="" loading="lazy">` : ''}<img class="wpo" src="${esc(w.poster)}" alt="Пример ИИ-видео ${i + 1}, сделанного нейросетью" loading="lazy">
       <video muted loop playsinline preload="none" data-src="${esc(w.video)}"${w.talk ? ' id="filmsV"' : ''}></video>
-      ${w.talk ? '<button class="sndb" id="filmsSnd" type="button"><span class="sic"></span><span data-i18n="sound_on">Включить звук</span></button>' : ''}
+      ${w.snd ? '<button class="sndb" type="button"><span class="sic"></span><span data-i18n="sound_on">Включить звук</span></button>' : ''}
       ${w.views ? `<div class="work-cap"><b>${esc(w.views)}</b><span data-i18n="works_views">просмотров</span></div>` : ''}</a>`).join('');
-  // интервью: ролик под язык сайта и кнопка звука; ушли с ролика — звук выключается сам
+  document.getElementById('toons').innerHTML = TOONS.map((n, i) => `<div class="toon" style="--i:${i}"><img src="${n}.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="${n}.mp4"></video></div>`).join('');
+  document.getElementById('toons').style.setProperty('--n', TOONS.length);
+  // кнопки звука: звучит один ролик; ушли с ролика — звук выключается сам; интервью — под язык сайта
   (function () {
-    const v = document.getElementById('filmsV'), b = document.getElementById('filmsSnd'), card = v.closest('.work');
-    const ui = () => { const t = i18n[document.documentElement.lang] || i18n.ru, k = v.muted ? 'sound_on' : 'sound_off'; b.firstElementChild.innerHTML = sndIc(!v.muted); b.lastElementChild.setAttribute('data-i18n', k); b.lastElementChild.textContent = t[k]; b.setAttribute('aria-pressed', String(!v.muted)); };
+    const main = document.getElementById('filmsV'), card = main.closest('.work'), all = [];
+    reel.querySelectorAll('.sndb').forEach(b => {
+      const v = b.closest('.work').querySelector('video');
+      const ui = () => { const t = i18n[document.documentElement.lang] || i18n.ru, k = v.muted ? 'sound_on' : 'sound_off'; b.firstElementChild.innerHTML = sndIc(!v.muted); b.lastElementChild.setAttribute('data-i18n', k); b.lastElementChild.textContent = t[k]; b.setAttribute('aria-pressed', String(!v.muted)); };
+      all.push({ v, ui });
+      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (!v.getAttribute('src')) { v.src = v.dataset.src; v.dataset.loaded = 1; } if (v.muted) { all.forEach(o => { if (o.v !== v) o.v.muted = true; }); v.muted = false; v.volume = 1; v.currentTime = 0; v.style.opacity = 1; delete v.dataset.userPaused; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else v.muted = true; });
+      v.addEventListener('volumechange', ui); v.addEventListener('pause', () => { if (!v.seeking) v.muted = true; });
+    });
     window.__filmsPick = lang => {
       const src = lang === 'en' ? '/media/muse-interview-en.mp4?v=1' : '/media/lida-interview.mp4';
-      if (v.dataset.src !== src) { v.dataset.src = src; card.querySelectorAll('img').forEach(im => { im.src = src.replace(/\.mp4.*$/, '.jpg'); }); if (v.getAttribute('src')) { const was = !v.paused; v.muted = true; v.src = src; if (was) v.play().catch(() => {}); } }
-      ui();
+      if (main.dataset.src !== src) { main.dataset.src = src; card.querySelectorAll('img').forEach(im => { im.src = src.replace(/\.mp4.*$/, '.jpg'); }); if (main.getAttribute('src')) { const was = !main.paused; main.muted = true; main.src = src; if (was) main.play().catch(() => {}); } }
+      all.forEach(o => o.ui());
     };
-    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (!v.getAttribute('src')) { v.src = v.dataset.src; v.dataset.loaded = 1; } if (v.muted) { v.muted = false; v.volume = 1; v.currentTime = 0; v.style.opacity = 1; delete v.dataset.userPaused; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else v.muted = true; });
-    v.addEventListener('volumechange', ui); v.addEventListener('pause', () => { if (!v.seeking) v.muted = true; });
   })();
   if (typeof setLang === 'function') { try { setLang(localStorage.getItem('lang') || 'ru'); } catch (e) {} }
   const step = () => Math.max(260, reel.clientWidth * .6);
@@ -1340,7 +1365,9 @@ const WORKS = [
       const v = e.target;
       if (e.isIntersecting) { vis.add(v); clearTimeout(idle); idle = setTimeout(playVisible, 140); } else { vis.delete(v); if (!v.paused) v.pause(); }
     }), { threshold: .4 });
-    reel.querySelectorAll('video').forEach(v => { v.style.opacity = 0; v.style.transition = 'opacity .6s'; near.observe(v); vo.observe(v); });
+    // лента мультиков едет, только пока блок на экране: за экраном не тратим батарею
+    new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('go', e.isIntersecting)), { rootMargin: '20% 0px' }).observe(document.getElementById('toons'));
+    document.querySelectorAll('#reel video,#toons video').forEach(v => { v.style.opacity = 0; v.style.transition = 'opacity .6s'; near.observe(v); vo.observe(v); });
   }
 
   // Hero-видео — ровно как приветственное видео студии (просьба автора 14.12): без звука, по кругу ВСЕГДА,
