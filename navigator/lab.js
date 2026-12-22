@@ -26,7 +26,7 @@ const UI = {
   f2: L3('Видео из изображений', 'Сүрөттөн видео', 'Video from images'), f2d: L3('Загрузите героя, и он оживёт в кадре', 'Каарманды жүктөңүз, ал кадрда жанданат', 'Upload a character and it comes alive'),
   f3: L3('Кинематографичные шаблоны', 'Кинематографиялык шаблондор', 'Cinematic templates'), f3d: L3('Готовые сцены: мультфильмы, трейлеры, поздравления', 'Даяр сахналар: мультфильмдер, трейлерлер, куттуктоолор', 'Ready scenes: cartoons, trailers, greetings'),
   f4: L3('Озвучка', 'Үн коштоо', 'Voice-over'), f4d: L3('Звук от модели, диктор или голоса героев', 'Моделдин үнү, диктор же каармандардын үнү', 'Sound from the model, a narrator or character voices'),
-  h_tpl: L3('Шаблоны студии', 'Студиянын шаблондору', 'Studio templates'), h_mod: L3('Модели и стоимость в сомах', 'Моделдер жана баасы, сом', 'Models and prices in KGS'),
+  h_tpl: L3('Шаблоны студии', 'Студиянын шаблондору', 'Studio templates'), h_mod: L3('Модели и стоимость', 'Моделдер жана баасы', 'Models and prices'),
   hint: L3('Нажмите на звезду и узнаете, что она умеет. ⭐ отмечены инструменты курса', 'Жылдызды басыңыз, эмне кыла аларын билесиз. ⭐ менен курстун куралдары белгиленген', 'Tap a star to see what it can do. ⭐ marks the course tools'),
   back: L3('← Назад', '← Артка', '← Back'), fwd: L3('Дальше →', 'Кийинки →', 'Next →')
 };
@@ -132,7 +132,7 @@ function wake(){ if (!raf) raf = requestAnimationFrame(draw); }
 function buildMap(){ if (els.length) return; T.forEach((s, i) => { const d = document.createElement('button'); d.type = 'button'; d.className = 'star' + (COURSE.has(s[0]) ? ' course' : '') + (OWN.has(s[0]) ? ' own' : '') + (seen.has(i) ? ' seen' : ''); d.style.setProperty('--c', C[s[1]][1]); d.style.animationDelay = (i * .6) + 's';
     d.innerHTML = '<span class="dot"></span><small>' + s[0] + '</small>' + (OWN.has(s[0]) ? '<em></em>' : ''); d.onclick = () => open(i); $('stars').appendChild(d); els.push(d); }); mapText(); }
 function mapText(){ $('mapL').textContent = tr(box.hidden ? L3('Показать звёздную карту инструментов', 'Куралдардын жылдыз картасын көрсөтүү', 'Show the star map of tools') : L3('Скрыть звёздную карту', 'Жылдыз картасын жашыруу', 'Hide the star map'));
-  const em = document.querySelector('.star.own em'); if (em) em.textContent = tr(L3('наша студия · цены в сомах, без подписки', 'биздин студия · баасы сом менен, жазылуусуз', 'our studio · prices in KGS, no subscription'));
+  const em = document.querySelector('.star.own em'); if (em) em.textContent = tr(L3('наша студия · без подписки', 'биздин студия · жазылуусуз', 'our studio · no subscription'));
   $('legend').innerHTML = Object.values(C).map(([n, c]) => '<span><i style="background:' + c + ';box-shadow:0 0 8px ' + c + '"></i>' + tr(n) + '</span>').join(''); }
 $('mapB').addEventListener('click', () => { box.hidden = !box.hidden; $('mapB').setAttribute('aria-expanded', !box.hidden); buildMap(); mapText(); if (!box.hidden) { size(); vis = true; wake(); box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
 if ('IntersectionObserver' in window) new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; if (vis) wake(); }).observe(box); else vis = true;
@@ -146,7 +146,8 @@ function parseStudio(src){
   const M = new Function('L3', 'S', 'const tr = o => o[S.lang] || o.ru, $ = () => null;\n' + cut('//CATALOG-START', 'const MODELS = {') + cut('function price(', 'const CATS') + line('const HOME_M') + '\n' + line('const MNAME') + '\nreturn { CATALOG, UI, NM, HOME_M, MNAME, price, durOk, maxDur, resLbl, S };')(L3, { lang: 'ru' });
   const names = {}, slugs = new Function(line('const SLUG') + '\nreturn SLUG;')(), s1 = "L3\\('([^']*)','([^']*)','([^']*)'\\)";
   TPLS.forEach(([id]) => { const i = src.indexOf("{id:'" + id + "'"), m = i >= 0 && new RegExp('\\bn:' + s1).exec(src.slice(i, i + 2500)); if (m) names[id] = L3(m[1], m[2], m[3]); });
-  return { ...M, names, slugs };
+  const cu = [...src.matchAll(/\bcur:'([^']*)'/g)].map(m => m[1]);   // подпись цен по языку — та же, что в студии (ключ cur: RU, KY, EN)
+  return { ...M, names, slugs, cur: cu.length === 3 ? L3(...cu) : L3('₽', 'сом', 'credits') };
 }
 function renderStudio(){
   $('tpls').innerHTML = TPLS.filter(([id]) => !ST || ST.names[id]).map(([id, im]) => '<a href="../studio/#/template/' + (ST && ST.slugs[id] || id) + '"><img src="/' + im + '" alt="" loading="lazy" decoding="async"><span>' + (ST ? esc(tr(ST.names[id])) : '') + '</span></a>').join('');
@@ -154,9 +155,9 @@ function renderStudio(){
   ST.S.lang = lang; const G = ST.CATALOG, ids = ST.HOME_M.filter(id => G[id] && (G[id].prov === 'ark' || G[id].pub)); let min = Infinity;   // только открытые всем модели, как в студии
   tb.innerHTML = ids.map(id => { const m = G[id], r = Object.keys(m.rates), top = ST.resLbl(r[r.length - 1]), d0 = m.dmin || Math.min(...m.dlist), len = ST.durOk(id, m.def, 15) ? 15 : ST.maxDur(id, m.def); min = Math.min(min, ST.price({ id, mk: m.mk }, d0, r[0], '9:16'));
     const nm = ST.NM[id] || ST.MNAME[id];
-    return '<li><b>' + esc(nm ? tr(nm) : m.name) + '</b><i>' + esc(m.name) + '</i><span class="rs">' + (r.length > 1 ? tr(L3('до {x}', '{x} чейин', 'up to {x}')).replace('{x}', top) : top) + ', ' + d0 + '–' + ST.maxDur(id, m.def) + ' ' + tr(L3('сек', 'сек', 'sec')) + '</span><strong>' + ST.price({ id, mk: m.mk }, len, m.def, '9:16') + ' ' + tr(L3('сом', 'сом', 'KGS')) + '</strong></li>'; }).join('');
+    return '<li><b>' + esc(nm ? tr(nm) : m.name) + '</b><i>' + esc(m.name) + '</i><span class="rs">' + (r.length > 1 ? tr(L3('до {x}', '{x} чейин', 'up to {x}')).replace('{x}', top) : top) + ', ' + d0 + '–' + ST.maxDur(id, m.def) + ' ' + tr(L3('сек', 'сек', 'sec')) + '</span><strong>' + ST.price({ id, mk: m.mk }, len, m.def, '9:16') + ' ' + tr(ST.cur) + '</strong></li>'; }).join('');
   $('mdT').hidden = false;
-  nt.textContent = tr(L3('Цена за вертикальный ролик 15 секунд в обычном качестве модели. Самый короткий ролик от {m} сом. Точную сумму студия покажет перед созданием.', 'Моделдин кадимки сапатындагы 15 секунддук тик роликтин баасы. Эң кыска ролик {m} сомдон. Так сумманы студия жасоонун алдында көрсөтөт.', 'Price of a 15-second vertical video at the model’s standard quality. The shortest video starts at {m} KGS. The studio shows the exact price before you create.')).replace('{m}', min);
+  nt.textContent = tr(L3('Цена за вертикальный ролик 15 секунд в обычном качестве модели. Самый короткий ролик от {m}. Точную сумму студия покажет перед созданием.', 'Моделдин кадимки сапатындагы 15 секунддук тик роликтин баасы. Эң кыска ролик: {m}. Так сумманы студия жасоонун алдында көрсөтөт.', 'Price of a 15-second vertical video at the model’s standard quality. The shortest video starts at {m}. The studio shows the exact price before you create.')).replace('{m}', min + ' ' + tr(ST.cur));
 }
 function loadStudio(){ if (loadStudio.on) return; loadStudio.on = 1; fetch('../studio/').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(s => { ST = parseStudio(s); renderStudio(); }).catch(e => { console.warn('LAB: цены студии не прочитались', e); }); }
 if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); loadStudio(); } }, { rootMargin: '900px' }); io.observe($('studio')); } else loadStudio();
