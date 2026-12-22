@@ -1,4 +1,5 @@
 import { REAL_FACE } from './realface.enc.js';
+import { MB_IMPORT } from './mbimport.enc.js';   // мудборд (22.12): пачка картинок автора из Загрузок — список и промпты зашифрованы
 import { MB_ENC } from './moodboard.enc.js';   // мудборд (15.12): промпты и адреса полных картинок — только зашифрованные
 import { TPL_ENC } from './tplprompts.enc.js';
 import { TPL_ENC2 } from './tplprompts2.enc.js';
@@ -51,7 +52,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-22.144';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-22.145';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2962,9 +2963,37 @@ export async function mbSeedTick(env, D, enc) {
 const MB_EDITS = 'private/moodboard/edits.json', MB_CATS = ['epic', 'portrait', 'cinema', 'fashion', 'objects', 'anim'];
 async function mbEdits(env) {
   const o = env.MEDIA && await env.MEDIA.get(MB_EDITS), e = o ? JSON.parse(await new Response(o.body).text()) : {};
-  return { removed: e.removed || [], added: e.added || [], last: Number(e.last) || 0 };
+  return { removed: e.removed || [], added: e.added || [], last: Number(e.last) || 0, imp: e.imp || null, etag: o?.etag };
 }
-const mbSaveEdits = (env, e) => env.MEDIA.put(MB_EDITS, JSON.stringify(e), { httpMetadata: { contentType: 'application/json' } });
+// etag: если файл правок успели изменить (автор и загрузка пачки одновременно) — не затираем чужое, а сообщаем об ошибке
+async function mbSaveEdits(env, { etag, ...e }) {
+  const x = await env.MEDIA.put(MB_EDITS, JSON.stringify(e), { httpMetadata: { contentType: 'application/json' }, ...(etag ? { onlyIf: { etagMatches: etag } } : {}) });
+  if (x === null) throw new Error('mb edits conflict');
+}
+/* Пачка картинок (22.12, просьба автора): шифротексты лежат в репозитории на закреплённом коммите, cron кладёт по 4 за раз.
+   Файл = iv(12) + AES-GCM( длина full u32 | длина big u32 | full | big | small ). Уже добавленные (по s) пропускаем, даже если автор их потом скрыл. */
+export async function mbImportTick(env, D, enc) {
+  if (!enc?.ct || !env.MEDIA) return;
+  let e = await mbEdits(env); if (e.imp === enc.iv) return;
+  const d = await mbRead(env), k = await D.get('studio_meta/tplkey'); if (!d || !k?.data.priv) return;
+  const pk = await crypto.subtle.importKey('jwk', JSON.parse(k.data.priv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+  const ak = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64u8(enc.k)), { name: 'AES-GCM' }, false, ['decrypt']);
+  const { list } = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct))));
+  const todo = list.filter((x) => !e.added.some((y) => y.s === x.s)), done = [];
+  let num = Math.max(e.last, ...d.list.map((x) => Number(x.n)), ...e.added.map((x) => Number(x.n)));
+  for (const x of todo.slice(0, 4)) {
+    const r = await fetch(enc.base + x.f); if (!r.ok) throw new Error(x.f + ' ' + r.status);
+    const raw = new Uint8Array(await r.arrayBuffer()), b = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, ak, raw.subarray(12)));
+    const v = new DataView(b.buffer), a1 = v.getUint32(0), a2 = v.getUint32(4), n = String(++num).padStart(3, '0');
+    for (const [key, y] of [[mbFullKey(n), b.subarray(8, 8 + a1)], [`moodboard/${n}.jpg`, b.subarray(8 + a1, 8 + a1 + a2)], [`moodboard/${n}-s.jpg`, b.subarray(8 + a1 + a2)]]) {
+      const type = imgType(y); if (!type) throw new Error('image ' + x.f); await env.MEDIA.put(key, y, { httpMetadata: { contentType: type } });
+    }
+    done.push({ n, c: x.c, w: x.w, h: x.h, p: x.p, a: x.a, s: x.s, at: new Date().toISOString() });
+  }
+  const last = e.last; e = await mbEdits(env); if (e.last !== last) return;   // автор добавил картинку, пока мы заливали — номера заняты, повторим через минуту
+  e.added.unshift(...done.reverse()); e.last = num; if (todo.length <= 4) e.imp = enc.iv;
+  await mbSaveEdits(env, e);
+}
 // публично, без промптов: что скрыто и что добавлено
 const mbPublic = (e) => ({ removed: e.removed, added: e.added.filter((x) => !e.removed.includes(x.n)).map((x) => ({ n: x.n, c: x.c, w: x.w, h: x.h, u: 1 })) });
 const imgType = (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/jpeg'
@@ -3402,6 +3431,7 @@ export default {
     try { await museE2ETick(env, D, this); } catch (e) { console.log('musee2e', e.message); }
     try { await tplSeedTick(env, D); } catch (e) { console.log('tplseed', e.message); }
     try { await tplSeed2Tick(env, D); } catch (e) { console.log('tplseed2', e.message); }
+    try { await mbImportTick(env, D, '__MB_IMPORT' in env ? env.__MB_IMPORT : MB_IMPORT); } catch (e) { console.log('mbimport', e.message); }
     try { await mbSeedTick(env, D, '__MB_ENC' in env ? env.__MB_ENC : MB_ENC); } catch (e) { console.log('moodboard', e.message); }
     try { await cartoonTestTick(env, D); } catch (e) { console.log('cartoontest', e.message); }
     try { await realTestTick(env, D); } catch (e) { console.log('realtest', e.message); }

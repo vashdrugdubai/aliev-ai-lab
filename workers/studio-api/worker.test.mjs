@@ -53,7 +53,7 @@ const FX_OK = () => Response.json({ date: '2026-12-21', kgs: { kzt: 5.32410703, 
 const r2Bytes = async (k) => { const x = r2.m.get(k); return x ? new Uint8Array(x.v) : null; };
 globalThis.fetch = async (url, opt = {}) => {
   url = String(url);
-  if (url.startsWith('https://raw.githubusercontent.com/vashdrugdubai/aliev-ai-lab/')) { const f = probeFiles[url.split('/').pop()]; return f ? Response.json(f) : new Response('?', { status: 404 }); }
+  if (url.startsWith('https://raw.githubusercontent.com/vashdrugdubai/aliev-ai-lab/')) { const f = probeFiles[url.split('/').pop()]; return f instanceof Uint8Array ? new Response(f) : f ? Response.json(f) : new Response('?', { status: 404 }); }
   if (url.includes('/accounts:signInWithPassword?key=')) { const b = JSON.parse(opt.body); (calls.pw ||= []).push(b.email);
     const U = { 'aigerim@alievai.com': ['Pass1234', 's1'], 'old@alievacademy.com': ['Old12345', 's2'] }[b.email];
     return U && U[0] === b.password ? Response.json({ localId: U[1] }) : Response.json({ error: { message: U ? 'INVALID_LOGIN_CREDENTIALS' : 'EMAIL_NOT_FOUND' } }, { status: 400 }); }
@@ -94,7 +94,7 @@ const okArk = () => Response.json({ id: 'cgt-' + (calls.ark.length) });
 const verdict = (v, usage = { input_tokens: 5000, output_tokens: 200 }) => () => Response.json({ stop_reason: 'end_turn', usage, content: [{ type: 'text', text: JSON.stringify(v) }] });
 const PASS = verdict({ ok: true, code: 'none', reason_ru: '', reason_ky: '' });
 const BLOCK = verdict({ ok: false, code: 'celebrity', reason_ru: 'На фото узнаваемая знаменитость.', reason_ky: 'Сүрөттө атактуу адам.' });
-const R2 = () => { const m = new Map(); return { m, async put(k, v, o) { m.set(k, { v, o }); }, async head(k) { return m.has(k) ? { size: 6 } : null; }, async get(k) { const x = m.get(k); return x ? { body: x.v, size: 6, httpMetadata: x.o.httpMetadata } : null; }, async delete(k) { m.delete(k); } }; };
+const R2 = () => { const m = new Map(); let en = 0; return { m, async put(k, v, o) { if (o?.onlyIf?.etagMatches && m.get(k)?.etag !== o.onlyIf.etagMatches) return null; m.set(k, { v, o, etag: 'e' + (++en) }); return {}; }, async head(k) { return m.has(k) ? { size: 6 } : null; }, async get(k) { const x = m.get(k); return x ? { body: x.v, etag: x.etag, size: 6, httpMetadata: x.o.httpMetadata } : null; }, async delete(k) { m.delete(k); } }; };
 
 const O = 'https://vashdrugdubai.github.io';
 const req = (path, body, token = 'admin', method = body ? 'POST' : 'GET') => new Request('https://studio.example' + path, {
@@ -103,7 +103,7 @@ let env;
 function reset(extra = {}) {
   store = {}; tick = 0; calls = { ark: [], claude: [] }; tg = []; tgUpdates = []; arkReply = okArk; provReply = () => new Response('?', { status: 500 }); claudeReply = PASS; r2 = R2();
   arkTask = () => ({ status: 'running' });
-  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, __TPL_ENC: null, __MB_ENC: null, __NO_DOLL: '1', DDF_OPEN: '1', ...extra };
+  env = { FIREBASE_SA: SA, ARK_API_KEY: 'ark', ELEVEN_API_KEY: 'xi', ANTHROPIC_API_KEY: 'sk', OPEN: '1', SELFTEST: '0', MEDIA: r2, TG_BOT_TOKEN: 't', TG_CHAT_ID: '1', __REAL_FACE: null, __TPL_ENC: null, __MB_ENC: null, __MB_IMPORT: null, __NO_DOLL: '1', DDF_OPEN: '1', ...extra };
 }
 const put = (k, data) => { store[k] = { data, updateTime: 't' + (++tick) }; };
 const cr = (uid) => store[`studio_users/${uid}`]?.data.credits;
@@ -1035,6 +1035,17 @@ await t('мудборд: промпты и полные картинки тол�
   const back = await J2(await get('/moodboard/list', null)); eq([back.removed, back.added.map((x) => x.n)], [[], ['005', '004']], 'вернули');
   // новый посев (cron) правки автора не стирает
   await post('/moodboard/admin/remove', { n: '002' }, 'admin'); delete store['studio_meta/moodboard']; await W.scheduled({}, env, {}); eq((await J2(await get('/moodboard/list', null))).removed, ['002']);
+  // пачка картинок: по 4 за минуту, без повторов, скрытое автором не возвращается
+  const u32 = (n) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n); return b; }, items = [];
+  for (let k = 0; k < 6; k++) { const v = crypto.getRandomValues(new Uint8Array(12)), body = new Uint8Array(Buffer.concat([u32(png.length), u32(jpg.length), png, jpg, jpg]));
+    probeFiles[k + '.bin'] = new Uint8Array(Buffer.concat([v, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: v }, ak, body))])); items.push({ s: 'job_' + k, f: k + '.bin', p: 'imp ' + k, a: '--v 7', c: 'anim', w: 816, h: 1456 }); }
+  const iv3 = crypto.getRandomValues(new Uint8Array(12));
+  env.__MB_IMPORT = { k: env.__MB_ENC.k, base: 'https://raw.githubusercontent.com/vashdrugdubai/aliev-ai-lab/abc/mb/', iv: b64(iv3), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv3 }, ak, new TextEncoder().encode(JSON.stringify({ list: items }))))) };
+  await W.scheduled({}, env, {}); eq((await J2(await get('/moodboard/list', null))).added.map((x) => x.n), ['009', '008', '007', '006', '005', '004']);
+  await post('/moodboard/admin/remove', { n: '007' }, 'admin'); await W.scheduled({}, env, {}); await W.scheduled({}, env, {});
+  const imp = await J2(await get('/moodboard/list', null)); eq([imp.added.map((x) => x.n), imp.removed], [['011', '010', '009', '008', '006', '005', '004'], ['002', '007']]);
+  eq((await J2(await get('/moodboard/data', 'user'))).list.find((x) => x.n === '011'), { n: '011', p: 'imp 5', a: '--v 7' });
+  eq([(await r2Bytes('private/moodboard/full/011.png')).length, (await r2Bytes('moodboard/011-s.jpg')).length, (await J2(await add('admin'))).item.n], [3000, 500, '012']);
 });
 
 await t('Домовой: Haiku по базе знаний, лимит 20 в сутки, потолок $3, вопросы без ответа — в админку', async () => {
