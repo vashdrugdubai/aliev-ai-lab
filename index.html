@@ -193,24 +193,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* works */
 .works{background:#000;overflow:hidden}
-.reel{--rh:min(460px,58vh);display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:56px max(22px,calc((100vw - 1080px)/2)) 12px;scroll-padding:0 max(22px,calc((100vw - 1080px)/2));scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .works-sub{margin-top:18px;font-size:clamp(17px,1.8vw,21px);color:var(--dim);font-weight:500}
 .works-sub b{color:var(--ink);font-weight:700}
-.reel::-webkit-scrollbar{display:none}
-.work{flex:0 0 auto;scroll-snap-align:start;position:relative;height:var(--rh);aspect-ratio:var(--ar,9/16);max-width:calc(100vw - 44px);border-radius:24px;overflow:hidden;background:var(--bg3);text-decoration:none}
-/* широкий ролик (16:9): если на телефоне не влезает по ширине — кадр целиком по центру, вокруг размытый постер */
-.work.wide .wbg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(22px) brightness(.45);transform:scale(1.05)}
-.work.wide video,.work.wide .wpo{object-fit:contain}
-.work video,.work img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
-@media(max-width:760px){.reel{--rh:min(420px,62svh);gap:14px}}
-.work{transform:translateZ(0)}
-@media(hover:hover){.work:hover img,.work:hover video{transform:scale(1.04)}
+@media(hover:hover){
 .plan-card,.cert{transition:transform .6s var(--ease),box-shadow .6s var(--ease),border-color .6s}
 .plan-card:hover,.cert:hover{transform:translateY(-6px);box-shadow:0 24px 60px rgba(0,0,0,.45)}}
-.work:has(.work-cap)::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.85))}
-.work-cap{position:absolute;left:20px;right:20px;bottom:18px;z-index:2}
-.work-cap b{display:block;font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1}
-.work-cap span{font-size:14px;color:#d2d2d7}
 .toons-h{margin-top:54px}.toons-h h3{font-size:clamp(24px,3vw,40px);font-weight:700;letter-spacing:-.02em;margin:0}.toons-h .works-sub{margin-top:8px}
 /* бегущая лента мультиков: каждая карточка сама проходит весь круг (без копий и без стыка); края растворяются в фоне страницы */
 .toons{--tw:max(150px,15vw);--p:calc(var(--tw) + 6px);--fon:var(--bg);--fon0:color-mix(in srgb,var(--bg) 0%,transparent);position:relative;height:calc(var(--tw)*16/9);margin-top:22px;overflow:hidden;pointer-events:none}
@@ -221,14 +208,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .toons::before,.toons::after{content:"";position:absolute;top:0;bottom:0;width:12vw;z-index:2}
 .toons::before{left:0;background:linear-gradient(90deg,var(--fon),transparent)}.toons::after{right:0;background:linear-gradient(270deg,var(--fon),transparent)}
 @keyframes toon{from{transform:translate3d(calc((var(--n) - 1)*var(--p)),0,0)}to{transform:translate3d(calc(-1*var(--p)),0,0)}}
-@media(prefers-reduced-motion:reduce){.toons{overflow-x:auto;pointer-events:auto}.toon{animation:none;left:calc(var(--i)*var(--p))}}
-/* фильм с названием под карточкой */
-.wk{flex:0 0 auto;margin:0;scroll-snap-align:start;max-width:calc(100vw - 44px)}.wk .work{display:block;--ar:16/9}.wk.tall .work{--ar:2/3}.wk.tall :is(img,video){object-position:50% 12%}.wk.tall figcaption{max-width:calc(var(--rh)*2/3 - 12px)}
-.wk figcaption{margin:14px 6px 0;max-width:calc(var(--rh)*16/9 - 12px)}.wk figcaption b{display:block;font-size:19px;font-weight:700;line-height:1.28;letter-spacing:-.01em;text-wrap:balance}.wk figcaption small{display:block;margin-top:3px;font-size:14px;opacity:.62}
-@media(max-width:760px){html #works #reel{--rh:250px;align-items:flex-start}.work.wide{height:auto;width:calc(100vw - 44px)}.wk:not(.tall){width:calc(100vw - 44px)}.wk.tall .work{height:calc((100vw - 44px)*9/16 + 34px);--ar:4/5}.wk.tall figcaption{max-width:calc(((100vw - 44px)*9/16 + 34px)*4/5 - 12px)}.wk figcaption{margin-top:12px}.wk:not(.tall) figcaption{max-width:none}.wk figcaption b{font-size:17px}}   /* телефон: широкий фильм целиком в своих пропорциях */
-.reel-nav{display:flex;gap:12px;justify-content:flex-end;max-width:1080px;margin:18px auto 0;padding:0 22px}
-.reel-nav button{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);font-size:20px}
-.reel-nav button:hover{background:rgba(255,255,255,.18)}
+@media(prefers-reduced-motion:reduce){.toons{overflow-x:auto;pointer-events:auto}.toon{animation:none;left:calc(var(--k)*var(--p))}}
 .note{font-size:13px;color:var(--mute);margin-top:14px}
 
 /* program */
@@ -643,7 +623,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
  ]
 }
 </script>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=8"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><script src="/js/glass/light.js?v=6" defer></script><script src="/js/glass/showreel.js?v=3" defer></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=8"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><script src="/js/glass/films.js?v=1"></script><script src="/js/glass/light.js?v=6" defer></script><script src="/js/glass/showreel.js?v=3" defer></script>
 </head>
 <body>
 
@@ -751,8 +731,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     <div class="eyebrow rv"><span data-i18n="works_label">Мои ролики</span></div>
     <h2 class="h-l rv"><span data-i18n="films_title">Такие фильмы вы научитесь снимать</span></h2>
   </div>
-  <div class="reel" id="reel"></div>
-  <div class="reel-nav"><button id="reelPrev" aria-label="←">‹</button><button id="reelNext" aria-label="→">›</button></div>
+  <div class="fl" id="films"></div>
   <!-- мультики: бегущая лента, список — TOONS внизу страницы -->
   <div class="wrap center toons-h">
     <h3 class="rv"><span data-i18n="toons_title">И мультики тоже</span></h3>
@@ -1292,70 +1271,41 @@ function setLang(lang) {
 <script>
 // ── Мои ролики: замените файлы и число просмотров, когда будут готовы ──
 const WORKS = [
-  // ar: '9/16' вертикальный, '16/9' широкий — карточка берёт пропорции ролика, высота у всех одна
+  // k — раздел: film, trailer, talk (интервью), tall (вертикальные); s — настоящая длительность, секунды (sEn — английской версии); sub — в кадре субтитры; карусель — js/glass/films.js
   // 22.12 (автор): в ленте только фильмы, у всех есть звук и название; порядок задал автор, ролик «Фэнтези» убран; мультики — отдельной бегущей лентой TOONS
-  // en — своя версия для английского сайта (английские субтитры); cap — название [ru, ky, en], note — строка под ним, tall — вертикальный ролик
-  { video: '/media/muse-1.mp4', en: '/media/muse-1-en.mp4', cap: ['Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'] },
-  { video: '/media/film/yaponiya.mp4', poster: 'studio/tpl/japan-1.jpg', cap: ['Японский триллер', 'Япон триллери', 'Japanese thriller'] },
-  { video: '/media/film/saki.mp4', cap: ['Саки и пришельцы', 'Сактар жана келгиндер', 'The Saka and the visitors'] },
-  { video: '/media/film/women.mp4', cap: ['Она думала, что обманывает его. И не заметила, как влюбилась', 'Ал аны алдап жатам деп ойлогон. Сүйүп калганын байкабай калды', 'She thought she was deceiving him. She never noticed she had fallen in love'], note: ['Женщины', 'Аялдар', 'Women'] },
-  { video: 'hero.mp4', poster: '/media/film/akmaral.jpg', cap: ['Трейлер «Акмарал»', '«Акмарал» трейлери', '“Akmaral”, a trailer'] },
-  { video: '/media/film/legenda.mp4', cap: ['Трейлер «Бакунава»', '«Бакунава» трейлери', '“Bakunawa”, a trailer'] },
-  { video: '/media/lida-interview.mp4', en: '/media/muse-interview-en.mp4?v=1', cap: ['Может ли ИИ когда-нибудь стать человеком?', 'ИИ качандыр бир күнү адам боло алабы?', 'Can AI ever become human?'] },
-  { video: '/media/film/letka60.mp4', cap: ['60 летка', '60 летка', '60 Letka'] },
-  { video: '/media/muse-2.mp4', en: '/media/muse-2-en.mp4', cap: ['Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'] },
-  { video: '/media/film/voin.mp4', cap: ['Воин и лев', 'Жоокер жана арстан', 'The warrior and the lion'] },
-  { video: '/media/film/ohotnik.mp4', cap: ['Охотник и ведьма', 'Мерген жана жезкемпир', 'The hunter and the witch'] },
-  { video: '/media/film/zlo.mp4', cap: ['Древнее зло', 'Байыркы жамандык', 'Ancient evil'] },
-  { video: '/media/film/druzhba.mp4', cap: ['Дружба из 90-х', '90-жылдардагы достук', 'Friendship from the 90s'] },
-  { video: '/media/film/mama.mp4', cap: ['Мама', 'Апа', 'Mother'] },
-  { video: '/media/film/pismo.mp4', cap: ['Письмо', 'Кат', 'The letter'] },
-  { video: '/media/film/penalti.mp4', cap: ['Мальчик и финальный пенальти', 'Бала жана чечүүчү пенальти', 'The boy and the final penalty'] },
-  { video: '/media/film/kubok.mp4', cap: ['Мальчик и кубок', 'Бала жана кубок', 'The boy and the cup'] },
-  { tall: true, video: '/media/film/remen.mp4', cap: ['Пристегнись', 'Курду тагын', 'Buckle up'] },
-  { tall: true, video: '/media/film/fashion.mp4', cap: ['Fashion с собаками', 'Иттер менен fashion', 'Fashion with dogs'] },
-  { tall: true, video: '/media/film/nimby.mp4', cap: ['Мы всегда были здесь', 'Биз дайыма ушул жерде болгонбуз', 'We were always here'] },
-  { tall: true, video: '/media/film/retro.mp4', cap: ['Я в 2000-х', 'Мен 2000-жылдарда', 'Me in the 2000s'] }
+  // en — своя версия для английского сайта (английские субтитры); cap — название [ru, ky, en], note — третья плашка
+  { k: 'talk', s: 15, sub: true, video: '/media/muse-1.mp4', en: '/media/muse-1-en.mp4', cap: ['Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'] },
+  { k: 'film', s: 37, sub: true, video: '/media/film/yaponiya.mp4', poster: '/media/film/yaponiya.jpg', cap: ['Японский триллер', 'Япон триллери', 'Japanese thriller'] },
+  { k: 'film', s: 20, video: '/media/film/saki.mp4', cap: ['Саки и пришельцы', 'Сактар жана келгиндер', 'The Saka and the visitors'] },
+  { k: 'film', s: 69, video: '/media/film/women.mp4', cap: ['Она думала, что обманывает его. И не заметила, как влюбилась', 'Ал аны алдап жатам деп ойлогон. Сүйүп калганын байкабай калды', 'She thought she was deceiving him. She never noticed she had fallen in love'], note: ['Женщины', 'Аялдар', 'Women'] },
+  { k: 'film', s: 13, video: '/media/film/portret.mp4', cap: ['Крупный план', 'Ири план', 'Close-up'] },
+  { k: 'trailer', s: 15, video: 'hero.mp4', poster: '/media/film/akmaral.jpg', cap: ['Трейлер «Акмарал»', '«Акмарал» трейлери', '“Akmaral”, a trailer'] },
+  { k: 'trailer', s: 9, video: '/media/film/legenda.mp4', cap: ['Трейлер «Бакунава»', '«Бакунава» трейлери', '“Bakunawa”, a trailer'] },
+  { k: 'talk', s: 45, sEn: 32, sub: true, video: '/media/lida-interview.mp4', poster: '/media/film/lida.jpg', en: '/media/muse-interview-en.mp4?v=1', cap: ['Может ли ИИ когда-нибудь стать человеком?', 'ИИ качандыр бир күнү адам боло алабы?', 'Can AI ever become human?'] },
+  { k: 'film', s: 90, video: '/media/film/letka60.mp4', cap: ['60 летка', '60 летка', '60 Letka'] },
+  { k: 'talk', s: 15, sub: true, video: '/media/muse-2.mp4', en: '/media/muse-2-en.mp4', cap: ['Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'] },
+  { k: 'film', s: 15, video: '/media/film/voin.mp4', cap: ['Воин и лев', 'Жоокер жана арстан', 'The warrior and the lion'] },
+  { k: 'film', s: 15, video: '/media/film/ohotnik.mp4', cap: ['Охотник и ведьма', 'Мерген жана жезкемпир', 'The hunter and the witch'] },
+  { k: 'film', s: 15, video: '/media/film/zlo.mp4', cap: ['Древнее зло', 'Байыркы жамандык', 'Ancient evil'] },
+  { k: 'film', s: 6, video: '/media/film/druzhba.mp4', cap: ['Дружба из 90-х', '90-жылдардагы достук', 'Friendship from the 90s'] },
+  { k: 'film', s: 15, video: '/media/film/mama.mp4', cap: ['Мама', 'Апа', 'Mother'] },
+  { k: 'film', s: 15, video: '/media/film/pismo.mp4', cap: ['Письмо', 'Кат', 'The letter'] },
+  { k: 'film', s: 15, video: '/media/film/penalti.mp4', cap: ['Мальчик и финальный пенальти', 'Бала жана чечүүчү пенальти', 'The boy and the final penalty'] },
+  { k: 'film', s: 12, video: '/media/film/kubok.mp4', cap: ['Мальчик и кубок', 'Бала жана кубок', 'The boy and the cup'] },
+  { k: 'tall', s: 30, tall: true, ar: 2 / 3, video: '/media/film/remen.mp4', cap: ['Пристегнись', 'Курду тагын', 'Buckle up'] },
+  { k: 'tall', s: 4, tall: true, ar: 9 / 16, video: '/media/film/fashion.mp4', cap: ['Fashion с собаками', 'Иттер менен fashion', 'Fashion with dogs'] },
+  { k: 'tall', s: 11, tall: true, ar: 9 / 16, video: '/media/film/nimby.mp4', cap: ['Мы всегда были здесь', 'Биз дайыма ушул жерде болгонбуз', 'We were always here'] },
+  { k: 'tall', s: 29, tall: true, ar: 2 / 3, video: '/media/film/retro.mp4', cap: ['Я в 2000-х', 'Мен 2000-жылдарда', 'Me in the 2000s'] }
 ];
 // мультики: лента едет сама и без остановки (CSS), карточки маленькие — берём лёгкие копии 360×640
-const TOONS = ['doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', 'puppets', 'ghost'].map(n => 'previews/' + n);
+// 22.12 (автор): первым «Суд», вторым «Искусство»
+const TOONS = ['sud', 'iskusstvo', 'doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', 'puppets', 'ghost'].map(n => 'previews/' + n);
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const reel = document.getElementById('reel');
-  const jpg = src => src.replace(/\.mp4.*$/, '.jpg');
-  reel.innerHTML = WORKS.map((w, i) =>
-    `<figure class="wk rv${i % 3 ? ' d' + (i % 3) : ''}${w.tall ? ' tall' : ''}"><a class="work${w.tall ? '' : ' wide'}">
-      <img class="wpo" src="${esc(w.poster || jpg(w.video))}" alt="Пример ИИ-видео ${i + 1}, сделанного нейросетью" loading="lazy">
-      <video muted loop playsinline preload="none" data-src="${esc(w.video)}"></video>
-      <button class="sndb" type="button"><span class="sic"></span><span data-i18n="sound_on">Включить звук</span></button></a><figcaption><b></b>${w.note ? '<small></small>' : ''}</figcaption></figure>`).join('');
-  document.getElementById('toons').innerHTML = TOONS.map((n, i) => `<div class="toon" style="--i:${i}"><img src="${n}.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="${n}.mp4"></video></div>`).join('');
+  document.getElementById('toons').innerHTML = TOONS.map((n, i) => `<div class="toon" style="--i:${(2 * TOONS.length - 2 - i) % TOONS.length};--k:${i}"><img src="${n}.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="${n}.mp4"></video></div>`).join('');
   document.getElementById('toons').style.setProperty('--n', TOONS.length);
-  // кнопки звука: звучит один ролик; ушли с ролика — звук выключается сам; интервью — под язык сайта
-  (function () {
-    const all = [], cards = [...reel.querySelectorAll('.wk')];
-    reel.querySelectorAll('.sndb').forEach(b => {
-      const v = b.closest('.work').querySelector('video');
-      const ui = () => { const t = i18n[document.documentElement.lang] || i18n.ru, k = v.muted ? 'sound_on' : 'sound_off'; b.firstElementChild.innerHTML = sndIc(!v.muted); b.lastElementChild.setAttribute('data-i18n', k); b.lastElementChild.textContent = t[k]; b.setAttribute('aria-pressed', String(!v.muted)); };
-      all.push({ v, ui });
-      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (!v.getAttribute('src')) { v.src = v.dataset.src; v.dataset.loaded = 1; } if (v.muted) { all.forEach(o => { if (o.v !== v) o.v.muted = true; }); v.muted = false; v.volume = 1; v.currentTime = 0; v.style.opacity = 1; delete v.dataset.userPaused; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else v.muted = true; });
-      v.addEventListener('volumechange', ui); v.addEventListener('pause', () => { if (!v.seeking) v.muted = true; });
-    });
-    window.__filmsPick = lang => {   // названия и английские версии роликов — под язык сайта
-      const k = Math.max(0, ['ru', 'ky', 'en'].indexOf(lang));
-      cards.forEach((c, i) => { const w = WORKS[i], v = c.querySelector('video'), src = lang === 'en' && w.en || w.video;
-        c.querySelector('b').textContent = w.cap[k]; if (w.note) c.querySelector('small').textContent = w.note[k];
-        if (v.dataset.src === src) return; v.dataset.src = src; c.querySelector('img').src = jpg(src);
-        if (v.getAttribute('src')) { const was = !v.paused; v.muted = true; v.src = src; if (was) v.play().catch(() => {}); } });
-      all.forEach(o => o.ui());
-    };
-  })();
+  window.__filmsPick = lang => Films.mount(document.getElementById('films'), WORKS, lang);   // названия и английские версии роликов — под язык сайта
   if (typeof setLang === 'function') { try { setLang(localStorage.getItem('lang') || 'ru'); } catch (e) {} }
-  const step = () => Math.max(260, reel.clientWidth * .6);
-  document.getElementById('reelPrev').onclick = () => reel.scrollBy({ left: -step(), behavior: reduce ? 'auto' : 'smooth' });
-  document.getElementById('reelNext').onclick = () => reel.scrollBy({ left: step(), behavior: reduce ? 'auto' : 'smooth' });
-  reel.addEventListener('keydown', e => { if (e.key === 'ArrowRight') reel.scrollBy({ left: step() }); if (e.key === 'ArrowLeft') reel.scrollBy({ left: -step() }); });
-
   // Видео ролика грузится и играет только когда виден; если файла нет — остаётся постер
   function loadVideo(v, onok) {
     if (!v || v.dataset.loaded) return;
@@ -1365,11 +1315,6 @@ const TOONS = ['doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', '
     v.addEventListener('loadeddata', () => { v.style.opacity = 1; onok && onok(); }, { once: true });
     v.load();
   }
-  // 21.12: нажатие на ролик в ленте — играть/пауза (в т. ч. при «Уменьшить движение» и энергосбережении iPhone, когда сам ролик не стартует)
-  reel.addEventListener('click', e => { const a = e.target.closest('.work'); if (!a || a.getAttribute('href')) return; const v = a.querySelector('video'); if (!v) return;
-    e.preventDefault(); if (!v.src) { v.src = v.dataset.src; v.dataset.loaded = 1; v.addEventListener('loadeddata', () => { v.style.opacity = 1; }, { once: true }); }
-    v.muted = true; if (v.paused) { delete v.dataset.userPaused; v.style.opacity = 1; v.play().catch(() => {}); } else { v.pause(); v.dataset.userPaused = 1; } });
-  if (reduce) reel.querySelectorAll('video').forEach(v => { v.style.opacity = 0; v.style.transition = 'opacity .6s'; v.addEventListener('playing', () => { v.style.opacity = 1; }); });
   if (!reduce) {
     // заранее (за экран до показа) подгружаем файл, а запускаем, только когда прокрутка остановилась —
     // старт декодера посреди прокрутки и давал рывок
@@ -1378,14 +1323,13 @@ const TOONS = ['doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', '
     let idle;
     const playVisible = () => vis.forEach(v => v.paused && !v.dataset.userPaused && v.play().catch(() => {}));
     addEventListener('scroll', () => { clearTimeout(idle); idle = setTimeout(playVisible, 140); }, { passive: true });
-    reel.addEventListener('scroll', () => { clearTimeout(idle); idle = setTimeout(playVisible, 140); }, { passive: true });
     const vo = new IntersectionObserver(es => es.forEach(e => {
       const v = e.target;
       if (e.isIntersecting) { vis.add(v); clearTimeout(idle); idle = setTimeout(playVisible, 140); } else { vis.delete(v); if (!v.paused) v.pause(); }
     }), { threshold: .4 });
     // лента мультиков едет, только пока блок на экране: за экраном не тратим батарею
-    new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('go', e.isIntersecting)), { rootMargin: '20% 0px' }).observe(document.getElementById('toons'));
-    document.querySelectorAll('#reel video,#toons video').forEach(v => { v.style.opacity = 0; v.style.transition = 'opacity .6s'; near.observe(v); vo.observe(v); });
+    new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('go', e.isIntersecting)), { threshold: .35 }).observe(document.getElementById('toons'));
+    document.querySelectorAll('#toons video').forEach(v => { v.style.opacity = 0; v.style.transition = 'opacity .6s'; near.observe(v); vo.observe(v); });
   }
 
   // Hero-видео — ровно как приветственное видео студии (просьба автора 14.12): без звука, по кругу ВСЕГДА,
