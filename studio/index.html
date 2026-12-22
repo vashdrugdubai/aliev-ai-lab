@@ -1004,7 +1004,7 @@ html,body{max-width:100%}
 .noph>:not(#faceOk){display:none!important}
 @media(max-width:720px){.tplhead .pv .tsnd .sl{display:none}}
 </style>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=1"></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=1"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=2"></script><link rel="stylesheet" href="/js/glass/trend.css?v=1"><script src="/js/glass/trend.js?v=1"></script>
 </head>
 <body>
 <div class="space"><canvas id="stars"></canvas></div>
@@ -1143,8 +1143,7 @@ html,body{max-width:100%}
         <div id="mdlCards"></div><!-- 22.12: тёмная кино-галерея моделей, js/glass/models.js; данные — renderModelsHome() -->
       </div>
       <div id="popSec">
-        <div class="rowh"><div class="sec-t" data-i="trend_t">В тренде</div></div>
-        <div id="pop"></div>
+        <div id="pop"></div><!-- 22.12: карта трендов, js/glass/trend.js; данные — renderTrend() -->
       </div>
       <div id="featSec"></div>
       <div id="showSec" class="hidden">
@@ -1451,7 +1450,7 @@ ru:{
   s_fmt:'Формат', s_len:'Длина', s_model:'Модель', s_inc:'Включено', s_inc_v:'сценарий, голос, музыка, субтитры', s_total:'Итого',
   create_b:'Создать ролик', note_ok:'После списания останется {n} кр.', note_low:'Не хватает {n} кр. — пополните баланс',
   sound:'свой звук', fast:'быстро', hd:'Full HD',
-  tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', search_ph:'Поиск шаблонов: папа, ведьма, футбол…', scratch_b:'С нуля / свой промпт', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', create_s3:'Выберите варианты — промпт соберётся сам.', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
+  tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', search_ph:'Поиск шаблонов: папа, ведьма, футбол…', scratch_b:'С нуля / свой промпт', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', tm_tpl:'готовых шаблонов', tm_mdl:'моделей в студии', tm_low:'готовый ролик', create_s3:'Выберите варианты — промпт соберётся сам.', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
   gen_t:'Создаём ваш ролик…', gen_foot:'Можно закрыть страницу — готовый ролик появится в «Мои ролики». Если что-то пойдёт не так, кредиты вернутся автоматически.', cancel:'Отменить',
   st1:'Пишем сценарий', st2:'Проверяем фото и текст', st3:'Генерируем сцены', st4:'Озвучка и музыка', st5:'Монтаж и субтитры',
   t_cv:'Резюме', cv_t:'Резюме, фото и видео-визитка', cv_c1:'Конструктор резюме', cv_c1d:'Форма → ИИ улучшает текст → 3 шаблона → PDF. Языки KY / RU / EN.', cv_c2:'Фото для резюме', cv_c2d:'Из селфи — деловое фото: костюм, чистый фон. 2–4 варианта.', cv_c3:'Видео-визитка', cv_c3d:'15 сек: вы представляетесь работодателю.',
@@ -1493,7 +1492,7 @@ ky:{
   s_fmt:'Формат', s_len:'Узундугу', s_model:'Модель', s_inc:'Кошулган', s_inc_v:'сценарий, үн, музыка, субтитр', s_total:'Жалпы',
   create_b:'Ролик түзүү', note_ok:'Төлөгөндөн кийин {n} кр. калат', note_low:'{n} кр. жетпейт — балансты толуктаңыз',
   sound:'өз үнү', fast:'тез', hd:'Full HD',
-  stu_p:'окуучу', tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', create_s3:'Варианттарды тандаңыз — промпт өзү түзүлөт.', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
+  stu_p:'окуучу', tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', tm_tpl:'даяр шаблон', tm_mdl:'студиядагы модель', tm_low:'даяр ролик', create_s3:'Варианттарды тандаңыз — промпт өзү түзүлөт.', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
   gen_t:'Роликтиңизди түзүп жатабыз…', gen_foot:'Баракты жапсаңыз болот — даяр ролик «Менин роликтеримде» пайда болот. Ката чыкса, кредиттер автоматтык түрдө кайтарылат.', cancel:'Жокко чыгаруу',
   st1:'Сценарий жазып жатабыз', st2:'Сүрөт менен текстти текшерүү', st3:'Сахналарды түзүү', st4:'Үн жана музыка', st5:'Монтаж жана субтитр',
   t_cv:'Резюме', cv_t:'Резюме, сүрөт жана видео-визитка', cv_c1:'Резюме конструктору', cv_c1d:'Форма → ИИ текстти жакшыртат → 3 шаблон → PDF. Тилдер KY / RU / EN.', cv_c2:'Резюме үчүн сүрөт', cv_c2d:'Селфиден — иштиктүү сүрөт: костюм, таза фон. 2–4 вариант.', cv_c3:'Видео-визитка', cv_c3d:'15 сек: иш берүүчүгө өзүңүздү тааныштырасыз.',
@@ -1535,7 +1534,7 @@ en:{
   s_fmt:'Format', s_len:'Length', s_model:'Model', s_inc:'Included', s_inc_v:'script, voice, music, subtitles', s_total:'Total',
   create_b:'Create video', note_ok:'{n} cr. will remain after payment', note_low:'You need {n} more cr. — top up your balance',
   sound:'own sound', fast:'fast', hd:'Full HD',
-  stu_p:'student', tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', create_s3:'Pick the options — the prompt builds itself.', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
+  stu_p:'student', tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', tm_tpl:'ready templates', tm_mdl:'models in the studio', tm_low:'for a finished video', create_s3:'Pick the options — the prompt builds itself.', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
   gen_t:'Creating your video…', gen_foot:'You can close this page — the finished video will appear in “My videos”. If something goes wrong, credits are refunded automatically.', cancel:'Cancel',
   st1:'Writing the script', st2:'Checking photos and text', st3:'Generating scenes', st4:'Voice and music', st5:'Editing and subtitles',
   t_cv:'CV', cv_t:'CV, photo and video intro', cv_c1:'CV builder', cv_c1d:'Form → AI polishes the text → 3 templates → PDF. KY / RU / EN.', cv_c2:'CV photo', cv_c2d:'From a selfie to a business photo: suit, clean background. 2–4 options.', cv_c3:'Video intro', cv_c3d:'15 sec: you introduce yourself to an employer.',
@@ -2802,6 +2801,21 @@ function trendList(){
   const all = TEMPLATES.filter(x => x.cats && x.photos && !x.draft && !tplHid(x.id)).map(x => x.id).filter(id => sc(id) > 0).sort((a, b) => sc(b) - sc(a));
   return [...new Set([...MOTION_TOP, ...all, ...POPULAR])].slice(0, 30);
 }
+// порядок трендов: первым — «Японский триллер» (так поставил автор), дальше по настоящим просмотрам и запускам из /public/trending, потом витрина
+function trendRank(){
+  const sc = x => TREND ? (TREND.uses[x.id] || 0) * 3 + (TREND.views[x.id] || 0) : 0, base = [...POPULAR, ...MOTION_TOP], at = x => { const i = base.indexOf(x.id); return i < 0 ? 99 : i; };
+  return TEMPLATES.filter(x => x.video && x.poster && x.cats && !x.draft && tplVis(x) && tplShown(x)).sort((a, b) => (b.id === 'japan') - (a.id === 'japan') || sc(b) - sc(a) || at(a) - at(b));
+}
+const TPOS = {fashion:'0%', retro:'0%', copydad:'8%', boxing:'46%', doctor:'46%', football:'36%', puppets:'46%', ghost:'46%', carprank:'46%'};   // где лицо на вертикальной обложке, если общий кадр карты его срезает
+function renderTrend(list){
+  const el = $('pop'); if (!el || !window.TrendMap || !list.length) return;
+  const plain = h => String(h).replace(/<[^>]+>/g, '').trim(), from = p => plain(`${t('from') ? t('from') + ' ' : ''}${dualP(() => p)} ${t('som')}`), low = list.reduce((a, b) => fromPrice(b) < fromPrice(a) ? b : a), cn = c => t('c_' + c);
+  TrendMap.mount(el, { items: list.map(x => { const m = tplShowModel(x), C = CATALOG[m.id], res = Object.keys(C.rates);
+      return { id: x.id, name: tr(x.n), desc: tr(x.d), prompt: tr(x.idea), cats: x.cats, tags: x.cats.map(cn).join(', '), model: C.prov === 'kling' ? m.n.replace(/ Omni$/, '') : m.n, brand: (window.ModelGallery && ModelGallery.brands[MBRAND[C.prov]]) || '',
+        sec: tplOne(x) ? x.len * x.parts : x.len * (x.parts || 1), res: resLbl(res[res.length - 1]), resUp: res.length > 1, price0: from(fromPrice(x)), video: x.video, poster: pWebp(x.poster), wide: paR(x.pa) < 1, snd: !!x.snd, pos: TPOS[x.id] || '' }; }),
+    cats: CATS.filter(c => c !== 'all' && list.some(x => x.cats.includes(c))).map(c => [c, cn(c)]),
+    stats: [['n_tpl', String(list.length), t('tm_tpl')], ['n_mdl', String(HOME_M.filter(id => model(id) && usable(id)).length), t('tm_mdl')], ['n_price', from(fromPrice(low)), t('tm_low')]] }, S.lang, { onTry: id => useTpl(id) });
+}
 // 19.12: «В тренде» и работы учеников — сразу из прошлого раза (localStorage), с сервера обновляем в фоне; перерисовка только если изменилось
 function homeCache(){ try { const c = JSON.parse(localStorage.getItem('st_home') || 'null'); if (c) { if (c.tr) TREND = c.tr; if (c.sh) SHOW = c.sh; } } catch (e) {} }
 async function loadHomeData(){
@@ -2874,10 +2888,9 @@ function renderTpls(){
   $('searchWrap').classList.toggle('has', !!q);
   $('popSec').classList.toggle('hidden', !!q || S.cat !== 'all');
   // 21.12 (автор): «В тренде» — 8 карточек, и на главной они не повторяются в сетке ниже («Другие шаблоны»)
-  const trendX = ['japan', ...trendList().filter(id => id !== 'japan')].map(id => TEMPLATES.find(z => z.id === id)).filter(x => x && x.video && (tplVis(x) || draftOk()) && tplShown(x)).slice(0, 8), trendIds = new Set(trendX.map(x => x.id));
-  // 22.12: «В тренде» — карусель Cover Flow (js/glass/coverflow.js); цены и модели из тех же функций, что у карточек
-  CoverFlow.mount($('pop'), trendX.map(x => ({ id: x.id, name: tr(x.n), price: `${t('from') ? esc(t('from')) + ' ' : ''}<em>${dualP(() => fromPrice(x))}</em> ${esc(t('som'))}`, model: cardMdl(tplShowModel(x)),
-    sec: `${tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len} ${t('sec')}`, tag: x.badge ? tr(x.badge) : '', video: x.video, img: pWebp(x.poster), ratio: 1 / paR(x.pa) })), { lang: S.lang, onOpen: id => useTpl(id) });
+  // 22.12: карта трендов (js/glass/trend.js): на «Все тренды» — по одному самому популярному шаблону из каждого направления
+  const trendAll = trendRank(), seenC = {}, trendTop = trendAll.filter(x => seenC[x.cats[0]] ? false : (seenC[x.cats[0]] = true)), trendX = [...trendTop, ...trendAll.filter(x => !trendTop.includes(x))].slice(0, 8), trendIds = new Set(trendX.map(x => x.id));
+  renderTrend([...trendX, ...trendAll.filter(x => !trendIds.has(x.id))]);
   $('mdlSec').classList.toggle('hidden', !!q || S.cat !== 'all'); $('showSec').classList.toggle('hidden', !!q || S.cat !== 'all' || !SHOW || !SHOW.length); renderModelsHome(); renderPromo(); renderFeat(); $('featSec').classList.toggle('hidden', !!q || S.cat !== 'all');
   $('cats').innerHTML = CATS.map(c => `<button class="${S.cat===c?'on':''}" onclick="S.cat='${c}';renderTpls()">${esc(t('c_'+c))}</button>`).join('');
   const home = !q && S.cat === 'all';
