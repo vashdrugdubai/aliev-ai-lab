@@ -643,7 +643,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
  ]
 }
 </script>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=7"><script src="/js/glass/light.js?v=5" defer></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=7"><link rel="stylesheet" href="/js/glass/intro.css?v=1"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/intro.js?v=1" defer></script>
 </head>
 <body>
 
@@ -695,7 +695,8 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 <!-- HERO (14.12): приветственный ролик ahaa.mp4 (16:9, озвучка автора); на телефоне в портрете — вертикальная версия ahaa-v.mp4 (кроп по лицу). Прежний трейлер — hero.mp4 -->
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
-    <img class="lt hero-art" src="/media/svet/hero.webp?v=1" srcset="/media/svet/hero-m.webp?v=1 1000w, /media/svet/hero.webp?v=1 1467w" sizes="(max-width:760px) 150vw, 67vw" width="1467" height="877" alt="" fetchpriority="high">
+    <!-- 22.12 (автор): вариант «Б» — интро-видео на весь первый экран; файл один: телефон 960×540, ПК 1280×720 (js/glass/intro.js) -->
+    <div class="iv lt" id="introV"><img src="/media/intro/poster.jpg?v=1" width="1280" height="720" alt="" fetchpriority="high"></div>
     <!-- 15.12: картинка-заставка поверх видео убрана: она лежала над роликом (position:absolute) и закрывала его — ролик шёл под ней. Заставка теперь только poster у видео, как в студии -->
     <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512" data-src-en="intro-en.mp4?v=1912" data-src-v-en="intro-en-v.mp4?v=1912" data-poster-en="intro-en.jpg?v=1912" data-poster-v-en="intro-en-v.jpg?v=1912"></video>
     <script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
@@ -723,11 +724,11 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
   </div>
   <div class="hero-copy" id="heroCopy">
     <div class="eyebrow"><span class="lt">Creative intelligence</span><span class="dk" data-i18n="tagline">Лаборатория искусственного интеллекта</span></div>
-    <h1 class="h-xl"><span class="dk">ALIEV <span class="ai">AI</span> LAB</span><span class="lt" data-i18n="l_h1">We create what doesn’t exist</span></h1>
+    <h1 class="h-xl"><span class="dk">ALIEV <span class="ai">AI</span> LAB</span><span class="lt" data-i18n="l_h1">Твоё воображение — твоё кино</span></h1>
     <p class="lead"><span class="lt" data-i18n="l_lead">Кино, реклама, контент и обучение на стыке креативности и искусственного интеллекта.</span><span class="dk" data-i18n="subtitle">Снимите свой AI-мультфильм: первый ролик за неделю, фильм 1–2 минуты за 2 недели</span></p>
     <div class="hero-btns lt">
-      <button class="btn btn-p" type="button" id="reelBtn"><i class="tri" aria-hidden="true"></i><span data-i18n="l_reel">Смотреть шоу-рил</span><span class="ar" aria-hidden="true">↗</span></button>
-      <a class="btn btn-o" id="pickCourse" href="#plans" data-to-plans data-ev="cta_main"><span data-i18n="l_pick">Выбрать курс</span></a>
+      <a class="btn btn-p only-ru" href="#free-lesson" data-free-lesson data-ev="cta_main"><span data-i18n="free_btn">Первый урок бесплатно</span></a>
+      <a class="btn btn-p only-en" href="#notify" data-ev="cta_main"><span>Notify me</span></a>
     </div>
     <div class="hero-btns dk">
       <!-- 15.12 (автор): бесплатный урок 1 после регистрации — окно из /free/free.js -->
@@ -1015,7 +1016,7 @@ const i18n = {
     a17: 'Идёт набор первого потока. Дата старта первого потока будет объявлена в WhatsApp и Telegram. Уроки открываются поэтапно по мере выхода, доступ сохраняется на весь срок работы платформы.',
     q17: 'Когда старт курса?',
     prog_start: 'Дата старта первого потока будет объявлена в WhatsApp и Telegram. Уроки открываются поэтапно по мере выхода, доступ сохраняется на весь срок работы платформы.',
-    l_h1: 'We create what doesn’t exist', l_lead: 'Кино, реклама, контент и обучение на стыке креативности и искусственного интеллекта.', l_reel: 'Смотреть шоу-рил', l_pick: 'Выбрать курс', l_t1: 'Производство AI‑фильмов, рекламы и контента', l_t2: 'Обучение созданию AI‑видео, изображений и кино', l_t3: 'Эксперименты, технологии и новые форматы', l_n1: 'Главная', l_n2: 'Проекты', l_n3: 'О нас', l_foot: 'Разделы',
+    l_h1: 'Твоё воображение\u00a0— твоё кино', l_lead: 'Кино, реклама, контент и обучение на стыке креативности и искусственного интеллекта.', l_reel: 'Смотреть шоу-рил', l_pick: 'Выбрать курс', l_t1: 'Производство AI‑фильмов, рекламы и контента', l_t2: 'Обучение созданию AI‑видео, изображений и кино', l_t3: 'Эксперименты, технологии и новые форматы', l_n1: 'Главная', l_n2: 'Проекты', l_n3: 'О нас', l_foot: 'Разделы',
     nav_navigator: 'Навигатор ИИ', nav_moodboard: 'Мудборд', nav_studio: 'Студия',
     help: 'Нужна помощь?', login: 'Войти',
     tagline: 'Лаборатория искусственного интеллекта',
@@ -1102,7 +1103,7 @@ const i18n = {
     a17: 'Биринчи агымга кабыл алуу жүрүүдө. Биринчи агымдын башталыш күнү WhatsApp жана Telegram аркылуу жарыяланат. Сабактар чыккан сайын этап-этабы менен ачылат, кирүү платформа иштеген бүт мөөнөткө сакталат.',
     q17: 'Курс качан башталат?',
     prog_start: 'Биринчи агымдын башталыш күнү WhatsApp жана Telegram аркылуу жарыяланат. Сабактар чыккан сайын этап-этабы менен ачылат, кирүү платформа иштеген бүт мөөнөткө сакталат.',
-    l_h1: 'We create what doesn’t exist', l_lead: 'Чыгармачылык менен жасалма интеллект тогушкан жерде: кино, жарнама, контент жана окутуу.', l_reel: 'Шоу-рилди көрүү', l_pick: 'Курсту тандоо', l_t1: 'AI‑фильмдерди, жарнаманы жана контентти өндүрүү', l_t2: 'AI‑видео, сүрөт жана кино жасоону үйрөтүү', l_t3: 'Эксперименттер, технологиялар жана жаңы форматтар', l_n1: 'Башкы бет', l_n2: 'Долбоорлор', l_n3: 'Биз жөнүндө', l_foot: 'Бөлүмдөр',
+    l_h1: 'Сенин кыялың\u00a0— сенин киноң', l_lead: 'Чыгармачылык менен жасалма интеллект тогушкан жерде: кино, жарнама, контент жана окутуу.', l_reel: 'Шоу-рилди көрүү', l_pick: 'Курсту тандоо', l_t1: 'AI‑фильмдерди, жарнаманы жана контентти өндүрүү', l_t2: 'AI‑видео, сүрөт жана кино жасоону үйрөтүү', l_t3: 'Эксперименттер, технологиялар жана жаңы форматтар', l_n1: 'Башкы бет', l_n2: 'Долбоорлор', l_n3: 'Биз жөнүндө', l_foot: 'Бөлүмдөр',
     nav_navigator: 'AI-навигатор', nav_moodboard: 'Идеялар тактасы', nav_studio: 'Чыгармакана',
     help: 'Жардам керекпи?', login: 'Кирүү',
     tagline: 'Жасалма интеллект лабораториясы',
@@ -1189,7 +1190,7 @@ const i18n = {
     a17: 'Enrolment for the first cohort is open. The start date of the first cohort will be announced on WhatsApp and Telegram. Lessons open step by step as they are released; access stays for as long as the platform runs.',
     q17: 'When does the course start?',
     prog_start: 'The start date of the first cohort will be announced on WhatsApp and Telegram. Lessons open step by step as they are released; access stays for as long as the platform runs.',
-    l_h1: 'We create what doesn’t exist', l_lead: 'Film, advertising, content and training where creativity meets artificial intelligence.', l_reel: 'Watch the showreel', l_pick: 'Notify me', l_t1: 'AI films, advertising and content production', l_t2: 'Learn to make AI video, images and film', l_t3: 'Experiments, technology and new formats', l_n1: 'Home', l_n2: 'Projects', l_n3: 'About', l_foot: 'Sections',
+    l_h1: 'Your imagination, your film', l_lead: 'Film, advertising, content and training where creativity meets artificial intelligence.', l_reel: 'Watch the showreel', l_pick: 'Notify me', l_t1: 'AI films, advertising and content production', l_t2: 'Learn to make AI video, images and film', l_t3: 'Experiments, technology and new formats', l_n1: 'Home', l_n2: 'Projects', l_n3: 'About', l_foot: 'Sections',
     nav_navigator: 'AI Navigator', nav_moodboard: 'Moodboard', nav_studio: 'Studio',
     help: 'Need help?', login: 'Login',
     tagline: 'Artificial Intelligence Laboratory',
