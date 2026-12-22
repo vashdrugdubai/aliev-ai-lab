@@ -57,7 +57,7 @@
   P.near = function (i, p) { var n = this.n, d = (i - p) % n; if (d > n / 2) d -= n; if (d < -n / 2) d += n; return d; };   // кратчайшее расстояние по кругу
   P.layout = function () {
     var me = this, W = this.W = this.el.clientWidth; if (!W) return;
-    var ph = this.ph = W <= 720, H = Math.round(ph ? Math.min(420, innerHeight * .48, W * 1.08) : Math.max(380, Math.min(560, innerHeight * .56)));
+    var ph = this.ph = W <= 720, H = Math.round(ph ? Math.min(420, innerHeight * .4, W * 1.08) : Math.max(360, Math.min(560, innerHeight * .5)));
     var ww = this.o.wide ? (ph ? W - 60 : Math.min(800, W * .52, innerHeight * .56 * 16 / 9)) : Math.min(W - 32, H * 1.3); if (this.o.wide) H = Math.round(ww * 9 / 16);
     this.pw = this.o.wide ? ww * .75 : H * 9 / 16; this.H = H; this.stage.style.height = H + (ph ? 14 : 24) + 'px';
     // рамка всегда по пропорциям самого ролика — без обрезки и полос (правило автора 14.12)

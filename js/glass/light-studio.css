@@ -1,0 +1,128 @@
+/* 22.12 Светлая тема: внутренние экраны студии. Собрано из стилей studio/index.html: тёмные подложки → белые, светлый текст → тёмный.
+   Подписи поверх роликов сюда не входят. Ручные правки — в light.css, он подключён после. */
+html.light .gate-card{background-color:#fff;border-color:rgba(176,138,78,0.3)}
+html.light .gate-card h2{color:var(--l-ink)}
+html.light .gate-card input{color:var(--l-ink);background-color:rgba(235,207,165,0.12)}
+html.light .tab:hover{color:var(--l-ink)}
+html.light .tab.on{color:var(--l-ink);background-color:rgba(235,207,165,0.2)}
+html.light .bal-chip{color:var(--l-ink)}
+html.light .me{background-color:rgba(235,207,165,0.24)}
+html.light .me-menu button:hover{background-color:rgba(235,207,165,0.16)}
+html.light .proto{color:#5b3fc4}
+html.light .h-label{color:var(--l-acc)}
+html.light .h-title{color:var(--l-ink)}
+html.light .sec-t{color:var(--l-ink)}
+html.light .panel{background-color:#fff}
+html.light .btn{color:var(--l-ink);background-color:rgba(44,40,36,0.028);border-color:rgba(44,40,36,0.16)}
+html.light .btn:hover{color:var(--l-ink);border-color:rgba(176,138,78,0.5)}
+html.light .btn-main{color:var(--l-ink);background-image:linear-gradient(135deg, rgba(235,207,165,0.42), rgba(235,207,165,0.36));border-color:rgba(176,138,78,0.6)}
+html.light .btn-gold{color:var(--l-ink)}
+html.light .idea textarea{color:var(--l-ink);background-color:var(--l-soft)}
+html.light .idea .ai-btn{background-color:rgba(235,207,165,0.16);border-color:rgba(176,138,78,0.25)}
+html.light .ex button{color:var(--l-acc);background-color:rgba(44,40,36,0.021);border-color:rgba(44,40,36,0.08)}
+html.light .ex button:hover{color:var(--l-ink)}
+html.light .slot{background-color:rgba(235,207,165,0.06);border-color:rgba(176,138,78,0.3)}
+html.light .slot:hover{color:var(--l-acc);background-color:rgba(235,207,165,0.12)}
+html.light .fmt{background-color:var(--l-soft)}
+html.light .fmt:hover{border-color:rgba(176,138,78,0.35)}
+html.light .fmt.on{background-image:linear-gradient(160deg, rgba(235,207,165,0.24), rgba(235,207,165,0.06))}
+html.light .fmt b{color:var(--l-ink)}
+html.light .seg{background-color:var(--l-soft)}
+html.light .seg button.on{color:var(--l-ink);background-color:rgba(235,207,165,0.28)}
+html.light .stex video{background-color:#fff}
+html.light .save-hint{color:#7a5a20}
+html.light .cmp{background-color:var(--l-soft)}
+html.light .cmp .cv{background-color:#fff}
+html.light .cmp .cb b{color:var(--l-ink)}
+html.light .cmp .cb .pp{color:var(--l-ink)}
+html.light .mtabs{background-color:var(--l-soft)}
+html.light .mtabs button.on{color:var(--l-ink);background-color:rgba(235,207,165,0.24)}
+html.light .model{background-color:var(--l-soft)}
+html.light .model:hover{border-color:rgba(176,138,78,0.35)}
+html.light .model.on{background-color:rgba(235,207,165,0.14)}
+html.light .model .mn{color:var(--l-ink)}
+html.light .tag{color:var(--l-acc);border-color:rgba(44,40,36,0.12)}
+html.light .tag.snd{border-color:rgba(176,138,78,0.4)}
+html.light .model .mp b{color:var(--l-ink)}
+html.light .sum-row b{color:var(--l-ink)}
+html.light .sum-total .p{color:var(--l-ink)}
+html.light .tplbox .th b{color:var(--l-ink)}
+html.light .tplbox .x{border-color:rgba(44,40,36,0.15)}
+html.light .fields input,html.light .fields select{color:var(--l-ink);background-color:#fff}
+html.light .fields select option{background-color:#fff}
+html.light .tplhead p{color:var(--l-acc)}
+html.light .btn-cp.on{color:var(--l-ink)}
+html.light .custom textarea{color:var(--l-ink);background-color:#fff}
+html.light .search input{color:var(--l-ink);background-color:#fff}
+html.light .btn-scratch:hover{color:var(--l-ink)}
+html.light body{background-color:#fff}
+html.light .h-title{color:var(--l-ink)!important}
+html.light .sec-t{color:var(--l-ink)!important}
+html.light .prof-lang button.on{color:var(--l-ink);background-color:rgba(235,207,165,0.28)}
+html.light .prof-row{color:var(--l-ink)}
+@media (hover: hover){html.light .prof-row:hover{background-color:rgba(44,40,36,0.042)}}
+html.light .prof-row.out b{color:#c2253f}
+html.light .prof-hist .eq{border-bottom-color:rgba(44,40,36,0.06)}
+html.light #profAdmin input{color:var(--l-ink);background-color:rgba(44,40,36,0.042);border-color:rgba(44,40,36,0.14)}
+html.light .promo{background-image:linear-gradient(120deg, #fff, #fff 60%, #fff);border-color:rgba(176,138,78,0.35)}
+html.light .promo b{color:var(--l-ink)}
+html.light .promo span{color:var(--l-ink)}
+html.light .promo .tm{color:var(--l-ink);background-color:rgba(44,40,36,0.056)}
+html.light .tplcta .mline{color:var(--l-ink)}
+html.light .tplcta .mline b{color:var(--l-ink)}
+html.light .back-l,html.light .nback{color:var(--l-ink);background-color:rgba(235,207,165,0.2);border-color:rgba(176,138,78,0.45)}
+html.light .back-l:hover,html.light .nback:hover{color:var(--l-ink);background-color:rgba(235,207,165,0.4);border-color:rgba(176,138,78,0.7)}
+html.light .pm{background-color:#fff}
+html.light .pm-card h3{color:var(--l-ink)}
+html.light .pm-x:hover{color:var(--l-ink);background-color:rgba(44,40,36,0.056)}
+html.light .mb{background-color:var(--l-soft)}
+html.light .mb .rq div{border-bottom-color:rgba(44,40,36,0.08)}
+html.light .mb .rq b{color:var(--l-ink)}
+html.light .mb .tag{color:var(--l-ink)}
+html.light .fp-test{color:#5b3fc4}
+html.light .fp-test button{color:var(--l-ink)}
+html.light .orb .ring{border-color:rgba(176,138,78,0.15)}
+html.light .orb .spin{border-right-color:rgba(176,138,78,0.3)}
+html.light .orb .core{color:var(--l-ink);background-image:radial-gradient(circle at 40% 35%, rgba(235,207,165,0.42), rgba(235,207,165,0.16) 60%, transparent 70%)}
+html.light .gen-card h2{color:var(--l-ink)}
+html.light .step.on{color:var(--l-ink);background-color:rgba(235,207,165,0.14)}
+html.light .bar{background-color:rgba(44,40,36,0.042)}
+html.light .res-side h2{color:var(--l-ink)}
+html.light .script b{color:var(--l-acc)}
+html.light .filters button{background-color:rgba(44,40,36,0.021);border-color:rgba(44,40,36,0.08)}
+html.light .filters button.on{color:var(--l-ink);background-color:rgba(235,207,165,0.16)}
+html.light .bal-card .big{color:var(--l-ink)}
+html.light .bal-card .eq b{color:var(--l-acc)}
+html.light .pack .k{color:var(--l-ink)}
+html.light .hrow{border-bottom-color:rgba(176,138,78,0.07)}
+html.light .hi.plus{background-color:rgba(235,207,165,0.24)}
+html.light .hi.minus{background-color:rgba(235,207,165,0.16)}
+html.light .hrow .ht b{color:var(--l-ink)}
+html.light .hv.m{color:var(--l-ink)}
+html.light .amt{background-color:var(--l-soft)}
+html.light .amt-bar{background-color:rgba(44,40,36,0.056)}
+html.light .voice{background-color:var(--l-soft)}
+html.light .voice.on{background-color:rgba(235,207,165,0.16);border-color:rgba(176,138,78,0.55)}
+html.light .voice .av{background-color:rgba(44,40,36,0.042)}
+html.light .vo textarea{background-color:var(--l-soft)}
+html.light .cv-card{background-color:var(--l-soft)}
+html.light .cv-card:hover{border-color:rgba(176,138,78,0.45)}
+html.light .cv-card.on{background-color:rgba(235,207,165,0.14);border-color:rgba(176,138,78,0.6)}
+html.light .cv-form input,html.light .cv-form textarea,html.light .cv-form select{background-color:#fff}
+html.light .pay-ways span{border-color:rgba(44,40,36,0.1)}
+@media (max-width: 480px){html.light .mbar{background-color:#fff}}
+@media (max-width: 480px){html.light .mbar .p{color:var(--l-ink)}}
+@media (min-width: 901px){html.light .tab{color:var(--l-ink2)}}
+@media (min-width: 901px){html.light .tab.on{color:var(--l-ink);background-color:rgba(235,207,165,0.32)}}
+@media (min-width: 901px){html.light .langs button{color:var(--l-ink2)}}
+@media (min-width: 901px){html.light .h-label{color:var(--l-acc)}}
+html.light .stp{color:var(--l-ink)}
+html.light .stp em{color:var(--l-acc)}
+html.light .authm{background-color:#fff}
+html.light .auth-inapp{color:#7a5a20}
+html.light .pfact b{color:var(--l-ink)}
+html.light .films p{color:var(--l-ink2)}
+html.light .cvx-card{background-color:var(--l-soft)}
+html.light .cvx-card:hover{border-color:rgba(176,138,78,0.45)}
+html.light .cvx-pr{color:var(--l-ink);background-color:#fff}
+html.light .cvx-x input,html.light .cvx-x textarea{color:var(--l-ink);background-color:rgba(44,40,36,0.042);border-color:rgba(44,40,36,0.14)}
