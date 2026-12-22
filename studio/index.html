@@ -287,15 +287,6 @@ html[lang=en] .model .mp{white-space:normal;max-width:6.2rem}
 
 /* лента шаблонов (по образцу Higgsfield) */
 .home-hero{padding:2.6rem 0 1.4rem}
-.searchrow{display:flex;gap:.7rem;align-items:center;max-width:760px;margin:1.4rem auto 0}
-.search{flex:1;position:relative}
-.search input{width:100%;background:rgba(6,13,20,.65);border:1px solid var(--line);border-radius:30px;padding:.85rem 1rem .85rem 2.7rem;color:#fff;font-size:14px;outline:none}
-.search input:focus{border-color:var(--line2)}
-.search svg{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:var(--muted)}
-.search .clr{position:absolute;right:.8rem;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;display:none}
-.search.has .clr{display:block}
-.btn-scratch{white-space:nowrap;font-size:13px;color:var(--gold);background:rgba(243,201,105,.08);border:1px solid rgba(243,201,105,.45);border-radius:30px;padding:.8rem 1.1rem;cursor:pointer}
-.btn-scratch:hover{background:rgba(243,201,105,.16);color:#fff}
 .rowh{display:flex;align-items:baseline;justify-content:space-between;margin:2rem 0 .9rem}
 .rowh .sec-t{margin:0;font-size:1.6rem}
 .rowh small{font-size:12px;color:var(--muted)}
@@ -516,15 +507,12 @@ body{background:#000;color:var(--text);font-family:Inter,-apple-system,BlinkMacS
   .strip{grid-auto-columns:42%;gap:.6rem}
   .vt{border-radius:12px}.vt .tx{padding:.7rem .65rem}.vt .tx b{font-size:13px}.vt .tx .pr{font-size:11px}
   .vt .bdg span{font-size:9.5px;padding:2px 6px}
-  .searchrow{flex-direction:column;align-items:stretch;gap:.6rem}
-  .btn-scratch{padding:.7rem 1rem}
   .rowh{margin:1.5rem 0 .7rem}.rowh .sec-t{font-size:1.35rem}
   .home-hero{padding:1.6rem 0 .6rem}
   .create-h{padding:1.2rem 0 .8rem}
   .vt .tx .go{display:none}
   .home-hero > p{display:none}
   .home-hero .h-title{font-size:2.3rem}
-  .searchrow{margin-top:1rem}
 }
 
 /* оплата */
@@ -958,7 +946,6 @@ html,body{max-width:100%}
   .welv.wel-en-pc + .home-hero .h-title{font-size:clamp(40px,4.4vw,76px);margin:.7rem 0 .8rem;text-shadow:none}
   .welv.wel-en-pc + .home-hero > p,.welv.wel-en-pc + .home-hero .pfact{margin-left:0!important;margin-right:0!important}
   .welv.wel-en-pc + .home-hero > p{max-width:min(560px,var(--colw))!important}
-  .welv.wel-en-pc + .home-hero .searchrow{margin:1.4rem 0 0;width:100%;max-width:min(660px,var(--colw))!important}
 }
 /* 19.12 (автор): телефон (RU и EN) — как главная курса: ролик крупно сверху, голова целиком, ниже затемнение; заголовок, поиск и «С нуля» — внизу на тёмном (над нижним меню). Без mask (Safari iOS). Подпись «Студия ИИ-видео» и подзаголовок скрыты. ПК не трогаем */
 @media (max-width:720px){
@@ -969,9 +956,6 @@ html,body{max-width:100%}
   .welv + .home-hero .h-label,.welv + .home-hero > p[data-i="hero_s"]{display:none!important}
   .welv + .home-hero .h-title{margin:0 0 .9rem!important;font-size:clamp(30px,8.4vw,38px)!important;line-height:1.08}
   .welv + .home-hero .pfact{font-size:13px!important;margin:-.3rem auto .8rem!important}
-  .welv + .home-hero .searchrow{gap:.5rem!important;margin-top:0!important}
-  .welv + .home-hero .search input{padding-top:.7rem;padding-bottom:.7rem}
-  .welv + .home-hero .btn-scratch{padding:.62rem 1rem!important}
 }
 /* 20.12 (автор): iPad в портрете (721–1100px) — интро как на телефоне: ролик 9:16 крупно сверху, голова целиком, текст и поиск внизу на тёмном (EN и RU). Было: EN — узкое видео по центру, RU — лицо во весь экран и текст посередине. Без mask на video (Safari) */
 @media (min-width:721px) and (max-width:1100px) and (orientation:portrait){
@@ -984,12 +968,17 @@ html,body{max-width:100%}
   .welv + .home-hero .h-title{margin:0 0 .8rem!important;font-size:clamp(40px,6vw,56px)!important;line-height:1.08;text-shadow:none}
   .welv + .home-hero > p{margin:0 auto 1rem!important;max-width:620px!important;font-size:18px}
   .welv + .home-hero .pfact{margin:-.3rem auto .9rem!important}
-  .welv + .home-hero .searchrow{margin:0 auto!important;max-width:660px!important}
   .welv .welsnd.sndb,.welv.wel-en-pc .welsnd.sndb{top:14px!important;right:16px!important}
 }
 /* 19.12 (автор): если автозапуск запрещён (энергосбережение iPhone) — только первый кадр (poster), без нашей кнопки ▶ и без системной */
 .welplay,.welplay.show{display:none!important}
 /* 19.12 (автор): Домовой не закрывает «С нуля / From scratch» — на телефоне на первом экране главной студии его нет, появляется после прокрутки */
+.herogo{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:1.4rem auto 0}
+.herogo button{font:inherit;font-size:20px;font-weight:700;cursor:pointer;border:0;border-radius:99px;min-width:300px;min-height:64px;padding:0 40px;transition:background .2s}
+.hg-go{background:#f3d9ab;color:#191714;box-shadow:0 18px 44px -18px rgba(0,0,0,.7)}.hg-go:hover{background:#fbe8c6}
+.hg-tpl{background:rgba(25,23,20,.86);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.38)}.hg-tpl:hover{background:#322d27}
+.herogo button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (max-width:720px){.herogo{width:100%;flex-direction:column;gap:8px;margin-top:.9rem}.herogo button{width:100%;min-width:0;min-height:56px;font-size:18px}}
 @media (max-width:720px){html.dmv-away #dmv{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .3s}}
 .usd{font-size:.72em;color:var(--muted,#8a8f98);font-weight:400;margin-left:.25em;white-space:nowrap}
 .home-hero .pfact,.pfact{font-size:14px!important;line-height:1.45;max-width:640px;margin-left:auto!important;margin-right:auto!important;color:var(--muted,#a1a1a6);margin:.2rem 0 .9rem}.pfact b{color:#f5f5f7;font-weight:600}
@@ -1005,7 +994,7 @@ html,body{max-width:100%}
 .noph>:not(#faceOk){display:none!important}
 @media(max-width:720px){.tplhead .pv .tsnd .sl{display:none}}
 </style>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=8"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=2"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=3"></script><link rel="stylesheet" href="/js/glass/trend.css?v=2"><script src="/js/glass/trend.js?v=2"></script><link rel="stylesheet" href="/js/glass/idea.css?v=1"><script src="/js/glass/idea.js?v=1"></script><link rel="stylesheet" href="/js/glass/story.css?v=1"><script src="/js/glass/story.js?v=1"></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=9"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=2"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=3"></script><link rel="stylesheet" href="/js/glass/trend.css?v=2"><script src="/js/glass/trend.js?v=2"></script><link rel="stylesheet" href="/js/glass/idea.css?v=1"><script src="/js/glass/idea.js?v=1"></script><link rel="stylesheet" href="/js/glass/story.css?v=1"><script src="/js/glass/story.js?v=1"></script>
 </head>
 <body>
 <div class="space"><canvas id="stars"></canvas></div>
@@ -1115,9 +1104,9 @@ html,body{max-width:100%}
         <p class="pfact" id="pFact"></p>
           <p class="pfact" style="margin-top:-.2rem;font-size:12.5px;opacity:.8" data-i="fail_refund">Генерация не удалась — кредиты вернутся автоматически</p>
         <p data-i="hero_s">Выберите шаблон, добавьте фото и имена — остальное студия сделает сама.</p>
-        <div class="searchrow">
-          <div class="search" id="searchWrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="text" autocomplete="off" data-ip="search_ph" placeholder="Поиск шаблонов: папа, ведьма, футбол…" oninput="S.q=this.value;renderTpls()"><button class="clr" onclick="$('q').value='';S.q='';renderTpls()">×</button></div>
-          <button class="btn-scratch" onclick="clearTpl();go('create')">✦ <span data-i="scratch_b">С нуля / свой промпт</span></button>
+        <div class="herogo">
+          <button class="hg-go" onclick="clearTpl();go('create')" data-i="go_make">Создать ролик</button>
+          <button class="hg-tpl" onclick="toTpls()" data-i="go_tpl">Выбрать шаблон</button>
         </div>
       </section>
       <!-- 21.12 (автор): пример фильма с курса — AI-интервью, только RU/KY; без автозвука -->
@@ -1447,7 +1436,7 @@ ru:{
   s_fmt:'Формат', s_len:'Длина', s_model:'Модель', s_inc:'Включено', s_inc_v:'сценарий, голос, музыка, субтитры', s_total:'Итого',
   create_b:'Создать ролик', note_ok:'После списания останется {n} кр.', note_low:'Не хватает {n} кр. — пополните баланс',
   sound:'свой звук', fast:'быстро', hd:'Full HD',
-  tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', search_ph:'Поиск шаблонов: папа, ведьма, футбол…', scratch_b:'С нуля / свой промпт', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', tm_tpl:'готовых шаблонов', tm_mdl:'моделей в студии', tm_low:'готовый ролик', create_s3:'Выберите варианты — промпт соберётся сам.', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
+  tpl_t:'Все шаблоны', pop_t:'Популярное', pop_s:'листайте →', go_make:'Создать ролик', go_tpl:'Выбрать шаблон', nofound:'Ничего не нашлось. Попробуйте другое слово или создайте ролик с нуля.', from:'от', n_tpl:'{n} шаблонов', to_tpls:'Все шаблоны', create_t:'С нуля или свой промпт', create_s:'Опишите идею своими словами — или выберите шаблон в ленте.', create_t2:'Шаблон', tm_tpl:'готовых шаблонов', tm_mdl:'моделей в студии', tm_low:'готовый ролик', create_s3:'Выберите варианты — промпт соберётся сам.', create_s2:'Добавьте фото и заполните поля — промпт соберётся сам.', new_b:'Новое', tpl_s:'Выберите готовую идею — студия заполнит форму, вам останется добавить фото.', use:'Использовать',
   gen_t:'Создаём ваш ролик…', gen_foot:'Можно закрыть страницу — готовый ролик появится в «Мои ролики». Если что-то пойдёт не так, кредиты вернутся автоматически.', cancel:'Отменить',
   st1:'Пишем сценарий', st2:'Проверяем фото и текст', st3:'Генерируем сцены', st4:'Озвучка и музыка', st5:'Монтаж и субтитры',
   t_cv:'Резюме', cv_t:'Резюме, фото и видео-визитка', cv_c1:'Конструктор резюме', cv_c1d:'Форма → ИИ улучшает текст → 3 шаблона → PDF. Языки KY / RU / EN.', cv_c2:'Фото для резюме', cv_c2d:'Из селфи — деловое фото: костюм, чистый фон. 2–4 варианта.', cv_c3:'Видео-визитка', cv_c3d:'15 сек: вы представляетесь работодателю.',
@@ -1489,7 +1478,7 @@ ky:{
   s_fmt:'Формат', s_len:'Узундугу', s_model:'Модель', s_inc:'Кошулган', s_inc_v:'сценарий, үн, музыка, субтитр', s_total:'Жалпы',
   create_b:'Ролик түзүү', note_ok:'Төлөгөндөн кийин {n} кр. калат', note_low:'{n} кр. жетпейт — балансты толуктаңыз',
   sound:'өз үнү', fast:'тез', hd:'Full HD',
-  stu_p:'окуучу', tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', search_ph:'Шаблон издөө: ата, жез кемпир, футбол…', scratch_b:'Нөлдөн / өз промптуңуз', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', tm_tpl:'даяр шаблон', tm_mdl:'студиядагы модель', tm_low:'даяр ролик', create_s3:'Варианттарды тандаңыз — промпт өзү түзүлөт.', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
+  stu_p:'окуучу', tpl_t:'Бардык шаблондор', pop_t:'Популярдуу', pop_s:'жылдырыңыз →', go_make:'Ролик жаратуу', go_tpl:'Шаблон тандоо', nofound:'Эч нерсе табылган жок. Башка сөз жазыңыз же роликти нөлдөн түзүңүз.', from:'', n_tpl:'{n} шаблон', to_tpls:'Бардык шаблондор', create_t:'Нөлдөн же өз промптуңуз', create_s:'Идеяңызды өз сөзүңүз менен жазыңыз — же лентадан шаблон тандаңыз.', create_t2:'Шаблон', tm_tpl:'даяр шаблон', tm_mdl:'студиядагы модель', tm_low:'даяр ролик', create_s3:'Варианттарды тандаңыз — промпт өзү түзүлөт.', create_s2:'Сүрөт кошуп, талааларды толтуруңуз — промпт өзү түзүлөт.', new_b:'Жаңы', tpl_s:'Даяр идеяны тандаңыз — студия форманы толтурат, сизге сүрөт кошуу гана калат.', use:'Колдонуу',
   gen_t:'Роликтиңизди түзүп жатабыз…', gen_foot:'Баракты жапсаңыз болот — даяр ролик «Менин роликтеримде» пайда болот. Ката чыкса, кредиттер автоматтык түрдө кайтарылат.', cancel:'Жокко чыгаруу',
   st1:'Сценарий жазып жатабыз', st2:'Сүрөт менен текстти текшерүү', st3:'Сахналарды түзүү', st4:'Үн жана музыка', st5:'Монтаж жана субтитр',
   t_cv:'Резюме', cv_t:'Резюме, сүрөт жана видео-визитка', cv_c1:'Резюме конструктору', cv_c1d:'Форма → ИИ текстти жакшыртат → 3 шаблон → PDF. Тилдер KY / RU / EN.', cv_c2:'Резюме үчүн сүрөт', cv_c2d:'Селфиден — иштиктүү сүрөт: костюм, таза фон. 2–4 вариант.', cv_c3:'Видео-визитка', cv_c3d:'15 сек: иш берүүчүгө өзүңүздү тааныштырасыз.',
@@ -1531,7 +1520,7 @@ en:{
   s_fmt:'Format', s_len:'Length', s_model:'Model', s_inc:'Included', s_inc_v:'script, voice, music, subtitles', s_total:'Total',
   create_b:'Create video', note_ok:'{n} cr. will remain after payment', note_low:'You need {n} more cr. — top up your balance',
   sound:'own sound', fast:'fast', hd:'Full HD',
-  stu_p:'student', tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', search_ph:'Search templates: dad, witch, football…', scratch_b:'From scratch / own prompt', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', tm_tpl:'ready templates', tm_mdl:'models in the studio', tm_low:'for a finished video', create_s3:'Pick the options — the prompt builds itself.', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
+  stu_p:'student', tpl_t:'All templates', pop_t:'Popular', pop_s:'scroll →', go_make:'Create a video', go_tpl:'Choose a template', nofound:'Nothing found. Try another word or make a video from scratch.', from:'from', n_tpl:'{n} templates', to_tpls:'All templates', create_t:'From scratch or your own prompt', create_s:'Describe your idea in your own words — or pick a template in the feed.', create_t2:'Template', tm_tpl:'ready templates', tm_mdl:'models in the studio', tm_low:'for a finished video', create_s3:'Pick the options — the prompt builds itself.', create_s2:'Add photos and fill in the fields — the prompt builds itself.', new_b:'New', tpl_s:'Pick a ready idea — the studio fills in the form, you just add photos.', use:'Use',
   gen_t:'Creating your video…', gen_foot:'You can close this page — the finished video will appear in “My videos”. If something goes wrong, credits are refunded automatically.', cancel:'Cancel',
   st1:'Writing the script', st2:'Checking photos and text', st3:'Generating scenes', st4:'Voice and music', st5:'Editing and subtitles',
   t_cv:'CV', cv_t:'CV, photo and video intro', cv_c1:'CV builder', cv_c1d:'Form → AI polishes the text → 3 templates → PDF. KY / RU / EN.', cv_c2:'CV photo', cv_c2d:'From a selfie to a business photo: suit, clean background. 2–4 options.', cv_c3:'Video intro', cv_c3d:'15 sec: you introduce yourself to an employer.',
@@ -2876,10 +2865,11 @@ function renderStory(q, rank, trendIds){
     items: list.map(x => ({ id: x.id, name: tr(x.n), model: cardMdl(tplShowModel(x)), sec: (tplOne(x) ? x.len * x.parts : (x.parts ? x.parts + ' × ' : '') + x.len) + ' ' + t('sec'), price: `${t('from') ? t('from') + ' ' : ''}${dualP(() => fromPrice(x))} ${t('cur')}`.replace(/<[^>]+>/g, ''),
       poster: pWebp(x.poster), video: x.video, pos: TPOS[x.id] || '', kind: storyKind(x), cols: storyCols(x), badges: [x.draft && t('draft_b'), tplHid(x.id) && '🙈', x.badge ? tr(x.badge) : NEW_T.includes(x.id) && t('new_b')].filter(Boolean) })) }, S.lang, { onTry: id => useTpl(id) });
 }
+// 23.12 (автор): первый экран без поиска; «Выбрать шаблон» листает к каталогу
+function toTpls(){ $('tpl').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
 function renderTpls(){
   if (!$('tpl')) return;
   const q = (S.q || '').trim();
-  $('searchWrap').classList.toggle('has', !!q);
   $('popSec').classList.toggle('hidden', !!q || S.cat !== 'all');
   // 21.12 (автор): «В тренде» — 8 карточек; в «Популярных» ниже они идут последними, чтобы не повторяться подряд
   // 22.12: карта трендов (js/glass/trend.js): на «Все тренды» — по одному самому популярному шаблону из каждого направления
