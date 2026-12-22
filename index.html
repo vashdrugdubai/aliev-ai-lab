@@ -222,10 +222,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .toons::before{left:0;background:linear-gradient(90deg,var(--fon),transparent)}.toons::after{right:0;background:linear-gradient(270deg,var(--fon),transparent)}
 @keyframes toon{from{transform:translate3d(calc((var(--n) - 1)*var(--p)),0,0)}to{transform:translate3d(calc(-1*var(--p)),0,0)}}
 @media(prefers-reduced-motion:reduce){.toons{overflow-x:auto;pointer-events:auto}.toon{animation:none;left:calc(var(--i)*var(--p))}}
-html[lang=en] .work.no-en{display:none}
-/* телефон: широкий фильм целиком в своих пропорциях, без размытых полос сверху и снизу */
-@media(max-width:760px){html #works #reel{--rh:250px;align-items:center}.work.wide{height:auto;width:calc(100vw - 44px)}
-  #reel .sndb{padding:5px}#reel .sndb .sic{width:28px;height:28px}#reel .sndb [data-i18n]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}   /* на узкой карточке — только значок, чтобы не закрывать лицо */
+/* фильм с названием под карточкой */
+.wk{flex:0 0 auto;margin:0;scroll-snap-align:start;max-width:calc(100vw - 44px)}.wk .work{display:block;--ar:16/9}.wk.tall .work{--ar:2/3}.wk.tall :is(img,video){object-position:50% 12%}.wk.tall figcaption{max-width:calc(var(--rh)*2/3 - 12px)}
+.wk figcaption{margin:14px 6px 0;max-width:calc(var(--rh)*16/9 - 12px)}.wk figcaption b{display:block;font-size:19px;font-weight:700;line-height:1.28;letter-spacing:-.01em;text-wrap:balance}.wk figcaption small{display:block;margin-top:3px;font-size:14px;opacity:.62}
+@media(max-width:760px){html #works #reel{--rh:250px;align-items:flex-start}.work.wide{height:auto;width:calc(100vw - 44px)}.wk:not(.tall){width:calc(100vw - 44px)}.wk.tall .work{height:calc((100vw - 44px)*9/16 + 34px);--ar:4/5}.wk.tall figcaption{max-width:calc(((100vw - 44px)*9/16 + 34px)*4/5 - 12px)}.wk figcaption{margin-top:12px}.wk:not(.tall) figcaption{max-width:none}.wk figcaption b{font-size:17px}}   /* телефон: широкий фильм целиком в своих пропорциях */
 .reel-nav{display:flex;gap:12px;justify-content:flex-end;max-width:1080px;margin:18px auto 0;padding:0 22px}
 .reel-nav button{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);font-size:20px}
 .reel-nav button:hover{background:rgba(255,255,255,.18)}
@@ -1291,16 +1291,30 @@ function setLang(lang) {
 // ── Мои ролики: замените файлы и число просмотров, когда будут готовы ──
 const WORKS = [
   // ar: '9/16' вертикальный, '16/9' широкий — карточка берёт пропорции ролика, высота у всех одна
-  // 22.12 (автор): в ленте только фильмы, три ролика с девушкой — через один; мультики — отдельной бегущей лентой TOONS
-  { talk: true, snd: true, video: '/media/lida-interview.mp4', poster: '/media/lida-interview.jpg', ar: '16/9' },   // AI-интервью: RU/KY — Лида, EN — Muse с английскими субтитрами
-  { video: 'previews/love90-wide.mp4', poster: 'previews/love90-wide.jpg', ar: '16/9' },   // «Love story 90-х», фильм
-  { snd: true, noEn: true, video: '/media/muse-1.mp4', poster: '/media/muse-1.jpg', ar: '16/9' },   // noEn: русские субтитры, на EN вместо трёх интервью одно английское
-  { video: 'studio/tpl/japan-1.mp4', poster: 'studio/tpl/japan-1.jpg', ar: '16/9' },   // «Японский триллер»
-  { snd: true, noEn: true, video: '/media/muse-2.mp4', poster: '/media/muse-2.jpg', ar: '16/9' },
-  { snd: true, video: 'hero.mp4', poster: 'hero.jpg', ar: '16/9' },   // трейлер «Акмарал»
-  { video: 'previews/boxing.mp4', poster: 'previews/boxing.jpg', ar: '9/16' },
-  { video: 'previews/warrior.mp4', poster: 'previews/warrior.jpg', ar: '9/16' },
-  { video: 'previews/legend.mp4', poster: 'previews/legend.jpg', ar: '9/16' }
+  // 22.12 (автор): в ленте только фильмы, у всех есть звук и название; три части интервью — через один; мультики — отдельной бегущей лентой TOONS
+  // en — своя версия для английского сайта (английские субтитры); cap — название [ru, ky, en], note — строка под ним, tall — вертикальный ролик
+  { video: '/media/lida-interview.mp4', en: '/media/muse-interview-en.mp4?v=1', cap: ['Может ли ИИ когда-нибудь стать человеком?', 'ИИ качандыр бир күнү адам боло алабы?', 'Can AI ever become human?'] },
+  { video: '/media/film/women.mp4', cap: ['Она думала, что обманывает его. И не заметила, как влюбилась', 'Ал аны алдап жатам деп ойлогон. Сүйүп калганын байкабай калды', 'She thought she was deceiving him. She never noticed she had fallen in love'], note: ['Женщины', 'Аялдар', 'Women'] },
+  { video: '/media/muse-1.mp4', en: '/media/muse-1-en.mp4', cap: ['Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'] },
+  { video: '/media/film/letka60.mp4', cap: ['60 летка', '60 летка', '60 Letka'] },
+  { video: '/media/muse-2.mp4', en: '/media/muse-2-en.mp4', cap: ['Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'] },
+  { video: '/media/film/yaponiya.mp4', poster: 'studio/tpl/japan-1.jpg', cap: ['Японский триллер', 'Япон триллери', 'Japanese thriller'] },
+  { video: 'hero.mp4', cap: ['Трейлер «Акмарал»', '«Акмарал» трейлери', '“Akmaral”, a trailer'] },
+  { video: '/media/film/voin.mp4', cap: ['Воин и лев', 'Жоокер жана арстан', 'The warrior and the lion'] },
+  { video: '/media/film/legenda.mp4', cap: ['Легенда твоего народа', 'Элиңдин уламышы', 'The legend of your people'] },
+  { video: '/media/film/druzhba.mp4', cap: ['Дружба из 90-х', '90-жылдардагы достук', 'Friendship from the 90s'] },
+  { video: '/media/film/dedushka.mp4', cap: ['Дедушка у телефона', 'Телефондогу чоң ата', 'Grandfather on the phone'] },
+  { video: '/media/film/mama.mp4', cap: ['Мама', 'Апа', 'Mother'] },
+  { video: '/media/film/pismo.mp4', cap: ['Письмо', 'Кат', 'The letter'] },
+  { video: '/media/film/ohotnik.mp4', cap: ['Охотник и ведьма', 'Мерген жана жезкемпир', 'The hunter and the witch'] },
+  { video: '/media/film/fentezi.mp4', cap: ['Фэнтези', 'Фэнтези', 'Fantasy'] },
+  { video: '/media/film/zlo.mp4', cap: ['Древнее зло', 'Байыркы жамандык', 'Ancient evil'] },
+  { video: '/media/film/penalti.mp4', cap: ['Мальчик и финальный пенальти', 'Бала жана чечүүчү пенальти', 'The boy and the final penalty'] },
+  { video: '/media/film/kubok.mp4', cap: ['Мальчик и кубок', 'Бала жана кубок', 'The boy and the cup'] },
+  { tall: true, video: '/media/film/remen.mp4', cap: ['Пристегнись', 'Курду тагын', 'Buckle up'] },
+  { tall: true, video: '/media/film/fashion.mp4', cap: ['Fashion с собаками', 'Иттер менен fashion', 'Fashion with dogs'] },
+  { tall: true, video: '/media/film/nimby.mp4', cap: ['Мы всегда были здесь', 'Биз дайыма ушул жерде болгонбуз', 'We were always here'] },
+  { tall: true, video: '/media/film/retro.mp4', cap: ['Я в 2000-х', 'Мен 2000-жылдарда', 'Me in the 2000s'] }
 ];
 // мультики: лента едет сама и без остановки (CSS), карточки маленькие — берём лёгкие копии 360×640
 const TOONS = ['doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', 'puppets', 'ghost'].map(n => 'previews/' + n);
@@ -1308,17 +1322,17 @@ const TOONS = ['doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', '
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reel = document.getElementById('reel');
+  const jpg = src => src.replace(/\.mp4.*$/, '.jpg');
   reel.innerHTML = WORKS.map((w, i) =>
-    `<a class="work rv${i % 3 ? ' d' + (i % 3) : ''}${w.ar === '16/9' ? ' wide' : ''}${w.noEn ? ' no-en' : ''}" style="--ar:${esc(w.ar || '9/16')}"${w.url ? ` href="${esc(w.url)}" target="_blank" rel="noopener"` : ''}>
-      ${w.ar === '16/9' ? `<img class="wbg" src="${esc(w.poster)}" alt="" loading="lazy">` : ''}<img class="wpo" src="${esc(w.poster)}" alt="Пример ИИ-видео ${i + 1}, сделанного нейросетью" loading="lazy">
-      <video muted loop playsinline preload="none" data-src="${esc(w.video)}"${w.talk ? ' id="filmsV"' : ''}></video>
-      ${w.snd ? '<button class="sndb" type="button"><span class="sic"></span><span data-i18n="sound_on">Включить звук</span></button>' : ''}
-      ${w.views ? `<div class="work-cap"><b>${esc(w.views)}</b><span data-i18n="works_views">просмотров</span></div>` : ''}</a>`).join('');
+    `<figure class="wk rv${i % 3 ? ' d' + (i % 3) : ''}${w.tall ? ' tall' : ''}"><a class="work${w.tall ? '' : ' wide'}">
+      <img class="wpo" src="${esc(w.poster || jpg(w.video))}" alt="Пример ИИ-видео ${i + 1}, сделанного нейросетью" loading="lazy">
+      <video muted loop playsinline preload="none" data-src="${esc(w.video)}"></video>
+      <button class="sndb" type="button"><span class="sic"></span><span data-i18n="sound_on">Включить звук</span></button></a><figcaption><b></b>${w.note ? '<small></small>' : ''}</figcaption></figure>`).join('');
   document.getElementById('toons').innerHTML = TOONS.map((n, i) => `<div class="toon" style="--i:${i}"><img src="${n}.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="${n}.mp4"></video></div>`).join('');
   document.getElementById('toons').style.setProperty('--n', TOONS.length);
   // кнопки звука: звучит один ролик; ушли с ролика — звук выключается сам; интервью — под язык сайта
   (function () {
-    const main = document.getElementById('filmsV'), card = main.closest('.work'), all = [];
+    const all = [], cards = [...reel.querySelectorAll('.wk')];
     reel.querySelectorAll('.sndb').forEach(b => {
       const v = b.closest('.work').querySelector('video');
       const ui = () => { const t = i18n[document.documentElement.lang] || i18n.ru, k = v.muted ? 'sound_on' : 'sound_off'; b.firstElementChild.innerHTML = sndIc(!v.muted); b.lastElementChild.setAttribute('data-i18n', k); b.lastElementChild.textContent = t[k]; b.setAttribute('aria-pressed', String(!v.muted)); };
@@ -1326,9 +1340,12 @@ const TOONS = ['doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', '
       b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (!v.getAttribute('src')) { v.src = v.dataset.src; v.dataset.loaded = 1; } if (v.muted) { all.forEach(o => { if (o.v !== v) o.v.muted = true; }); v.muted = false; v.volume = 1; v.currentTime = 0; v.style.opacity = 1; delete v.dataset.userPaused; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else v.muted = true; });
       v.addEventListener('volumechange', ui); v.addEventListener('pause', () => { if (!v.seeking) v.muted = true; });
     });
-    window.__filmsPick = lang => {
-      const src = lang === 'en' ? '/media/muse-interview-en.mp4?v=1' : '/media/lida-interview.mp4';
-      if (main.dataset.src !== src) { main.dataset.src = src; card.querySelectorAll('img').forEach(im => { im.src = src.replace(/\.mp4.*$/, '.jpg'); }); if (main.getAttribute('src')) { const was = !main.paused; main.muted = true; main.src = src; if (was) main.play().catch(() => {}); } }
+    window.__filmsPick = lang => {   // названия и английские версии роликов — под язык сайта
+      const k = Math.max(0, ['ru', 'ky', 'en'].indexOf(lang));
+      cards.forEach((c, i) => { const w = WORKS[i], v = c.querySelector('video'), src = lang === 'en' && w.en || w.video;
+        c.querySelector('b').textContent = w.cap[k]; if (w.note) c.querySelector('small').textContent = w.note[k];
+        if (v.dataset.src === src) return; v.dataset.src = src; c.querySelector('img').src = jpg(src);
+        if (v.getAttribute('src')) { const was = !v.paused; v.muted = true; v.src = src; if (was) v.play().catch(() => {}); } });
       all.forEach(o => o.ui());
     };
   })();
