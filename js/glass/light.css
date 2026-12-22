@@ -170,8 +170,6 @@ html.light .welv+.home-hero .h-title .ai{color:#f3d9ab}
 html.light .welv+.home-hero>p,html.light .welv+.home-hero>p.pfact{color:rgba(255,255,255,.92)!important;opacity:1!important;text-shadow:0 1px 12px rgba(0,0,0,.6);max-width:660px!important;margin:0 auto 4px!important}
 html.light .welv+.home-hero>p b{color:#fff}
 html.light .welv+.home-hero>p[data-i=hero_s]{display:none!important}
-html.light .welv+.home-hero .searchrow{margin:clamp(18px,3vh,30px) auto 0!important;width:100%;max-width:760px!important;padding:14px;border-radius:26px;background:rgba(255,255,255,.34);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 24px 50px -28px rgba(0,0,0,.5);box-sizing:border-box}
-html.light .welv+.home-hero .btn-scratch{background:#191714;color:#fff;min-height:48px}
 html.light .welv .welsnd.sndb{top:calc(var(--wtop) + 14px)!important;right:clamp(16px,2.6vw,40px)!important}
 /* пока видео на экране, шапка прозрачная и лежит на нём (класс ставит light.js) */
 html.light.wel-on .top,html.light.glass.wel-on .top{background:none!important;border-color:transparent;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -184,7 +182,7 @@ html.light.wel-on .top .logo svg *{stroke:#fff}
   html.light .welv,html.light .welv+.home-hero{--wh:max(540px,100svh)}
   html.light .welv+.home-hero{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}html.light .welv+.home-hero .h-title{margin-bottom:6px!important}
   html.light.light.light .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.42) 0,rgba(0,0,0,.04) 16%,rgba(0,0,0,.1) 36%,rgba(0,0,0,.6) 58%,rgba(0,0,0,.5) 76%,rgba(0,0,0,0) 90%),linear-gradient(180deg,rgba(255,255,255,0) 76%,rgba(255,255,255,.6) 88%,#fff 96%)!important}
-  html.light .welv+.home-hero .searchrow{padding:8px;border-radius:22px;gap:6px!important;margin-top:10px!important}}
+}
 /* EN на телефоне: видео стоит на месте, а заголовок и поиск ниже лица — первый экран длиннее на 84px (22.12, автор) */
 @media (max-width:720px){
   html.light[lang=en] .welv,html.light[lang=en] .welv+.home-hero{--wh:calc(max(540px,100svh) + 84px)}
@@ -198,14 +196,15 @@ html.light.wel-on .top .logo svg *{stroke:#fff}
   html.light .welv.wel-en-pc video,html.light .welv.wel-en-pc .vimg{left:calc(50% - var(--vw3)/2)!important;right:auto!important;width:var(--vw3)!important;height:calc(var(--vw3)*1.7778)!important;top:calc(var(--vw3)*-.05)!important;object-position:50% 0!important}
   html.light .welv.wel-en-pc{overflow:hidden}html.light .welv.wel-en-pc + .home-hero{--wh:calc(max(560px,100vh)*1.13);padding-bottom:calc(max(560px,100vh)*.05)!important}
   html.light.light.light .welv.wel-en-pc::after{background:linear-gradient(180deg,rgba(0,0,0,.42) 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 66%,rgba(7,8,12,.7) 78%,rgba(7,8,12,.86) 90%,rgba(7,8,12,0) 97%),linear-gradient(180deg,rgba(255,255,255,0) 90%,rgba(255,255,255,.5) 95%,#fff 99.5%)!important}
-  html.light .welv.wel-en-pc + .home-hero .h-title{font-size:clamp(34px,4.2vw,68px)!important;margin-bottom:8px!important}html.light .welv.wel-en-pc + .home-hero .searchrow{margin-top:14px!important;padding:10px}
+  html.light .welv.wel-en-pc + .home-hero .h-title{font-size:clamp(34px,4.2vw,68px)!important;margin-bottom:8px!important}
   html.light .welv.wel-en-pc::before{content:"";display:block!important;position:absolute;top:0;bottom:0;left:calc(50% - var(--vw3)/2 - 1px);width:calc(var(--vw3) + 2px);z-index:1;pointer-events:none;background:linear-gradient(90deg,#07080c 0,rgba(7,8,12,.72) 9%,rgba(7,8,12,0) 27%,rgba(7,8,12,0) 73%,rgba(7,8,12,.72) 91%,#07080c 100%)}
 }
+/* 23.12 (автор): вместо поиска — крупные кнопки; они целиком на первом экране, выше белого растворения и нижнего меню */
+html.light .welv+.home-hero{padding-bottom:max(86px,11vh)!important}
+@media (max-width:720px){html.light .welv+.home-hero{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}html.light[lang=en] .welv+.home-hero{padding-bottom:calc(162px + env(safe-area-inset-bottom))!important}}
+@media (min-width:901px){html.light .welv.wel-en-pc + .home-hero{padding-bottom:calc(max(560px,100vh)*.2)!important}}
 html.light .h-title .ai{color:var(--l-live);text-shadow:none}
 html.light .pfact b{color:var(--l-ink)}
-html.light.glass .search input{color:var(--l-ink);background:#fff;border-color:transparent;box-shadow:0 0 0 1px var(--l-line),0 14px 30px -20px rgba(58,44,26,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
-html.light.glass .search input::placeholder{color:#6f6f6f}html.light.glass .search svg{color:#6f6f6f}
-html.light .btn-scratch,html.light .btn-scratch:hover{background:var(--l-soft);color:var(--l-ink);border-color:transparent}
 html.light .sec-t{color:var(--l-ink)!important;letter-spacing:-.035em;font-size:clamp(1.9rem,3.6vw,3.1rem)!important;line-height:1.05}
 html.light .rowh{margin-top:clamp(40px,6vw,76px)}
 html.light #filmsSec>p{color:var(--l-ink2)!important}html.light #filmsSec>a{color:var(--l-ink)!important}
