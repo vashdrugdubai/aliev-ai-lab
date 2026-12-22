@@ -1,0 +1,45 @@
+/* Прототип: интро-видео на первом экране. Вариант А — светлая карточка справа, Б — видео на весь экран */
+.iv{position:relative;overflow:hidden;background:#14110f}
+.iv img,.iv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.iv video{opacity:0;transition:opacity .5s}.iv video.on{opacity:1}
+html.ih .hero-art,html.ih #soundBtn,html.ih #heroPlay{display:none!important}
+
+/* А */
+html.ih-a.light .hero#top .hero-media{width:min(56vw,calc((100svh - 230px)*1.7778));inset:0 max(24px,4.8vw) auto auto;top:calc(64px + (66.5vw*.5975 - min(56vw,calc((100svh - 230px)*1.7778))*.5625)/2);aspect-ratio:16/9;overflow:visible;-webkit-mask:none;mask:none}
+html.ih-a.light .hero#top .hero-copy{width:37vw;padding-bottom:0}
+html.ih-a.light .hero#top .hero-copy .h-xl{font-size:clamp(34px,3.95vw,78px)}
+html.ih-a .iv{height:100%;border-radius:clamp(20px,2vw,32px);box-shadow:0 0 0 1.5px #d9b77c,0 50px 90px -42px rgba(74,52,20,.6),0 18px 40px -26px rgba(74,52,20,.4)}
+@media (min-width:761px){html.ih-a.light .hero#top .hero-copy{min-height:min(66.5vw*.5975,calc(100svh - 150px))}html.ih-a.light .hero#top .hero-media{top:calc(64px + (min(66.5vw*.5975,calc(100svh - 150px)) - min(56vw,calc((100svh - 230px)*1.7778))*.5625)/2)}}
+@media (max-width:760px),(orientation:portrait) and (max-width:900px){
+  html.ih-a.light .hero#top .hero-media{width:auto;top:auto;inset:auto;margin:26px 16px 6px;aspect-ratio:16/10}
+  html.ih-a.light .hero#top .hero-copy{width:auto;min-height:0}
+  html.ih-a.light .hero#top .hero-copy .h-xl{font-size:clamp(34px,11.3vw,84px)}
+}
+
+/* Б */
+html.ih-b.light .hero#top{padding-top:0}
+html.ih-b.light .hero#top .hero-media{position:absolute;inset:0 0 auto 0;width:100%;height:100svh;aspect-ratio:auto;-webkit-mask:none;mask:none;margin:0}
+html.ih-b .iv{height:100%}
+html.ih-b .iv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,12,10,.6),rgba(16,12,10,0) 22%),linear-gradient(0deg,rgba(16,12,10,.86),rgba(16,12,10,.5) 34%,rgba(16,12,10,0) 66%)}
+html.ih-b.light .hero#top .hero-copy{width:auto;min-height:0;height:100svh;justify-content:flex-end;padding:0 max(24px,4.8vw) clamp(32px,6svh,64px)}
+html.ih-b.light .hero#top .hero-copy .eyebrow{display:none}
+html.ih-b.light .hero#top .hero-copy .h-xl{color:#fff;text-transform:none;font-size:clamp(38px,4.7vw,92px);line-height:1.04;max-width:none}
+html.ih-b.light .hero#top .hero-copy .h-xl .lt::after{display:none}
+html.ih-b .h-xl em{font-style:normal}
+html.ih-b.light .hero#top .hero-copy .lead{color:rgba(255,255,255,.92);max-width:none;margin:14px 0 22px}
+html.ih-b.light .hero-btns.lt .btn-p{min-height:58px;padding:0 34px;font-size:18px;box-shadow:none}
+html.ih-b.light:not(.ih-past) .nav{background:none!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.ih-b.light:not(.ih-past) .nav :is(.logo,.lg,.lg b,.lg em,.nav-links a,.nav-login){color:#fff!important}
+html.ih-b.light:not(.ih-past) .nav .lang-b{color:#fff!important}
+html.ih-b.light:not(.ih-past) .nav .nav-studio{color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+html.ih-b.light:not(.ih-past) .nav .lg em{border-color:rgba(255,255,255,.4)}
+@media (max-width:760px),(orientation:portrait) and (max-width:900px){
+  html.ih-b.light .hero#top .hero-media{order:0;height:64svh;background:#14110f}
+  html.ih-b .iv::after{background:linear-gradient(180deg,rgba(16,12,10,.55),rgba(16,12,10,0) 24%),linear-gradient(0deg,#14110f,rgba(20,17,15,.75) 14%,rgba(20,17,15,0) 42%)}
+  html.ih-b.light .hero#top .hero-copy{background:linear-gradient(180deg,transparent 52svh,#14110f 63svh);padding:0 20px 22px}
+  html.ih-b.light .hero#top .hero-copy .h-xl{font-size:clamp(34px,11.2vw,84px);line-height:1.02}html.ih-b .h-xl em{display:block}
+  html.ih-b.light .hero#top .hero-copy .lead{font-size:16px;margin:10px 0 16px}
+  html.ih-b.light .hero-btns.lt .btn-p{width:100%}
+  html.ih-b .iv video,html.ih-b .iv img{transition:opacity .5s,object-position .7s cubic-bezier(.4,0,.2,1)}
+}
+@media (prefers-reduced-motion:reduce){.iv video{display:none}}

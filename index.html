@@ -1372,7 +1372,7 @@ const TOONS = ['doctor', 'slowdance', 'copydad', 'fish', 'homeland', 'makeup', '
   if (!reduce) {
     // заранее (за экран до показа) подгружаем файл, а запускаем, только когда прокрутка остановилась —
     // старт декодера посреди прокрутки и давал рывок
-    const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.preload = 'auto'; loadVideo(e.target); near.unobserve(e.target); } }), { rootMargin: '100% 0px' });
+    const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.preload = 'auto'; loadVideo(e.target); near.unobserve(e.target); } }), { rootMargin: '10% 0px' });
     const vis = new Set();
     let idle;
     const playVisible = () => vis.forEach(v => v.paused && !v.dataset.userPaused && v.play().catch(() => {}));
