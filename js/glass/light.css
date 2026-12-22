@@ -174,29 +174,22 @@ html.light .welv+.home-hero .searchrow{margin:clamp(18px,3vh,30px) auto 0!import
 html.light .welv+.home-hero .btn-scratch{background:#191714;color:#fff;min-height:48px}
 html.light .welv .welsnd.sndb{top:calc(var(--wtop) + 14px)!important;right:clamp(16px,2.6vw,40px)!important}
 /* пока видео на экране, шапка прозрачная и лежит на нём (класс ставит light.js) */
-html.light.wel-on:not(:has(.wel-en-pc)) .top,html.light.glass.wel-on:not(:has(.wel-en-pc)) .top{background:none!important;border-color:transparent;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.light.wel-on:not(:has(.wel-en-pc)) .top :is(.logo-l,.logo-s,.tab,.langs button){color:#fff!important}
-html.light.wel-on:not(:has(.wel-en-pc)) .top .logo-s{border-color:rgba(255,255,255,.4)}
-html.light.wel-on:not(:has(.wel-en-pc)) .top .langs .on{border-color:#fff!important}
-html.light.wel-on:not(:has(.wel-en-pc)) .top .tab.on,html.light.wel-on:not(:has(.wel-en-pc)) .top .tab[aria-current]{background:rgba(255,255,255,.2)!important}
-html.light.wel-on:not(:has(.wel-en-pc)) .top .logo svg *{stroke:#fff}
+html.light.wel-on .top,html.light.glass.wel-on .top{background:none!important;border-color:transparent;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.light.wel-on .top :is(.logo-l,.logo-s,.tab,.langs button){color:#fff!important}
+html.light.wel-on .top .logo-s{border-color:rgba(255,255,255,.4)}
+html.light.wel-on .top .langs .on{border-color:#fff!important}
+html.light.wel-on .top .tab.on,html.light.wel-on .top .tab[aria-current]{background:rgba(255,255,255,.2)!important}
+html.light.wel-on .top .logo svg *{stroke:#fff}
 @media (max-width:720px){html.light{--wtop:58px;--wbot:0px}
   html.light .welv,html.light .welv+.home-hero{--wh:max(540px,100svh)}
   html.light .welv+.home-hero{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
   html.light.light.light .welv::after{background:linear-gradient(180deg,rgba(0,0,0,.42) 0,rgba(0,0,0,.04) 16%,rgba(0,0,0,.1) 36%,rgba(0,0,0,.6) 58%,rgba(0,0,0,.5) 76%,rgba(0,0,0,0) 90%),linear-gradient(180deg,rgba(255,255,255,0) 76%,rgba(255,255,255,.6) 88%,#fff 96%)!important}
   html.light .welv+.home-hero .searchrow{padding:10px;border-radius:22px;gap:8px!important}}
-/* английское интро на ПК вертикальное: стоит справа на всю высоту и растворяется в белом, текст слева */
+/* английское интро на ПК вертикальное: тоже на весь экран — ролик по центру крупно, лицо целиком, бока растворяются в тёмном; текст поверх, как в RU */
 @media (min-width:901px){
-  html.light .welv.wel-en-pc{margin-top:0!important;--wh:max(560px,calc(100vh - 76px))}
-  html.light .welv.wel-en-pc video,html.light .welv.wel-en-pc .vimg{left:auto!important;width:min(calc(var(--wh)*.72),56vw)!important}
-  html.light.light.light .welv.wel-en-pc::after{inset:0 0 0 auto!important;width:calc(min(var(--wh)*.72,56vw) + 2px)!important;background:linear-gradient(90deg,#fff 0,rgba(255,255,255,.7) 12%,rgba(255,255,255,0) 34%),linear-gradient(180deg,rgba(255,255,255,0) 80%,#fff 99%)!important}
-  html.light .welv.wel-en-pc+.home-hero{--wh:max(560px,calc(100vh - 76px));justify-content:center;align-items:flex-start;text-align:left!important;padding:0!important}
-  html.light .welv.wel-en-pc+.home-hero>*,html.light .welv.wel-en-pc+.home-hero>p.pfact{max-width:min(660px,48vw)!important;margin-left:0!important;margin-right:0!important}
-  html.light .welv.wel-en-pc+.home-hero .h-title{color:var(--l-ink)!important;text-shadow:none!important}
-  html.light .welv.wel-en-pc+.home-hero .h-title .ai{color:var(--l-live)}
-  html.light .welv.wel-en-pc+.home-hero>p,html.light .welv.wel-en-pc+.home-hero>p b{color:var(--l-ink2)!important;text-shadow:none}
-  html.light .welv.wel-en-pc+.home-hero .searchrow{padding:0;background:none;box-shadow:none}
-  html.light .welv.wel-en-pc .welsnd.sndb{top:16px!important}
+  html.light .welv.wel-en-pc{--vw3:min(calc(var(--wh)*.98),66vw);background:#07080c!important}
+  html.light .welv.wel-en-pc video,html.light .welv.wel-en-pc .vimg{left:calc(50% - var(--vw3)/2)!important;right:auto!important;width:var(--vw3)!important;object-position:50% 12%!important}
+  html.light .welv.wel-en-pc::before{content:"";display:block!important;position:absolute;top:0;bottom:0;left:calc(50% - var(--vw3)/2 - 1px);width:calc(var(--vw3) + 2px);z-index:1;pointer-events:none;background:linear-gradient(90deg,#07080c 0,rgba(7,8,12,.72) 9%,rgba(7,8,12,0) 27%,rgba(7,8,12,0) 73%,rgba(7,8,12,.72) 91%,#07080c 100%)}
 }
 html.light .h-title .ai{color:var(--l-live);text-shadow:none}
 html.light .pfact b{color:var(--l-ink)}
