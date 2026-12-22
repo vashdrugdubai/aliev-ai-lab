@@ -41,3 +41,21 @@
   .tn .fl-arr{display:grid;top:50%;width:44px;height:44px;margin-top:-29px}.tn .fl-prev{left:10px}.tn .fl-next{right:10px}
   .tn .fl-tabs{margin-top:4px;padding:2px 16px 6px}.tn .fl-tabs button[aria-pressed=true]{box-shadow:none}
 }
+/* 23.12 (автор: «фон белее, на сайте всё белое»): в светлой теме блок белый, с лёгким тёплым отсветом под карточками; тёмный вид остался для ?dark */
+html.light .tn-box{--gold1:#c9964a;color:var(--l-ink);background:#fff}
+html.light .tn-bg{background:
+  radial-gradient(46% 12% at 50% 80%,rgba(240,201,135,.30),transparent 74%),
+  radial-gradient(50% 46% at 50% 56%,rgba(248,234,207,.55),transparent 76%)}
+html.light .tn-bg::before{display:none}
+html.light .tn-eye,html.light .tn-head .works-ig{color:var(--l-acc)}
+html.light .tn-head h3{color:var(--l-ink)}
+html.light .tn-head .works-sub{color:var(--l-ink2)}
+html.light .tn-card::before{background:radial-gradient(50% 50% at 50% 50%,rgba(176,128,58,.42),rgba(200,150,80,.14) 48%,transparent 72%)}
+html.light .tn-in{background:#efe3cf;box-shadow:0 18px 40px -18px rgba(58,44,26,.42),0 0 calc(6px + 22px*var(--c,0)) rgba(214,164,84,calc(.12 + .3*var(--c,0)))}
+html.light .tn-in::after{background:rgba(255,253,249,var(--d,0))}
+html.light .tn .fl-snd{border-color:rgba(240,201,135,.7)}
+html.light .tn .fl-arr{background:#fff;color:var(--l-ink);box-shadow:0 2px 6px rgba(58,44,26,.10),0 12px 30px -8px rgba(58,44,26,.34)}
+html.light .tn .fl-tabs button{background:#fff;border-color:#e3e0db;color:var(--l-ink)}html.light .tn .fl-tabs button:hover{border-color:#c9a466}
+html.light .tn .fl-tabs button[aria-pressed=true]{border-color:transparent;background:var(--l-gold2);color:#fff;box-shadow:none}
+html.light .tn :focus-visible{outline-color:var(--l-acc)}
+@media (max-width:760px){html.light .tn-box{width:100vw;border-radius:0}}

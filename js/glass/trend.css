@@ -91,3 +91,6 @@
 .tm.ph :is(.tm-inf p,.tm-row,.tm-pt){font-size:14px}.tm.ph .tm-row{padding:9px 4px}.tm.ph .tm-pr{font-size:13px;padding:11px 13px}.tm.ph .tm-ct button{width:40px;height:40px}.tm.ph .tm-go{min-height:52px;border-radius:16px;font-size:17px;margin-top:14px}
 .tm.ph,.tm.tb{display:flex;flex-direction:column}.tm.ph .tm-bar{order:1}.tm.ph .tm-pan{order:2}
 @media(prefers-reduced-motion:reduce){.tm *{animation:none!important;transition:none!important}}
+
+/* 23.12: «from 109 credits» на телефоне */
+html[lang=en] .tm.ph .tm-head b{font-size:13px}html[lang=en] .tm.ph .tm-head i{width:28px;height:28px}
