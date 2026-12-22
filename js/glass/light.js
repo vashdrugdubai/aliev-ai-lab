@@ -32,8 +32,8 @@
     arm(); ['pop', 'filmsCf'].forEach(function (id) { var e = document.getElementById(id); if (e) new MutationObserver(arm).observe(e, { childList: true }); });
 
     if (!document.querySelector('script[src*="domovoy"]')) return;
-    var b = document.createElement('button'), en = H.lang === 'en'; b.type = 'button'; b.className = 'lh gl off'; b.innerHTML = '<i></i>';
-    b.setAttribute('aria-label', en ? 'Questions and WhatsApp' : 'Вопросы и WhatsApp'); document.body.appendChild(b);
+    var b = document.createElement('button'), L0 = H.lang; b.type = 'button'; b.className = 'lh gl off'; b.innerHTML = '<i></i>';
+    b.setAttribute('aria-label', L0 === 'en' ? 'Questions and WhatsApp' : L0 === 'ky' ? 'Суроолор жана WhatsApp' : 'Вопросы и WhatsApp'); document.body.appendChild(b);
     b.addEventListener('click', function () { if (window.DOMOVOY && DOMOVOY.chat) DOMOVOY.chat(); setTimeout(place, 60); });
     var SEL = 'span,b,small,em,label,td,th,figure,.en-soon,.points,a,button,input,select,textarea,summary,h1,h2,h3,h4,p,li,img,video,iframe,.vt,.mcard,.feat,.plan-card,.cf-panel,.cf-hud,.cf-card,.cur-seg,.cur-sum,.films-v,.hero-media,.welv';
     function place() {

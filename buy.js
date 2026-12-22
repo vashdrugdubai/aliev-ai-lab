@@ -90,6 +90,8 @@
   function preQr() { if (qrImg) return; qrImg = new Image(); qrImg.src = API + '/course/qr'; }
   // шаг 1: имя и WhatsApp
   function start(plan) {
+    // страна без реквизитов — не подставляем молча MBank, а ведём в WhatsApp (окно тарифов в кабинете зовёт start напрямую)
+    if (C() && C().ask && C().ask()) { window.open(C().waUrl(C().country(), NAMES[plan][lang()]), '_blank', 'noopener'); return; }
     var o = saved(), want = C() && C().ready().indexOf(C().country()) >= 0 ? C().country() : 'KG';
     // неоплаченную заявку открываем снова, только если страна оплаты та же
     if (o && o.plan === plan && o.status === 'pending') return wait(o);
@@ -260,7 +262,9 @@
     var cards = document.querySelectorAll('#plans .plan-card');
     cards.forEach(function (c, i) {
       var id = c.getAttribute('data-plan') || IDS[i]; var a = c.querySelector('.btn-buy'); if (!a || !id || a.classList.contains('btn-wait')) return;   // набор закрыт — остаётся лист ожидания
-      a.setAttribute('href', '#buy'); a.innerHTML = '<span>' + t('buy') + '</span>';
+      // выбрана страна, для которой реквизиты ещё не вписаны в /dubai, — оплата по запросу в WhatsApp
+      if (C() && C().ask && C().ask()) { a.href = C().waUrl(C().country(), NAMES[id][lang()]); a.target = '_blank'; a.rel = 'noopener'; a.innerHTML = '<span>' + C().waText() + '</span>'; a.onclick = null; return; }
+      a.removeAttribute('target'); a.setAttribute('href', '#buy'); a.innerHTML = '<span>' + t('buy') + '</span>';
       a.onclick = function (e) { e.preventDefault(); start(id); };
     });
   }
