@@ -45,6 +45,7 @@ Disallow: /yt/
 Disallow: /workers/
 Disallow: /*?upload
 Disallow: /tscheck
+Disallow: /dubai
 
 # Яндекс: ссылки с UTM не считать отдельными страницами
 Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term /
