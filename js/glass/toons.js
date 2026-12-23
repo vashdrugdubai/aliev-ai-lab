@@ -21,7 +21,7 @@
 
   function G(el, all) { F.call(this, el, all); }
   var P = G.prototype = Object.create(F.prototype);
-  P.cls = 'fl tn'; P.T = T;
+  P.cls = 'fl tn'; P.T = T; P.vis = .1;
   P.build = function (at) {
     var me = this, t = this.t, l = Math.max(0, ['ru', 'ky', 'en'].indexOf(this.l)); this.stop(); cancelAnimationFrame(this.raf); this.raf = 0; this.held = false;
     (this.sv || []).forEach(function (s) { s.pause(); s.removeAttribute('src'); s.load(); }); this.sv = [];
@@ -45,16 +45,25 @@
     if (at < 0) at = 0; else if (!at && this.kind && this.n > 2) at = 1;   // «Все» открываются с первого, в разделе по центру второй: соседи видны с обеих сторон
     this.pos = this.to = clamp(at, 0, this.n - 1); this.v = 0; this.shown = -1; this.layout(); this.mark(); this.settle();
   };
-  // соседи: на телефоне по одному с каждой стороны, на компьютере до трёх; за пределами дуги, вне экрана и под окном «целиком» — пауза
+  // 23.12 (автор: «мультики сами должны играть все»): играет каждая карточка, которая видна на экране, при любой ширине окна; за краем, вне экрана и под окном «целиком» — пауза
+  P.shows = function (d) { var a = Math.abs(d), w = this.size[0][0], step = this.ph ? 22 : 20; return a < (this.ph ? 2.4 : 3.6) && (a < .5 || Math.sin(a * step * RAD) * w / (step * RAD) + w * .15 - w * .75 < this.W / 2); };
+  P.can = function () { return this.sv && this.n && this.W && !window.AAL_CLICK_VIDEO && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData); };
+  P.warm = function () {   // блок ещё ниже экрана: лёгкие копии видимых карточек качаются заранее, центральная тоже — играет, пока грузится её полный ролик
+    if (!this.can()) return; var k = this.cur();
+    this.sv.forEach(function (s, i) { if (this.shows(this.near(i, k)) && this.items[i].lite && !s.getAttribute('src')) { s.preload = 'auto'; s.src = this.items[i].lite; } }, this);
+  };
   P.sides = function () {
     if (!this.sv || !this.n || window.AAL_CLICK_VIDEO) return;
-    var on = this.seen && !document.hidden && !this.box && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData);
-    var k = this.cur(), far = this.ph ? 1 : this.W < 1100 ? 2 : 3;
+    var on = this.seen && !document.hidden && !this.box && this.can(), k = this.cur();
     this.sv.forEach(function (s, i) {
-      if (!on || Math.abs(this.near(i, k)) > far || this.cards[i].classList.contains('run')) { s.pause(); return; }
+      if (!on || !this.shows(this.near(i, k)) || this.cards[i].classList.contains('run')) { s.pause(); return; }
       if (!s.getAttribute('src')) { if (i === k || !this.items[i].lite) return; s.preload = 'auto'; s.src = this.items[i].lite; }   // центральному копия не нужна: сразу грузится полный ролик
       if (s.paused) { var p = s.play(); if (p && p.catch) p.catch(function () {}); }
     }, this);
+  };
+  P.start = function (i) {   // полный ролик подхватывает с того места, где идёт лёгкая копия
+    var v = this.vids[i], s = this.sv[i], fresh = !v.getAttribute('src'); F.prototype.start.call(this, i);
+    if (fresh) v.addEventListener('loadedmetadata', function () { if (v.muted && s.currentTime > .3 && s.currentTime < v.duration - 1) try { v.currentTime = s.currentTime; } catch (e) {} }, { once: true });
   };
   P.src = function (x) { return this.box && x.full || F.prototype.src.call(this, x); };   // full — горизонтальный оригинал для окна «целиком», в карточке идёт кадр под её формат
   P.settle = function () { F.prototype.settle.call(this); if (!this.raf && !this.held) this.sides(); };
