@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Статьи об ИИ-видео и мультиках нейросетью — ALIEV AI LAB</title>
+<meta name="description" content="Пошаговые статьи о видео и мультиках нейросетью: Kling, Seedance, промпты, озвучка и монтаж. С примерами и готовыми промптами.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://alievai.com/blog/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="ALIEV AI LAB"><meta property="og:locale" content="ru_RU"><meta property="og:url" content="https://alievai.com/blog/">
+<meta property="og:title" content="Статьи об ИИ-видео и мультиках нейросетью — ALIEV AI LAB"><meta property="og:description" content="Пошаговые статьи о видео и мультиках нейросетью: Kling, Seedance, промпты, озвучка и монтаж. С примерами и готовыми промптами."><meta property="og:image" content="https://alievai.com/blog/media/og-multik.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/og/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/og/icon-180.png">
+<link rel="preload" href="/fonts/nunito-sans-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/nunito.css?v=1">
+<style>@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;background:#fff;color:#171513;font-family:'Nunito Sans','Avenir Next',-apple-system,BlinkMacSystemFont,sans-serif;font-size:18px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:#8a6528;text-underline-offset:3px}img,video{display:block;max-width:100%;height:auto}
+nav.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 20px;background:rgba(255,255,255,.94);border-bottom:1px solid rgba(44,40,36,.1)}
+.brand{font-weight:800;color:#171513;text-decoration:none;margin-right:auto}.pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:14px;border:1px solid rgba(44,40,36,.18);color:#171513;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:14px;background:linear-gradient(100deg,#8a6528,#b98a3a);color:#fff;font-weight:700;text-decoration:none}
+nav .btn{min-height:44px;padding:0 18px;font-size:15px}
+main{max-width:760px;margin:0 auto;padding:28px 20px 64px}.crumb{font-size:15px;color:#6f6f6f}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.02em;margin:14px 0 16px;text-wrap:balance}h2{font-size:clamp(24px,3.4vw,31px);line-height:1.2;letter-spacing:-.01em;margin:52px 0 14px;text-wrap:balance;scroll-margin-top:84px}h3{font-size:19px;margin:26px 0 6px}
+.lead{font-size:20px;color:#3b3835}.by{display:flex;align-items:center;gap:12px;margin:22px 0 26px;font-size:15px;color:#505050}.by img{width:48px;height:48px;border-radius:50%;object-fit:cover}.by b{color:#171513}
+.box{background:#f7f3ec;border-radius:18px;padding:20px 22px;margin:26px 0}.box p:last-child,.box ul:last-child{margin-bottom:0}.box :first-child{margin-top:0}
+.toc ol{margin:6px 0 0;padding-left:22px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f2;border-radius:14px;padding:18px 20px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:16px 0}
+.vids{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:22px 0}figure{margin:0}.vids.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.solo{max-width:340px;margin:24px auto}.wide{margin:24px 0}figure video,figure img{width:100%;border-radius:16px;background:#f3f3f2}figcaption{font-size:15px;color:#505050;margin-top:8px;line-height:1.45}
+.tw{overflow-x:auto;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid rgba(44,40,36,.12)}th{font-weight:700}tbody th{width:27%}td{font-variant-numeric:tabular-nums}
+.cta{background:#171513;color:#fff;border-radius:22px;padding:28px 26px;margin:48px 0}.cta h2{margin:0 0 8px;color:#fff}.cta p{margin:0 0 18px;color:#d9d5cf}.cta .more{display:block;margin-top:14px;color:#ebcfa5}
+.src{font-size:15px;color:#505050}footer{border-top:1px solid rgba(44,40,36,.1);padding:24px 20px;text-align:center;font-size:15px;color:#6f6f6f}footer a{margin:0 8px;display:inline-block}
+.list{display:grid;gap:22px;margin-top:28px}.card{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:center;text-decoration:none;color:inherit}.card img{border-radius:16px;aspect-ratio:1200/630;object-fit:cover}.card b{font-size:21px;line-height:1.25;display:block}.card span{color:#505050;font-size:16px}
+@media(max-width:600px){body{font-size:17px}nav.top .pill{display:none}.card{grid-template-columns:1fr}.box,.cta{padding:20px 18px}.cta .btn{width:100%}}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://alievai.com/blog/","name":"Статьи об ИИ-видео","inLanguage":"ru","url":"https://alievai.com/blog/"}]}</script>
+</head>
+<body>
+<nav class="top"><a class="brand" href="/">ALIEV AI</a><a class="pill" href="/studio/">Студия</a><a class="btn" href="/kurs#free-lesson" data-free-lesson data-ev="cta_blog">Первый урок бесплатно</a></nav>
+<main>
+<h1>Статьи об ИИ-видео</h1><p class="lead">Как делать мультики и ролики нейросетями: по шагам, на примерах наших роликов.</p><div class="list"><a class="card" href="/blog/kak-sdelat-multik-neyrosetyu"><img src="/blog/media/og-multik.jpg" width="1200" height="630" alt=""><div><b>Как сделать мультик нейросетью: 6&nbsp;шагов с примерами</b><span>Рисовать не нужно, снимать тоже. Показываю весь путь от идеи до готового ролика для Instagram, с промптами, которые можно скопировать.</span></div></a><a class="card" href="/blog/kling-ili-seedance"><img src="/blog/media/og-kling.jpg" width="1200" height="630" alt=""><div><b>Kling или Seedance: что выбрать для ИИ-видео</b><span>Я сделал один мультик сразу в двух сервисах и показываю кадры. Ниже таблица с ценами и простой совет, что брать под вашу задачу.</span></div></a></div>
+</main>
+<footer><a href="/">Главная</a><a href="/blog/">Статьи</a><a href="/kurs">Курс</a><a href="/oferta">Оферта</a><a href="/privacy">Конфиденциальность</a><div style="margin-top:8px">© 2026 ALIEV AI Lab</div></footer>
+<script>/* ролики играют без звука только на экране; по нажатию — пауза или пуск */(function(){var v=document.querySelectorAll('video[data-v]'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;var o=new IntersectionObserver(function(e){e.forEach(function(x){var t=x.target;if(!x.isIntersecting){t.pause();return}if(calm||t.dataset.off)return;if(!t.src)t.src=t.dataset.v;var p=t.play();if(p&&p.catch)p.catch(function(){})})},{threshold:.4});v.forEach(function(t){o.observe(t);t.onclick=function(){if(!t.src)t.src=t.dataset.v;if(t.paused){delete t.dataset.off;t.play()}else{t.dataset.off=1;t.pause()}}})})()</script>
+<script src="/js/site-config.js"></script><script src="/js/analytics.js"></script><script src="/guard.js?v=3"></script><script src="/free/free.js?v=7"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script>
+</body>
+</html>
