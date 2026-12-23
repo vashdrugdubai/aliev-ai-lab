@@ -1827,7 +1827,7 @@ await t('GPT Image: фото + текст → правка: edits, multipart с 
   eq(j.charged, mod.imagePrice('high', '9:16', 2)); eq(!!store['studio_consents/u1-' + j.job.id], true);
 });
 await t('GPT Image: ошибка OpenAI, отказ модерации, пустой ответ → кредиты назад один раз', async () => {
-  for (const [rep, re] of [[() => new Response('x', { status: 500 }), /GPT Image/], [() => Response.json({ error: { code: 'moderation_blocked', message: 'rejected by safety system' } }, { status: 400 }), /правилам/], [() => Response.json({ data: [] }), /пустой/]]) {
+  for (const [rep, re] of [[() => new Response('x', { status: 500 }), /GPT Image/], [() => Response.json({ error: { code: 'moderation_blocked', message: 'rejected by safety system' } }, { status: 400 }), /правилам/], [() => Response.json({ data: [] }), /не смогла/]]) {
     reset(IMGENV); oaiReply = rep; put('studio_users/u1', { credits: 100 });
     const j = await (await W.fetch(req('/images', PIC, 'user'), env)).json(); eq([j.job.status, j.charged, j.credits, cr('u1')], ['failed', 0, 100, 100]); eq(re.test(j.job.error), true, j.job.error);
     await W.scheduled({}, env, {}); eq(cr('u1'), 100);
@@ -1836,6 +1836,18 @@ await t('GPT Image: ошибка OpenAI, отказ модерации, пуст
 await t('GPT Image: нет денег на счёте OpenAI → возврат + Telegram', async () => {
   reset(IMGENV); oaiReply = () => Response.json({ error: { code: 'insufficient_quota', message: 'You exceeded your current quota' } }, { status: 429 }); put('studio_users/u1', { credits: 100 });
   await (await W.fetch(req('/images', PIC, 'user'), env)).json(); eq(cr('u1'), 100); eq(tg.some((x) => /OpenAI/.test(x)), true); eq(tg.some((x) => /BytePlus/.test(x)), false);
+});
+await t('GPT Image: код причины для страницы, без текста OpenAI; «insufficient permissions» — это доступ, а не баланс; /health показывает коды', async () => {
+  for (const [st, er, code] of [[429, { code: 'insufficient_quota', message: 'quota org-SECRET' }, 'quota'], [400, { code: 'billing_hard_limit_reached', message: 'Billing hard limit has been reached' }, 'quota'], [401, { message: 'You have insufficient permissions org-SECRET' }, 'access'],
+    [403, { message: 'Your organization must be verified org-SECRET' }, 'access'], [429, { code: 'rate_limit_exceeded', message: 'slow down' }, 'busy'], [500, { message: 'oops org-SECRET' }, 'failed']]) {
+    reset(IMGENV); oaiReply = () => Response.json({ error: er }, { status: st }); put('studio_users/u1', { credits: 100 });
+    const txt = await (await W.fetch(req('/images', PIC, 'user'), env)).text(), j = JSON.parse(txt); eq([j.job.errorCode, cr('u1'), /SECRET/.test(txt)], [code, 100, false]);
+    const h = await (await W.fetch(req('/health', null), env)).text(); eq([JSON.parse(h).openai.startsWith('image ' + code + ': ' + st), /SECRET/.test(h)], [true, false]);
+  }
+});
+await t('GPT Image: проба IMG_PROBE — один раз на номер', async () => {
+  reset({ ...IMGENV, IMG_PROBE: '1' }); oaiReply = okOai; await W.scheduled({}, env, {}); await W.scheduled({}, env, {}); eq([calls.oai.length, calls.oai[0].body.quality], [1, 'low']);
+  env.IMG_PROBE = '2'; await W.scheduled({}, env, {}); eq(calls.oai.length, 2); eq(store['studio_meta/openai-last'].data.why.startsWith('ok'), true);
 });
 await t('GPT Image: cron уже вернул кредиты по таймауту → поздняя картинка не отдаётся, двойного возврата нет', async () => {
   reset(IMGENV); put('studio_users/u1', { credits: 100 });

@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-23.149';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-23.150';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1674,7 +1674,7 @@ const FAL = 'https://queue.fal.run';
 export const museOpen = (env, me) => !!me?.admin || env.MUSE_OPEN === 'on';
 export const modelAllowed = (env, me, m) => !CATALOG[m]?.adm || (m === 'muse2' ? museOpen(env, me) : !!me?.admin);
 const LTX_SIZE = { '720p': ['1280x720', '720x1280'], '1080p': ['1920x1080', '1080x1920'], '1440p': ['2560x1440', '1440x2560'], '4k': ['3840x2160', '2160x3840'] };
-async function pjson(r, who) { const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { const e = new Error(`${who} ${r.status} ${(j.error?.message || j.message || t).toString().slice(0, 200)}`); e.ark = { code: j.error?.code || j.code, message: j.error?.message || j.message || t.slice(0, 200) }; throw e; } return j; }
+async function pjson(r, who) { const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { const e = new Error(`${who} ${r.status} ${(j.error?.message || j.message || t).toString().slice(0, 200)}`); e.ark = { status: r.status, type: j.error?.type || '', code: j.error?.code || j.code, message: j.error?.message || j.message || t.slice(0, 200) }; throw e; } return j; }
 // Kling: секрет KLING_API_KEY — либо один API-ключ (новая консоль), либо пара «AccessKey:SecretKey» (старая консоль).
 // Для пары делаем JWT (HS256, iss = AccessKey, срок 30 мин), как в документации Kling.
 const b64u = (b) => btoa(typeof b === 'string' ? b : String.fromCharCode(...new Uint8Array(b))).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -1787,7 +1787,7 @@ export const SUBMIT_TIMEOUT = 3 * 60e3;   // 3 мин без taskId → возв
 const jobPath = (uid, id) => `studio_users/${uid}/jobs/${id}`;
 const pubJob = (j, id) => ({ id, ...(j.kind === 'image' ? { image: j.imageKey ? '/m/' + j.imageKey : null, quality: j.quality, size: j.size, edit: !!j.photos } : {}), kind: j.kind || 'video', audio: j.audioKey ? '/m/' + j.audioKey : null, group: j.group, part: j.part, parts: j.parts, model: j.model, duration: j.duration, ratio: j.ratio, res: j.res || null,
   title: j.title, tpl: j.tpl, status: j.status, show: !!j.show, credits: j.credits, createdAt: j.createdAt, video: j.videoKey ? '/m/' + j.videoKey : null,
-  lastFrame: j.frameKey ? '/m/' + j.frameKey : null, error: j.status === 'failed' ? (j.errorText || 'error') : null,
+  lastFrame: j.frameKey ? '/m/' + j.frameKey : null, error: j.status === 'failed' ? (j.errorText || 'error') : null, ...(j.status === 'failed' && j.errorCode ? { errorCode: j.errorCode } : {}),
   ...(j.costUsd !== undefined ? { costUsd: j.costUsd, tokens: j.tokens } : {}) });
 
 // Довести одну задачу: спросить BytePlus; готово → ролик в R2 + реальная стоимость; ошибка → вернуть кредиты.
@@ -1826,17 +1826,17 @@ export async function advanceJob(env, D, uid, id, doc) {
   const why = `${t.status}: ${err.code || ''} ${err.message || ''}`.trim();
   return refundJob(env, D, uid, id, doc, isRealPersonErr(why) ? REAL_PERSON_RU : why, err);
 }
-async function refundJob(env, D, uid, id, doc, reason, err) {
+async function refundJob(env, D, uid, id, doc, reason, err, errorCode) {
   const j = doc.data;
   const back = j.free ? 0 : Number(j.credits || 0);   // бесплатная задача (админ) ничего не списывала → ничего не возвращаем
-  const w = [upd(jobPath(uid, id), { status: 'failed', errorText: String(reason).slice(0, 300), refunded: back, doneAt: new Date() }, { merge: true, updateTime: doc.updateTime }),
+  const w = [upd(jobPath(uid, id), { status: 'failed', errorText: String(reason).slice(0, 300), ...(errorCode ? { errorCode } : {}), refunded: back, doneAt: new Date() }, { merge: true, updateTime: doc.updateTime }),
     del(`studio_active/${id}`)];
   if (back > 0) w.push(inc(`studio_users/${uid}`, 'credits', j.credits),
     upd(`studio_users/${uid}/history/${id}-refund`, { kind: 'refund', credits: j.credits, job: id, at: new Date() }));
   try { await D.commit(w); } catch (e) { return j; }
-  if (j.kind === 'image') { if (isBalanceError(err)) await notify(env, `OpenAI (GPT Image) отказал из-за баланса или лимита: ${reason}. Пополнить — platform.openai.com → Billing.`); }
+  if (j.kind === 'image') { if (['quota', 'access'].includes(errorCode)) await notify(env, `OpenAI (GPT Image) отказал: ${errorCode === 'quota' ? 'нет денег на счёте или достигнут лимит расходов. Пополнить — platform.openai.com → Billing' : 'нет доступа (ключ, его права или проверка организации). Проверить — platform.openai.com → Settings → Organization и API keys'}. Ответ: ${oaiWhy(err)}`); }
   else if (isBalanceError(err)) await notify(env, `BytePlus отказал из-за баланса: ${reason}`);
-  return { ...j, status: 'failed', errorText: reason };
+  return { ...j, status: 'failed', errorText: reason, ...(errorCode ? { errorCode } : {}) };
 }
 
 // Списать кредиты и создать документы задач атомарно (условие updateTime на документе пользователя).
@@ -1901,8 +1901,30 @@ async function openaiImage(env, { prompt, quality, ratio, images = [], uid }) {
   return { bytes: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), usage: { text: txt, image: img, out: Number(u.output_tokens || 0) },
     costUsd: Math.round((txt * IMG_USD.text + img * IMG_USD.image + Number(u.output_tokens || 0) * IMG_USD.out) * 1e5) / 1e5 };
 }
-const imgErrText = (e) => /moderation|safety|content_policy/i.test(`${e.ark?.code || ''} ${e.message}`) ? 'OpenAI отклонил запрос по своим правилам. Измените текст или фото.'
-  : e.name === 'TimeoutError' ? 'OpenAI не ответил вовремя' : isBalanceError(e.ark) ? 'GPT Image временно недоступна' : 'GPT Image: ' + e.message;
+// Причина отказа одним словом: страница показывает её на языке клиента, подробности OpenAI (организация, ключ) клиенту не отдаём
+export function imgErrCode(e) {
+  const a = e.ark || {}, t = `${a.code || ''} ${a.type || ''} ${a.message || e.message || ''}`;
+  if (/moderation|safety|content_policy/i.test(t)) return 'policy';
+  if (e.name === 'TimeoutError') return 'timeout';
+  if (/insufficient_quota|billing|quota|balance/i.test(t)) return 'quota';
+  if ([401, 403].includes(a.status) || /must be verified|model_not_found/i.test(t)) return 'access';
+  return a.status === 429 ? 'busy' : 'failed';
+}
+const IMG_ERR_RU = { policy: 'OpenAI отклонил запрос по своим правилам. Измените текст или фото.', timeout: 'OpenAI не ответил вовремя', quota: 'GPT Image временно недоступна', access: 'GPT Image временно недоступна',
+  busy: 'GPT Image перегружена, попробуйте через минуту', failed: 'GPT Image не смогла создать картинку' };
+const oaiWhy = (a) => [a?.status, a?.code, a?.type].filter(Boolean).join(' ').replace(/[^\w .-]/g, '').slice(0, 120) || 'нет кода';
+// Последний ответ OpenAI: только статус и коды — видно на /health
+const oaiLog = (D, what, why) => D.commit([upd('studio_meta/openai-last', { what, why, at: new Date() })]).catch(() => {});
+// Проба доступа: одна самая дешёвая картинка (low, ≈ $0,01) на каждое новое значение IMG_PROBE; ученикам не видна
+export async function imgProbeTick(env, D) {
+  const n = String(env.IMG_PROBE || '0'); if (n === '0' || !env.OPENAI_API_KEY || (await D.get('studio_meta/openai-probe'))?.data.n === n) return;
+  await D.commit([upd('studio_meta/openai-probe', { n, at: new Date() })]);
+  try {
+    const j = await pjson(await fetch(`${OPENAI}/images/generations`, { method: 'POST', headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(IMG_TIMEOUT),
+      body: JSON.stringify({ model: IMG_MODEL, prompt: 'A simple yellow star on a dark blue background', size: '1024x1024', quality: 'low', n: 1, output_format: 'jpeg' }) }), 'openai');
+    await oaiLog(D, 'probe' + n, j.data?.[0]?.b64_json ? 'ok out=' + Number(j.usage?.output_tokens || 0) : 'empty');
+  } catch (e) { console.log('imgprobe', e.message); await oaiLog(D, 'probe' + n, imgErrCode(e) + ': ' + oaiWhy(e.ark)); }
+}
 // Одна картинка: OpenAI → R2 → готово; любая ошибка → кредиты назад. Если cron уже вернул кредиты по таймауту — картинку не отдаём.
 async function runImage(env, D, uid, id, a) {
   try {
@@ -1916,7 +1938,8 @@ async function runImage(env, D, uid, id, a) {
   } catch (e) {
     console.log('image', id, e.message);
     const d = await D.get(jobPath(uid, id)); if (!d || !ACTIVE.includes(d.data.status)) return d?.data || { status: 'failed' };
-    return refundJob(env, D, uid, id, d, imgErrText(e), e.ark);
+    const code = imgErrCode(e); await oaiLog(D, 'image', code + ': ' + oaiWhy(e.ark));
+    return refundJob(env, D, uid, id, d, IMG_ERR_RU[code], e.ark, code);
   }
 }
 // Safari рвёт запрос после 60 сек тишины, а «Высокое» может рисоваться дольше → раз в 10 сек шлём пробел, в конце JSON (пробелы перед ним разрешены)
@@ -3490,6 +3513,7 @@ export default {
     try { await voiceSamplesTick(env, D); } catch (e) { console.log('samples', e.message); }
     try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
+    try { await imgProbeTick(env, D); } catch (e) { console.log('imgprobe', e.message); }
     try { await bgGenTick(env, D); } catch (e) { console.log('bggen', e.message); }
     try { await realKlingTick(env, D, '__REAL_FACE' in env ? env.__REAL_FACE : REAL_FACE); } catch (e) { console.log('realkling', e.message); }
     try { await klingE2ETick(env, D, this); } catch (e) { console.log('klinge2e', e.message); }
@@ -3611,7 +3635,7 @@ export default {
       let k45 = null, mu = null, mu2 = null; try { k45 = (await (await getDb()).get(K45DOC))?.data; mu = (await (await getDb()).get(MUSEDOC))?.data; mu2 = (await (await getDb()).get(MUSE2DOC))?.data; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45, mu, mu2), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), ddfLink: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ddflink-last'))?.data; return x ? x.step + (x.code ? ' ' + x.code : '') + ' ' + String(x.at).slice(11, 19) + (x.ms ? ' ' + Object.entries(x.ms).map(([k, v]) => k + '=' + v).join(' ') : '') : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', bg: env.BG_GEN === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/bggen'))?.data; return x ? Object.entries(x.cases || {}).map(([k, c]) => k + ':' + c.status + (c.error ? ' ' + c.error.slice(0, 120) : '')).join(' | ') : 'wait'; } catch (e) { return '?'; } })() : undefined, danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), ddfLink: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ddflink-last'))?.data; return x ? x.step + (x.code ? ' ' + x.code : '') + ' ' + String(x.at).slice(11, 19) + (x.ms ? ' ' + Object.entries(x.ms).map(([k, v]) => k + '=' + v).join(' ') : '') : null; } catch (e) { return '?'; } })(), openai: await (async () => { try { const x = (await (await getDb()).get('studio_meta/openai-last'))?.data; return x ? x.what + ' ' + x.why + ' ' + String(x.at).slice(0, 19) : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', bg: env.BG_GEN === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/bggen'))?.data; return x ? Object.entries(x.cases || {}).map(([k, c]) => k + ':' + c.status + (c.error ? ' ' + c.error.slice(0, 120) : '')).join(' | ') : 'wait'; } catch (e) { return '?'; } })() : undefined, danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
     // покупка курса: картинка QR MBank открыта (её показывают покупателю до входа), остальное — только с сайта
     if (req.method === 'GET' && path === '/course/qr') {
