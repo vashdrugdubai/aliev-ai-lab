@@ -21,7 +21,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
 <script src="/js/tapplay.js?v=2" defer></script>
 <script src="/free/free.js?v=7"></script>
 <script src="/free/free-kabinet.js?v=9"></script>
-<script src="partner-links.js"></script>
+<script src="partner-links.js?v=2"></script>
 <script src="js/qrcode.js"></script>
 <script src="cert/cert.js?v=1"></script>
 <script type="module">
@@ -2113,7 +2113,7 @@ try{if(localStorage.getItem('kabIn')==='1'||/[?&]ddf=1/.test(location.search))do
       const plain = raw.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
       const pl = window.partnerLink ? window.partnerLink(plain) : { href: plain, partner: false };
       const href = escapeHtml(pl.href);
-      const note = pl.partner ? ` <small style="font-size:10px;color:#8b98a5;opacity:.85">(${window.partnerNote('ru')})</small>` : '';
+      const note = pl.partner ? ` <small style="font-size:10px;color:#8b98a5;opacity:.85">(${window.partnerNote(window.kabLang ? window.kabLang() : 'ru')})</small>` : '';
       return `<a href="${href}" target="_blank" rel="noopener${pl.partner ? ' sponsored nofollow' : ''}" style="color:#4ecdc4">${url}</a>${note}${trail}`;
     });
   }

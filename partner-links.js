@@ -17,6 +17,10 @@
    тогда и ссылки на внутренние страницы сервиса
    (elevenlabs.io/app/sound-effects и т. п.) станут партнёрскими.
    Без param партнёрской становится только ссылка на главную сервиса.
+
+   all: true — для ссылок Impact (Kling, PixVerse, Hailuo, Mythex), где «хвоста» нет:
+   любая страница сервиса (kling.ai/app и т. п.) откроется по ref.
+   Справка и блог (INFO ниже) остаются обычными ссылками.
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
   const PARTNER_LINKS = {
@@ -29,9 +33,18 @@
     higgsfield: { name: 'Higgsfield', ref: 'https://higgsfield.ai?fpr=aibek-4c83c2', param: 'fpr=aibek-4c83c2',
       domains: ['higgsfield.ai'],
       где: 'higgsfield.ai/affiliate, до 25% до 12 мес.' },
-    kling:      { name: 'Kling AI', ref: '', param: '',
+    kling:      { name: 'Kling AI', ref: 'https://klingaiaffiliate.pxf.io/qWJGxY', param: '', all: true,
       domains: ['klingai.com', 'kling.ai'],
-      где: 'заявка в Impact на проверке (14.12) — вписать после одобрения' },
+      где: 'Impact, одобрена 23.12.2026' },
+    pixverse:   { name: 'PixVerse', ref: 'https://motivaiprivatelimited.sjv.io/X4Wydg', param: '', all: true,
+      domains: ['pixverse.ai'],
+      где: 'Impact, с 23.12.2026' },
+    hailuo:     { name: 'Hailuo AI', ref: 'https://hailuoai.pxf.io/zzRa7M', param: '', all: true,
+      domains: ['hailuoai.video', 'hailuoai.com', 'hailuo.ai'],
+      где: 'Impact, с 23.12.2026' },
+    mythex:     { name: 'Mythex', ref: 'https://mythex.sjv.io/5k6zJ2', param: '', all: true,
+      domains: ['mythex.ai'],
+      где: 'Impact, с 23.12.2026; бонус-урок «Создаём сайт с AI»' },
     capcut:     { name: 'CapCut', ref: '', param: '',
       domains: ['capcut.com'],               // кроме dreamina.capcut.com — он ниже
       где: 'capcut.com/partners/affiliate-program (Impact), только клиенты США/UK/DE/FR' },
@@ -52,6 +65,7 @@
       где: 'партнёрки нет (Suno Spark — платные посты по отбору)' },
   };
 
+  const INFO = /^\/(?:[a-z]{2}\/)?(blog|docs?|document-api|dev|help|support|terms|privacy|legal)(\/|$)/i;
   const NOTE = { ru: 'партнёрская ссылка', ky: 'өнөктөш шилтеме', en: 'partner link' };
 
   function hostOf(u) {
@@ -72,11 +86,12 @@
 
   /** Вернёт { href, partner } — партнёрский адрес, если он вписан, иначе исходный. */
   function partnerLink(url) {
+    for (const k in PARTNER_LINKS) if (PARTNER_LINKS[k].ref && url.replace(/\/$/, '') === PARTNER_LINKS[k].ref) return { href: url, partner: true };   // в тексте урока уже стоит сама реферальная ссылка
     const s = findService(url);
     if (!s || !s.ref) return { href: url, partner: false };
     let path = '';
     try { const u = new URL(/^https?:\/\//i.test(url) ? url : 'https://' + url); path = u.pathname + u.search + u.hash; } catch (e) {}
-    if (path === '' || path === '/') return { href: s.ref, partner: true };
+    if (path === '' || path === '/' || (s.all && !INFO.test(path))) return { href: s.ref, partner: true };
     if (s.param) {
       const sep = url.includes('?') ? '&' : '?';
       const [base, hash] = url.split('#');
