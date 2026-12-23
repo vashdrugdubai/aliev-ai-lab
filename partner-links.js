@@ -18,7 +18,7 @@
    (elevenlabs.io/app/sound-effects и т. п.) станут партнёрскими.
    Без param партнёрской становится только ссылка на главную сервиса.
 
-   all: true — для ссылок Impact (Kling, PixVerse, Hailuo, Mythex), где «хвоста» нет:
+   all: true — для ссылок Impact (Kling, PixVerse, Vidu и др.), где «хвоста» нет:
    любая страница сервиса (kling.ai/app и т. п.) откроется по ref.
    Справка и блог (INFO ниже) остаются обычными ссылками.
    ═══════════════════════════════════════════════════════════════════ */
@@ -41,6 +41,18 @@
       где: 'Impact, с 23.12.2026' },
     hailuo:     { name: 'Hailuo AI', ref: 'https://hailuoai.pxf.io/zzRa7M', param: '', all: true,
       domains: ['hailuoai.video', 'hailuoai.com', 'hailuo.ai'],
+      где: 'Impact, с 23.12.2026' },
+    vidu:       { name: 'Vidu', ref: 'https://vidu.pxf.io/4abByn', param: '', all: true,
+      domains: ['vidu.com'],
+      где: 'Impact, с 23.12.2026' },
+    oiioii:     { name: 'OiiOii', ref: 'https://oiioii.sjv.io/X4b5GX', param: '', all: true,
+      domains: ['oiioii.ai', 'oiioii.tv'],
+      где: 'Impact, с 23.12.2026' },
+    domoai:     { name: 'DomoAI', ref: 'https://domoaipteltd.pxf.io/0GWByR', param: '', all: true,
+      domains: ['domoai.app'],
+      где: 'Impact, с 23.12.2026' },
+    tapnow:     { name: 'TapNow', ref: 'https://tapnowai.pxf.io/en9xgO', param: '', all: true,
+      domains: ['tapnow.ai', 'tapnow.media', 'tapnow.tv'],
       где: 'Impact, с 23.12.2026' },
     mythex:     { name: 'Mythex', ref: 'https://mythex.sjv.io/5k6zJ2', param: '', all: true,
       domains: ['mythex.ai'],
