@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-22.146';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-23.147';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -76,7 +76,7 @@ const XI = 'https://api.elevenlabs.io';
 export const CATALOG = {
   flash25:  { prov: 'ark', fam: '25', id: 'dreamina-seedance-2-5-flash-261115', name: 'Seedance 2.5 Flash', mk: 1.4, rates: { '480p': 0.0673, '720p': 0.1512 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'faces' },
   draft25:  { prov: 'ark', fam: '25', id: 'dreamina-seedance-2-5-260628', name: 'Seedance 2.5 Draft 480p', mk: 1.4, rates: { '480p': 0.1028 }, def: '480p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'faces', draft: true },
-  seed25:   { prov: 'ark', fam: '25', id: 'dreamina-seedance-2-5-260628', name: 'Seedance 2.5', mk: 1.4, rates: { '480p': 0.1028, '720p': 0.2312, '1080p': 0.5686, '4k': 2.274 }, est: { '4k': true }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'faces' },
+  seed25:   { prov: 'ark', fam: '25', id: 'dreamina-seedance-2-5-260628', name: 'Seedance 2.5', mk: 1.4, mkBy: { '4k': 1.5 }, rates: { '480p': 0.1028, '720p': 0.2312, '1080p': 0.5686, '4k': 0.914 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 30, audio: true, lips: true, ref: 'faces' },
   mini:     { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-mini-260615', name: 'Seedance 2.0 Mini', mk: 1.5, rates: { '480p': 0.04, '720p': 0.076 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   fast2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-fast-260128', name: 'Seedance 2.0 Fast', mk: 1.5, rates: { '480p': 0.06, '720p': 0.12 }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
   seed2:    { prov: 'ark', fam: '20', id: 'dreamina-seedance-2-0-260128', name: 'Seedance 2.0', mk: 1.4, rates: { '480p': 0.07, '720p': 0.152, '1080p': 0.37, '4k': 0.78 }, cap: { '720p': { 10: 199 } }, def: '720p', ratios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'], dmin: 4, dmax: 15, audio: true, lips: true, ref: 'faces' },
@@ -114,7 +114,7 @@ export const XI_USD_PER_CHAR = 0.00008;  // $0.08 / 1000 символов (eleve
 export const XI_MODEL = 'eleven_v4';
 const round9 = (v) => Math.ceil((v - 9) / 10) * 10 + 9;
 export function videoPrice(m, sec, student, res, ratio, audio, parts = 1) {   // parts > 1: итог шаблона округляем целиком до …9 (решение автора 14.12)
-  const M = CATALOG[m]; const mk = student ? STUDENT_MK : M.mk;
+  const M = CATALOG[m]; const mk = student ? STUDENT_MK : M.mkBy?.[resOf(m, res || M.def)] ?? M.mk;   // mkBy — своя наценка для качества (2.5 4K ×1,5, решение автора 23.12)
   const v = round9((rateOf(m, res || M.def, ratio || M.ratios[0], audio) * sec + FIX) * parts * USD_RATE * mk);
   return parts > 1 ? v : Math.min(v, M.cap?.[resOf(m, res || M.def)]?.[sec] ?? v);   // ручная цена автора (2.0 10 сек = 199)
 }

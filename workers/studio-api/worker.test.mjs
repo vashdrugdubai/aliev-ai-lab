@@ -333,6 +333,13 @@ await t('Hailuo без фото → 400 needs_photo; LTX текст→видео
   await W.scheduled({}, env, {}); eq(cr('u1'), 2000);
 });
 
+await t('23.12 Seedance 2.5 4K: 0,914 $/с по прайсу BytePlus, клиент ×1,5, ученик ×1,3; остальные качества 2.5 без изменений', () => {
+  const p = (res, st, r = '9:16') => [5, 10, 15].map((s) => mod.videoPrice('seed25', s, st, res, r));
+  eq(p('4k'), [619, 1219, 1819]); eq(p('4k', true), [539, 1059, 1579]); eq(p('4k', false, '16:9'), [619, 1219, 1819]);
+  eq(p('720p'), [159, 299, 439]); eq(p('1080p'), [369, 719, 1059]);
+  eq(Math.round(mod.tokensUsd('seed25', 972000, '4k') * 100) / 100, 4.57);
+});
+
 await t('каталог моделей на странице студии совпадает с сервером', async () => {
   const fs = await import('node:fs'); const cut = (x) => x.slice(x.indexOf('//CATALOG-START'), x.indexOf('//CATALOG-END')).replace('export const', 'const');
   const a = cut(fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8')), b = cut(fs.readFileSync(new URL('../../studio/index.html', import.meta.url), 'utf8'));
