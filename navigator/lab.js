@@ -49,18 +49,18 @@ const T = [
 ];
 const COURSE = new Set(['ChatGPT', 'Claude', 'Dreamina', 'ElevenLabs', 'CapCut']);
 const OWN = new Set(['ALIEV Studio']);   // наша студия — пометка «Наш» и кнопка «Открыть студию»
-// карточки: порядок и ряд как на макете, [картинка, ряд, фильтры, короткая подпись]
+// карточки: сначала студия и сервисы с реферальной ссылкой (partner-links.js), [картинка, ряд, фильтры, короткая подпись]
 const CARD = {
  'ALIEV Studio': ['studio', 1, 'video anim voice', L3('Генерация видео, озвучка и готовые сцены', 'Видео жаратуу, үн коштоо жана даяр сахналар', 'Video generation, voices and ready scenes')],
- 'Dreamina': ['dreamina', 1, 'img video anim', L3('Картинки и видео (Seedance 2.5)', 'Сүрөт жана видео (Seedance 2.5)', 'Images and video (Seedance 2.5)')],
- 'Midjourney': ['midjourney', 1, 'img', L3('Арт и иллюстрации', 'Арт жана иллюстрациялар', 'Art and illustration')],
+ 'Higgsfield': ['higgsfield', 1, 'video', L3('Кинематографичная камера и эффекты', 'Кинематографиялык камера жана эффекттер', 'Cinematic camera and effects')],
+ 'ElevenLabs': ['elevenlabs', 1, 'voice', L3('Реалистичный голос', 'Реалдуу үн', 'Realistic voice')],
  'Kling AI': ['kling', 1, 'video anim', L3('Реалистичное видео', 'Реалдуу видео', 'Realistic video')],
+ 'Dreamina': ['dreamina', 2, 'img video anim', L3('Картинки и видео (Seedance 2.5)', 'Сүрөт жана видео (Seedance 2.5)', 'Images and video (Seedance 2.5)')],
  'Claude': ['claude', 2, 'other', L3('Анализ, тексты, сценарии', 'Анализ, текст, сценарий', 'Analysis, texts, scripts')],
  'ChatGPT': ['chatgpt', 2, 'img other', L3('Идеи, тексты, сценарии', 'Идея, текст, сценарий', 'Ideas, texts, scripts')],
- 'ElevenLabs': ['elevenlabs', 2, 'voice', L3('Реалистичный голос', 'Реалдуу үн', 'Realistic voice')],
  'HeyGen': ['heygen', 2, 'voice anim video', L3('AI-аватары и дикторы', 'AI-аватарлар жана дикторлор', 'AI avatars and presenters')],
  'CapCut': ['capcut', 2, 'edit', L3('Монтаж, эффекты, готовые шаблоны', 'Монтаж, эффекттер, даяр шаблондор', 'Editing, effects, ready templates')],
- 'Higgsfield': ['higgsfield', 3, 'video', L3('Кинематографичная камера и эффекты', 'Кинематографиялык камера жана эффекттер', 'Cinematic camera and effects')],
+ 'Midjourney': ['midjourney', 3, 'img', L3('Арт и иллюстрации', 'Арт жана иллюстрациялар', 'Art and illustration')],
  'Suno': ['suno', 3, 'other', L3('Музыка и песни', 'Музыка жана ырлар', 'Music and songs')]
 };
 const ORDER = [...Object.keys(CARD), ...T.map(s => s[0]).filter(n => !CARD[n])];   // новый инструмент в T появится в сетке, даже если его забыли описать в CARD
