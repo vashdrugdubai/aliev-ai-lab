@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Как оживить фото нейросетью: шаги и готовые промпты</title>
+<meta name="description" content="Как оживить старое фото: подготовить снимок, выбрать движение и сохранить лицо. Пять готовых промптов, частые ошибки, цена и правила согласия.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://alievai.com/blog/kak-ozhivit-foto-neyrosetyu">
+<meta property="og:type" content="article"><meta property="og:site_name" content="ALIEV AI LAB"><meta property="og:locale" content="ru_RU"><meta property="og:url" content="https://alievai.com/blog/kak-ozhivit-foto-neyrosetyu">
+<meta property="og:title" content="Как оживить фото нейросетью: шаги и готовые промпты"><meta property="og:description" content="Как оживить старое фото: подготовить снимок, выбрать движение и сохранить лицо. Пять готовых промптов, частые ошибки, цена и правила согласия."><meta property="og:image" content="https://alievai.com/blog/media/og-foto.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/og/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/og/icon-180.png">
+<link rel="preload" href="/fonts/nunito-sans-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/nunito.css?v=1">
+<style>@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;background:#fff;color:#171513;font-family:'Nunito Sans','Avenir Next',-apple-system,BlinkMacSystemFont,sans-serif;font-size:18px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:#8a6528;text-underline-offset:3px}img,video{display:block;max-width:100%;height:auto}
+nav.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 20px;background:rgba(255,255,255,.94);border-bottom:1px solid rgba(44,40,36,.1)}
+.brand{font-weight:800;color:#171513;text-decoration:none;margin-right:auto}.pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:14px;border:1px solid rgba(44,40,36,.18);color:#171513;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:14px;background:linear-gradient(100deg,#8a6528,#b98a3a);color:#fff;font-weight:700;text-decoration:none}
+nav .btn{min-height:44px;padding:0 18px;font-size:15px}
+main{max-width:760px;margin:0 auto;padding:28px 20px 64px}.crumb{font-size:15px;color:#6f6f6f}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.02em;margin:14px 0 16px;text-wrap:balance}h2{font-size:clamp(24px,3.4vw,31px);line-height:1.2;letter-spacing:-.01em;margin:52px 0 14px;text-wrap:balance;scroll-margin-top:84px}h3{font-size:19px;margin:26px 0 6px}
+.lead{font-size:20px;color:#3b3835}.by{display:flex;align-items:center;gap:12px;margin:22px 0 26px;font-size:15px;color:#505050}.by img{width:48px;height:48px;border-radius:50%;object-fit:cover}.by b{color:#171513}
+.box{background:#f7f3ec;border-radius:18px;padding:20px 22px;margin:26px 0}.box p:last-child,.box ul:last-child{margin-bottom:0}.box :first-child{margin-top:0}
+.toc ol{margin:6px 0 0;padding-left:22px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f2;border-radius:14px;padding:18px 20px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:16px 0}
+.vids{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:22px 0}figure{margin:0}.vids.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.solo{max-width:340px;margin:24px auto}.wide{margin:24px 0}figure video,figure img{width:100%;border-radius:16px;background:#f3f3f2}figcaption{font-size:15px;color:#505050;margin-top:8px;line-height:1.45}
+.tw{overflow-x:auto;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid rgba(44,40,36,.12)}th{font-weight:700}tbody th{width:27%}td{font-variant-numeric:tabular-nums}
+.cta{background:#171513;color:#fff;border-radius:22px;padding:28px 26px;margin:48px 0}.cta h2{margin:0 0 8px;color:#fff}.cta p{margin:0 0 18px;color:#d9d5cf}.cta .more{display:block;margin-top:14px;color:#ebcfa5}
+.src{font-size:15px;color:#505050}footer{border-top:1px solid rgba(44,40,36,.1);padding:24px 20px;text-align:center;font-size:15px;color:#6f6f6f}footer a{margin:0 8px;display:inline-block}
+.list{display:grid;gap:22px;margin-top:28px}.card{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:center;text-decoration:none;color:inherit}.card img{border-radius:16px;aspect-ratio:1200/630;object-fit:cover}.card b{font-size:21px;line-height:1.25;display:block}.card span{color:#505050;font-size:16px}
+@media(max-width:600px){body{font-size:17px}nav.top .pill{display:none}.card{grid-template-columns:1fr}.box,.cta{padding:20px 18px}.cta .btn{width:100%}}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","@id":"https://alievai.com/blog/kak-ozhivit-foto-neyrosetyu#article","headline":"Как оживить фото нейросетью: пошагово, с готовыми промптами","description":"Как оживить старое фото: подготовить снимок, выбрать движение и сохранить лицо. Пять готовых промптов, частые ошибки, цена и правила согласия.","image":"https://alievai.com/blog/media/og-foto.jpg","datePublished":"2026-12-23","dateModified":"2026-12-23","inLanguage":"ru","mainEntityOfPage":"https://alievai.com/blog/kak-ozhivit-foto-neyrosetyu","author":{"@type":"Person","@id":"https://alievai.com/#aibek","name":"Айбек Алиев","url":"https://alievai.com/#author"},"publisher":{"@type":"Organization","@id":"https://alievai.com/#org","name":"ALIEV AI LAB","url":"https://alievai.com/","logo":{"@type":"ImageObject","url":"https://alievai.com/og/icon-180.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Главная","item":"https://alievai.com/"},{"@type":"ListItem","position":2,"name":"Статьи","item":"https://alievai.com/blog/"},{"@type":"ListItem","position":3,"name":"Как оживить фото нейросетью: пошагово, с готовыми промптами"}]}]}</script>
+</head>
+<body>
+<nav class="top"><a class="brand" href="/">ALIEV AI</a><a class="pill" href="/studio/">Студия</a><a class="btn" href="/kurs#free-lesson" data-free-lesson data-ev="cta_blog">Первый урок бесплатно</a></nav>
+<main>
+<div class="crumb"><a href="/">Главная</a> / <a href="/blog/">Статьи</a></div>
+<h1>Как оживить фото нейросетью: пошагово, с&nbsp;готовыми промптами</h1>
+<p class="lead">Улыбка, вдох, лёгкий поворот головы: этого хватает, чтобы снимок ожил. Показываю, как подготовить фото и не потерять сходство.</p>
+<div class="by"><img src="/media/avtor.webp?v=1" width="48" height="48" alt="Айбек Алиев"><div><b><a href="/#author" style="color:inherit">Айбек Алиев</a></b>, автор курса ALIEV AI LAB<br><time datetime="2026-12-23">23 декабря 2026</time></div></div>
+<figure class="wide"><video data-v="/previews/ar/ozhivshaya.mp4" poster="/blog/media/kartina.webp" width="960" height="540" muted loop playsinline preload="none" aria-label="«Ожившая картина», 15 секунд: нарисованные коты сходят с холста, а художница попадает внутрь."></video><figcaption>«Ожившая картина», 15 секунд: нарисованные коты сходят с холста, а художница попадает внутрь.</figcaption></figure>
+<div class="box"><p><b>Коротко.</b> Переснимите фото ровно и без бликов, обрежьте лишнее, загрузите в генератор видео и попросите одно маленькое движение: улыбку, вдох, лёгкий поворот головы. Начните с 5 секунд. Чем скромнее движение, тем больше человек похож на себя.</p></div>
+<nav class="box toc" aria-label="Содержание"><b>В статье</b><ol><li><a href="#chto-umeet">Что умеет нейросеть, а что нет</a></li><li><a href="#kakoe-foto">Какое фото подойдёт</a></li><li><a href="#staroe-foto">Старое фото: сначала восстановить, потом оживить</a></li><li><a href="#po-shagam">Как оживить фото по шагам</a></li><li><a href="#primer">Пример: моё селфи до и после</a></li><li><a href="#opisaniya">Пять готовых описаний движения</a></li><li><a href="#lico">Почему лицо «плывёт»</a></li><li><a href="#soglasie">Согласие и детские фото</a></li><li><a href="#cena">Сколько стоит и сколько ждать</a></li><li><a href="#voprosy">Частые вопросы</a></li></ol></nav>
+<h2 id="chto-umeet">Что умеет нейросеть, а что нет</h2>
+<p>Нейросеть берёт снимок как первый кадр и дорисовывает продолжение. Хорошо выходят простые вещи: человек моргает, улыбается, чуть поворачивает голову, ветер шевелит волосы.</p>
+<p>Настоящих движений человека она не знает. Улыбка в ролике придумана, а не восстановлена. Поэтому показывайте такое видео как открытку или память, а не как архивную запись.</p>
+<h2 id="kakoe-foto">Какое фото подойдёт</h2>
+<ul><li>Лицо крупное, резкое и видно целиком: без рук, очков с бликами и тени на глазах.</li><li>В кадре один или два человека. В толпе лица на заднем плане ломаются первыми.</li><li>Человек смотрит в камеру или немного в сторону. С полного профиля повернуть голову сложнее.</li><li>Формат кадра совпадает с будущим роликом: вертикальный для Reels, горизонтальный для YouTube.</li></ul>
+<h2 id="staroe-foto">Старое фото: сначала восстановить, потом оживить</h2>
+<p>Все царапины и блики нейросеть примет за часть картинки, и они поплывут вместе с лицом. Поэтому сначала приведите снимок в порядок.</p>
+<ol><li><b>Переснимите.</b> Положите фото у окна, выключите вспышку, держите телефон строго сверху. Если пластик альбома бликует, выньте снимок.</li><li><b>Поверните и обрежьте.</b> Уберите край альбома, стол и случайных людей.</li><li><b>Почистите.</b> Попросите ChatGPT или другой редактор убрать дефекты, но не трогать лица:</li></ol>
+<pre>Восстанови старую фотографию.
+Убери царапины, пятна и блики, выровняй цвет.
+Не меняй черты лица, возраст, причёску и одежду.
+Ничего не добавляй и не улучшай кожу.</pre>
+<p>Сравните результат с оригиналом. Если лицо стало чужим, возьмите исходный снимок и ограничьтесь обрезкой и цветом.</p>
+<h2 id="po-shagam">Как оживить фото по шагам</h2>
+<ol><li>Откройте генератор, который принимает фото как первый кадр. В <a href="/studio/">нашей студии</a> для снимков реальных людей подходит Kling 3.0.</li><li>Загрузите подготовленный снимок и подтвердите согласие человека на фото.</li><li>Выберите 5 секунд и качество 720p: для пробы этого хватит.</li><li>Опишите одно движение и попросите камеру не двигаться.</li><li>Посмотрите на лицо в начале и в конце ролика. Если сходство ушло, сделайте движение меньше и повторите.</li></ol>
+<h2 id="primer">Пример: моё селфи до и после</h2>
+<div class="vids two"><figure><img src="/blog/media/do-selfie.webp" width="720" height="720" loading="lazy" alt="Селфи автора в машине до оживления"><figcaption><b>До.</b> Обычное селфи. Я обрезал его в квадрат, логотип на рубашке остался за кадром.</figcaption></figure><figure><video data-v="/blog/media/posle-selfie.mp4" poster="/blog/media/do-selfie.webp" width="720" height="720" muted loop playsinline preload="none" aria-label="После. Kling 3.0, 3 секунды, первая попытка."></video><figcaption><b>После.</b> Kling 3.0, 3 секунды, первая попытка.</figcaption></figure></div>
+<p>Вот что я попросил:</p>
+<pre>Мужчина спокойно дышит, один раз моргает, улыбка
+становится чуть теплее. Он совсем немного поворачивает
+голову к камере. Движение маленькое и медленное.
+Лицо, волосы, одежда и салон машины не меняются.
+Камера неподвижна.</pre>
+<p>Лицо осталось моим, фон не поплыл. Есть и промах: в начале рот приоткрывается, хотя я об этом не просил. Во второй попытке я добавил бы «губы сомкнуты».</p>
+<h2 id="opisaniya">Пять готовых описаний движения</h2>
+<p>Скопируйте одно и подставьте своё.</p>
+<h3>Улыбка</h3><pre>Человек спокойно дышит, моргает и мягко улыбается.
+Камера неподвижна. Черты лица не меняются.</pre>
+<h3>Лёгкий поворот головы</h3><pre>Человек медленно и совсем немного поворачивает голову
+к камере, моргает. Плечи и фон неподвижны.</pre>
+<h3>Двое рядом</h3><pre>Двое на фото переглядываются и улыбаются.
+Движения маленькие и медленные. Камера неподвижна.
+Лица, одежда и фон не меняются.</pre>
+<h3>Портрет на улице</h3><pre>Лёгкий ветер шевелит волосы и воротник.
+Человек моргает и смотрит в камеру. Лицо не меняется.</pre>
+<h3>Движется только камера</h3><pre>Камера очень медленно приближается к лицу.
+Человек почти неподвижен, только дышит и моргает.</pre>
+<h2 id="lico">Почему лицо «плывёт»</h2>
+<ul><li><b>Движение слишком большое.</b> При сильном повороте нейросеть выдумывает ту сторону лица, которой нет на снимке.</li><li><b>Лицо мелкое или размытое.</b> Обрежьте кадр ближе.</li><li><b>В кадре много людей.</b> Оставьте одного или двух.</li><li><b>Ролик слишком длинный.</b> Чем дальше от первого кадра, тем слабее сходство. Остановитесь на 5 секундах.</li></ul>
+<h2 id="soglasie">Согласие и детские фото</h2>
+<p>Оживлять можно своё фото или снимок человека, который разрешил это сделать. Если собираетесь публиковать ролик, спросите об этом отдельно: показать дома и выложить в Instagram не одно и то же.</p>
+<p>Если человека уже нет, посоветуйтесь с близкими. Кому-то такой ролик дорог, а кому-то больно его смотреть.</p>
+<p>С детскими и подростковыми снимками будьте особенно осторожны, даже если фото старое и вы на нём сами рядом с друзьями. Лучше сделать по такому снимку нарисованных героев: как это сделать, рассказываю в статье <a href="/blog/kak-sdelat-multik-neyrosetyu">«Как сделать мультик нейросетью»</a>.</p>
+<h2 id="cena">Сколько стоит и сколько ждать</h2>
+<p>Цена ролика 720p со звуком в <a href="/studio/">нашей студии</a> на 23 декабря 2026 года. Один кредит равен одному сому, подписки нет.</p>
+<div class="tw"><table><thead><tr><th>Модель</th><th>5 секунд</th><th>10 секунд</th><th>15 секунд</th></tr></thead><tbody><tr><th>Kling 3.0</th><td>79</td><td>139</td><td>189</td></tr></tbody></table></div>
+<p>Ролик обычно готов через несколько минут. Заложите две-три попытки: удачная улыбка не всегда выходит сразу. Чем Kling отличается от соседей, разобрал в статье <a href="/blog/kling-ili-seedance">«Kling или Seedance»</a>.</p>
+<h2 id="voprosy">Частые вопросы</h2>
+<h3>Можно ли оживить чёрно-белое фото?</h3><p>Да. Раскрашивать его не обязательно: чёрно-белый ролик часто выглядит честнее.</p>
+<h3>Можно ли сделать это с телефона?</h3><p>Да. Переснять, обрезать и загрузить фото можно прямо с телефона, студия открывается в браузере.</p>
+<h3>Почему генератор не принимает моё фото?</h3><p>Некоторые модели отклоняют снимки реальных людей, например Seedance в нашей студии. Возьмите Kling или сделайте из фото нарисованного героя.</p>
+<h3>Можно ли, чтобы человек на фото заговорил?</h3><p>Технически да, но чужие слова в устах реального человека легко вводят в заблуждение. Делайте так только со своим фото или с прямого согласия и подписывайте, что это нейросеть.</p>
+<aside class="cta"><h2>Научитесь оживлять кадры вместе со мной</h2><p>Урок 1 откроется сразу после регистрации. Платить не нужно.</p><a class="btn" href="/kurs#free-lesson" data-free-lesson data-ev="cta_blog">Первый урок бесплатно</a><a class="more" href="/#plans">Тарифы курса: от 4 999 сом</a></aside>
+</main>
+<footer><a href="/">Главная</a><a href="/blog/">Статьи</a><a href="/kurs">Курс</a><a href="/oferta">Оферта</a><a href="/privacy">Конфиденциальность</a><div style="margin-top:8px">© 2026 ALIEV AI Lab</div></footer>
+<script>/* ролики играют без звука только на экране; по нажатию — пауза или пуск */(function(){var v=document.querySelectorAll('video[data-v]'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;var o=new IntersectionObserver(function(e){e.forEach(function(x){var t=x.target;if(!x.isIntersecting){t.pause();return}if(calm||t.dataset.off)return;if(!t.src)t.src=t.dataset.v;var p=t.play();if(p&&p.catch)p.catch(function(){})})},{threshold:.4});v.forEach(function(t){o.observe(t);t.onclick=function(){if(!t.src)t.src=t.dataset.v;if(t.paused){delete t.dataset.off;t.play()}else{t.dataset.off=1;t.pause()}}})})()</script>
+<script src="/js/site-config.js"></script><script src="/js/analytics.js"></script><script src="/guard.js?v=3"></script><script src="/free/free.js?v=7"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script>
+</body>
+</html>
