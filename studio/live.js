@@ -22,7 +22,7 @@
     if (!r.ok) { const e = new Error(j.error || 'http ' + r.status); e.status = r.status; e.data = j; throw e; }
     return j;
   }
-  LIVE.api = api;
+  LIVE.api = api; LIVE.abs = abs;
 
   /* 18.12: студия сразу показывает последний сохранённый баланс (st_bal), ещё до ответа сервера. Пока сервер не ответил (LIVE.on = false),
      «Создать» и «Я оплатил(а)» НЕ уходят в прототип (он «списывал» только в браузере и показывал ненастоящий ролик) — ждём сервер.
@@ -58,7 +58,8 @@
   async function boot() {
     if (LIVE.on || !window.getIdToken) return;
     try {
-      LIVE.me = (LIVE.meP && await LIVE.meP) || await api('/me'); LIVE.meP = null;   // 18.12: ответ /me уже получен при входе — второй раз не ждём STU_MK = LIVE.me.student ? LIVE.me.markup : null; setLiveModels(LIVE.me.models); Object.entries(LIVE.me.tplModel || {}).forEach(([id, m]) => { const X = TEMPLATES.find((z) => z.id === id); if (X) X.rec = m; });   // мультяшные шаблоны → Kling 3.0 Omni (когда на сервере есть ключ)
+      LIVE.me = (LIVE.meP && await LIVE.meP) || await api('/me'); LIVE.meP = null;   // 18.12: ответ /me уже получен при входе — второй раз не ждём
+      STU_MK = LIVE.me.student ? LIVE.me.markup : null; setLiveModels(LIVE.me.models); Object.entries(LIVE.me.tplModel || {}).forEach(([id, m]) => { const X = TEMPLATES.find((z) => z.id === id); if (X) X.rec = m; });   // мультяшные шаблоны → Kling 3.0 Omni (когда на сервере есть ключ)
       if (LIVE.me.student) PACKS.forEach((p) => (p.b = 0));   // ученику ×1,3 и без бонуса пакетов
       LIVE.on = true;
       try { localStorage.setItem('st_bal', JSON.stringify({ u: window.myUid ? window.myUid() : '', c: LIVE.me.credits })); } catch (e) {}   // 18.12: баланс для мгновенного показа при следующем открытии
@@ -67,6 +68,7 @@
       if (LIVE.me.admin) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_admin'; pr.textContent = t('proto_admin'); pr.hidden = false; } }   // плашка — только админу (решение автора 14.12)
       if (false && LIVE.me.beta) { const pr = document.querySelector('.proto'); if (pr) { pr.dataset.i = 'proto_beta'; pr.textContent = t('proto_beta'); } }   // через data-i — меняется вместе с языком
       if (LIVE.me.name) S.name = LIVE.me.name;
+      window.giReady && giReady();
       renderAll(); $('lib').innerHTML = '<div class="skel vid"></div>'.repeat(4);   // скелетоны, пока грузятся ролики
       if (S.view === 'balance') payPrefetch();
       await loadLib(); adminCard();
@@ -119,7 +121,7 @@
   }
   function whenOf(ts) { const d = (Date.now() - Date.parse(ts)) / 864e5; return d < 0.05 ? 'min_ago' : d < 1 ? 'today' : 'yest'; }
   async function loadLib() {
-    try { const j = await api('/jobs'); setBal(j.credits); S.lib = (j.jobs || []).filter((x) => x.kind !== 'tts' && x.kind !== 'cv').map(toLib); renderLib(); renderBal(); renderBalance(); renderSummary(); } catch (e) {}
+    try { const j = await api('/jobs'); setBal(j.credits); S.lib = (j.jobs || []).filter((x) => !['tts', 'cv', 'image'].includes(x.kind)).map(toLib); window.giJobs && giJobs((j.jobs || []).filter((x) => x.kind === 'image')); renderLib(); renderBal(); renderBalance(); renderSummary(); } catch (e) {}
   }
   const origRenderLib = window.renderLib;
   window.renderLib = renderLib = function () {
@@ -158,14 +160,16 @@
       res(c.toDataURL('image/jpeg', 0.86)); }; im.onerror = () => res(null); im.src = dataUrl; });
   }
 
+  LIVE.shrink = shrink; LIVE.reload = () => loadLib();
   /* ── блокировка проверкой: причина и правила ── */
-  function showBlocked(d) {
+  LIVE.blocked = (d, img) => showBlocked(d, img);
+  function showBlocked(d, img) {
     const L = S.lang === 'ky' ? 'ky' : 'ru';
     const reason = (L === 'ky' ? d.reasonKy : d.reason) || W('Запрос нарушает правила студии.', 'Суроо студиянын эрежелерин бузат.');
     let box = document.getElementById('liveBlock');
     if (!box) { box = document.createElement('div'); box.id = 'liveBlock'; box.className = 'modal'; document.body.appendChild(box); }
     box.innerHTML = `<div class="panel" style="max-width:460px;margin:12vh auto;padding:1.4rem;position:relative">
-      <h3 style="margin:0 0 .6rem">${esc(W('Ролик не отправлен', 'Ролик жөнөтүлгөн жок', 'Video not sent'))}</h3>
+      <h3 style="margin:0 0 .6rem">${esc(img ? W('Картинка не отправлена', 'Сүрөт жөнөтүлгөн жок', 'Image not sent') : W('Ролик не отправлен', 'Ролик жөнөтүлгөн жок', 'Video not sent'))}</h3>
       <p style="margin:0 0 .6rem">${esc(reason)}</p>
       <p style="margin:0 0 .6rem;color:var(--muted)">${esc(W('Кредиты не списаны. Измените текст или фото и попробуйте снова.', 'Кредиттер алынган жок. Текстти же сүрөттү өзгөртүп, кайра аракет кылыңыз.', 'No credits were charged.'))}</p>
       ${d.warning ? `<div class="lnote" style="border-color:var(--red)"><b>${esc(W('Третья блокировка подряд.', 'Катары менен үчүнчү бөгөт.', 'Third block in a row.'))}</b> ${esc(L === 'ky' ? d.rulesKy : d.rules)}</div>` : ''}

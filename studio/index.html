@@ -1227,6 +1227,9 @@ html,body{max-width:100%}
     <div class="mbar"><div><div class="p" id="mPrice">0 <small data-i="cr">кр.</small></div><div class="s" id="mSub"></div></div><button class="btn btn-main" onclick="GUEST?askLogin('create'):startGen()"><span data-i="create_b">Создать ролик</span></button></div>
   </main>
 
+  <!-- 22.12 КАРТИНКИ (GPT Image): рисует gptimage.js -->
+  <main id="v-image" class="view hidden"></main>
+
   <!-- ГЕНЕРАЦИЯ -->
   <main id="v-gen" class="view hidden">
     <div class="wrap gen">
@@ -2904,7 +2907,7 @@ function renderBalance(){
 /* ───── адреса разделов и «Назад/Вперёд» ───── */
 const SLUG = {vizitka:'video-vizitka', football:'futbolisty', penalty:'penalti', doctor:'doch-doktor', copydad:'kopiya-papy', makeup:'papa-makiyazh', fish:'ryba-v-vanne', love90:'love-story-90', friends90:'druzya-sneg', homeland:'puteshestvie-kg', warrior:'voin-lev', witchhunt:'vedma-ohotnik', fantasy:'fentezi', witch:'trailer-vedma', evil:'drevnee-zlo', puppets:'kukly', seatbelt:'remen', retro:'2000e', mystic:'nimby', fashion:'fashion-sobaki', ghost:'prizrak', legend:'legenda', slowdance:'tanec', boxing:'boks'};
 const BYSLUG = Object.fromEntries(Object.entries(SLUG).map(([k, v]) => [v, k]));
-const VHASH = {compare:'#/compare', cv:'#/cv', home:'#/templates', library:'#/library', balance:'#/balance', profile:'#/profile', gen:'#/generating', result:'#/result'};
+const VHASH = {image:'#/image', compare:'#/compare', cv:'#/cv', home:'#/templates', library:'#/library', balance:'#/balance', profile:'#/profile', gen:'#/generating', result:'#/result'};
 function hashFor(v){ return v === 'create' ? (S.tpl ? '#/template/' + (SLUG[S.tpl] || S.tpl) : '#/create') : VHASH[v] || '#/templates'; }
 let routing = false, routed = false, navDepth = 0;
 // 18.12: «← Назад» на страницах студии: назад по истории студии; пришли из кабинета — в кабинет; иначе — к шаблонам
@@ -2916,7 +2919,7 @@ function route(){
   try {
     if (sec === 'template' && (BYSLUG[arg] || TEMPLATES.some(x => x.id === arg))) { const id = BYSLUG[arg] || arg; if (S.tpl !== id) useTpl(id); else go('create'); }
     else if (sec === 'create') { if (S.tpl) clearTpl(); go('create'); mbIdea(); }
-    else if (sec === 'library' || sec === 'balance' || sec === 'compare' || sec === 'profile') go(sec);
+    else if (sec === 'image' || sec === 'library' || sec === 'balance' || sec === 'compare' || sec === 'profile') go(sec);
     else if (sec === 'cv') { go('cv'); if (arg === 'photo') cvTab('photo'); }
     else if (sec === 'generating' && S.timer) go('gen');
     else if ((sec === 'result' || sec === 'generating') && S.last) showResult(S.last);
@@ -2928,7 +2931,7 @@ function mbIdea(){ let v = null; try { v = sessionStorage.getItem('mb_idea'); se
 window.addEventListener('popstate', route);
 window.addEventListener('hashchange', () => { if (location.hash !== hashFor(S.view)) route(); });
 function go(v, anchor){
-  if (GUEST && (['library','profile','gen','result'].includes(v) || (v === 'create' && !S.tpl))) { askLogin(v); if (!S.view || $('v-'+S.view)?.classList.contains('hidden') || routing) v = 'home'; else return; }
+  if (GUEST && (['image','library','profile','gen','result'].includes(v) || (v === 'create' && !S.tpl))) { askLogin(v); if (!S.view || $('v-'+S.view)?.classList.contains('hidden') || routing) v = 'home'; else return; }
   if (S.view === 'home' && v !== 'home') S.homeY = scrollY;   // вернёмся к тому же месту ленты
   const back = routing && v === 'home';
   S.view = v;
@@ -2936,11 +2939,11 @@ function go(v, anchor){
   const hh = hashFor(v);
   if (location.hash !== hh) { if (routing || !routed) history.replaceState(null, '', hh); else { history.pushState(null, '', hh); navDepth++; } }
   routed = true;
-  ['home','cv','create','gen','result','library','balance','compare','profile'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); });
+  ['home','cv','create','image','gen','result','library','balance','compare','profile'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); });
   const cur = $('v-'+v); void cur.offsetWidth; cur.classList.add('enter');
-  const nav = v === 'cv' ? 'profile' : v;
+  const nav = v === 'cv' ? 'profile' : v === 'image' ? 'create' : v;
   document.querySelectorAll('.tab,.bnav button').forEach(b => b.classList.toggle('on', b.dataset.v === nav));
-  document.body.classList.toggle('has-mbar', v === 'create');
+  document.body.classList.toggle('has-mbar', v === 'create' || v === 'image');
   if (v === 'cv') requestAnimationFrame(cvScale);
   if (v === 'compare') renderCmp('cmpPage');
   if (v === 'profile') renderProfile();
@@ -3354,7 +3357,8 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
   } catch (e) { fail(e); }
 }
 </script>
-<script src="live.js?v=bal6"></script>
+<script src="live.js?v=img1"></script>
+<script src="gptimage.js?v=1"></script>
 <script>
 /* 15.12: уход со страницы / скрытая вкладка — все ролики на паузу и без звука; при возврате играют снова, без звука */
 (function () {
