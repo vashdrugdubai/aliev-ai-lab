@@ -1801,6 +1801,14 @@ await t('GPT Image: пока только админ (IMG_OPEN=0): клиент�
   const me = await (await W.fetch(req('/me', null, 'admin'), env)).json(); eq([me.image.ready, me.image.open, me.image.prices.std['1:1'][0]], [true, false, 9]);
   const j = await (await W.fetch(req('/images', PIC, 'admin'), env)).json(); eq([j.job.status, j.charged, j.job.kind, j.job.costUsd], ['succeeded', 0, 'image', 0.03254]);
 });
+await t('GPT Image: IMG_UIDS открывает раздел одному аккаунту: списание обычное, себестоимость видна только у картинок; остальным закрыто', async () => {
+  reset({ OPENAI_API_KEY: 'ok', IMG_OPEN: '0', IMG_UIDS: ' x9, u1 ' }); oaiReply = okOai; put('studio_users/u1', { credits: 100 });
+  put('studio_users/u1/jobs/v1', { uid: 'u1', kind: 'video', status: 'succeeded', costUsd: 1, tokens: 5, createdAt: '2026-12-01T00:00:00Z' });
+  const me = await (await W.fetch(req('/me', null, 'user'), env)).json(); eq([me.admin, me.image.ready, me.image.open, me.image.stuPrices], [false, true, false, undefined]);
+  const j = await (await W.fetch(req('/images', PIC, 'user'), env)).json(); eq([j.job.status, j.charged, cr('u1'), j.job.costUsd], ['succeeded', 9, 91, 0.03254]);
+  const l = (await (await W.fetch(req('/jobs', null, 'user'), env)).json()).jobs; eq([l.find((x) => x.kind === 'image').costUsd, l.find((x) => x.id === 'v1').costUsd], [0.03254, undefined]);
+  for (const v of ['', 'u', 'u11', undefined]) { reset({ OPENAI_API_KEY: 'ok', IMG_OPEN: '0', IMG_UIDS: v }); eq((await W.fetch(req('/images', PIC, 'user'), env)).status, 409, String(v)); }
+});
 await t('GPT Image: нет ключа → 503, у админа ready=false', async () => {
   reset({ IMG_OPEN: '0' }); eq((await W.fetch(req('/images', PIC, 'admin'), env)).status, 503); eq((await (await W.fetch(req('/me', null, 'admin'), env)).json()).image.ready, false);
 });

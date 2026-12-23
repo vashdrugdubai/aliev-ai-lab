@@ -30,7 +30,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 //   GET  /me                         → {credits, admin, student, markup, favVoices, myVoice, byteplus?}
 //   GET  /prices                     → цены моделей и голоса для этого пользователя
 //   POST /jobs   {model, res, duration, ratio, prompt, tpl, vals, images[], parts, audio, voice?}  → {group, jobs[], charged}
-//   POST /images {prompt, ratio, quality, images[], consent}  → {job, charged}   GPT Image 2.6 (OPENAI_API_KEY; IMG_OPEN = "on" — всем)
+//   POST /images {prompt, ratio, quality, images[], consent}  → {job, charged}   GPT Image 2.6 (OPENAI_API_KEY; IMG_OPEN = "on" — всем, IMG_UIDS — отдельным аккаунтам)
 //   GET  /jobs                       → последние ролики пользователя (и обновляет статусы активных)
 //   GET  /jobs/:id                   → один ролик (обновляет статус)
 //   POST /tts    {text, voice, lang}  → {url, chars, charged}            озвучка (ElevenLabs)
@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-23.148';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-23.149';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1876,7 +1876,10 @@ export function imgOutTokens(quality, ratio) {
 }
 export const imgCostUsd = (quality, ratio, photos = 0) => imgOutTokens(quality, ratio) * IMG_USD.out + photos * IMG_IN_PHOTO * IMG_USD.image + IMG_IN_TEXT * IMG_USD.text + IMG_MOD_USD;
 export const imagePrice = (quality, ratio, photos, student) => round9(imgCostUsd(quality, ratio, photos) * USD_RATE * (student ? STUDENT_MK : 1.5));
-export const imgOpen = (env, me) => !!me?.admin || env.IMG_OPEN === 'on';
+// IMG_UIDS — uid через запятую: раздел открыт до общего «ок» (аккаунт записей экрана). Кредиты списываются как у всех, но видна себестоимость картинок.
+export const imgTester = (env, me) => !!me?.uid && String(env.IMG_UIDS || '').split(',').map((x) => x.trim()).filter(Boolean).includes(me.uid);
+export const imgOpen = (env, me) => !!me?.admin || env.IMG_OPEN === 'on' || imgTester(env, me);
+const hideCost = (env, me, j, pj) => { if (!me.admin && !(j.kind === 'image' && imgTester(env, me))) { delete pj.costUsd; delete pj.tokens; } return pj; };
 // для /me: цены [без фото, 1 фото, … 4 фото] по качеству и формату — страница сама ничего не считает
 export function imgInfo(env, me, student) {
   if (!imgOpen(env, me) || (!env.OPENAI_API_KEY && !me?.admin)) return null;
@@ -3944,7 +3947,7 @@ export default {
         for (const d of docs) {
           let j = d.data;
           if (ACTIVE.includes(j.status) && env.ARK_API_KEY) { try { j = await advanceJob(env, D, me.uid, d.id, d); } catch (e) {} }
-          const pj = pubJob(j, d.id); if (!me.admin) { delete pj.costUsd; delete pj.tokens; } out.push(pj);
+          out.push(hideCost(env, me, j, pubJob(j, d.id)));
         }
         const u = await D.get(`studio_users/${me.uid}`);
         return json(200, { jobs: one ? undefined : out, job: one ? out[0] : undefined, credits: Number(u?.data.credits || 0) }, origin);
@@ -3988,7 +3991,7 @@ export default {
         if (images.length && b.consent === true) { try { await D.commit([upd(`studio_consents/${me.uid}-${id}`, { uid: me.uid, email: me.email || '', kind: 'photo_person', group: id, tpl: '', photos: images.length,
           at: new Date(), ua: String(req.headers.get('User-Agent') || '').slice(0, 200) })]); } catch (e) {} }
         const { done, res } = slowJson(runImage(env, D, me.uid, id, { prompt, quality, ratio, images }).then((j) => {
-          const pj = pubJob(j, id), ok = j.status === 'succeeded'; if (!me.admin) { delete pj.costUsd; delete pj.tokens; }
+          const pj = hideCost(env, me, j, pubJob(j, id)), ok = j.status === 'succeeded';
           return { job: pj, charged: me.admin || !ok ? 0 : price, credits: ok || me.admin ? left : left + price }; }), origin);
         ctx?.waitUntil?.(done); return res;
       }
