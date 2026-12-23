@@ -1,7 +1,7 @@
 /* 22.12 «Мои ролики» по макету автора: крупная карточка по центру в золотой рамке, боковые наклонены, стрелки, точки, фильтры.
    Films.mount(el, items, lang). items — массив WORKS из index.html: { video, en, poster, cap, k, s, sEn, tall, sub }.
    k — раздел (film, trailer, talk, tall), s — настоящая длительность в секундах, sub — в кадре есть субтитры.
-   Ролик грузится и играет (без звука, по кругу) только у центральной карточки и только пока карусель на экране; у остальных — обложка. */
+   Ролик грузится по нажатию на карточку (без звука) или на динамик (со звуком); до этого и у остальных — обложка WebP. */
 (function () {
   if (window.Films) return;
   var T = {
@@ -20,6 +20,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var lerp = function (a, b, t) { return a + (b - a) * t; }, clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
   var time = function (s) { return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); };
+  var CLICK = window.AAL_CLICK_VIDEO = true;   // 23.12 (автор): ролик грузится только по нажатию; false — центральный снова играет сам
   var calm = matchMedia('(prefers-reduced-motion: reduce)'), KINDS = ['film', 'trailer', 'talk', 'tall'];
 
   function F(el, all) {
@@ -50,7 +51,7 @@
     this.el.setAttribute('aria-label', t.reg); this.el.querySelector('.fl-prev').setAttribute('aria-label', t.prev); this.el.querySelector('.fl-next').setAttribute('aria-label', t.next); this.fullM.innerHTML = esc(t.full) + ' <i aria-hidden="true">↗</i>';
     this.stage.innerHTML = it.map(function (x, i) {
       var s = me.l === 'en' && x.sEn || x.s, p = me.l === 'en' && x.en || x.video;
-      return '<div class="fl-card' + (x.tall ? ' tall' : '') + (x.sub ? ' sub' : '') + (x.cap[l].length > 44 ? ' long' : '') + '" data-i="' + i + '"><img alt="" decoding="async" draggable="false" data-img="' + esc(x.poster || p.replace(/\.mp4.*$/, '.jpg')) + '">' +
+      return '<div class="fl-card' + (x.tall ? ' tall' : '') + (x.sub ? ' sub' : '') + (x.cap[l].length > 44 ? ' long' : '') + '" data-i="' + i + '"><img alt="" decoding="async" draggable="false" data-img="' + esc(x.poster || p.replace(/\.mp4.*$/, '.webp')) + '">' +
         '<video muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture tabindex="-1" aria-hidden="true"></video><div class="fl-shade"></div>' +
         '<div class="fl-play">' + IC.play + '</div><button type="button" class="fl-snd" tabindex="-1">' + IC.mute + '</button>' +
         '<div class="fl-in"><b>' + esc(x.cap[l]) + '</b><div class="fl-tags"><span>' + esc(t.k[x.k]) + '</span>' + (x.note ? '<span>' + esc(x.note[l]) + '</span>' : '') + '<span>' + time(s) + '</span></div></div>' +
@@ -112,7 +113,7 @@
   P.step = function (k) { this.move(Math.round(this.to) + k); };
   P.go = function (i) { this.move(Math.round(this.to) + this.near(i, Math.round(this.to))); };
   P.settle = function () {
-    if (!this.n || !this.seen || document.hidden || this.raf || this.held || this.box || calm.matches) return;
+    if (CLICK || !this.n || !this.seen || document.hidden || this.raf || this.held || this.box || calm.matches) return;
     var i = this.cur(); if (this.live !== i) { this.stop(); this.live = i; } this.start(i);
   };
   P.start = function (i) { var v = this.vids[i]; if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = this.src(this.items[i]); } var p = v.play(); if (p && p.catch) p.catch(function () {}); };
@@ -125,7 +126,7 @@
   P.open = function () {   // полный ролик со звуком и панелью управления
     var me = this, x = this.items[this.cur()], back = document.activeElement, d = document.createElement('dialog'); if (this.box) return; this.box = d; this.stop();
     d.className = 'reel-box' + (x.tall ? ' tall' : ''); d.setAttribute('aria-label', this.name(x)); d.innerHTML = '<button type="button" aria-label="' + this.t.close + '">×</button><video controls autoplay playsinline></video>';
-    var v = d.querySelector('video'); v.src = this.src(x); v.poster = x.poster || this.src(x).replace(/\.mp4.*$/, '.jpg'); document.body.appendChild(d); d.showModal();
+    var v = d.querySelector('video'); v.src = this.src(x); v.poster = x.poster || this.src(x).replace(/\.mp4.*$/, '.webp'); document.body.appendChild(d); d.showModal();
     var p = v.play(); if (p && p.catch) p.catch(function () {});
     d.addEventListener('click', function (e) { if (e.target !== v) d.close(); }); d.addEventListener('close', function () { v.pause(); v.removeAttribute('src'); v.load(); d.remove(); me.box = null; if (back && back.focus) back.focus({ preventScroll: true }); me.settle(); });
   };

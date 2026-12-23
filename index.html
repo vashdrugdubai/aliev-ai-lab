@@ -44,7 +44,7 @@
 <meta name="twitter:image" content="https://alievai.com/og/main.jpg">
 <link rel="icon" href="/og/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/og/icon-180.png">
-<link href="/fonts/inter.css?v=1512" rel="stylesheet"><link href="/fonts/nunito.css?v=1" rel="stylesheet">
+<link rel="preload" href="/fonts/nunito-sans-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/nunito-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link href="/fonts/nunito.css?v=1" rel="stylesheet"><link href="/fonts/inter.css?v=1512" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: apple.com — коротко, крупно, много воздуха; тёмный космос, но строго.
    IDEA: главная как кинотрейлер курса: видео, затем «кадры» прокрутки.
@@ -355,16 +355,20 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
    "name": "ALIEV AI LAB",
    "alternateName": "ALIEV AI",
    "url": "https://alievai.com/",
-   "logo": "https://alievai.com/og/icon-512.png",
+   "logo": {
+    "@type": "ImageObject",
+    "url": "https://alievai.com/og/icon-180.png",
+    "width": 180,
+    "height": 180
+   },
    "image": "https://alievai.com/og/main.jpg",
    "description": "Онлайн-курс нейросетей и студия ИИ-видео: учим делать видео нейросетью с нуля.",
    "founder": {
-    "@type": "Person",
-    "name": "Айбек Алиев",
-    "alternateName": "Aibek Aliev"
+    "@id": "https://alievai.com/#aibek"
    },
    "sameAs": [
-    "https://www.instagram.com/alievkgz/"
+    "https://www.instagram.com/alievkgz/",
+    "https://www.youtube.com/@ai-bekstudio"
    ],
    "contactPoint": {
     "@type": "ContactPoint",
@@ -386,6 +390,43 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
    }
   },
   {
+   "@type": "Person",
+   "@id": "https://alievai.com/#aibek",
+   "name": "Айбек Алиев",
+   "alternateName": "Aibek Aliev",
+   "jobTitle": "AI-эксперт, автор курса ALIEV AI LAB",
+   "image": "https://alievai.com/media/avtor.jpg",
+   "worksFor": {
+    "@id": "https://alievai.com/#org"
+   },
+   "sameAs": [
+    "https://www.instagram.com/alievkgz/",
+    "https://www.youtube.com/@ai-bekstudio"
+   ],
+   "hasCredential": [
+    {
+     "@type": "EducationalOccupationalCredential",
+     "name": "1 Million Prompters",
+     "credentialCategory": "certificate",
+     "url": "https://alievai.com/certificate-dubai.pdf",
+     "recognizedBy": {
+      "@type": "Organization",
+      "name": "Dubai Future Foundation"
+     }
+    },
+    {
+     "@type": "EducationalOccupationalCredential",
+     "name": "Creating hyper-realistic content with AI",
+     "credentialCategory": "certificate",
+     "url": "https://alievai.com/certificate-hugency.jpg",
+     "recognizedBy": {
+      "@type": "Organization",
+      "name": "Hugency Academy"
+     }
+    }
+   ]
+  },
+  {
    "@type": "WebSite",
    "@id": "https://alievai.com/#site",
    "url": "https://alievai.com/",
@@ -402,11 +443,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
    "description": "Онлайн-курс: как делать видео нейросетью с нуля. 14 уроков по 5–12 минут, первый мультик 15–30 секунд за неделю, фильм 1–2 минуты за 2 недели. Kling, Seedance, Midjourney, ElevenLabs, ChatGPT, CapCut. Обучение AI для Бишкека, Кыргызстана и СНГ.",
    "url": "https://alievai.com/",
    "image": "https://alievai.com/og/main.jpg",
-   "inLanguage": [
-    "ru",
-    "ky",
-    "en"
-   ],
+   "inLanguage": "ru",
    "educationalLevel": "Beginner",
    "teaches": [
     "ИИ-видео",
@@ -421,8 +458,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     "@id": "https://alievai.com/#org"
    },
    "author": {
-    "@type": "Person",
-    "name": "Айбек Алиев"
+    "@id": "https://alievai.com/#aibek"
    },
    "offers": [
     {
@@ -432,7 +468,11 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
      "price": "4999",
      "priceCurrency": "KGS",
      "availability": "https://schema.org/InStock",
-     "url": "https://alievai.com/#plans"
+     "url": "https://alievai.com/#plans",
+     "acceptedPaymentMethod": {
+      "@type": "PaymentMethod",
+      "name": "MBank QR"
+     }
     },
     {
      "@type": "Offer",
@@ -441,7 +481,11 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
      "price": "17499",
      "priceCurrency": "KGS",
      "availability": "https://schema.org/InStock",
-     "url": "https://alievai.com/#plans"
+     "url": "https://alievai.com/#plans",
+     "acceptedPaymentMethod": {
+      "@type": "PaymentMethod",
+      "name": "MBank QR"
+     }
     },
     {
      "@type": "Offer",
@@ -450,15 +494,21 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
      "price": "43999",
      "priceCurrency": "KGS",
      "availability": "https://schema.org/InStock",
-     "url": "https://alievai.com/#plans"
+     "url": "https://alievai.com/#plans",
+     "acceptedPaymentMethod": {
+      "@type": "PaymentMethod",
+      "name": "MBank QR"
+     }
     }
    ],
    "hasCourseInstance": [
     {
      "@type": "CourseInstance",
      "courseMode": "Online",
-     "courseWorkload": "PT10H",
-     "inLanguage": "ru"
+     "inLanguage": "ru",
+     "instructor": {
+      "@id": "https://alievai.com/#aibek"
+     }
     }
    ]
   },
@@ -599,7 +649,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
  ]
 }
 </script>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=9"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><link rel="stylesheet" href="/js/glass/toons.css?v=3"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/toons.js?v=2"></script><script src="/js/glass/light.js?v=6" defer></script><script src="/js/glass/showreel.js?v=3" defer></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=9"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><link rel="stylesheet" href="/js/glass/toons.css?v=3"><script src="/js/glass/light.js?v=7" defer></script><script src="/js/glass/showreel.js?v=4" defer></script>
 </head>
 <body>
 
@@ -651,15 +701,15 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 <section class="hero" id="top">
   <div class="hero-media" id="heroMedia">
     <!-- 22.12 (автор): шоу-рил на месте картинки с кольцом. Телефон и ПК получают каждый свой файл, см. js/glass/showreel.js -->
-    <picture class="lt"><source media="(max-width:760px),(orientation:portrait) and (max-width:900px)" srcset="/media/shoureel/ph.jpg?v=1"><img class="lt hero-art" src="/media/shoureel/pc.jpg?v=1" width="1204" height="720" alt="" fetchpriority="high"></picture>
+    <picture class="lt"><source media="(max-width:760px),(orientation:portrait) and (max-width:900px)" srcset="/media/shoureel/ph.webp?v=1"><img class="lt hero-art" src="/media/shoureel/pc.webp?v=1" width="1204" height="720" alt="" fetchpriority="high"></picture>
     <!-- 15.12: картинка-заставка поверх видео убрана: она лежала над роликом (position:absolute) и закрывала его — ролик шёл под ней. Заставка теперь только poster у видео, как в студии -->
-    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512" data-src-en="intro-en.mp4?v=1912" data-src-v-en="intro-en-v.mp4?v=1912" data-poster-en="intro-en.jpg?v=1912" data-poster-v-en="intro-en-v.jpg?v=1912"></video>
+    <video id="heroVideo" muted autoplay loop playsinline webkit-playsinline preload="none" disablepictureinpicture data-poster0="ahaa.jpg?v=1512" aria-hidden="true" data-src="ahaa.mp4?v=1512" data-src-v="ahaa-v.mp4?v=1512" data-poster-v="ahaa-v.jpg?v=1512" data-src-en="intro-en.mp4?v=1912" data-src-v-en="intro-en-v.mp4?v=1912" data-poster-en="intro-en.jpg?v=1912" data-poster-v-en="intro-en-v.jpg?v=1912"></video>
     <script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
     (function(){ var v = document.getElementById('heroVideo'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
       /* 18.12 (автор): в режиме EN — английское интро intro-en*.mp4, в RU/KY остаётся русское ahaa*.mp4 */
       /* 20.12 (автор): iPad — портрет до 1100px как телефон; в альбоме шире 900px EN как на ПК (две колонки), а не 16:9 с размытыми полосами. Пересчёт при повороте */
       var mqPh = matchMedia('(orientation: portrait) and (max-width: 1100px)'), mqW = matchMedia('(min-width: 901px)'), mqC = matchMedia('(pointer: coarse)'), ph, pc, curLang = 'ru';
-      v.dataset.poster0 = v.getAttribute('poster');
+      
       /* 18.12 (автор): на компьютере EN — то же интро без размытых полос: вертикальная версия на весь экран (cover), кадр под лицо, текст внизу на затемнении (класс hero-en-pc). Телефон и RU/KY без изменений */
       var hero = v.closest('.hero');
       function calc(){ ph = !!v.dataset.srcV && mqPh.matches; pc = !ph && (!mqC.matches || mqW.matches); }
@@ -694,9 +744,9 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
   </div>
   <!-- 22.12 светлая тема: три направления -->
   <div class="trio lt">
-    <a class="tri-c t-st" href="studio/"><img src="/media/svet/studio.webp?v=1" alt=""><span><b>Studio</b><small data-i18n="l_t1">Производство AI‑фильмов, рекламы и контента</small><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></a>
-    <a class="tri-c t-ac" href="#program"><img src="/media/svet/academy.webp?v=1" alt=""><span><b>Academy</b><small data-i18n="l_t2">Обучение созданию AI‑видео, изображений и кино</small><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></a>
-    <a class="tri-c t-lb" href="navigator/"><img src="/media/svet/lab.webp?v=1" alt=""><span><b>Lab</b><small data-i18n="l_t3">Эксперименты, технологии и новые форматы</small><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></a>
+    <a class="tri-c t-st" href="studio/"><img src="/media/svet/studio-2.webp" width="751" height="620" alt="" loading="lazy" decoding="async"><span><b>Studio</b><small data-i18n="l_t1">Производство AI‑фильмов, рекламы и контента</small><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></a>
+    <a class="tri-c t-ac" href="#program"><img src="/media/svet/academy-2.webp" width="904" height="620" alt="" loading="lazy" decoding="async"><span><b>Academy</b><small data-i18n="l_t2">Обучение созданию AI‑видео, изображений и кино</small><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></a>
+    <a class="tri-c t-lb" href="navigator/"><img src="/media/svet/lab-2.webp" width="732" height="620" alt="" loading="lazy" decoding="async"><span><b>Lab</b><small data-i18n="l_t3">Эксперименты, технологии и новые форматы</small><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span></a>
   </div>
 </section>
 
@@ -770,9 +820,9 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       <h2 class="h-l rv"><span data-i18n="author_title">Почему учиться ИИ-видео у Айбека Алиева</span></h2>
     </div>
     <div class="author-grid">
-      <!-- место под обычное фото автора: файл media/avtor.jpg, пропорции 4:5, при замене поднять ?v= -->
+      <!-- место под обычное фото автора: файлы media/avtor.jpg и .webp, пропорции 4:5, при замене поднять ?v= -->
       <figure class="author-photo rv">
-        <img src="/media/avtor.jpg?v=1" width="753" height="941" alt="Айбек Алиев — автор курса нейросетей ALIEV AI LAB" loading="lazy" id="authorImg">
+        <img src="/media/avtor.webp?v=1" width="753" height="941" alt="Айбек Алиев — автор курса нейросетей ALIEV AI LAB" loading="lazy" decoding="async" id="authorImg">
         <figcaption><b>Aibek Aliev</b><span data-i18n="author_role">AI-эксперт · Дубай</span></figcaption>
       </figure>
       <div>
@@ -787,12 +837,12 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     <div class="certs">
       <a class="cert rv" href="certificate-dubai.pdf" target="_blank" rel="noopener" data-img="certificate-dubai.jpg">
         <span class="badge" data-i18n="cert_badge">✓ СЕРТИФИКАТ</span>
-        <span class="cert-img"><img src="certificate-dubai.jpg" width="1600" height="1132" alt="1 Million Prompters — Dubai Future Foundation" loading="lazy"></span>
+        <span class="cert-img"><img src="certificate-dubai-s.webp" width="1100" height="778" alt="1 Million Prompters — Dubai Future Foundation" loading="lazy" decoding="async"></span>
         <div><span><b>1 Million Prompters</b><small>Dubai Future Foundation</small></span><em data-i18n="cert_open">Открыть ↗</em></div>
       </a>
       <a class="cert rv d1" href="certificate-hugency.jpg" target="_blank" rel="noopener" data-img="certificate-hugency.jpg">
         <span class="badge" data-i18n="cert_badge">✓ СЕРТИФИКАТ</span>
-        <span class="cert-img"><img src="certificate-hugency.jpg" width="2000" height="1219" alt="Hugency Academy — Creating hyper-realistic content with AI" loading="lazy"></span>
+        <span class="cert-img"><img src="certificate-hugency-s.webp" width="1100" height="670" alt="Hugency Academy — Creating hyper-realistic content with AI" loading="lazy" decoding="async"></span>
         <div><span><b>Creating hyper-realistic content with AI</b><small>Hugency Academy · 2025</small></span><em data-i18n="cert_open">Открыть ↗</em></div>
       </a>
     </div>
@@ -930,6 +980,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
 <!-- 22.12 (автор): на телефоне главная кнопка закреплена снизу; на первом экране (там свои кнопки) и в тарифах скрыта — js/glass/light.js -->
 <div class="stick" id="stick"><a class="only-ru" href="#free-lesson" data-free-lesson data-ev="cta_sticky"><span data-i18n="free_btn">Первый урок бесплатно</span></a><a class="only-en" href="#notify" data-ev="cta_sticky"><span>Notify me</span></a></div>
 
+<script src="/js/glass/films.js?v=3"></script><script src="/js/glass/toons.js?v=3"></script>
 <script>
 // ── Звук hero-трейлера ──
 // 15.12: значок звука — белый динамик в полупрозрачном кружке (без красного перечёркнутого): выкл — 🔈, вкл — 🔊
@@ -1258,13 +1309,13 @@ const WORKS = [
   // 22.12 (автор): в ленте только фильмы, у всех есть звук и название; порядок задал автор, ролик «Фэнтези» убран; мультики — отдельно, TOONS
   // en — своя версия для английского сайта (английские субтитры); cap — название [ru, ky, en], note — третья плашка
   { k: 'talk', s: 15, sub: true, video: '/media/muse-1.mp4', en: '/media/muse-1-en.mp4', cap: ['Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'] },
-  { k: 'film', s: 37, sub: true, video: '/media/film/yaponiya.mp4', poster: '/media/film/yaponiya.jpg', cap: ['Японский триллер', 'Япон триллери', 'Japanese thriller'] },
+  { k: 'film', s: 37, sub: true, video: '/media/film/yaponiya.mp4', poster: '/media/film/yaponiya.webp', cap: ['Японский триллер', 'Япон триллери', 'Japanese thriller'] },
   { k: 'film', s: 20, video: '/media/film/saki.mp4', cap: ['Саки и пришельцы', 'Сактар жана келгиндер', 'The Saka and the visitors'] },
   { k: 'film', s: 69, video: '/media/film/women.mp4', cap: ['Она думала, что обманывает его. И не заметила, как влюбилась', 'Ал аны алдап жатам деп ойлогон. Сүйүп калганын байкабай калды', 'She thought she was deceiving him. She never noticed she had fallen in love'], note: ['Женщины', 'Аялдар', 'Women'] },
   { k: 'film', s: 13, video: '/media/film/portret.mp4', cap: ['Крупный план', 'Ири план', 'Close-up'] },
-  { k: 'trailer', s: 15, video: 'hero.mp4', poster: '/media/film/akmaral.jpg', cap: ['Трейлер «Акмарал»', '«Акмарал» трейлери', '“Akmaral”, a trailer'] },
+  { k: 'trailer', s: 15, video: 'hero.mp4', poster: '/media/film/akmaral.webp', cap: ['Трейлер «Акмарал»', '«Акмарал» трейлери', '“Akmaral”, a trailer'] },
   { k: 'trailer', s: 9, video: '/media/film/legenda.mp4', cap: ['Трейлер «Бакунава»', '«Бакунава» трейлери', '“Bakunawa”, a trailer'] },
-  { k: 'talk', s: 45, sEn: 32, sub: true, video: '/media/lida-interview.mp4', poster: '/media/film/lida.jpg', en: '/media/muse-interview-en.mp4?v=1', cap: ['Может ли ИИ когда-нибудь стать человеком?', 'ИИ качандыр бир күнү адам боло алабы?', 'Can AI ever become human?'] },
+  { k: 'talk', s: 45, sEn: 32, sub: true, video: '/media/lida-interview.mp4', poster: '/media/film/lida.webp', en: '/media/muse-interview-en.mp4?v=1', cap: ['Может ли ИИ когда-нибудь стать человеком?', 'ИИ качандыр бир күнү адам боло алабы?', 'Can AI ever become human?'] },
   { k: 'film', s: 90, video: '/media/film/letka60.mp4', cap: ['60 летка', '60 летка', '60 Letka'] },
   { k: 'talk', s: 15, sub: true, video: '/media/muse-2.mp4', en: '/media/muse-2-en.mp4', cap: ['Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'] },
   { k: 'film', s: 15, video: '/media/film/voin.mp4', cap: ['Воин и лев', 'Жоокер жана арстан', 'The warrior and the lion'] },
@@ -1297,7 +1348,7 @@ const TOONS = [
   { n: 'makeup', k: 'family', cap: ['Папа и дочкин макияж', 'Ата жана кызынын макияжы', 'Dad and the makeup kit'] },
   { n: 'puppets', k: 'mood', cap: ['Театр марионеток', 'Куурчак театры', 'Marionette theatre'] },
   { n: 'ghost', k: 'fun mood', cap: ['Призрак не испугал', 'Арбак коркуткан жок', 'The ghost didn’t scare him'] }
-].map(x => ({ tall: true, ...x, video: 'previews/ar/' + (x.card || x.n) + '.mp4', lite: '/media/toons/lite/' + x.n + '.mp4', poster: '/media/toons/' + x.n + '.jpg' }));
+].map(x => ({ tall: true, ...x, video: 'previews/ar/' + (x.card || x.n) + '.mp4', lite: '/media/toons/lite/' + x.n + '.mp4', poster: '/media/toons/' + x.n + '.webp' }));
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.__filmsPick = lang => { Films.mount(document.getElementById('films'), WORKS, lang); Toons.mount(document.getElementById('toons'), TOONS, lang); };   // названия и английские версии роликов — под язык сайта
@@ -1522,7 +1573,7 @@ btn.disabled=false;show(j.error==='bad_phone'?'Please enter your number with cou
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
-<script src="/domovoy/domovoy.js?v=13" defer></script>
+<script src="/domovoy/domovoy.js?v=14" defer></script>
 <script>
 /* Клуб ALIEV AI: ссылку знает только браузер купившего ученика (кабинет кладёт её в localStorage aal_club после проверки правилами Firestore); в коде сайта её нет */
 (function(){ var u=''; try{ u=localStorage.getItem('aal_club')||''; }catch(e){} if(!/^https:\/\/t\.me\/\+?[A-Za-z0-9_-]+$/.test(u)) return;

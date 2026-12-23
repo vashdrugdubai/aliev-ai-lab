@@ -16,7 +16,7 @@
     var rb = document.getElementById('reelBtn');
     if (rb) rb.addEventListener('click', function () {
       var d = document.createElement('dialog'); d.className = 'reel-box'; d.setAttribute('aria-label', rb.textContent.trim());
-      d.innerHTML = '<button type="button" aria-label="✕">×</button><video src="/media/shoureel/full.mp4?v=1" poster="/media/shoureel/full.jpg?v=1" controls autoplay playsinline></video>';
+      d.innerHTML = '<button type="button" aria-label="✕">×</button><video src="/media/shoureel/full.mp4?v=1" poster="/media/shoureel/full.webp?v=1" controls autoplay playsinline></video>';
       document.body.appendChild(d); d.showModal(); var v = d.querySelector('video'), p = v.play(); if (p && p.catch) p.catch(function () {});
       d.addEventListener('click', function (e) { if (e.target !== v) d.close(); }); d.addEventListener('close', function () { v.pause(); d.remove(); rb.focus(); });
     });

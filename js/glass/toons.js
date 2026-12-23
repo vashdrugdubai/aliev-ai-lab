@@ -47,7 +47,7 @@
   };
   // соседи: на телефоне по одному с каждой стороны, на компьютере до трёх; за пределами дуги, вне экрана и под окном «целиком» — пауза
   P.sides = function () {
-    if (!this.sv || !this.n) return;
+    if (!this.sv || !this.n || window.AAL_CLICK_VIDEO) return;
     var on = this.seen && !document.hidden && !this.box && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData);
     var k = this.cur(), far = this.ph ? 1 : this.W < 1100 ? 2 : 3;
     this.sv.forEach(function (s, i) {

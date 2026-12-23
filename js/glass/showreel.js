@@ -23,12 +23,14 @@
     if (!v.paused) return;
     var p = v.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === 'NotAllowedError' && want()) live(); });
   }
-  requestAnimationFrame(function () { setTimeout(function () {
+  // 23.12: сначала страница, потом ролик: видео не отбирает интернет у первого экрана
+  function later(f) { var g = function () { window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 300); }; document.readyState === 'complete' ? g() : addEventListener('load', g, { once: true }); }
+  later(function () {
     v.src = base + '.mp4?v=1'; box.insertBefore(v, box.querySelector('script')); go();
     new IntersectionObserver(function (e) { vis = e[e.length - 1].isIntersecting; go(); }, { threshold: .1 }).observe(box);
     new MutationObserver(go).observe(document.body, { childList: true });   // открыт шоу-рил со звуком — фоновый ждёт
     setInterval(function () { if (!pic) go(); }, 2000);                     // система остановила ролик — запускаем снова
-  }, 0); });
+  });
   document.addEventListener('visibilitychange', go);
   addEventListener('pageshow', go);
   // касание снимает запрет на автозапуск: дальше идёт само видео

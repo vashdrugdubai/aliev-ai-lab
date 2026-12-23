@@ -15,10 +15,12 @@
   var KCLIP = 1.174; // холст ролика выше персонажа
   var CLIPS = window.DOMOVOY_CLIPS || {};
   function src(a) { return BASE + (CLIPS[a] || STATIC[a]); }
-  ['stand', 'walk', 'peek'].forEach(function (k) { var i = new Image(); i.src = src(k); });
+  // 23.12: в светлой теме гуляющий Домовой скрыт (light.css), поэтому его ролики (~5 МБ) не качаем
+  var HID = document.documentElement.classList.contains('light');
+  if (!HID) ['stand', 'walk', 'peek'].forEach(function (k) { var i = new Image(); i.src = src(k); });
   // остальные ролики (~5 МБ) — по одному раз в 2,5 сек, частые первыми; при «экономии трафика» — только по мере надобности
   (function () { var q = ['wave', 'what', 'run', 'sit', 'thumbs', 'look', 'yawn', 'beard', 'turn', 'joy', 'dance', 'hop', 'hat', 'tongue', 'doze', 'sleep', 'shy', 'stumble', 'point', 'ball'];
-    if (navigator.connection && navigator.connection.saveData) return;
+    if (HID || (navigator.connection && navigator.connection.saveData)) return;
     setTimeout(function nx() { var k = q.shift(); if (!k) return; var i = new Image(); i.src = src(k); setTimeout(nx, 2500); }, 3500); })();
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function lang() { try { var l = localStorage.getItem('lang');
@@ -141,7 +143,7 @@
   function later(f, ms) { tmr.push(setTimeout(f, ms)); }
   function clear() { tmr.forEach(clearTimeout); tmr = []; ivs.forEach(clearInterval); ivs = []; }
   var rs = 0;
-  function pose(a, restart) { var f = CLIPS[a] || STATIC[a], clip = /^v-/.test(f) || !!CLIPS[a], s = BASE + f; if (restart && clip) s += '#' + (++rs); if (img.getAttribute('src') !== s) img.src = s; img.style.setProperty('--k', clip ? KCLIP : 1); root.classList.toggle('st', !clip); }
+  function pose(a, restart) { if (HID) return; var f = CLIPS[a] || STATIC[a], clip = /^v-/.test(f) || !!CLIPS[a], s = BASE + f; if (restart && clip) s += '#' + (++rs); if (img.getAttribute('src') !== s) img.src = s; img.style.setProperty('--k', clip ? KCLIP : 1); root.classList.toggle('st', !clip); }
   function mode(list) { MODES.forEach(function (c) { root.classList.remove(c); }); (list || []).forEach(function (c) { root.classList.add(c); }); }
   function face(left) { root.classList.toggle('flip', !!left); }
   function width() { var r = who.getBoundingClientRect().width; if (r) w = r; return w; }

@@ -33,7 +33,7 @@
 <meta name="twitter:image" content="https://alievai.com/og/studio.jpg">
 <link rel="icon" href="/og/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/og/icon-180.png">
-<link href="/fonts/inter.css?v=1512" rel="stylesheet"><link href="/fonts/nunito.css?v=1" rel="stylesheet">
+<link rel="preload" href="/fonts/nunito-sans-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/nunito-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link href="/fonts/nunito.css?v=1" rel="stylesheet"><link href="/fonts/inter.css?v=1512" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -1082,20 +1082,22 @@ html,body{max-width:100%}
   <main id="v-home" class="view">
     <div class="wrap">
       <!-- 14.12: приветственный ролик автора — вверху главной, без звука, кнопка «со звуком» (на телефоне — на всю ширину) -->
-      <section id="welSec" class="welv"><video id="welV" poster="tpl/welcome.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto" disablepictureinpicture></video><script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
+      <section id="welSec" class="welv"><video id="welV" poster="tpl/welcome-p.webp" muted loop autoplay playsinline webkit-playsinline preload="none" disablepictureinpicture></video><script>/* 15.12: ролик выбираем и запускаем сразу после тега — без звука (muted), так Safari/iPhone разрешают автозапуск */
         (function(){ var v = document.getElementById('welV'); if (!v) return; v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
           /* 20.12 (автор): iPad в портрете (до 1100px) — как телефон; пересчёт при повороте */
           var mqPh = matchMedia('(max-width:720px), (orientation:portrait) and (max-width:1100px)'), ph = mqPh.matches, curL = 'ru';
           /* 19.12 (автор): в режиме EN — английское интро ../intro-en*.mp4, в RU/KY — русское tpl/welcome*.mp4 */
           /* 19.12 (автор): EN на компьютере — как главная EN: вертикальное интро по высоте, лицо открыто, текст внизу на затемнении (класс wel-en-pc), без размытых полос */
           var sec = document.getElementById('welSec');
-          function pick(l){ curL = l; ph = mqPh.matches; var en = l === 'en'; if (sec) sec.classList.toggle('wel-en-pc', en && !ph); v.poster = en ? '../intro-en-v.jpg?v=1912' : (ph ? 'tpl/welcome-v.jpg' : 'tpl/welcome.jpg'); v.dataset.src = en ? '../intro-en-v.mp4?v=1912' : (ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'); }
+          function pick(l){ curL = l; ph = mqPh.matches; var en = l === 'en'; if (sec) sec.classList.toggle('wel-en-pc', en && !ph); v.poster = en ? '../intro-en-v.webp' : (ph ? 'tpl/welcome-v-p.webp' : 'tpl/welcome-p.webp'); v.dataset.src = en ? '../intro-en-v.mp4?v=1912' : (ph ? 'tpl/welcome-v.mp4' : 'tpl/welcome.mp4'); }
           var lg = 'ru'; try { lg = localStorage.getItem('lang') || 'ru'; } catch (e) {} pick(lg);
           window.__welPick = function (l) { pick(l); if (v.getAttribute('src') && v.getAttribute('src') !== v.dataset.src) { v.src = v.dataset.src; var q = v.play(); if (q && q.catch) q.catch(function(){}); } };
           (function(){ function re(){ window.__welPick(curL); } if (mqPh.addEventListener) mqPh.addEventListener('change', re); else if (mqPh.addListener) mqPh.addListener(re); })();
           /* 18.12 скорость: открыли сразу «Баланс», «Мои ролики» и т. п. — ролик главной (1,9 МБ) не качаем, пока не вернутся на главную (go('home')) */
           if (/^#\/(balance|library|profile|cv|create|template|compare|generating|result)/.test(location.hash)) return;
-          v.src = v.dataset.src; var p = v.play(); if (p && p.catch) p.catch(function(){}); })();</script>
+          /* 23.12 скорость: сначала обложка и страница, ролик — сразу после загрузки */
+          function go(){ if (v.getAttribute('src')) return; v.src = v.dataset.src; var p = v.play(); if (p && p.catch) p.catch(function(){}); }
+          if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); })();</script>
         <button class="welplay" id="welPlay" aria-label="Play">▶</button>
         <button class="welsnd sndb" id="welSnd" onclick="welSound()"><span class="sic" id="welIc"></span><span id="welTx" data-i="wel_on">Включить звук</span></button></section>
       <section class="hero home-hero">
@@ -1113,7 +1115,7 @@ html,body{max-width:100%}
       <section class="films" id="filmsSec">
         <div class="sec-t" data-i="films_t">Что можно снять с ИИ</div>
         <p data-i="films_s">Пример с курса ALIEV AI LAB: героини не существует — её создали нейросети.</p>
-        <div class="films-v"><video id="filmsV" src="../media/lida-interview.mp4" poster="../media/lida-interview.jpg" data-ru="../media/lida-interview.mp4" data-en="../media/muse-interview-en.mp4?v=1" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+        <div class="films-v"><video id="filmsV" src="../media/lida-interview.mp4" poster="../media/lida-interview.webp" data-ru="../media/lida-interview.mp4" data-en="../media/muse-interview-en.mp4?v=1" muted loop playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
           <button class="sndb" id="filmsSnd" type="button"><span class="sic">🔇</span><span data-i="wel_on">Включить звук</span></button></div>
         <div id="filmsCf"></div>
         <a href="/kurs" id="filmsLink" data-i="films_a">Научиться снимать такое на курсе ›</a>
@@ -1121,7 +1123,7 @@ html,body{max-width:100%}
       <script>(function(){ var v = document.getElementById('filmsV'), b = document.getElementById('filmsSnd'); if (!v || !b) return;
   /* 21.12 (автор): RU/KY — интервью Лиды, EN — интервью Muse с английскими субтитрами */
   window.__filmsPick = function (l) { var en = l === 'en', src = en ? v.dataset.en : v.dataset.ru; if (v.getAttribute('src') === src) return;
-    var was = !v.paused; v.pause(); v.muted = true; v.loop = true; v.controls = false; b.style.display = ''; v.poster = src.replace(/\.mp4.*$/, '.jpg'); v.setAttribute('src', src);
+    var was = !v.paused; v.pause(); v.muted = true; v.loop = true; v.controls = false; b.style.display = ''; v.poster = src.replace(/\.mp4.*$/, '.webp'); v.setAttribute('src', src);
     var lk = document.getElementById('filmsLink'); if (lk) lk.href = en ? '/?lang=en#plans' : '/kurs';
     if (was) { var q = v.play(); if (q && q.catch) q.catch(function(){}); } };
   try { window.__filmsPick(localStorage.getItem('lang') || 'ru'); } catch (e) {}
@@ -2759,9 +2761,9 @@ const HOME_M = ['flash25','seed2','muse2','seed25','draft25','fast2','mini','kli
 const MBADGE = {flash25:'trend', seed25:'k4', draft25:'new', kling30o:'new'};
 const MNAME = {kling30o:L3('Мультик с вашим лицом','Сиздин жүзүңүз мультфильмде','Cartoon with your face'), kling30:L3('Ваше лицо в кино','Сиздин жүзүңүз кинодо','Your face in a movie'), muse2:L3('Живые эмоции','Жандуу эмоциялар','Lively emotions')};
 // 22.12: ролики-примеры галереи «Модели» (без звука, играет только центральный): модель → [ролик, обложка, 1 = горизонтальный]
-const MVID = {flash25:['../previews/gallery/flash25.mp4','../previews/gallery/flash25.jpg'], seed2:['../previews/doctor.mp4','../media/toons/doctor.jpg'], muse2:['../previews/gallery/muse2.mp4','../previews/gallery/muse2.jpg',1],
-  seed25:['../previews/models-ar/seed25-full.mp4','../previews/gallery/seed25.jpg',1], fast2:['../previews/slowdance.mp4','../media/toons/slowdance.jpg'], mini:['../previews/gallery/mini.mp4','../previews/gallery/mini.jpg'],
-  draft25:['tpl/lightdance-1.mp4','../previews/gallery/draft25.jpg'], kling30o:['../previews/homeland.mp4','../media/toons/homeland.jpg'], kling30:['../previews/boxing.mp4','../previews/gallery/kling30.jpg',1]};
+const MVID = {flash25:['../previews/gallery/flash25.mp4','../previews/gallery/flash25.webp'], seed2:['../previews/doctor.mp4','../media/toons/doctor.webp'], muse2:['../previews/gallery/muse2.mp4','../previews/gallery/muse2.webp',1],
+  seed25:['../previews/models-ar/seed25-full.mp4','../previews/gallery/seed25.webp',1], fast2:['../previews/slowdance.mp4','../media/toons/slowdance.webp'], mini:['../previews/gallery/mini.mp4','../previews/gallery/mini.webp'],
+  draft25:['tpl/lightdance-1.mp4','../previews/gallery/draft25.webp'], kling30o:['../previews/homeland.mp4','../media/toons/homeland.webp'], kling30:['../previews/boxing.mp4','../previews/gallery/kling30.webp',1]};
 const MKIND = {flash25:['cinema'], seed25:['cinema'], muse2:['cinema'], kling30:['cinema'], seed2:['cartoon'], kling30o:['cartoon'], fast2:['save'], mini:['save'], draft25:['save']};   // «До 4K» и «До 30 секунд» считаются из CATALOG
 const MBRAND = {ark:'bytedance', kling:'kling', fal:'meta'};
 function renderModelsHome(){
@@ -3384,7 +3386,7 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
-<script src="/domovoy/domovoy.js?v=12" defer></script>
+<script src="/domovoy/domovoy.js?v=14" defer></script>
 <script>/* 19.12 (автор): Домовой не на кнопке «С нуля» — первый экран главной студии на телефоне */
 (function(){ var de = document.documentElement, hv = document.getElementById('v-home');
   function upd(){ var onHome = hv && hv.offsetParent !== null && getComputedStyle(hv).display !== 'none'; de.classList.toggle('dmv-away', !!(onHome && innerWidth <= 720 && scrollY < Math.max(260, innerHeight * .55))); }
