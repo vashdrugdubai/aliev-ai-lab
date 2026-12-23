@@ -37,11 +37,13 @@
     this.stage.addEventListener('keydown', function (e) { if (e.target !== me.stage) return; if (e.key === 'ArrowLeft') me.step(-1); else if (e.key === 'ArrowRight') me.step(1); else if (e.key === 'Enter') me.open(); else return; e.preventDefault(); });
     this.drag();
     new ResizeObserver(function () { if (el.clientWidth !== me.W) me.layout(); }).observe(el);
-    new IntersectionObserver(function (es) { es.forEach(function (e) { me.seen = e.isIntersecting && e.intersectionRatio >= .4; me.seen ? me.settle() : me.stop(); }); }, { threshold: [0, .4] }).observe(this.stage);
-    var io = new IntersectionObserver(function (es) { if (es[es.length - 1].isIntersecting) { me.near1 = true; io.disconnect(); me.draw(); } }, { rootMargin: '80% 0px' }); io.observe(el);   // обложки — незадолго до показа
+    new IntersectionObserver(function (es) { es.forEach(function (e) { me.seen = e.isIntersecting && e.intersectionRatio >= me.vis; me.seen ? me.settle() : me.stop(); }); }, { threshold: [0, this.vis] }).observe(this.stage);
+    var io = new IntersectionObserver(function (es) { if (es[es.length - 1].isIntersecting) { me.near1 = true; io.disconnect(); me.draw(); if (me.warm) me.warm(); } }, { rootMargin: '80% 0px' }); io.observe(el);   // обложки — незадолго до показа
     document.addEventListener('visibilitychange', function () { document.hidden ? me.stop() : me.settle(); });
+    // телефон в энергосбережении не даёт роликам стартовать самим: запускаем от первого касания страницы
+    ['touchend', 'click'].forEach(function (n) { document.addEventListener(n, function () { if (me.live >= 0 && me.vids[me.live].paused) me.settle(); }, { passive: true }); });
   }
-  var P = F.prototype; P.cls = 'fl'; P.T = T; P.IC = IC;   // общий движок: «Мультики» (toons.js) меняют только вид и тексты
+  var P = F.prototype; P.vis = .4; P.cls = 'fl'; P.T = T; P.IC = IC;   // общий движок: «Мультики» (toons.js) меняют только вид и тексты
   P.lim = function (p) { return p; };
   P.lang = function (l) { if (!this.T[l]) l = 'ru'; if (this.l === l) return; var at = this.n ? this.cur() : -1; this.l = l; this.t = this.T[l]; this.build(at); };
   P.src = function (x) { return this.l === 'en' && x.en || x.video; };

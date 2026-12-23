@@ -994,7 +994,7 @@ html,body{max-width:100%}
 .noph>:not(#faceOk){display:none!important}
 @media(max-width:720px){.tplhead .pv .tsnd .sl{display:none}}
 </style>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=9"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=2"><script src="/js/glass/films.js?v=2"></script><script src="/js/glass/models.js?v=3"></script><link rel="stylesheet" href="/js/glass/trend.css?v=2"><script src="/js/glass/trend.js?v=2"></script><link rel="stylesheet" href="/js/glass/idea.css?v=1"><script src="/js/glass/idea.js?v=1"></script><link rel="stylesheet" href="/js/glass/story.css?v=1"><script src="/js/glass/story.js?v=1"></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=9"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=2"><script src="/js/glass/films.js?v=3"></script><script src="/js/glass/models.js?v=3"></script><link rel="stylesheet" href="/js/glass/trend.css?v=2"><script src="/js/glass/trend.js?v=2"></script><link rel="stylesheet" href="/js/glass/idea.css?v=1"><script src="/js/glass/idea.js?v=1"></script><link rel="stylesheet" href="/js/glass/story.css?v=2"><script src="/js/glass/story.js?v=2"></script>
 </head>
 <body>
 <div class="space"><canvas id="stars"></canvas></div>
@@ -2491,13 +2491,17 @@ function renderTplBox(){
         ${tplCta(x)}<div class="acts"><button class="btn-cp ${S.custom?'on':''}" onclick="toggleCustom()">✎ ${esc(t('custom_b'))}</button></div>${exHtml(x.id)}</div></div>
     ${x.fields.length ? `<div class="fields">${x.fields.map(fieldHtml).join('')}</div>` : `<div class="mnote">${esc(t('no_fields'))}</div>`}`;
   b.querySelectorAll('.tplhead video[data-list]').forEach(nextOnEnd);
-  tplSndInit(b);
+  tplSndInit(b); if (tplOff()) hushView('create');   // раздел закрыт (перерисовка после входа, смены языка): ролик ждёт, включит его go('create')
   renderCustom();
 }
 // 16.12 решение автора: шаблоны со звуком (snd) — превью сразу со звуком; если браузер не дал (нет касания) — без звука и кнопка «Включить звук»
+// 23.12 (автор: «иду назад, а ролик не останавливается, слышен звук»): ролики и звук закрытого раздела — на паузу; автозапускаемые продолжат, когда раздел откроют снова
+const tplOff = () => $('v-create').classList.contains('hidden');
+function hushView(x){ $('v-' + x).querySelectorAll('video,audio').forEach(m => { if (m.autoplay) m.dataset.aw = 1; m.pause(); }); }
+function wakeView(x){ $('v-' + x).querySelectorAll('video[data-aw]').forEach(m => { delete m.dataset.aw; const ui = () => tplSndUi(m), p = m.play(); if (p && p.catch) p.then(ui).catch(() => { if ($('v-' + x).classList.contains('hidden')) return; m.muted = true; m.play().catch(() => {}); ui(); }); }); }
 function tplSndUi(v){ const sb = v.parentNode.querySelector('.tsnd'); if (!sb) return; sb.classList.toggle('on', !v.muted); sb.querySelector('.sic').innerHTML = sndIc(!v.muted); sb.querySelector('.sl').textContent = t(v.muted ? 'wel_on' : 'wel_off'); }
-function tplSndInit(b){ const v = b.querySelector('.tplhead video[data-snd]'); if (!v) return; v.muted = false; v.volume = 1;
-  const p = v.play(); if (p && p.catch) p.then(() => tplSndUi(v)).catch(() => { v.muted = true; v.play().catch(() => {}); tplSndUi(v); }); tplSndUi(v); }
+function tplSndInit(b){ const v = b.querySelector('.tplhead video[data-snd]'); if (!v) return; v.muted = false; v.volume = 1; if (tplOff()) return tplSndUi(v);
+  const p = v.play(); if (p && p.catch) p.then(() => tplSndUi(v)).catch(() => { if (tplOff()) return; v.muted = true; v.play().catch(() => {}); tplSndUi(v); }); tplSndUi(v); }
 function tplSnd(btn){ const v = btn.parentNode.querySelector('video'); if (!v) return; v.muted = !v.muted; if (!v.muted) { v.currentTime = 0; v.volume = 1; } v.play().catch(() => {}); tplSndUi(v); }
 // собранный промпт (в прототипе — упрощённый; настоящий промпт автора придёт с сервера)
 function buildPrompt(){
@@ -2708,7 +2712,7 @@ function wireVideos(root){
   const pv = [...root.querySelectorAll('video[data-poster]:not([poster])')].filter(v => { const st = v.closest('#pop.strip'); if (st && [...st.children].indexOf(v.closest('.vt')) < 5 && root.offsetParent) { v.poster = pWebp(v.dataset.poster); return false; } return true; });
   if (!('IntersectionObserver' in window)) pv.forEach(v => { v.poster = pWebp(v.dataset.poster); });
   else { if (!pObs) pObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.poster = pWebp(e.target.dataset.poster); pObs.unobserve(e.target); } }), {rootMargin:'900px'}); pv.forEach(v => pObs.observe(v)); }
-  const vids = [...root.querySelectorAll('video[data-src]')].filter(v => !v.closest('#pop.strip'));
+  const vids = [...root.querySelectorAll('video[data-src]')].filter(v => !v.closest('#pop.strip,.sx-v'));   // .sx-v — STORY EXPLORER, запускает ролики сам (js/glass/story.js)
   if (!('IntersectionObserver' in window)) { vids.forEach(v => { v.src = v.dataset.src; v.play().catch(()=>{}); }); return; }
   // телефон: играет только то, что реально видно (≥60 % карточки), остальное на паузе и не грузится
   if (!vObs) vObs = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
@@ -2941,7 +2945,8 @@ function go(v, anchor){
   const hh = hashFor(v);
   if (location.hash !== hh) { if (routing || !routed) history.replaceState(null, '', hh); else { history.pushState(null, '', hh); navDepth++; } }
   routed = true;
-  ['home','cv','create','image','gen','result','library','balance','compare','profile'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); });
+  ['home','cv','create','image','gen','result','library','balance','compare','profile'].forEach(x => { const el = $('v-'+x); el.classList.toggle('hidden', x !== v); el.classList.remove('enter'); if (x !== v) hushView(x); });
+  wakeView(v);
   const cur = $('v-'+v); void cur.offsetWidth; cur.classList.add('enter');
   const nav = v === 'cv' ? 'profile' : v === 'image' ? 'create' : v;
   document.querySelectorAll('.tab,.bnav button').forEach(b => b.classList.toggle('on', b.dataset.v === nav));

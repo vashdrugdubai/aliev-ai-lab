@@ -10,7 +10,7 @@
     en: { sub: 'Find your<br>next story', d: 'Ready-made scripts and ideas for your videos. Choose a theme, make it your own and create unique stories with AI.', tr: 'Watch the trailer', col: 'Themed collections', all: 'See all collections', less: 'Show less', pop: 'Popular templates', reset: 'All templates', found: 'Found', more: 'Show more', go: 'Create', prev: 'Back', next: 'Next', close: 'Close', f: ['All', 'Video', 'Animation', 'Cinema', 'Ads'],
       c: { fam: 'Family<br>stories', n90: 'The 90s', fant: 'Fantasy', hist: 'Historical<br>scenes', biz: 'Business<br>and ads' }, n: function (n) { return n + (n === 1 ? ' template' : ' templates'); } }
   };
-  var KINDS = ['', 'video', 'anim', 'film', 'ad'], TRAILER = '/media/shoureel/full.mp4', TOUCH = matchMedia('(hover: none)').matches;
+  var KINDS = ['', 'video', 'anim', 'film', 'ad'], TRAILER = '/media/shoureel/full.mp4', LITE = '/media/story/v/', TOUCH = matchMedia('(hover: none)').matches;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ico = function (p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
   var st = { col: '', kind: '', open: false, page: 1 };                    // выбор живёт между перерисовками студии
@@ -29,7 +29,7 @@
       '<div class="sx-cols"><div class="sx-h"><h3>' + t.col + '</h3><button type="button" class="sx-all"></button></div><div class="sx-rail"><button type="button" class="sx-ar l" aria-label="' + t.prev + '">' + ico('<path d="M15 4l-8 8 8 8"/>') + '</button><div class="sx-strip"></div><button type="button" class="sx-ar r" aria-label="' + t.next + '">' + ico('<path d="M9 4l8 8-8 8"/>') + '</button></div></div>' +
       '<div class="sx-pop"><div class="sx-h"><h3></h3><div class="sx-f" role="group">' + KINDS.map(function (k, i) { return '<button type="button" data-k="' + k + '">' + t.f[i] + '</button>'; }).join('') + '</div></div><p class="sx-now"></p><div class="sx-film"></div><button type="button" class="sx-more"></button></div></div>';
     var root = el.firstChild, q = function (s) { return root.querySelector(s); }, strip = q('.sx-strip'), film = q('.sx-film'), sig = '', sigF = '';
-    var me = el._story = { lang: lang, draw: draw, off: function () { ro.disconnect(); near.disconnect(); if (vis) vis.disconnect(); el._story = null; } };
+    var me = el._story = { lang: lang, draw: draw, off: function () { ro.disconnect(); near.disconnect(); if (vis) vis.disconnect(); if (pre) pre.disconnect(); el._story = null; } };
 
     function step() { var w = root.clientWidth; return w >= 1180 ? 12 : w > 760 ? 9 : 8; }
     function draw() {
@@ -53,15 +53,39 @@
       arrows();
     }
     function card(x) {
-      return '<button type="button" class="sx-v" data-id="' + x.id + '"><span class="sx-fr"' + (x.pos ? ' style="--y:' + x.pos + '"' : '') + '><img src="' + x.poster + '" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none" data-src="' + x.video + '"></video>' +
+      return '<button type="button" class="sx-v" data-id="' + x.id + '"><span class="sx-fr"' + (x.pos ? ' style="--y:' + x.pos + '"' : '') + '><img src="' + x.poster + '" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none" data-src="' + LITE + x.id + '.mp4" data-full="' + x.video + '"></video>' +
         (x.badges.length ? '<span class="sx-b">' + x.badges.map(function (b) { return '<em>' + esc(b) + '</em>'; }).join('') + '</span>' : '') + '<span class="sx-go">' + t.go + ' →</span></span><b>' + esc(x.name) + '</b><span class="sx-m"><span>' + esc(x.model) + ' · ' + esc(x.sec) + '</span><strong>' + esc(x.price) + '</strong></span></button>';
     }
     // ролик: на компьютере по наведению, на телефоне — одна карточка ближе всего к середине экрана
-    var playing = null, vis = null, tm = 0, seen = [];
-    function stop() { if (!playing) return; var v = playing.querySelector('video'); playing.classList.remove('run'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } playing = null; }
-    function run(c) { if (playing === c) return; stop(); playing = c; if (!c) return; var v = c.querySelector('video'); v.src = v.dataset.src; v.onplaying = function () { if (playing === c) c.classList.add('run'); }; v.play().catch(function () {}); }
+    // 23.12 (автор: «при наведении не играют или через пару секунд»): лёгкие копии (media/story/v/<id>.mp4, 6 с, без звука) качаются заранее, по две, пока карточка у экрана.
+    // Нет копии у нового шаблона — берётся его обычный ролик. Общий наблюдатель студии (wireVideos) эти ролики не трогает
+    var playing = null, vis = null, pre = null, tm = 0, seen = [], queue = [], going = [], busy = 0, round = 0, save = navigator.connection && navigator.connection.saveData;
+    function load(v) { if (v.getAttribute('src')) return; v.preload = 'auto'; v.src = v.dataset.src; }
+    function stop() { if (!playing) return; var v = playing.querySelector('video'); playing.classList.remove('run'); playing = null; v.pause(); try { v.currentTime = 0; } catch (e) {} pump(); }
+    function run(c) { if (playing === c) return; stop(); playing = c; if (!c) return; var v = c.querySelector('video'); first(v); load(v); v.onplaying = function () { if (playing === c) c.classList.add('run'); }; v.play().catch(function () {}); }
+    // навели на карточку, которая ещё не скачалась: весь интернет ей, фоновые загрузки подождут
+    function first(v) { if (v.readyState >= 4) return; going.slice().forEach(function (o) { if (o !== v) { o.removeAttribute('src'); o.load(); queue.unshift(o); } }); v.addEventListener('canplaythrough', pump, { once: true }); }
+    function pump() {
+      if (playing && playing.querySelector('video').readyState < 4) return;
+      while (busy < 2 && queue.length) (function (v, my) {
+        if (v.getAttribute('src')) return; busy++; going.push(v); var ev = ['canplaythrough', 'suspend', 'error', 'emptied'], t0 = setTimeout(done, 8000);
+        function done() { clearTimeout(t0); ev.forEach(function (n) { v.removeEventListener(n, done); }); if (my === round) { busy--; going.splice(going.indexOf(v), 1); pump(); } }
+        load(v); setTimeout(function () { ev.forEach(function (n) { v.addEventListener(n, done); }); }, 0);
+      })(queue.shift(), round);
+    }
+    film.addEventListener('error', function (e) { var v = e.target; if (v.tagName !== 'VIDEO' || !v.getAttribute('src') || v.dataset.src === v.dataset.full) return; v.src = v.dataset.src = v.dataset.full; if (playing && playing.contains(v)) v.play().catch(function () {}); }, true);
     function watch() {
-      playing = null; seen = []; if (vis) vis.disconnect(); if (!TOUCH || !('IntersectionObserver' in window)) return;
+      playing = null; seen = []; queue = []; going = []; busy = 0; round++; if (vis) vis.disconnect(); if (pre) pre.disconnect(); if (!('IntersectionObserver' in window)) return;
+      if (!save) {
+        pre = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { var v = e.target.querySelector('video'), i = queue.indexOf(v);
+            if (e.isIntersecting) { if (i < 0 && !v.getAttribute('src')) queue.push(v); return; }
+            if (i >= 0) queue.splice(i, 1); if (root.offsetParent && v.getAttribute('src') && playing !== e.target) { v.removeAttribute('src'); v.load(); } });   // ушла далеко — освобождаем память; открыли шаблон (раздел скрыт) — оставляем, чтобы после «Назад» играло сразу
+          pump();
+        }, { rootMargin: '600px 0px' });
+        [].forEach.call(film.querySelectorAll('.sx-v'), function (c) { pre.observe(c); });
+      }
+      if (!TOUCH) return;
       vis = new IntersectionObserver(function (es) {
         es.forEach(function (e) { var i = seen.indexOf(e.target); if (e.intersectionRatio >= .8) { if (i < 0) seen.push(e.target); } else if (i >= 0) seen.splice(i, 1); }); clearTimeout(tm);
         tm = setTimeout(function () { var h = innerHeight * .42, best = null, bd = 1e9; seen.forEach(function (c) { var r = c.getBoundingClientRect(), y = Math.abs(r.top + r.height / 2 - h); if (y < bd - 4) { bd = y; best = c; } }); run(best); }, 180);
