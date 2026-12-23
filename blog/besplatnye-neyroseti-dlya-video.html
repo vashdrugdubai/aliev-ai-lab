@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Бесплатные нейросети для видео: проверка на одном промпте</title>
+<meta name="description" content="Проверил бесплатные нейросети для видео на одном промпте: сколько роликов выходит, где водяной знак, когда сгорают кредиты и что выбрать новичку.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://alievai.com/blog/besplatnye-neyroseti-dlya-video">
+<meta property="og:type" content="article"><meta property="og:site_name" content="ALIEV AI LAB"><meta property="og:locale" content="ru_RU"><meta property="og:url" content="https://alievai.com/blog/besplatnye-neyroseti-dlya-video">
+<meta property="og:title" content="Бесплатные нейросети для видео: проверка на одном промпте"><meta property="og:description" content="Проверил бесплатные нейросети для видео на одном промпте: сколько роликов выходит, где водяной знак, когда сгорают кредиты и что выбрать новичку."><meta property="og:image" content="https://alievai.com/blog/media/og-besplatno.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/og/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/og/icon-180.png">
+<link rel="preload" href="/fonts/nunito-sans-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/nunito.css?v=1">
+<style>@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;background:#fff;color:#171513;font-family:'Nunito Sans','Avenir Next',-apple-system,BlinkMacSystemFont,sans-serif;font-size:18px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:#8a6528;text-underline-offset:3px}img,video{display:block;max-width:100%;height:auto}
+nav.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 20px;background:rgba(255,255,255,.94);border-bottom:1px solid rgba(44,40,36,.1)}
+.brand{font-weight:800;color:#171513;text-decoration:none;margin-right:auto}.pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:14px;border:1px solid rgba(44,40,36,.18);color:#171513;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:14px;background:linear-gradient(100deg,#8a6528,#b98a3a);color:#fff;font-weight:700;text-decoration:none}
+nav .btn{min-height:44px;padding:0 18px;font-size:15px}
+main{max-width:760px;margin:0 auto;padding:28px 20px 64px}.crumb{font-size:15px;color:#6f6f6f}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.02em;margin:14px 0 16px;text-wrap:balance}h2{font-size:clamp(24px,3.4vw,31px);line-height:1.2;letter-spacing:-.01em;margin:52px 0 14px;text-wrap:balance;scroll-margin-top:84px}h3{font-size:19px;margin:26px 0 6px}
+.lead{font-size:20px;color:#3b3835}.by{display:flex;align-items:center;gap:12px;margin:22px 0 26px;font-size:15px;color:#505050}.by img{width:48px;height:48px;border-radius:50%;object-fit:cover}.by b{color:#171513}
+.box{background:#f7f3ec;border-radius:18px;padding:20px 22px;margin:26px 0}.box .btn{color:#fff}.box p:last-child,.box ul:last-child{margin-bottom:0}.box :first-child{margin-top:0}
+.toc ol{margin:6px 0 0;padding-left:22px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f2;border-radius:14px;padding:18px 20px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:16px 0}
+.vids{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:22px 0}figure{margin:0}.vids.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.solo{max-width:340px;margin:24px auto}.wide{margin:24px 0}.play{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;border-radius:16px}.play::after{content:"";position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:rgba(23,21,19,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/34px no-repeat}.play:hover::after{background-color:#8a6528}.play:focus-visible{outline:3px solid #b98a3a;outline-offset:3px}figure video,figure img{width:100%;border-radius:16px;background:#f3f3f2}figcaption{font-size:15px;color:#505050;margin-top:8px;line-height:1.45}
+.tw{overflow-x:auto;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid rgba(44,40,36,.12)}th{font-weight:700}tbody th{width:27%}td{font-variant-numeric:tabular-nums}
+.cta{background:#171513;color:#fff;border-radius:22px;padding:28px 26px;margin:48px 0}.cta h2{margin:0 0 8px;color:#fff}.cta p{margin:0 0 18px;color:#d9d5cf}.cta .more{display:block;margin-top:14px;color:#ebcfa5}
+.src{font-size:15px;color:#505050}footer{border-top:1px solid rgba(44,40,36,.1);padding:24px 20px;text-align:center;font-size:15px;color:#6f6f6f}footer a{margin:0 8px;display:inline-block}
+.list{display:grid;gap:22px;margin-top:28px}.card{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:center;text-decoration:none;color:inherit}.card img{border-radius:16px;aspect-ratio:1200/630;object-fit:cover}.card b{font-size:21px;line-height:1.25;display:block}.card span{color:#505050;font-size:16px}
+@media(max-width:600px){body{font-size:17px}nav.top .pill{display:none}.card{grid-template-columns:1fr}.box,.cta{padding:20px 18px}.cta .btn{width:100%}}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","@id":"https://alievai.com/blog/besplatnye-neyroseti-dlya-video#article","headline":"Бесплатные нейросети для видео: проверил на одном промпте","description":"Проверил бесплатные нейросети для видео на одном промпте: сколько роликов выходит, где водяной знак, когда сгорают кредиты и что выбрать новичку.","image":"https://alievai.com/blog/media/og-besplatno.jpg","datePublished":"2026-12-23","dateModified":"2026-12-23","inLanguage":"ru","mainEntityOfPage":"https://alievai.com/blog/besplatnye-neyroseti-dlya-video","author":{"@type":"Person","@id":"https://alievai.com/#aibek","name":"Айбек Алиев","url":"https://alievai.com/#author"},"publisher":{"@type":"Organization","@id":"https://alievai.com/#org","name":"ALIEV AI LAB","url":"https://alievai.com/","logo":{"@type":"ImageObject","url":"https://alievai.com/og/icon-180.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Главная","item":"https://alievai.com/"},{"@type":"ListItem","position":2,"name":"Статьи","item":"https://alievai.com/blog/"},{"@type":"ListItem","position":3,"name":"Бесплатные нейросети для видео: проверил на одном промпте"}]}]}</script>
+</head>
+<body>
+<nav class="top"><a class="brand" href="/">ALIEV AI</a><a class="pill" href="/studio/">Студия</a><a class="btn" href="/kurs#free-lesson" data-free-lesson data-ev="cta_blog">Первый урок бесплатно</a></nav>
+<main>
+<div class="crumb"><a href="/">Главная</a> / <a href="/blog/">Статьи</a></div>
+<h1>Бесплатные нейросети для видео: проверил на&nbsp;одном промпте</h1>
+<p class="lead">Один котёнок, одна попытка в каждом сервисе. Показываю, что вышло и на сколько роликов хватает бесплатных кредитов.</p>
+<div class="by"><img src="/media/avtor.webp?v=1" width="48" height="48" alt="Айбек Алиев"><div><b><a href="/#author" style="color:inherit">Айбек Алиев</a></b>, автор курса ALIEV AI LAB<br><time datetime="2026-12-23">23 декабря 2026</time></div></div>
+<div class="box"><p><b>Коротко.</b> Попробовать бесплатно можно, но хватит этого на один-три ролика по 5 секунд с водяным знаком. Лучше всех с первой попытки справился Kling, а больше всего попыток даёт PixVerse. Для рекламы и заказов бесплатный тариф не берите: права на такие ролики обычно дают только в платном.</p></div>
+<nav class="box toc" aria-label="Содержание"><b>В статье</b><ol><li><a href="#kak-proveryal">Как я проверял</a></li><li><a href="#pixverse">PixVerse</a></li><li><a href="#hailuo">Hailuo</a></li><li><a href="#kling">Kling</a></li><li><a href="#ne-vyshlo">Где не получилось: Dreamina и Google Flow</a></li><li><a href="#skolko">На сколько роликов хватит</a></li><li><a href="#lovushki">Что скрывается за словом «бесплатно»</a></li><li><a href="#oshibki">Частые ошибки</a></li><li><a href="#chto-vybrat">Что выбрать</a></li><li><a href="#raboty">Что делают на курсе</a></li><li><a href="#voprosy">Частые вопросы</a></li></ol></nav>
+<h2 id="kak-proveryal">Как я проверял</h2>
+<p>Я вошёл в бесплатные аккаунты и дал трём сервисам один и тот же промпт. В каждом сделал одну попытку и ничего не переделывал. Дата проверки: 23 декабря 2026 года.</p>
+<p>Вот промпт. Он простой, его можно взять себе:</p>
+<pre>3D cartoon. A small ginger kitten in a blue knitted scarf
+stands on a snowy windowsill. It reaches out a paw, catches
+one falling snowflake, looks at it in surprise and sneezes.
+The camera slowly moves closer. Warm evening light from
+the window. One continuous shot, no text.</pre>
+<p>По-русски: рыжий котёнок в синем шарфе ловит лапой снежинку на заснеженном подоконнике, удивляется и чихает. Камера медленно приближается.</p>
+<h2 id="pixverse">PixVerse</h2>
+<figure class="wide"><button type="button" class="play" data-v="/blog/media/kotenok-pixverse.mp4" aria-label="Смотреть: PixVerse V6, 540p. Списано 38 кредитов. Включите звук."><img src="/blog/media/kotenok-pixverse.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""></button><figcaption><b>PixVerse V6, 540p.</b> Списано 38 кредитов. Включите звук.</figcaption></figure>
+<p>Котёнок сделал всё, о чём я просил: поднял лапу, поймал снежинку, рассмотрел её и чихнул. Камера заметно приблизилась.</p>
+<p>Промах в декорациях: за спиной котёнка сразу и комната с лампой, и зимний двор. Знак PixVerse стоит в правом верхнем углу и по ходу ролика двигается.</p>
+<p>PixVerse умеет оживлять и готовую картинку. Я загрузил логотипы своего приложения «Наш Двор»:</p>
+<figure class="solo"><button type="button" class="play" data-v="/blog/media/pixverse-orel.mp4" aria-label="Смотреть: PixVerse, ролик из картинки, 6 секунд. Этот пример сделан отдельно, в сравнении он не участвует."><img src="/blog/media/pixverse-orel.webp" width="720" height="720" loading="lazy" decoding="async" alt=""></button><figcaption><b>PixVerse, ролик из картинки, 6 секунд.</b> Этот пример сделан отдельно, в сравнении он не участвует.</figcaption></figure>
+<p>Трещины, осколки и каменные перья получились эффектно.</p>
+<h2 id="hailuo">Hailuo</h2>
+<figure class="wide"><button type="button" class="play" data-v="/blog/media/kotenok-hailuo.mp4" aria-label="Смотреть: Hailuo, 2K. Списано 60 кредитов. Здесь ролик уменьшен до 720p, чтобы страница открывалась быстрее."><img src="/blog/media/kotenok-hailuo.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""></button><figcaption><b>Hailuo, 2K.</b> Списано 60 кредитов. Здесь ролик уменьшен до 720p, чтобы страница открывалась быстрее.</figcaption></figure>
+<p>Картинка очень чёткая: видно шерсть, вязку шарфа и сосульки. Котёнок стоит снаружи, свет идёт из окна, как и было в промпте.</p>
+<p>Есть два промаха. Камера почти не приблизилась, а чихнуть котёнок успел только в самом конце, и ролик тут же оборвался. Знак MiniMax и Hailuo стоит в правом нижнем углу.</p>
+<h2 id="kling">Kling</h2>
+<figure class="wide"><button type="button" class="play" data-v="/blog/media/kotenok-kling.mp4" aria-label="Смотреть: Kling 4.0, 720p. Списано 50 кредитов. Включите звук."><img src="/blog/media/kotenok-kling.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""></button><figcaption><b>Kling 4.0, 720p.</b> Списано 50 кредитов. Включите звук.</figcaption></figure>
+<p>Этот ролик вышел лучше двух других. Котёнок поймал снежинку, удивился, чихнул и сдул её с лапы, а потом проводил взглядом. Этого я не просил, но так вышла маленькая законченная история. Камера приблизилась плавно.</p>
+<p>Промах один: снежинка размером почти с лапу. Для мультика это простительно. Знак Kling стоит в правом нижнем углу, а в левом верхнем есть ещё отметка «AI».</p>
+<h2 id="ne-vyshlo">Где не получилось: Dreamina и Google Flow</h2>
+<p>Я хотел проверить и их, но в моих аккаунтах бесплатных кредитов на видео не оказалось. В обзорах пишут, что оба сервиса их дают, а у Dreamina размер подарка зависит от страны. Загляните в свой аккаунт: вдруг вам повезёт больше.</p>
+<p>Одна попытка не доказывает, что сервис всегда лучше или хуже. Это мой опыт за один день.</p>
+<h2 id="skolko">На сколько роликов хватит</h2>
+<div class="tw"><table><thead><tr><th>Сервис</th><th>Было кредитов</th><th>Ролик 5 секунд</th><th>Хватит на</th><th>Водяной знак</th></tr></thead><tbody>
+<tr><th>PixVerse V6, 540p</th><td>120</td><td>38</td><td>3 ролика</td><td>Есть</td></tr>
+<tr><th>Hailuo, 2K</th><td>150</td><td>60</td><td>2 ролика</td><td>Есть</td></tr>
+<tr><th>Kling 4.0, 720p</th><td>Не записал</td><td>50</td><td>Около 1 ролика</td><td>Есть</td></tr>
+</tbody></table></div>
+<p>Остаток в Kling до запуска я не записал. По <a href="https://aliteq.com/is-kling-ai-free" rel="nofollow noopener" target="_blank">обзору за декабрь</a>, бесплатно там дают 66 кредитов на месяц, это один такой ролик.</p>
+<p>В PixVerse и Hailuo это цифры моих аккаунтов. У вас стартовый подарок и цена ролика могут отличаться, поэтому посмотрите на них до запуска.</p>
+<h2 id="lovushki">Что скрывается за словом «бесплатно»</h2>
+<ul><li><b>Кредиты сгорают.</b> В Hailuo стартовый подарок действует три дня. Не регистрируйтесь заранее: сначала придумайте ролик.</li><li><b>Каждый день, но мало.</b> PixVerse, по обзорам, добавляет 30 кредитов в день, и к вечеру они пропадают. На такой ролик, как мой, этого не хватит.</li><li><b>Водяной знак.</b> В этих сервисах его убирают только в платном тарифе. Вырезать знак самому я не советую: правила Hailuo это прямо запрещают.</li><li><b>Права.</b> В условиях Hailuo права на коммерческое использование описаны только для платных тарифов. Для ролика на заказ или в рекламу этого мало.</li></ul>
+<h2 id="oshibki">Частые ошибки</h2>
+<ul><li><b>Тратить первую попытку на сложную сцену.</b> Возьмите одного героя и одно действие.</li><li><b>Не проверить формат.</b> Я хотел вертикальный ролик, а PixVerse и Hailuo сделали горизонтальный. Для Reels выберите 9:16 до запуска.</li><li><b>Просить слишком много за 5 секунд.</b> Поймать, рассмотреть и чихнуть уже почти предел.</li><li><b>Вводить карту ради «пробного периода».</b> После него может начаться платная подписка. Начните с сервисов, которые карту не просят.</li></ul>
+<div class="box"><p><b>Полный разбор с промптами — в уроке 3 курса.</b> Там показываю, как из идеи сделать промпт, чтобы не тратить попытки зря.</p><p><a class="btn" href="/kurs#free-lesson" data-free-lesson data-ev="cta_blog">Первый урок бесплатно</a></p></div>
+<h2 id="chto-vybrat">Что выбрать</h2>
+<ul><li><b>Нужен один хороший ролик.</b> Берите Kling и сразу продумайте промпт: попытка почти одна.</li><li><b>Хочется поиграть и поучиться.</b> Начните с PixVerse: попыток больше.</li><li><b>Нужна красивая чёткая картинка.</b> Попробуйте Hailuo.</li><li><b>Нужен ролик без знака, для работы.</b> Бесплатного тарифа не хватит, закладывайте деньги. В <a href="/studio/">нашей студии</a> подписки нет: ролик Kling 3.0 на 5 секунд стоит 79 кредитов, один кредит равен одному сому.</li></ul>
+<p>Чем Kling и Seedance отличаются на настоящем проекте, показал в статье <a href="/blog/kling-ili-seedance">«Kling или Seedance»</a>.</p>
+<h2 id="raboty">Что делают на курсе</h2>
+<p>Это мои работы. На курсе показываю, как делать такие же.</p>
+<div class="vids two"><figure><button type="button" class="play" data-v="/blog/media/multik-8-full.mp4" aria-label="Смотреть: Мультик с восемью героями, 52 секунды, на английском. Героя создаём в уроке 4, оживляем в уроке 5, ролик собираем в уроке 7."><img src="/blog/media/multik-8.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""></button><figcaption><b>Мультик с восемью героями, 52 секунды, на английском.</b> Героя создаём в уроке 4, оживляем в уроке 5, ролик собираем в уроке 7.</figcaption></figure><figure><button type="button" class="play" data-v="/blog/media/ogon-i-led.mp4" aria-label="Смотреть: Огонь и лёд, 10 секунд. Два героя сохраняют свой облик в каждом кадре. Этому учимся в уроке 10."><img src="/blog/media/ogon-i-led.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""></button><figcaption><b>Огонь и лёд, 10 секунд.</b> Два героя сохраняют свой облик в каждом кадре. Этому учимся в уроке 10.</figcaption></figure></div>
+<h2 id="voprosy">Частые вопросы</h2>
+<h3>Есть ли полностью бесплатная нейросеть для видео без ограничений?</h3><p>Среди тех, что я проверил, нет. Есть открытые модели, их запускают на своём компьютере, но нужна мощная видеокарта.</p>
+<h3>Можно ли писать промпт по-русски?</h3><p>Я проверял на английском, чтобы условия были равными. Русский перевод стоит рядом: сделайте попытку и сравните.</p>
+<h3>Можно ли сделать длинный мультик бесплатно?</h3><p>За один вечер вряд ли: бесплатных кредитов хватает на одну-три сцены. Зато на них удобно проверить идею. Как собрать историю целиком, рассказываю в статье <a href="/blog/kak-sdelat-multik-neyrosetyu">«Как сделать мультик нейросетью»</a>.</p>
+<aside class="cta"><h2>Сделайте первый ролик вместе со мной</h2><p>Урок 1 откроется сразу после регистрации. Платить не нужно.</p><a class="btn" href="/kurs#free-lesson" data-free-lesson data-ev="cta_blog">Первый урок бесплатно</a><a class="more" href="/#plans">Тарифы курса: от 4 999 сом</a></aside>
+
+<p class="src"><b>Источники.</b> Мои пробы 23 декабря 2026 года; <a href="https://hailuoai.video/doc/payment-policy.html" rel="nofollow noopener" target="_blank">условия подписки Hailuo</a>; <a href="https://kling.ai/explore/kling_ai_daily_free_credits" rel="nofollow noopener" target="_blank">Kling о бесплатных кредитах</a>; <a href="https://lazykiwi.ai/blog/pixverse-ai-review" rel="nofollow noopener" target="_blank">обзор бесплатного тарифа PixVerse</a>.</p>
+</main>
+<footer><a href="/">Главная</a><a href="/blog/">Статьи</a><a href="/kurs">Курс</a><a href="/oferta">Оферта</a><a href="/privacy">Конфиденциальность</a><div style="margin-top:8px">© 2026 ALIEV AI Lab</div></footer>
+<script>/* видео: сначала обложка, файл грузится по нажатию; играет только один ролик */document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.play');if(!b)return;var i=b.querySelector('img'),v=document.createElement('video');v.controls=true;v.playsInline=true;v.poster=i.currentSrc||i.src;v.width=i.getAttribute('width');v.height=i.getAttribute('height');v.setAttribute('aria-label',b.getAttribute('aria-label'));if(b.hasAttribute('data-m')){v.muted=true;v.loop=true}v.src=b.dataset.v;b.replaceWith(v);var p=v.play();if(p&&p.catch)p.catch(function(){})});document.addEventListener('play',function(e){document.querySelectorAll('video,audio').forEach(function(m){if(m!==e.target)m.pause()})},true)</script>
+<script src="/js/site-config.js"></script><script src="/js/analytics.js"></script><script src="/guard.js?v=3"></script><script src="/free/free.js?v=7"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script>
+</body>
+</html>
