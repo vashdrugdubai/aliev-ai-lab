@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-23.150';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-23.151';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -1923,7 +1923,11 @@ export async function imgProbeTick(env, D) {
     const j = await pjson(await fetch(`${OPENAI}/images/generations`, { method: 'POST', headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(IMG_TIMEOUT),
       body: JSON.stringify({ model: IMG_MODEL, prompt: 'A simple yellow star on a dark blue background', size: '1024x1024', quality: 'low', n: 1, output_format: 'jpeg' }) }), 'openai');
     await oaiLog(D, 'probe' + n, j.data?.[0]?.b64_json ? 'ok out=' + Number(j.usage?.output_tokens || 0) : 'empty');
-  } catch (e) { console.log('imgprobe', e.message); await oaiLog(D, 'probe' + n, imgErrCode(e) + ': ' + oaiWhy(e.ark)); }
+  } catch (e) { console.log('imgprobe', e.message);
+    // текст OpenAI без номеров организации, проекта, ключа и почты + видит ли ключ саму модель (это бесплатный запрос)
+    const msg = String(e.ark?.message || e.message).replace(/\b(?:org|proj|sk|req|user)[-_][\w*-]+/gi, '***').replace(/\S+@\S+/g, '***').slice(0, 300);
+    const m = await fetch(`${OPENAI}/models/${IMG_MODEL}`, { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` }, signal: AbortSignal.timeout(20e3) }).then((x) => x.status, () => 'нет ответа');
+    await oaiLog(D, 'probe' + n, `${imgErrCode(e)}: ${oaiWhy(e.ark)} | ${msg} | model ${m}`); }
 }
 // Одна картинка: OpenAI → R2 → готово; любая ошибка → кредиты назад. Если cron уже вернул кредиты по таймауту — картинку не отдаём.
 async function runImage(env, D, uid, id, a) {

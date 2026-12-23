@@ -34,7 +34,7 @@ MUSE_OPEN = "on"    # 21.12 «ок» автора: Muse Video 2 открыта �
 MUSE_E2E = "1"      # 21.12: один заказ тестового клиента на Muse 5 сек (итог /muse/probe?b=e2e + Telegram)
 IMG_OPEN = "0"      # 22.12 GPT Image (картинки): "0" — только админ, "on" — всем (после «ок» автора). Ключ OPENAI_API_KEY: GitHub → Settings → Secrets → Actions, деплой кладёт его в Cloudflare
 IMG_UIDS = "h95vZQZ9EjfTeGpGiTdjmrnqQYA3"       # 23.12 uid через запятую: GPT Image открыта этим аккаунтам раньше остальных (аккаунт записей экрана)
-IMG_PROBE = "1"     # 23.12 проба доступа OpenAI: одна дешёвая картинка на каждое новое число, итог в /health → openai; "0" — выключено
+IMG_PROBE = "2"     # 23.12 проба доступа OpenAI: одна дешёвая картинка на каждое новое число, итог в /health → openai; "0" — выключено
 DAY_IMGS = "40"     # картинок GPT Image в сутки на человека
 
 [[r2_buckets]]

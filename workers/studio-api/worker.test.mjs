@@ -1848,6 +1848,8 @@ await t('GPT Image: код причины для страницы, без тек
 await t('GPT Image: проба IMG_PROBE — один раз на номер', async () => {
   reset({ ...IMGENV, IMG_PROBE: '1' }); oaiReply = okOai; await W.scheduled({}, env, {}); await W.scheduled({}, env, {}); eq([calls.oai.length, calls.oai[0].body.quality], [1, 'low']);
   env.IMG_PROBE = '2'; await W.scheduled({}, env, {}); eq(calls.oai.length, 2); eq(store['studio_meta/openai-last'].data.why.startsWith('ok'), true);
+  oaiReply = () => Response.json({ error: { code: 'x', message: 'Bad key sk-proj-SECRET in org-SECRET, a@SECRET.com' } }, { status: 401 }); env.IMG_PROBE = '3'; await W.scheduled({}, env, {});
+  const y = store['studio_meta/openai-last'].data.why; eq([/Bad key \*\*\* in \*\*\*/.test(y), /SECRET/.test(y)], [true, false], y);
 });
 await t('GPT Image: cron уже вернул кредиты по таймауту → поздняя картинка не отдаётся, двойного возврата нет', async () => {
   reset(IMGENV); put('studio_users/u1', { credits: 100 });

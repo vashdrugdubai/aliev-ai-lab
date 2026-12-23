@@ -33,6 +33,15 @@
 
   const seg = (items, cur, fn) => `<div class="seg wrap">${items.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')">${esc(n)}</button>`).join('')}</div>`;
   const swHtml = (cur) => `<button class="${cur === 'v' ? 'on' : ''}" onclick="go('create')">${esc(W('Видео', 'Видео', 'Video'))}</button><button class="${cur === 'i' ? 'on' : ''}" onclick="go('image')">${esc(W('Картинка', 'Сүрөт', 'Image'))}</button>`;
+  // причина отказа приходит кодом (errorCode) → показываем на языке страницы
+  const ERR = {
+    policy: ['OpenAI отклонил запрос по своим правилам. Измените текст или фото', 'OpenAI өз эрежелери боюнча четке какты. Текстти же сүрөттү өзгөртүңүз', 'OpenAI declined this request under its rules. Change the text or photo'],
+    timeout: ['OpenAI не ответил вовремя', 'OpenAI убагында жооп берген жок', 'OpenAI did not respond in time'],
+    quota: ['GPT Image временно недоступна', 'GPT Image убактылуу жеткиликсиз', 'GPT Image is temporarily unavailable'],
+    busy: ['GPT Image перегружена, попробуйте через минуту', 'GPT Image бош эмес, бир мүнөттөн кийин аракет кылыңыз', 'GPT Image is busy, try again in a minute'],
+    failed: ['GPT Image не смогла создать картинку', 'GPT Image сүрөт түзө алган жок', 'GPT Image could not create the picture'] };
+  ERR.access = ERR.quota;
+  const errTxt = (j) => ERR[j.errorCode] ? W(...ERR[j.errorCode]) : j.error;
   const failTxt = (e) => W('Не получилось: ', 'Болгон жок: ', 'Failed: ') + (e ? String(e).replace(/[.\s]*$/, '. ') : '') + W('Кредиты вернулись.', 'Кредиттер кайтты.', 'Credits refunded.');
 
   function render() {
@@ -125,7 +134,7 @@
       const r = await LIVE.api('/images', { body: { prompt: G.prompt, ratio: G.ratio, quality: G.q, images: G.mode === 'edit' ? G.photos : [], ...(G.mode === 'edit' ? { consent: true } : {}) } });
       if (!r.job) throw new Error(r.error || 'server');
       LIVE.setBal(r.credits);
-      if (r.job.status === 'succeeded') { G.sel = r.job; G.list.unshift(r.job); } else toast(failTxt(r.job.error));
+      if (r.job.status === 'succeeded') { G.sel = r.job; G.list.unshift(r.job); } else toast(failTxt(errTxt(r.job)));
     } catch (e) {
       const d = e.data || {};
       if (d.error === 'blocked') LIVE.blocked(d, 1);
