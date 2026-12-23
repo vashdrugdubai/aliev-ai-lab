@@ -72,9 +72,10 @@ html.light .hero-art{display:block;width:100%;height:100%;object-fit:cover;objec
 @keyframes lArt{from{transform:scale(1)}to{transform:scale(1.045)}}
 html.light .hero#top .hero-copy{position:relative;z-index:2;height:auto;min-height:calc(66.5vw*.5975);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:0 0 1.5vw max(24px,4.8vw);width:46vw;max-width:none;box-sizing:border-box;transform:none!important;opacity:1!important}
 html.light .hero#top .hero-copy .eyebrow{display:block;color:#a0762f;opacity:1;font-size:clamp(12px,1.05vw,17px);font-weight:700;letter-spacing:.1em;margin:0 0 12px}
-html.light .hero#top .hero-copy .h-xl{font-size:clamp(40px,5vw,92px);font-weight:800;letter-spacing:-.03em;line-height:.97;max-width:8.3em;text-transform:uppercase;color:#000;text-shadow:none;margin:0;white-space:normal}
-html.light .hero#top .hero-copy .h-xl .lt::after{content:"";display:inline-block;width:.17em;height:.17em;margin-left:.07em;border-radius:50%;background:#b98a3a}
+html.light .hero#top .hero-copy .h-xl{font-size:clamp(34px,3.7vw,68px);font-weight:800;letter-spacing:-.03em;line-height:1;max-width:12.6em;text-transform:uppercase;color:#000;text-shadow:none;margin:0;white-space:normal}
+html.light .hero#top .hero-copy .h-xl .h1-b::after{content:"";display:inline-block;width:.17em;height:.17em;margin-left:.07em;border-radius:50%;background:#b98a3a}
 html.light .hero#top .hero-copy .lead{color:var(--l-ink2);text-shadow:none;font-weight:500;font-size:clamp(16px,1.32vw,22px);line-height:1.32;max-width:23em;margin:clamp(14px,1.5vw,26px) 0 clamp(18px,2vw,34px)}
+html.light .h1-b{white-space:nowrap}
 html.light .hero-btns.lt{display:flex;flex-wrap:wrap;gap:16px;justify-content:flex-start}
 html.light .hero-btns.lt .btn{min-height:52px;padding:0 26px;border-radius:12px;font:700 16px/1 var(--l-font);display:inline-flex;align-items:center;justify-content:center;gap:11px;border:0;cursor:pointer;white-space:nowrap;transition:transform .3s var(--gl-ease),box-shadow .3s var(--gl-ease)}
 html.light .hero-btns.lt .btn-p{background:var(--l-gold2);color:#fff;box-shadow:0 16px 30px -18px rgba(138,101,40,.9)}
@@ -97,9 +98,9 @@ html.light .tri-c:focus-visible,html.light .hero-btns.lt .btn:focus-visible,html
 @media (max-width:760px),(orientation:portrait) and (max-width:900px){
   html.light .nav{height:56px;gap:8px;padding:0 16px}html.light .lg b{font-size:20px}html.light .lang-b{min-height:44px;gap:5px;font-size:13px}html.light .nav-studio{padding:0 12px;min-height:40px;font-size:13px;border-radius:10px}html.light .nav-studio .ar{display:none!important}html.light .nav-login{font-size:13px}html.light .nav .langs{right:16px}
   html.light .hero#top{padding:56px 0 40px;display:flex;flex-direction:column}
-  html.light .hero#top .hero-copy{order:0;width:auto;min-height:0;padding:58px 20px 0}
+  html.light .hero#top .hero-copy{order:0;width:auto;min-height:0;padding:24px 20px 0}
   html.light .hero#top .hero-copy .eyebrow{margin:0 0 8px;letter-spacing:.12em}
-  html.light .hero#top .hero-copy .h-xl{font-size:clamp(34px,11.3vw,84px)}
+  html.light .hero#top .hero-copy .h-xl{font-size:clamp(28px,8.6vw,64px)}
   html.light .hero#top .hero-copy .lead{font-size:17px;line-height:1.38;margin:14px 0 20px}
   html.light .hero-btns.lt{width:100%;gap:10px;flex-wrap:nowrap}html.light .hero-btns.lt .btn{flex:1 1 auto;padding:0 12px;font-size:15px;gap:8px}html.light .hero-btns.lt .btn .ar{display:none}
   html.light .hero#top .hero-media{order:1;position:relative;inset:auto;width:100%;aspect-ratio:1/1;margin-top:-8px;-webkit-mask:linear-gradient(180deg,transparent,#000 14%,#000 88%,transparent);mask:linear-gradient(180deg,transparent,#000 14%,#000 88%,transparent)}
@@ -114,10 +115,13 @@ html.light .tri-c:focus-visible,html.light .hero-btns.lt .btn:focus-visible,html
 .reel-box video{display:block;width:100%;aspect-ratio:16/9;max-height:84vh;border-radius:24px;background:#000;box-shadow:0 50px 100px -30px rgba(0,0,0,.6)}
 .reel-box button{position:absolute;right:0;top:-54px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#25211e;font-size:22px;line-height:1;cursor:pointer}
 @media (prefers-reduced-motion:reduce){html.light .hero-art{animation:none}html.light .tri-c,html.light .hero-btns .btn{transition:none}}
-/* плашка DDF: своя строка под шапкой, при прокрутке прячется */
-html.light .nav-ddf{left:max(24px,4.8vw);transform:none;top:calc(100% + 10px);white-space:nowrap;color:var(--l-ink2);background:var(--l-soft);border-color:transparent;box-shadow:none;opacity:1}
-html.light .nav-ddf-soon:hover{border-color:transparent;box-shadow:none}
-html.light .nav.scrolled .nav-ddf{transform:translateY(-6px);visibility:hidden}
+/* плашка DDF: строка в подвале (23.12, автор) */
+.foot-ddf{margin-top:22px}html.light .foot-ddf .nav-ddf{position:static;color:var(--l-ink2);background:var(--l-soft);border-color:transparent;box-shadow:none;opacity:1}
+/* строка про подписки у тарифов */
+html.light .plans-subs{max-width:34em;margin:14px auto 0;font-size:17px;line-height:1.4;font-weight:600;color:var(--l-ink);text-wrap:balance}
+/* вопросы: 7 главных, остальные по кнопке — на всех экранах */
+html.light .faq-list:not(.all) .faq-item:nth-child(n+8){display:none}
+html.light .faq-all{display:block;width:100%;min-height:48px;margin-top:16px;border-radius:12px;background:var(--l-soft);color:var(--l-ink);font:600 15px/1 var(--l-font)}
 
 
 /* ───────── Главная: остальные секции только перекрашены ───────── */
@@ -383,7 +387,7 @@ html.light .club-in b{display:block;font-size:18px;margin-bottom:4px}html.light 
 html.light .payment-section{margin-top:32px}
 .pay-more{max-width:640px;margin:16px auto 0}.pay-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;list-style:none}
 .pay-more summary::-webkit-details-marker{display:none}.pay-more summary::after{content:"+";font-size:20px;font-weight:400}.pay-more[open] summary::after{transform:rotate(45deg)}
-.pay-more .after-pay{margin-top:14px}.faq-all{display:none}
+.pay-more .after-pay{margin-top:14px}
 html.light .free-cta{margin-top:14px}
 @media (max-width:760px){
   html.light main>.sec{padding:36px 0}html.light main>.sec .h-l{font-size:clamp(27px,8vw,36px)}
@@ -409,8 +413,6 @@ html.light .free-cta{margin-top:14px}
   html.light #plans .club-in{padding:14px 16px}html.light .club-in b{font-size:16px}html.light .club-in div>span{font-size:14px}
   html.light #plans [data-cur-switch]{margin-top:18px}html.light .payment-section{margin-top:20px}html.light .payment-title{margin-bottom:10px}
   html.light .faq-list{margin-top:14px}html.light .faq-item summary{padding:12px 0;font-size:16px;line-height:1.3;align-items:center}html.light .faq-item p{font-size:15.5px;padding-bottom:16px}
-  html.light .faq-list:not(.all) .faq-item:nth-child(n+9){display:none}
-  html.light .faq-all{display:block;width:100%;min-height:48px;margin-top:12px;border-radius:12px;background:var(--l-soft);color:var(--l-ink);font:600 15px/1 var(--l-font)}
   html.light footer{padding:26px 0 calc(92px + env(safe-area-inset-bottom))}html.light .foot{grid-template-columns:1fr 1fr;gap:18px 16px}html.light .foot a{overflow-wrap:anywhere}html.light .copy{margin-top:14px;padding-top:12px}
   /* закреплённая кнопка: без размытия, под окнами (z-index ниже чата, оплаты и меню) */
   html.light .stick{display:block;position:fixed;left:0;right:0;bottom:0;z-index:70;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--l-line);transform:translateY(105%);visibility:hidden;transition:transform .3s var(--gl-ease),visibility 0s .3s}

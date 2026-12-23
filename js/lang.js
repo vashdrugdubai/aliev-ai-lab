@@ -8,6 +8,8 @@
   function get(k) { try { return ls.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { ls.setItem(k, v); } catch (e) {} }
   function detect() {
+    // 23.12: Googlebot и другие поисковые роботы приходят с языком en-US — им показываем основную, русскую версию, как в исходном HTML
+    if (/bot\b|crawl|spider|slurp|google-inspectiontool|lighthouse/i.test(navigator.userAgent)) return 'ru';
     var l = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
     var p = l.split(/[-_]/)[0];
     if (p === 'ky') return 'ky';
