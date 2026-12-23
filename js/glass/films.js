@@ -1,7 +1,7 @@
 /* 22.12 «Мои ролики» по макету автора: крупная карточка по центру в золотой рамке, боковые наклонены, стрелки, точки, фильтры.
    Films.mount(el, items, lang). items — массив WORKS из index.html: { video, en, poster, cap, k, s, sEn, tall, sub }.
    k — раздел (film, trailer, talk, tall), s — настоящая длительность в секундах, sub — в кадре есть субтитры.
-   Ролик грузится по нажатию на карточку (без звука) или на динамик (со звуком); до этого и у остальных — обложка WebP. */
+   Ролик грузится и играет (без звука, по кругу) только у центральной карточки и только пока карусель на экране; у остальных — обложка. */
 (function () {
   if (window.Films) return;
   var T = {
@@ -20,7 +20,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var lerp = function (a, b, t) { return a + (b - a) * t; }, clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
   var time = function (s) { return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); };
-  var CLICK = window.AAL_CLICK_VIDEO = true;   // 23.12 (автор): ролик грузится только по нажатию; false — центральный снова играет сам
+  var CLICK = window.AAL_CLICK_VIDEO = false;   // 23.12 (автор): карусели играют сами, когда видны; true — ролик грузится только по нажатию
   var calm = matchMedia('(prefers-reduced-motion: reduce)'), KINDS = ['film', 'trailer', 'talk', 'tall'];
 
   function F(el, all) {

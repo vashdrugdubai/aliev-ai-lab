@@ -26,7 +26,7 @@ Disallow: /
 
 # ИИ-поиск и ответы по запросу человека (ChatGPT, Claude, Perplexity) разрешены: правила те же, что у обычных поисковиков.
 # Googlebot, Bingbot и остальные поисковики — можно.
-# /kabinet и /studio/ закрыты от индексации меткой noindex на самих страницах: здесь их не запрещаем, иначе поисковик не увидит метку.
+# /kabinet закрыт от индексации меткой noindex на самой странице: здесь его не запрещаем, иначе поисковик не увидит метку. /studio/ открыта с 23.12.
 User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
 User-agent: Claude-SearchBot
@@ -46,6 +46,7 @@ Disallow: /workers/
 Disallow: /*?upload
 Disallow: /tscheck
 Disallow: /dubai
+Disallow: /shift
 
 # Яндекс: ссылки с UTM не считать отдельными страницами
 Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term /
