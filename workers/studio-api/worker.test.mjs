@@ -1779,6 +1779,22 @@ await t('21.12 Muse Video 2 открыта (MUSE_OPEN=on): заказ тесто
   await W.scheduled({}, env, {}); await mod.museE2ETick(env, D, W);
   const e2 = store['studio_meta/e2e-muse'].data; eq([e2.status, e2.costUsd, e2.creditsAfter], ['succeeded', 0.4, 31]);
 });
+await t('23.12 сравнение Seedance 2.6 и 2.5: один промпт, один запуск, расход в бюджет, итог в TG; в каталоге 2.6 нет', async () => {
+  reset({ SD26_PROBE: '1' }); const D = await mkD();
+  await mod.sd26ProbeTick(env, D);
+  eq(calls.ark.map((b) => b.model), ['dreamina-seedance-2-6-261215', 'dreamina-seedance-2-5-260628']);
+  eq(calls.ark[0].content, calls.ark[1].content); eq([calls.ark[0].duration, calls.ark[0].resolution, calls.ark[0].generate_audio], [5, '720p', true]);
+  arkTask = () => ({ status: 'succeeded', created_at: 100, updated_at: 260, content: { video_url: 'https://cdn.example/v.mp4' }, usage: { completion_tokens: 108000 } });
+  await mod.sd26ProbeTick(env, D); await mod.sd26ProbeTick(env, D);
+  const k = store[mod.SD26DOC].data; eq([k.notified, k.cases.sd26.usd, k.cases.sd25.usd, k.cases.sd26.secs], [true, 1.26, 1.16, 160]);
+  eq(calls.ark.length, 2, 'второй раз не платим'); eq(store['studio_meta/byteplus'].data.monthUsd, 2.42);
+  eq(tg.filter((x) => /сравнение Seedance/.test(x)).length, 1);
+  const r = await (await W.fetch(req('/sd26/probe', null, null), env)).json(); eq([r.done, !!r.cases.sd26.video], [true, true]);
+  eq(Object.values(mod.CATALOG).some((m) => /2-6/.test(m.id)), false);
+  reset({ SD26_PROBE: '1' }); arkReply = () => Response.json({ error: { code: 'ModelNotOpen', message: 'not activated' } }, { status: 404 });
+  const D2 = await mkD(); await mod.sd26ProbeTick(env, D2); await mod.sd26ProbeTick(env, D2);
+  eq([store[mod.SD26DOC].data.cases.sd26.status, store[mod.SD26DOC].data.notified], ['rejected', true]);
+});
 /* ── 22.12 GPT Image 2.6 ── */
 const PIC = { prompt: 'Нарисованный мальчик-космонавт у юрты', ratio: '9:16', quality: 'std' };
 const IMGENV = { OPENAI_API_KEY: 'ok', IMG_OPEN: 'on' };

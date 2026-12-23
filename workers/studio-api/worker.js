@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-22.146';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-23.147';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2807,6 +2807,47 @@ function museHtml(r, base, esc) {
   if (!r) return '';
   return `<h3>Muse Video 2 (fal.ai) — 5 сек, 720p, 9:16, нарисованный персонаж</h3><p>Статус: ${esc(r.status)}${r.error ? ' — ' + esc(r.error) : ''} · себестоимость: ${r.listUsd !== undefined ? '$' + esc(r.listUsd) + ' по прайсу, $' + esc(r.promoUsd) + ' по акции fal до 01.01' : '—'} · время ${esc(r.secs || '—')} с</p><p style="opacity:.7">Промпт: ${esc(r.prompt)}</p>${r.key ? `<p><a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="260"></video></p>` : ''}`;
 }
+/* ───────── сравнение Seedance 2.6 и 2.5 (23.12, просьба автора: один ролик 2.6 vs 2.5 по одному промпту до подключения) ─────────
+   text-to-video, 5 сек, 720p, 9:16, со звуком, нарисованный герой (без реальных лиц). Один раз (SD26_PROBE="1"), вместе ≈ $2,42.
+   2.6 в CATALOG НЕ добавлена: id модели только здесь. Документ пишем ДО запуска — сбой не даёт второй оплаты.
+   Итог: studio_meta/sd26probe, GET /sd26/probe, Telegram. usdM — $ за 1 млн токенов, 720p, без видео на входе (прайс ModelArk 23.12.2026). */
+export const SD26DOC = 'studio_meta/sd26probe';
+export const SD26_CASES = {
+  sd26: { model: 'dreamina-seedance-2-6-261215', name: 'Seedance 2.6', usdM: 11.7 },
+  sd25: { model: 'dreamina-seedance-2-5-260628', name: 'Seedance 2.5', usdM: 10.7 },
+};
+export const SD26_PROBE = { dur: 5, res: '720p', ratio: '9:16',
+  prompt: 'Stylized 3D animated family film look, clearly a cartoon character, no real people. A cheerful 10-year-old Kyrgyz boy with big brown eyes, wearing a white felt kalpak hat and a blue embroidered vest, runs fast through tall grass on a green mountain meadow towards the camera, the camera tracks backwards in front of him. He jumps over a small stream, lands, stops in a medium close-up, catches his breath, looks into the camera with a wide smile and says in Russian: «Привет! Я снимаю свой первый мультфильм!» Accurate lip sync, expressive face, hair and grass moving in the wind, golden morning light, snowy mountains behind. Sound: footsteps in the grass, splash of water, wind, his clear voice. No subtitles, no text.' };
+export async function sd26ProbeTick(env, D) {
+  if (env.SD26_PROBE !== '1' || !env.ARK_API_KEY) return;
+  const doc = await D.get(SD26DOC);
+  if (!doc) {
+    const k = { startedAt: new Date(), ...SD26_PROBE, cases: Object.fromEntries(Object.keys(SD26_CASES).map((id) => [id, { status: 'starting' }])) };
+    await D.commit([upd(SD26DOC, k)]);
+    for (const [id, m] of Object.entries(SD26_CASES)) {
+      try { k.cases[id] = { status: 'queued', task: await arkCreate(env, { model: m.model, content: [{ type: 'text', text: k.prompt }], resolution: k.res, ratio: k.ratio, duration: k.dur, generate_audio: true, watermark: false }) }; }
+      catch (e) { k.cases[id] = { status: 'rejected', error: e.message.slice(0, 300) }; }
+    }
+    await D.commit([upd(SD26DOC, k)]);
+    return;
+  }
+  const k = doc.data; if (k.notified) return;
+  let changed = false;
+  for (const [id, c] of Object.entries(k.cases)) {
+    if (c.status !== 'queued' && c.status !== 'running') continue;
+    let t; try { t = await arkGet(env, c.task); } catch (e) { continue; }
+    if (t.status === 'succeeded' && t.content?.video_url) {
+      const vr = await fetch(t.content.video_url); if (!vr.ok) continue;
+      c.key = `selftest/${id}-${rand(6)}.mp4`; await env.MEDIA.put(c.key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+      c.tokens = Number(t.usage?.completion_tokens || 0); c.usd = Math.round(c.tokens * SD26_CASES[id].usdM / 1e4) / 100;
+      c.secs = t.updated_at && t.created_at ? t.updated_at - t.created_at : null; c.status = 'succeeded'; changed = true;
+      await spendByteplus(env, D, c.usd);
+    } else if (['failed', 'expired', 'cancelled'].includes(t.status)) { c.status = 'failed'; c.error = String(t.error?.message || t.status).slice(0, 300); changed = true; }
+  }
+  if (Object.values(k.cases).every((c) => ['succeeded', 'failed', 'rejected'].includes(c.status))) { k.notified = true; changed = true; }
+  if (changed) await D.commit([upd(SD26DOC, k)]);
+  if (k.notified) await notify(env, 'сравнение Seedance: ' + Object.entries(k.cases).map(([id, c]) => `${SD26_CASES[id].name} — ${c.key ? `$${c.usd} ${SELF_URL}/m/${c.key}` : c.error || c.status}`).join('; '));
+}
 /* ───────── пробы автора 21.12 (Muse Video 2 через fal.ai, reference-to-video): ДВА ролика по 15 сек, 16:9, промпты автора без изменений ─────────
    @Image1 — та же девушка, что автор использовал в Higgsfield. Фото лежит в ветке только зашифрованным (probe-media/muse-ref.enc.json, ключ /facekey),
    сервер расшифровывает его в R2 probe/, отдаёт fal ссылку, после проб удаляет. Проверяем, пропускает ли fal реальное лицо (при блоке — код ошибки).
@@ -3493,6 +3534,7 @@ export default {
     try { await onephotoE2ETick(env, D, this); } catch (e) { console.log('onephotoe2e', e.message); }
     try { await omniProbeTick(env, D); } catch (e) { console.log('omniprobe', e.message); }
     try { await kling45ProbeTick(env, D); } catch (e) { console.log('kling45', e.message); }
+    try { await sd26ProbeTick(env, D); } catch (e) { console.log('sd26', e.message); }
     try { await museProbeTick(env, D); } catch (e) { console.log('muse', e.message); }
     try { await museProbe2Tick(env, D); } catch (e) { console.log('muse2', e.message); }
     try { await museSpliceTick(env, D); } catch (e) { console.log('musesplice', e.message); }
@@ -3588,6 +3630,10 @@ export default {
       const row = (src, title) => `<h3>${title}</h3><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">${ts.map((t) => `<div><video src="${src}#t=${t}" preload="auto" muted playsinline style="width:100%"></video><small>${t} с</small></div>`).join('')}</div>`;
       const html = `<!doctype html><meta charset="utf-8"><title>frames</title><body style="background:#111;color:#eee;font:13px sans-serif">${k ? row(`/m/${k}`, 'Ролик проверки: ' + k) : ''}${pv ? row(`https://alievai.com/${pv.includes('/') ? pv : 'studio/tpl/' + pv}`, 'Превью на сайте: ' + pv) : ''}</body>`;
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
+    }
+    if (req.method === 'GET' && path === '/sd26/probe') {   // 23.12: итог сравнения Seedance 2.6 и 2.5; убрать после решения автора
+      let r = null; try { r = (await (await getDb()).get(SD26DOC))?.data; } catch (e) {}
+      return json(200, r ? { started: true, done: !!r.notified, cases: Object.fromEntries(Object.entries(r.cases || {}).map(([id, c]) => [id, { status: c.status, error: c.error || null, video: c.key ? '/m/' + c.key : null, tokens: c.tokens || null, usd: c.usd ?? null, secs: c.secs ?? null }])) } : { started: false }, origin);
     }
     if (req.method === 'GET' && path === '/muse/probe') {   // 21.12: статус проб автора Muse Video 2 (для склейки); убрать после проб
       let r = null; try { r = (await (await getDb()).get(new URL(req.url).searchParams.get('b') === '3' ? MUSE3DOC : MUSE2DOC))?.data; } catch (e) {}
