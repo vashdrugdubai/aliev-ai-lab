@@ -1431,7 +1431,7 @@ ru:{
   err_cred:'Неверный логин или пароль', err_empty:'Введите email и пароль',
   t_create:'Создать', t_tpl:'Шаблоны', t_lib:'Мои ролики', t_bal:'Баланс', t_prof:'Профиль', prof_lang:'Язык', prof_cab:'Вернуться в кабинет курса', prof_cv:'Резюме и видео-визитка', prof_topup:'Пополнить баланс', prof_hist:'История пополнений', prof_none:'Пополнений пока нет', proto_beta:'Доступ ученика · ролики настоящие', proto_admin:'Режим админа · генерации настоящие и для вас бесплатные · студия открыта для всех клиентов', cr:'кр.', sec:'сек',
   proto:'Прототип · видно только админу · генерации и оплаты не подключены, данные тестовые',
-  to_course:'Курс', wel_on:'Включить звук', wel_off:'Выключить', films_t:'Что можно снять с ИИ', films_s3:'Этих героинь не существует: их создали нейросети.', films_c:'Пример с курса', films_s:'Пример с курса ALIEV AI LAB: героини не существует — её создали нейросети.', films_a:'Научиться снимать такое на курсе ›', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
+  to_course:'Курс', wel_on:'Включить звук', wel_off:'Выключить', films_t:'Что можно снять с ИИ', films_s3:'Этих героев не существует: их создали нейросети.', films_c:'Пример с курса', films_s:'Пример с курса ALIEV AI LAB: героини не существует — её создали нейросети.', films_a:'Научиться снимать такое на курсе ›', hero_l:'Студия ИИ-видео', hero_t:'Ваша идея — <span class="ai">готовый ролик</span>',
   hero_s:'Выберите шаблон, добавьте фото и имена — сценарий, сцены, голос и музыку студия сделает сама. Без подписки, оплата MBank.',
   l_idea:'Опишите идею', idea_ph:'Например: моя дочка Айлин летит на ракете на день рождения к бабушке, все звёзды поздравляют её…',
   improve:'Улучшить с ИИ', l_photo:'Фото героев', opt:'— по желанию, до 3', add_photo:'Добавить фото', hero_n:'Герой',
@@ -2851,10 +2851,17 @@ function renderFilms(){
   const en = S.lang === 'en', sec = $('filmsSec'), box = $('filmsCf'); if (!sec || !box) return;
   sec.classList.add('cf-films'); sec.querySelector('[data-i="films_s"]').textContent = t('films_s3');
   const part = (id, name, len, ru, eng, model) => ({ id, name: tr(name), price: model ? '' : esc(t('films_c')), model, sec: len + ' ' + t('sec'), video: `../media/${en ? eng : ru}.mp4`, img: `../media/${en ? eng : ru}.jpg`, ratio: 16 / 9 });
+  // 24.12 (автор): фильмы идут после интервью и через один; «Охота» — 4 части
+  const film = (id, name, len) => ({ id, name: tr(name), price: esc(t('films_c')), sec: len + ' ' + t('sec'), video: `../media/film/${id}.mp4`, img: `../media/film/${id}.jpg`, ratio: 16 / 9 });
   CoverFlow.mount(box, [
     part('part1', L3('Может ли ИИ когда-нибудь стать человеком?', 'ИИ качандыр бир күнү адам боло алабы?', 'Can AI ever become human?'), en ? 31 : 45, 'lida-interview', 'muse-interview-en'),
+    film('ohota1', L3('Охота 1. Пролог', 'Аңчылык 1. Пролог', 'The Hunt 1. Prologue'), 41),
     part('part2', L3('Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'), 15, 'muse-1', 'muse-1-en', 'Muse Video 2'),
-    part('part3', L3('Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'), 15, 'muse-2', 'muse-2-en', 'Muse Video 2')
+    film('ohota2', L3('Охота 2. Охота начинается', 'Аңчылык 2. Аңчылык башталат', 'The Hunt 2. The Hunt Begins'), 59),
+    part('part3', L3('Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'), 15, 'muse-2', 'muse-2-en', 'Muse Video 2'),
+    film('ohota3', L3('Охота 3. Под маской', 'Аңчылык 3. Маска астында', 'The Hunt 3. Beneath the Mask'), 16),
+    film('ohota4', L3('Охота 4. Мать', 'Аңчылык 4. Эне', 'The Hunt 4. The Mother'), 61),
+    film('les', L3('Пылающий лес', 'Өрттөнгөн токой', 'The Burning Forest'), 29)
   ], { lang: S.lang, wide: true, sound: { on: t('wel_on'), off: t('wel_off') }, label: t('films_t') });
 }
 // 22.12 (автор): STORY EXPLORER вместо сетки «Другие шаблоны». Коллекции — по категориям шаблона (cats), 90-е и история — по списку ниже; фильтры — по виду (fmt)
