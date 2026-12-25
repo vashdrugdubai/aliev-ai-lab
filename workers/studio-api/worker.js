@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-23.153';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-25.154';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2004,13 +2004,45 @@ async function ensureVoice(env, D, voiceId, owner, name) {
   try { await D.commit([upd(k, { accountVoiceId: id, name: String(name || ''), at: new Date() })]); } catch (e) {}
   return id;
 }
-export async function tts(env, voiceId, text, lang) {
+export async function tts(env, voiceId, text, lang, model = XI_MODEL) {
   const r = await xi(env, `/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`, { method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, model_id: XI_MODEL, ...(lang ? { language_code: lang } : {}) }) });
+    body: JSON.stringify({ text, model_id: model, ...(lang ? { language_code: lang } : {}) }) });
   if (!r.ok) { const e = new Error('xi tts ' + r.status + ' ' + (await r.text()).slice(0, 200)); e.status = r.status; throw e; }
   const chars = Number(r.headers.get('character-cost') || r.headers.get('x-character-count') || text.length);
   return { audio: await r.arrayBuffer(), chars };
+}
+
+/* Разовая озвучка двух арабских поздравлений мужским голосом (просьба автора 25.12), модель v3.
+   Один прогон на каждый номер AR_TTS; итог — /m/tts-once/ar-<n>.json и ar-<n>-1.mp3, ar-<n>-2.mp3. */
+export const AR_LINES = ['كل عام وإنتوا بخير! عسى البحر يهدي الجميع الفرح… والخير والبركة!', 'مشكور! وكل عام وإنت بخير!'];
+export async function arTtsTick(env, D) {
+  const n = String(env.AR_TTS || '0'); if (n === '0' || !env.ELEVEN_API_KEY || !env.MEDIA) return;
+  if ((await D.get('studio_meta/ar-tts'))?.data.n === n) return;
+  await D.commit([upd('studio_meta/ar-tts', { n, at: new Date() })]);   // отметка до запуска: повторно символы не тратим
+  const out = { files: [], chars: 0 }; let vid, added = false;
+  try {
+    // сначала голоса Залива (фразы на халиджи), если их нет — любой мужской арабский
+    let v;
+    for (const q of [{ search: 'emirati' }, { search: 'gulf' }, {}]) {
+      const list = (await libSearch(env, { language: 'ar', gender: 'male', ...q })).voices || [];
+      if ((v = list.find((x) => /conversation|social|narrat/i.test(x.use_case || '')) || list[0])) break;
+    }
+    if (!v) throw new Error('no arabic voice');
+    out.voice = { id: v.voice_id, name: v.name, accent: v.accent, age: v.age, desc: v.descriptive };
+    vid = v.voice_id;
+    const r = await xi(env, `/v1/voices/add/${encodeURIComponent(v.public_owner_id)}/${encodeURIComponent(v.voice_id)}`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ new_name: String(v.name).slice(0, 60) }) });
+    if (r.ok) { vid = (await r.json()).voice_id || vid; added = true; }
+    else { const t = await r.text(); if (!/already/i.test(t)) throw new Error('xi add ' + r.status + ' ' + t.slice(0, 200)); }
+    for (const [i, text] of AR_LINES.entries()) {
+      const a = await tts(env, vid, text, 'ar', 'eleven_v3'), key = `tts-once/ar-${n}-${i + 1}.mp3`;
+      await env.MEDIA.put(key, a.audio, { httpMetadata: { contentType: 'audio/mpeg' } });
+      out.files.push('/m/' + key); out.chars += a.chars;
+    }
+  } catch (e) { out.error = e.message.slice(0, 300); }
+  if (added) { try { await xi(env, `/v1/voices/${encodeURIComponent(vid)}`, { method: 'DELETE' }); } catch (e) {} }   // место в аккаунте не занимаем
+  await env.MEDIA.put(`tts-once/ar-${n}.json`, JSON.stringify(out), { httpMetadata: { contentType: 'application/json' } });
 }
 
 /* ───────── медиа из R2 (Range для Safari) ───────── */
@@ -3515,6 +3547,7 @@ export default {
     }
     try { await selftestTick(env, D); } catch (e) { console.log('selftest', e.message); }
     try { await voiceSamplesTick(env, D); } catch (e) { console.log('samples', e.message); }
+    try { await arTtsTick(env, D); } catch (e) { console.log('artts', e.message); }
     try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
     try { await imgProbeTick(env, D); } catch (e) { console.log('imgprobe', e.message); }

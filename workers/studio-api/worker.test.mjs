@@ -1861,5 +1861,18 @@ await t('GPT Image: проверка Haiku до списания, мало кр�
   reset(IMGENV); put('studio_users/u1', { credits: 5 }); eq((await W.fetch(req('/images', PIC, 'user'), env)).status, 402); eq(calls.oai, undefined);
   reset({ ...IMGENV, DAY_IMGS: '1' }); put('studio_users/u1', { credits: 100 }); await (await W.fetch(req('/images', PIC, 'user'), env)).text(); eq((await W.fetch(req('/images', PIC, 'user'), env)).status, 429); eq(cr('u1'), 91);
 });
+await t('25.12: разовая арабская озвучка — один прогон на номер, 2 mp3 в R2, голос не остаётся в аккаунте, /m/ отдаёт итог', async () => {
+  reset({ AR_TTS: '1' });
+  const prev = globalThis.fetch, bodies = [];
+  globalThis.fetch = async (url, opt = {}) => {
+    if (String(url).includes('/v1/shared-voices')) return Response.json({ voices: String(url).includes('search=emirati') ? [] : [{ voice_id: 'v1', public_owner_id: 'o1', name: 'Test', use_case: 'conversational' }] });
+    if (String(url).includes('/v1/text-to-speech/')) bodies.push(JSON.parse(opt.body));
+    return prev(url, opt);
+  };
+  try { await W.scheduled({}, env, {}); await W.scheduled({}, env, {}); } finally { globalThis.fetch = prev; }
+  eq(bodies.map((b) => [b.model_id, b.language_code]), [['eleven_v3', 'ar'], ['eleven_v3', 'ar']]);
+  eq(calls.xi.filter((x) => x.method === 'DELETE').length, 1);
+  const j = await (await W.fetch(req('/m/tts-once/ar-1.json', null), env)).json(); eq([j.error, j.files.length, j.chars], [undefined, 2, 90]);
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);
