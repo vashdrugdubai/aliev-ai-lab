@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-25.155';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-25.156';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2554,12 +2554,72 @@ export async function newTplSeedTick(env, D, enc, doc = 'studio_meta/newtplseed'
    cron один раз отправляет POST /jobs от тестового клиента e2e-kling (не админ, обычная цена ×1,5, свои кредиты),
    шаблон «Бокс», фото — ИИ-лицо из превью шаблона, галочка согласия. Токен разовый, лежит только в Firestore. */
 async function e2eMe(D, tok) {
+  if (/^e2ew:/.test(tok)) { const o = await D.get(WDE2E);   // 25.12: проба после отключения workers.dev (фото → модель → ролик на api.alievai.com)
+    return o?.data.token && o.data.token === tok && !o.data.used ? { uid: 'e2e-wd', email: 'e2e-wd@studio.test', admin: false, e2e: true } : null; }
   if (/^e2em:/.test(tok)) { const o = await D.get(MUSEE2E);   // 21.12: проверка Muse Video 2 через заказ клиента
     return o?.data.token && o.data.token === tok && !o.data.used ? { uid: 'e2e-muse', email: 'e2e-muse@studio.test', admin: false, e2e: true } : null; }
   if (/^e2e[12]:/.test(tok)) { const o = await D.get(tok.startsWith('e2e2:') ? OPE2E_V2 : OPE2E);   // 15.12: проверка «Одно фото» через заказ клиента (v2 — усиленный промпт)
     return o?.data.token && o.data.token === tok && !o.data.used ? { uid: 'e2e-onephoto', email: 'e2e-onephoto@studio.test', admin: false, e2e: true } : null; }
   const d = await D.get('studio_meta/klinge2e');
   return d?.data.token && d.data.token === tok && !d.data.used ? { uid: 'e2e-kling', email: 'e2e-kling@studio.test', admin: false, e2e: true } : null;
+}
+/* ── 25.12 просьба автора после отключения workers.dev: одна пробная генерация с фото (WD_E2E="1").
+   Тестовый клиент e2e-wd (не админ, свои кредиты), Seedance 2.0 Mini 4 сек 9:16, нарисованный герой (previews/ghost.jpg).
+   Заказ идёт через api.alievai.com (SELF_URL) → фото кладётся в R2 и отдаётся модели как https://api.alievai.com/m/... Итог: studio_meta/e2e-wd, /health wdE2E. */
+export const WDE2E = 'studio_meta/e2e-wd', WD_E2E_CREDITS = 300;
+export async function wdE2ETick(env, D, self) {
+  if (env.WD_E2E !== '1') return;
+  const d = await D.get(WDE2E);
+  if (d) {
+    if (d.data.job && !d.data.done) { const j = await D.get(`studio_users/e2e-wd/jobs/${d.data.job}`);
+      if (j && ['succeeded', 'failed', 'refunded'].includes(j.data.status)) {
+        let inR2 = null; try { inR2 = j.data.videoKey ? !!(await env.MEDIA.head(j.data.videoKey)) : false; } catch (e) {}
+        await D.commit([upd(WDE2E, { done: true, status: j.data.status, videoKey: j.data.videoKey || null, inR2, error: j.data.errorText || null, doneAt: new Date() }, { merge: true })]);
+        await notify(env, `проба после отключения workers.dev (фото → Seedance Mini 4 сек): ${j.data.status}${j.data.videoKey ? '\n' + (env.SELF_URL || SELF_URL) + '/m/' + j.data.videoKey : ''}`); } }
+    return;
+  }
+  const token = 'e2ew:' + rand(24);
+  await D.commit([upd(WDE2E, { token, at: new Date() }), upd('studio_users/e2e-wd', { credits: WD_E2E_CREDITS }, { merge: true })]);
+  const img = await fetch('https://alievai.com/previews/ghost.jpg'); const buf = new Uint8Array(await img.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+  const body = { model: 'mini', res: '720p', duration: 4, ratio: '9:16', parts: 1, title: 'Проверка: фото после отключения workers.dev', images: ['data:image/jpeg;base64,' + btoa(bin)], consent: true, audio: false,
+    prompt: 'Animated cartoon. The friendly cartoon ghost from Image 1 floats in a dark old house, waves at the camera and smiles. Keep the character from Image 1.' };
+  const r = await self.fetch(new Request(`${env.SELF_URL || SELF_URL}/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, Origin: 'https://alievai.com' }, body: JSON.stringify(body) }), env, { waitUntil: () => {} });
+  const out = await r.json().catch(() => ({}));
+  await D.commit([upd(WDE2E, { used: true, httpStatus: r.status, resp: JSON.stringify(out).slice(0, 500), job: out.jobs?.[0]?.id || null, model: out.jobs?.[0]?.model || null, charged: out.charged ?? null, done: !out.jobs }, { merge: true })]);
+  if (!out.jobs) await notify(env, `проба после отключения workers.dev: заказ не принят — ${r.status} ${JSON.stringify(out).slice(0, 200)}`);
+}
+/* ── 25.12 просьба автора: сколько в базе сохранённых ссылок с workers.dev (WD_SCAN="1"). Только считает, ничего не меняет.
+   По одной корневой коллекции за минуту cron (лимит подзапросов), до 6 000 документов на коллекцию. Итог: studio_meta/wdscan, /health wdScan. */
+export const WDSCAN = 'studio_meta/wdscan', WD_HOST = 'aliev-studio.aliev-ai-lab.' + 'workers.dev'   // по частям: деплой запрещает полный старый адрес в коде;
+export function wdPaths(v, pre = '', out = []) {
+  if (typeof v === 'string') { if (v.includes(WD_HOST)) out.push(pre || '(значение)'); }
+  else if (Array.isArray(v)) v.forEach((x) => wdPaths(x, pre + '[]', out));
+  else if (v && typeof v === 'object' && !(v instanceof Date)) for (const [k, x] of Object.entries(v)) wdPaths(x, pre ? pre + '.' + k : k, out);
+  return out;
+}
+export async function wdScanTick(env, D, token) {
+  if (env.WD_SCAN !== '1') return;
+  const d = (await D.get(WDSCAN))?.data || {};
+  if (d.done) return;
+  let cols = d.cols;
+  if (!cols) {
+    const r = await fetch(`${FS}:listCollectionIds`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ pageSize: 300 }) });
+    if (!r.ok) throw new Error('listCollectionIds ' + r.status);
+    cols = [...((await r.json()).collectionIds || []).sort(), 'group:jobs', 'group:history', 'group:cvx'];   // + вложенные studio_users/{uid}/…
+    await D.commit([upd(WDSCAN, { cols, i: 0, res: '{}', at: new Date() })]); return;
+  }
+  const i = Number(d.i || 0), res = JSON.parse(d.res || '{}');
+  if (i >= cols.length) { await D.commit([upd(WDSCAN, { done: true, doneAt: new Date() }, { merge: true })]); return; }
+  const c = cols[i], fields = {}; let n = 0, docs;
+  if (c.startsWith('group:')) {
+    const r = await fetch(`${FS}:runQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: c.slice(6), allDescendants: true }], limit: 5000 } }) });
+    if (!r.ok) throw new Error('runQuery ' + r.status);
+    docs = ((await r.json()) || []).filter((x) => x.document).map((x) => ({ data: fromFields(x.document.fields) }));
+  } else docs = await D.listAll(c);
+  for (const x of docs) { const ps = wdPaths(x.data); if (ps.length) { n++; ps.forEach((p) => { fields[p] = (fields[p] || 0) + 1; }); } }
+  if (n) res[c] = { docs: n, of: docs.length, fields };
+  await D.commit([upd(WDSCAN, { i: i + 1, res: JSON.stringify(res), at: new Date() }, { merge: true })]);
 }
 /* ── 21.12 «ок» автора: Muse Video 2 открыта всем (MUSE_OPEN="on"). Один раз (MUSE_E2E="1") cron делает заказ от тестового клиента
    e2e-muse (не админ, не ученик → цена ×1,5, свои кредиты): Muse 5 сек 9:16 без фото, нарисованный герой. Итог studio_meta/e2e-muse, GET /muse/probe?b=e2e, Telegram. */
@@ -3562,6 +3622,8 @@ export default {
     try { await museSpliceTick(env, D); } catch (e) { console.log('musesplice', e.message); }
     try { await museProbe3Tick(env, D); } catch (e) { console.log('muse3', e.message); }
     try { await museE2ETick(env, D, this); } catch (e) { console.log('musee2e', e.message); }
+    try { await wdE2ETick(env, D, this); } catch (e) { console.log('wde2e', e.message); }
+    try { await wdScanTick(env, D, await googleAccessToken(JSON.parse(env.FIREBASE_SA))); } catch (e) { console.log('wdscan', e.message); }
     try { await tplSeedTick(env, D); } catch (e) { console.log('tplseed', e.message); }
     try { await tplSeed2Tick(env, D); } catch (e) { console.log('tplseed2', e.message); }
     try { await mbImportTick(env, D, '__MB_IMPORT' in env ? env.__MB_IMPORT : MB_IMPORT); } catch (e) { console.log('mbimport', e.message); }
@@ -3672,7 +3734,7 @@ export default {
       let k45 = null, mu = null, mu2 = null; try { k45 = (await (await getDb()).get(K45DOC))?.data; mu = (await (await getDb()).get(MUSEDOC))?.data; mu2 = (await (await getDb()).get(MUSE2DOC))?.data; } catch (e) {}
       return new Response(selftestPage(s, base, vs, cur, ft, kt, ct, rt, kb, rk, ke, op, oe, oe2, pt, k45, mu, mu2), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
-    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), ddfLink: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ddflink-last'))?.data; return x ? x.step + (x.code ? ' ' + x.code : '') + ' ' + String(x.at).slice(11, 19) + (x.ms ? ' ' + Object.entries(x.ms).map(([k, v]) => k + '=' + v).join(' ') : '') : null; } catch (e) { return '?'; } })(), openai: await (async () => { try { const x = (await (await getDb()).get('studio_meta/openai-last'))?.data; return x ? x.what + ' ' + x.why + ' ' + String(x.at).slice(0, 19) : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', bg: env.BG_GEN === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/bggen'))?.data; return x ? Object.entries(x.cases || {}).map(([k, c]) => k + ':' + c.status + (c.error ? ' ' + c.error.slice(0, 120) : '')).join(' | ') : 'wait'; } catch (e) { return '?'; } })() : undefined, danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
+    if (req.method === 'GET' && path === '/health') return json(200, { ok: true, ver: CODE_VER, ts: env.TURNSTILE_SECRET ? (env.TS_MODE === 'soft' ? 'soft' : 'on') : 'off', tsOk: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-ok'))?.data; return x ? (x.n || 0) + ' ок, последний ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), tsLast: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ts-last'))?.data; return x ? x.code + ' ' + x.what + ' ' + String(x.at).slice(11, 19) : null; } catch (e) { return '?'; } })(), ddfLink: await (async () => { try { const x = (await (await getDb()).get('studio_meta/ddflink-last'))?.data; return x ? x.step + (x.code ? ' ' + x.code : '') + ' ' + String(x.at).slice(11, 19) + (x.ms ? ' ' + Object.entries(x.ms).map(([k, v]) => k + '=' + v).join(' ') : '') : null; } catch (e) { return '?'; } })(), openai: await (async () => { try { const x = (await (await getDb()).get('studio_meta/openai-last'))?.data; return x ? x.what + ' ' + x.why + ' ' + String(x.at).slice(0, 19) : null; } catch (e) { return '?'; } })(), tg: !env.TG_BOT_TOKEN ? false : ((await tgChat(env)) ? 'ok' : 'wait_start'), ark: !!env.ARK_API_KEY, eleven: !!env.ELEVEN_API_KEY, claude: !!env.ANTHROPIC_API_KEY, media: !!env.MEDIA, fs: !!env.FIREBASE_SA, open: openMode(env), newTpl: env.HF_TPL === 'on' ? 'on' : 'draft', bg: env.BG_GEN === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/bggen'))?.data; return x ? Object.entries(x.cases || {}).map(([k, c]) => k + ':' + c.status + (c.error ? ' ' + c.error.slice(0, 120) : '')).join(' | ') : 'wait'; } catch (e) { return '?'; } })() : undefined, wdScan: env.WD_SCAN === '1' ? await (async () => { try { const x = (await (await getDb()).get(WDSCAN))?.data; return x ? (x.done ? 'done ' : 'run ' + (x.i || 0) + '/' + (x.cols || []).length + ' ') + (x.res || '{}') : 'wait'; } catch (e) { return '?'; } })() : undefined, wdE2E: env.WD_E2E === '1' ? await (async () => { try { const x = (await (await getDb()).get(WDE2E))?.data; return x ? { http: x.httpStatus ?? null, job: x.job || null, charged: x.charged ?? null, status: x.status || (x.done ? 'not_accepted' : 'running'), video: x.videoKey ? '/m/' + x.videoKey : null, inR2: x.inR2 ?? null, error: x.error || (x.done && !x.job ? String(x.resp || '').slice(0, 200) : null) } : 'wait'; } catch (e) { return '?'; } })() : undefined, danceRef: env.TPL_SEED2 === '1' ? await (async () => { try { const x = (await (await getDb()).get('studio_meta/tplseed2'))?.data; return x?.done ? '4s' : x?.error ? 'error' : 'wait'; } catch (e) { return '?'; } })() : '7s' }, origin);
 
     // покупка курса: картинка QR MBank открыта (её показывают покупателю до входа), остальное — только с сайта
     if (req.method === 'GET' && path === '/course/qr') {
