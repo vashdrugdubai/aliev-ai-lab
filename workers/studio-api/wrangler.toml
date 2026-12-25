@@ -1,7 +1,7 @@
 name = "aliev-studio"
 main = "worker.js"
 compatibility_date = "2026-12-01"
-workers_dev = true
+workers_dev = false   # 25.12: workers.dev отключён (решение автора 18.12), сервер только на https://api.alievai.com
 preview_urls = false   # без лишних публичных адресов версий
 
 [vars]

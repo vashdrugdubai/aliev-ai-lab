@@ -72,7 +72,7 @@ jobs:
         run: |
           want=$(grep -o "CODE_VER = '[^']*'" worker.js | cut -d"'" -f2)
           for i in 1 2 3 4 5 6; do
-            got=$(curl -fsS https://aliev-studio.aliev-ai-lab.workers.dev/health | grep -o '"ver":"[^"]*"' | cut -d'"' -f4 || true)
+            got=$(curl -fsS https://api.alievai.com/health | grep -o '"ver":"[^"]*"' | cut -d'"' -f4 || true)
             echo "ожидаем $want, сервер: $got"
             [ "$got" = "$want" ] && exit 0
             sleep 10

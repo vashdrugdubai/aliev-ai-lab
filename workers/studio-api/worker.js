@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-25.154';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-25.155';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2327,7 +2327,7 @@ export async function motionProbeTick(env, D) {
     for (const id of MOTION_PROBE_IDS) { const dt = MOTION_TPL[id];
       const pr = String((await D.get(`studio_prompts/${id}`))?.data.prompt || '');
       try { k.cases[id] = { status: 'queued', task: await provCreate(env, 'kling30o', { prompt: pr, duration: dt.dur, ratio: dt.ratio, res: dt.res, audio: false, imageUrls: MOTION_PROBE_FACES[id].map((f) => PROBE_SRC + f),
-        refVideo: 'https://aliev-studio.aliev-ai-lab.workers.dev/m/' + dt.video, keepSound: true }) }; }
+        refVideo: 'https://api.alievai.com/m/' + dt.video, keepSound: true }) }; }
       catch (e) { k.cases[id] = { status: 'rejected', error: String(e.message).slice(0, 500) }; }
     }
     await save(); return;
@@ -2354,7 +2354,7 @@ export async function brothersKlingTick(env, D) {
   if (!c) { const h = await env.MEDIA.head(dt.video); if (!h || h.size === 935357) return;
     const pr = String((await D.get('studio_prompts/brothers'))?.data.prompt || ''); if (!/REF_VIDEO/.test(pr)) return;
     try { await save({ status: 'queued', task: await provCreate(env, 'kling30o', { prompt: pr, duration: dt.dur, ratio: dt.ratio, res: dt.res, audio: false, imageUrls: [PROBE_SRC + 'bt-younger.jpg', PROBE_SRC + 'bt-older.jpg'],
-      refVideo: 'https://aliev-studio.aliev-ai-lab.workers.dev/m/' + dt.video, keepSound: true }), refSize: h.size, at: new Date().toISOString() }); }
+      refVideo: 'https://api.alievai.com/m/' + dt.video, keepSound: true }), refSize: h.size, at: new Date().toISOString() }); }
     catch (e) { await save({ status: 'rejected', error: e.message.slice(0, 800), ark: e.ark || null, at: new Date().toISOString() }); }
     return; }
   if (c.status !== 'queued' && c.status !== 'running') return;
@@ -2371,7 +2371,7 @@ export async function brothersTestTick(env, D) {
   const save = async (o) => { await D.commit([upd('studio_meta/brotherstest', o)]); await env.MEDIA.put('selftest/brothers-test.json', JSON.stringify(o, null, 1), { httpMetadata: { contentType: 'application/json' } }); };
   if (!c) { const pr = String((await D.get('studio_prompts/brothers'))?.data.prompt || ''); if (pr.length < 20) return;
     const body = arkBody({ model: dt.model, prompt: pr, duration: dt.dur, ratio: dt.ratio, res: dt.res, audio: dt.audio, images: [PROBE_SRC + 'bt-younger.jpg', PROBE_SRC + 'bt-older.jpg'],
-      refVideo: 'https://aliev-studio.aliev-ai-lab.workers.dev/m/' + dt.video });
+      refVideo: 'https://api.alievai.com/m/' + dt.video });
     try { await save({ status: 'queued', task: await arkCreate(env, body), at: new Date().toISOString() }); }
     catch (e) { await save({ status: 'rejected', error: e.message.slice(0, 800), ark: e.ark || null, at: new Date().toISOString() }); }
     return; }
@@ -2500,7 +2500,7 @@ function klingBillHtml(b, kt, esc) {
    Фото не кладём в публичный репозиторий открыто: сервер создаёт пару ключей RSA (закрытый — только в Firestore),
    отдаёт открытый на GET /facekey, фото шифруется им (AES-GCM + RSA-OAEP) и попадает в код уже зашифрованным.
    Сервер расшифровывает, кладёт фото в R2 tmp/ на время запроса, после ответа Kling удаляет фото из R2 и закрытый ключ. */
-const SELF_URL = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+const SELF_URL = 'https://api.alievai.com';
 const b64u8 = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 export async function faceKey(D) {
   const d = await D.get('studio_meta/facekey');
