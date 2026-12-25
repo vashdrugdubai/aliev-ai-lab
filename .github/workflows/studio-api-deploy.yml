@@ -33,6 +33,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - name: Проверка адреса (25.12 решение автора — только api.alievai.com, workers.dev выключен)
+        run: |
+          grep -q "^workers_dev = false" wrangler.toml || { echo "::error::wrangler.toml: нужно workers_dev = false"; exit 1; }
+          grep -q "^const SELF_URL = 'https://api.alievai.com'" worker.js || { echo "::error::worker.js: SELF_URL должен быть https://api.alievai.com"; exit 1; }
+          if grep -n "aliev-studio\.aliev-ai-lab\.workers\.dev" worker.js; then echo "::error::в worker.js остался адрес workers.dev"; exit 1; fi
       - name: Тесты
         run: node worker.test.mjs
       - name: wrangler deploy (wrangler 4.173.1)
