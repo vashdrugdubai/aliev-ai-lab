@@ -21,7 +21,7 @@ jobs:
           mkdir -p media-fetch/out
           grep -v '^#' media-fetch/list.txt | while IFS='|' read -r url out args; do
             [ -z "$url" ] && continue
-            case "$url" in https://aliev-studio.aliev-ai-lab.workers.dev/m/*) ;; *) echo "чужой адрес: $url"; exit 1;; esac
+            case "$url" in https://api.alievai.com/m/*) ;; *) echo "чужой адрес: $url"; exit 1;; esac
             case "$out" in *[!A-Za-z0-9._-]*) echo "плохое имя: $out"; exit 1;; esac
             curl -sfL "$url" -o /tmp/src.mp4
             eval ffmpeg -nostdin -y -loglevel error -i /tmp/src.mp4 $args "media-fetch/out/$out"
