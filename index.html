@@ -206,6 +206,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .prog-head{margin-bottom:56px}
 .week{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;padding:56px 0;border-top:1px solid var(--line)}
 .week-side{position:sticky;top:96px;align-self:start}
+.sw-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;margin-top:40px}
+.sw-card{flex:0 1 340px;min-width:0;margin:0}.sw-card video{display:block;width:100%;aspect-ratio:var(--ar,9/16);object-fit:cover;border-radius:18px;background:#000}
+.sw-card figcaption{margin-top:14px;overflow-wrap:anywhere}.sw-card b{font-size:17px}.sw-card p{margin:6px 0 0;font-size:16px;line-height:1.5;color:var(--dim)}
 .rev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:40px}
 .rev-card{border:1px solid rgba(78,205,196,.22);border-radius:18px;padding:22px;background:rgba(10,22,32,.6)}
 .rev-card .st{color:#ffd166;letter-spacing:2px;font-size:15px}.rev-card p{margin:10px 0 14px;line-height:1.55;color:#d2d2d7;white-space:pre-line}.rev-card b{font-size:14px;color:#fff}
@@ -649,7 +652,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
  ]
 }
 </script>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=9"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><link rel="stylesheet" href="/js/glass/toons.css?v=3"><script src="/js/glass/light.js?v=7" defer></script><script src="/js/glass/showreel.js?v=4" defer></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=10"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><link rel="stylesheet" href="/js/glass/toons.css?v=3"><script src="/js/glass/light.js?v=7" defer></script><script src="/js/glass/showreel.js?v=4" defer></script>
 </head>
 <body>
 
@@ -732,9 +735,11 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
     <h1 class="h-xl"><span data-i18n="l_h1">Курс нейросетей и ИИ-видео с нуля —</span> <span class="h1-b">ALIEV AI LAB</span></h1>
     <p class="lead"><span data-i18n="l_lead">Первый мультик за неделю, фильм 1–2 минуты — к концу курса. Практика в нашей AI-студии. Бишкек и онлайн по СНГ.</span></p>
     <div class="hero-btns lt">
-      <a class="btn btn-p" id="pickCourse" href="#plans" data-to-plans data-ev="cta_main"><span data-i18n="l_pick">Выбрать тариф</span></a>
-      <button class="btn btn-o" type="button" id="reelBtn"><span data-i18n="l_reel">Смотреть шоурил</span><span class="ar" aria-hidden="true">↗</span></button>
+      <!-- 25.12 (автор): главная кнопка — бесплатный урок, вторая — тарифы, шоурил ссылкой под ними -->
+      <a class="btn btn-p" href="#free-lesson" data-free-lesson data-ev="cta_main"><span data-i18n="free_btn">Первый урок бесплатно</span></a>
+      <a class="btn btn-o" id="pickCourse" href="#plans" data-to-plans data-ev="cta_plans"><span data-i18n="l_pick">Выбрать тариф</span></a>
     </div>
+    <button class="reel-link lt" type="button" id="reelBtn"><span data-i18n="l_reel">Смотреть шоурил</span> <span aria-hidden="true">↗</span></button>
     <div class="hero-btns dk">
       <!-- 15.12 (автор): бесплатный урок 1 после регистрации — окно из /free/free.js -->
       <a class="btn btn-p btn-free" href="#free-lesson" data-free-lesson data-ev="cta_main"><span data-i18n="free_btn">Смотреть первый урок бесплатно</span></a>
@@ -812,6 +817,14 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
   </div>
 </section>
 
+<!-- РАБОТЫ УЧЕНИКОВ (25.12): только настоящие работы, список — STUDENT_WORKS внизу страницы. Пока он пуст — блок скрыт. -->
+<section class="sec sworks" id="studentWorks" hidden>
+  <div class="wrap">
+    <h2 class="h-l center"><span data-i18n="sw_title">Работы учеников</span></h2>
+    <div class="sw-grid" id="swGrid"></div>
+  </div>
+</section>
+
 <!-- ОБ АВТОРЕ -->
 <section class="sec author" id="author">
   <div class="wrap">
@@ -878,7 +891,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       </form>
       <div class="en-msg" id="enMsg">Your WhatsApp number with country code. We will message you once, when the course opens.</div></div>
     <!-- 22.12 (автор): переключатель валют над карточками, чтобы его видели до кнопок «Купить»; цены в сомах не меняются; логика js/currency.js -->
-    <div data-cur-switch></div>
+    <div data-cur-switch="wa"></div>
     <div class="pricing-grid">
       <div class="plan-card" data-plan="basic">
         <div class="plan-name"><span>Старт</span></div>
@@ -892,7 +905,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
       <div class="plan-card featured" data-plan="mentor"><div class="plan-badge"><span>Рекомендуем</span></div>
         <div class="plan-name"><span>Полный курс с разбором</span></div>
         <div class="plan-price">17 499 <span data-i18n="cur">сом</span></div>
-        <div class="plan-usd">≈ $205</div>
+        <div class="plan-usd">≈ $199</div>
         <div class="plan-flow">Идёт набор первого потока</div>
         <div class="plan-desc"><span>Все уроки и фильм 1–2 минуты</span></div>
         <ul class="plan-features"><li><span>Все 14 уроков</span></li><li><span>Фильм 1–2 минуты</span></li><li><span>Разбор домашних заданий в клубе</span></li><li><span>Живой мастер-класс: как создать ИИ-фильм — разбор моделей, создаём фильм вместе с учениками в прямом эфире. Дата — по мере набора потока, объявим в клубе</span></li><li><span>1 000 кредитов студии (≈2–6 роликов)</span></li><li><span>Закрытый Telegram-клуб учеников</span></li><li><span>Сертификат</span></li><li><span>С телефона, планшета или компьютера · доступ личный, максимум 2 устройства</span></li></ul>
@@ -1039,7 +1052,7 @@ const i18n = {
     sound_on: 'Включить звук', sound_off: 'Выключить', soon: 'скоро',
     g1: 'Модуль 1 · Первый мультик 15–30 секунд', g2: 'Модуль 2 · Фильм 1–2 минуты', g3: 'Бонус',
     l1: 'Как устроен курс: путь от идеи до мультика', l2: 'Что умеют нейросети и регистрация в сервисах', l3: 'Идея, сценарий и первый промпт', l4: 'Ваш герой: мультяшный, реальный, свой голос', l5: 'Оживляем героя: первое видео 15 секунд', l6: 'Голос и звук героя', l7: 'Сборка ролика: монтаж, музыка и титры', l8: 'Экспорт, частые ошибки и ваш мультик 15–30 секунд', l9: 'Сценарий серии: сцены и диалоги', l10: 'Реальные герои коллажем: один облик в каждой сцене', l11: 'Сцены и motion transfer', l12: 'Озвучка, музыка и другие языки', l13: 'Монтаж и итоговый фильм 1–2 минуты', l14: 'Explainer-видео и презентации',
-    rev_label: 'Отзывы', rev_title: 'Отзывы учеников', footer_about: 'О платформе', footer_oferta: 'Публичная оферта', footer_privacy: 'Политика конфиденциальности',
+    sw_title: 'Работы учеников', rev_label: 'Отзывы', rev_title: 'Отзывы учеников', footer_about: 'О платформе', footer_oferta: 'Публичная оферта', footer_privacy: 'Политика конфиденциальности',
     footer_contacts: 'Контакты', footer_social: 'Соцсети', footer_copy: '© 2026 ALIEV AI Lab. Все права защищены.',
     pricing_title: 'Тарифы курса: Бишкек и онлайн', pricing_sub: 'Единоразовая оплата через MBank — без подписки. Идёт набор первого потока.',
     cur: 'сом',
@@ -1126,7 +1139,7 @@ const i18n = {
     sound_on: 'Үнүн күйгүзүү', sound_off: 'Өчүрүү', soon: 'жакында',
     g1: '1-модуль · 15–30 секунддук биринчи мультфильм', g2: '2-модуль · 1–2 мүнөттүк фильм', g3: 'Кошумча сабак',
     l1: 'Курс кантип түзүлгөн: идеядан мультфильмге чейин', l2: 'Нейросеттер эмне кыла алат жана сервистерге катталуу', l3: 'Идея, сценарий жана биринчи промпт', l4: 'Сиздин каарман: мультфильм каарманы, чыныгы адам, өз үнүңүз', l5: 'Каарманды жандандыруу: биринчи 15 секунддук видео', l6: 'Каармандын үнү жана добуштары', l7: 'Роликти чогултуу: монтаж, музыка жана титрлер', l8: 'Экспорт, көп кездешкен каталар жана 15–30 секунддук мультфильмиңиз', l9: 'Сериянын сценарийи: сахналар жана диалогдор', l10: 'Чыныгы каармандар коллаж аркылуу: ар бир сахнада бирдей көрүнүш', l11: 'Сахналар жана motion transfer', l12: 'Үн коштоо, музыка жана башка тилдер', l13: 'Монтаж жана 1–2 мүнөттүк жыйынтыкчы фильм', l14: 'Explainer-видео жана презентациялар',
-    rev_label: 'Пикирлер', rev_title: 'Окуучулардын пикирлери', footer_about: 'Платформа жөнүндө', footer_oferta: 'Коомдук оферта', footer_privacy: 'Купуялык саясаты',
+    sw_title: 'Окуучулардын иштери', rev_label: 'Пикирлер', rev_title: 'Окуучулардын пикирлери', footer_about: 'Платформа жөнүндө', footer_oferta: 'Коомдук оферта', footer_privacy: 'Купуялык саясаты',
     footer_contacts: 'Байланыш', footer_social: 'Социалдык тармактар', footer_copy: '© 2026 ALIEV AI Lab. Бардык укуктар корголгон.',
     pricing_title: 'Курстун тарифтери: Бишкек жана онлайн', pricing_sub: 'MBank аркылуу бир жолку төлөм — жазылуусуз. Биринчи агымга кабыл алуу жүрүүдө.',
     cur: 'сом',
@@ -1213,7 +1226,7 @@ const i18n = {
     sound_on: 'Turn sound on', sound_off: 'Turn off', soon: 'soon',
     g1: 'Module 1 · Your first 15–30 sec cartoon', g2: 'Module 2 · A 1–2 minute film', g3: 'Bonus',
     l1: 'How the course works: from idea to cartoon', l2: 'What AI can do + signing up for the tools', l3: 'Idea, script and your first prompt', l4: 'Your hero: cartoon, real person, your own voice', l5: 'Bring your hero to life: first 15-second video', l6: 'Your hero\'s voice and sound', l7: 'Putting the video together: editing, music and titles', l8: 'Export, common mistakes and your 15–30 sec cartoon', l9: 'Episode script: scenes and dialogue', l10: 'Real characters from a collage: one look in every scene', l11: 'Scenes and motion transfer', l12: 'Voice-over, music and other languages', l13: 'Editing and your final 1–2 minute film', l14: 'Explainer videos and presentations',
-    rev_label: 'Reviews', rev_title: 'Student reviews', footer_about: 'About platform', footer_oferta: 'Public offer', footer_privacy: 'Privacy policy',
+    sw_title: 'Student work', rev_label: 'Reviews', rev_title: 'Student reviews', footer_about: 'About platform', footer_oferta: 'Public offer', footer_privacy: 'Privacy policy',
     footer_contacts: 'Contacts', footer_social: 'Social media', footer_copy: '© 2026 ALIEV AI Lab. All rights reserved.',
     pricing_title: 'Course plans: Bishkek and online', pricing_sub: 'One-time payment via MBank, no subscription. Enrolment for the first cohort is open.',
     cur: 'KGS',
@@ -1453,6 +1466,24 @@ const TOONS = [
 </script>
 
 <script>
+// 25.12 (автор): «Работы учеников» — только настоящие работы и слова учеников, с их согласия. Список пуст — блока на странице нет.
+// Пример строки: { video: '/media/uchenik/aida.mp4', poster: '/media/uchenik/aida.webp', ar: '9/16', name: 'Имя', quote: 'Одна фраза отзыва' },
+const STUDENT_WORKS = [
+];
+(function () {
+  const list = STUDENT_WORKS.filter(w => w.video && w.name && w.quote), grid = document.getElementById('swGrid');
+  if (!list.length) return;
+  list.forEach(w => {
+    const f = document.createElement('figure'), v = document.createElement('video'), c = document.createElement('figcaption'), b = document.createElement('b'), q = document.createElement('p');
+    f.className = 'sw-card'; if (w.ar) f.style.setProperty('--ar', w.ar);
+    v.controls = true; v.playsInline = true; v.preload = 'none'; if (w.poster) v.poster = w.poster; v.src = w.video; v.setAttribute('aria-label', w.name);
+    b.textContent = w.name; q.textContent = '«' + w.quote + '»'; c.append(b, q); f.append(v, c); grid.append(f);
+  });
+  document.getElementById('studentWorks').hidden = false;
+})();
+</script>
+
+<script>
 // 15.12: отзывы — только опубликованные автором (reviews_public). Нет ни одного — блок остаётся скрытым.
 (function () {
   var U = 'https://firestore.googleapis.com/v1/projects/aliev-ai-lab/databases/(default)/documents/reviews_public?pageSize=30&key=AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs';
@@ -1479,7 +1510,8 @@ const TOONS = [
     ky: { buy: 'Сатуу жакында башталат', cur: 'сом', seats: 'Калган орун', closed: 'Кабыл алуу жабык', wait: 'Күтүү тизмесине жазылуу (WhatsApp)', badge: 'Сунуштайбыз', promoUntil: 'акция 31-январь 2027-жылга чейин', loc: 'ru-RU' },
     en: { buy: 'Sales open soon', cur: 'KGS', seats: 'Seats left', closed: 'Enrollment closed', wait: 'Join the waiting list (WhatsApp)', badge: 'Recommended', promoUntil: 'promo until Jan 31, 2027', loc: 'en-US' }
   };
-  var plans = { basic: { price: 4999, usd: 57 }, mentor: { price: 17499, usd: 205, featured: true }, group: { price: 43999, usd: 500 } };   // 21.12: цены по умолчанию до ответа базы (база главнее)
+  var USD = 88;   // 25.12 (автор): сомов в долларе — один курс для всех тарифов, поле usd из базы здесь не используется
+  var plans = { basic: { price: 4999 }, mentor: { price: 17499, featured: true }, group: { price: 43999 } };   // 21.12: цены по умолчанию до ответа базы (база главнее)
   function val(v) {
     if (!v) return null;
     if ('stringValue' in v) return v.stringValue;
@@ -1505,7 +1537,7 @@ const TOONS = [
       '<div class="plan-name"><span>' + esc(name) + '</span></div>' +
       '<div class="plan-price">' + num(p.price, lang) + ' <span>' + t.cur + '</span></div>' +
       (x.note ? '<div class="plan-pnote">' + esc(x.note[lang] || x.note.ru) + '</div>' : '') +
-      (p.usd ? '<div class="plan-usd">≈ $' + esc(p.usd) + '</div>' : '') +
+      '<div class="plan-usd">≈ $' + Math.round(p.price / USD) + '</div>' +
       '<div class="plan-flow">' + esc(closed ? t.closed : (FLOW[lang] || FLOW.ru)) + '</div>' +
       '<div class="plan-desc"><span>' + esc(x.desc[lang] || x.desc.ru) + '</span></div>' +
       '<ul class="plan-features">' + feats.map(function (f) { return '<li><span>' + esc(f) + '</span></li>'; }).join('') + '</ul>' +
@@ -1551,7 +1583,7 @@ btn.disabled=false;show(j.error==='bad_phone'?'Please enter your number with cou
 <script src="/js/site-config.js?v=2"></script>
 <script src="/js/analytics.js?v=2"></script>
 <script src="/js/receipt.js?v=3"></script>
-<script src="/js/currency.js?v=2"></script>
+<script src="/js/currency.js?v=3"></script>
 <script src="buy.js?v=sales13"></script>
 <script src="/free/free.js?v=7"></script>
 <script>
