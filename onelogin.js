@@ -4,7 +4,7 @@
    Safari/Chrome/приватный режим на одном телефоне — одно устройство, переезд на свой домен ничего не меняет.
    2 устройства за сутки — предупреждение, 3 и больше — сервер студии временно блокирует и пишет автору в Telegram. */
 (function () {
-  const API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  const API = 'https://api.alievai.com';
   const WA = 'https://wa.me/971589300286';
   const SID = '_asid', DK = '_adk';
   const T = {

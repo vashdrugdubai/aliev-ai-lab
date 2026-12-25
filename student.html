@@ -259,7 +259,7 @@
 
   // ── Студия: бета-тестерам открывается сразу (тот же вход), остальным — «Скоро» ──
   const STUDIO_URL = 'studio/';
-  const STUDIO_API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+  const STUDIO_API = 'https://api.alievai.com';
   window.openStudio = async function () {
     const d = window._currentUser?.data;
     if (d && d.studioBeta) { location.href = STUDIO_URL; return; }

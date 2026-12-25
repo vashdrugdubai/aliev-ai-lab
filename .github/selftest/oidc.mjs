@@ -1,5 +1,5 @@
 // OIDC-токен GitHub (aud aliev-ktest) и вызов сервера aliev-studio /ktest/*
-export const API = 'https://aliev-studio.aliev-ai-lab.workers.dev';
+export const API = 'https://api.alievai.com';
 export async function oidc() {
   const u = process.env.ACTIONS_ID_TOKEN_REQUEST_URL, t = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
   if (!u || !t) throw new Error('нет OIDC (нужно permissions: id-token: write)');
