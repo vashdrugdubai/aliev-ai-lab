@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-25.156';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-25.157';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2566,7 +2566,8 @@ async function e2eMe(D, tok) {
 /* ── 25.12 просьба автора после отключения workers.dev: одна пробная генерация с фото (WD_E2E="1").
    Тестовый клиент e2e-wd (не админ, свои кредиты), Seedance 2.0 Mini 4 сек 9:16, нарисованный герой (previews/ghost.jpg).
    Заказ идёт через api.alievai.com (SELF_URL) → фото кладётся в R2 и отдаётся модели как https://api.alievai.com/m/... Итог: studio_meta/e2e-wd, /health wdE2E. */
-export const WDE2E = 'studio_meta/e2e-wd', WD_E2E_CREDITS = 300;
+export const WDE2E = 'studio_meta/e2e-wd-2'   // -2: первая попытка 25.12 не прошла вход (токен e2ew: не пропускал /jobs)
+export const WDE2E_OLD = 'studio_meta/e2e-wd', WD_E2E_CREDITS = 300;
 export async function wdE2ETick(env, D, self) {
   if (env.WD_E2E !== '1') return;
   const d = await D.get(WDE2E);
@@ -3810,7 +3811,7 @@ export default {
       try { return await ddfLink(req, env, await getDb(), origin, ctx); } catch (e) { console.log('ddflink', e.message); return json(503, { error: 'mail_busy', by: 'server' }, origin); }
     }
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-    let me; try { me = /^e2e[12m]?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
+    let me; try { me = /^e2e[12mw]?:/.test(tok) ? await e2eMe(await getDb(), tok) : await whoAmI(tok); } catch (e) { me = null; }
     if (!me) return json(401, { error: 'login' }, origin);
     try { await getDb(); } catch (e) { return json(500, { error: 'no_service_account' }, origin); }
     // новый аккаунт без проверки «я не робот» — без роликов, оплаты и промптов (страница сама пройдёт /auth/human и повторит)
