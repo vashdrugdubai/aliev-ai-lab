@@ -1055,6 +1055,10 @@ await t('мудборд: промпты и полные картинки тол�
   const imp = await J2(await get('/moodboard/list', null)); eq([imp.added.map((x) => x.n), imp.removed], [['011', '010', '009', '008', '006', '005', '004'], ['002', '007']]);
   eq((await J2(await get('/moodboard/data', 'user'))).list.find((x) => x.n === '011'), { n: '011', p: 'imp 5', a: '--v 7' });
   eq([(await r2Bytes('private/moodboard/full/011.png')).length, (await r2Bytes('moodboard/011-s.jpg')).length, (await J2(await add('admin'))).item.n], [3000, 500, '012']);
+  // 26.12: пачка с hide — размытые скрываются один раз; вернул автор — больше не прячем
+  const iv4 = crypto.getRandomValues(new Uint8Array(12)); env.__MB_IMPORT = { ...env.__MB_IMPORT, per: 8, iv: b64(iv4), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv4 }, ak, new TextEncoder().encode(JSON.stringify({ hide: ['001', '002'], list: items.map((x) => ({ ...x, s: 'b' + x.s })) }))))) };
+  await W.scheduled({}, env, {}); const h1 = await J2(await get('/moodboard/list', null)); eq([h1.added.slice(0, 6).map((x) => x.n), h1.removed], [['018', '017', '016', '015', '014', '013'], ['002', '007', '001']]);
+  await post('/moodboard/admin/restore', { n: '001' }, 'admin'); await W.scheduled({}, env, {}); const h2 = await J2(await get('/moodboard/list', null)); eq([h2.added.length, h2.removed], [h1.added.length, ['002', '007']]);
 });
 
 await t('Домовой: Haiku по базе знаний, лимит 20 в сутки, потолок $3, вопросы без ответа — в админку', async () => {

@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-25.157';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-26.158';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -3163,6 +3163,7 @@ async function mbSaveEdits(env, { etag, ...e }) {
   if (x === null) throw new Error('mb edits conflict');
 }
 /* Пачка картинок (22.12, просьба автора): шифротексты лежат в репозитории на закреплённом коммите, cron кладёт по 4 за раз.
+   26.12: per — сколько за раз (по умолчанию 4); hide — размытые, которые автор просил убрать: прячем один раз вместе с концом пачки, вернуть можно в «Управлять» → «Удалённые».
    Файл = iv(12) + AES-GCM( длина full u32 | длина big u32 | full | big | small ). Уже добавленные (по s) пропускаем, даже если автор их потом скрыл. */
 export async function mbImportTick(env, D, enc) {
   if (!enc?.ct || !env.MEDIA) return;
@@ -3170,10 +3171,10 @@ export async function mbImportTick(env, D, enc) {
   const d = await mbRead(env), k = await D.get('studio_meta/tplkey'); if (!d || !k?.data.priv) return;
   const pk = await crypto.subtle.importKey('jwk', JSON.parse(k.data.priv), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
   const ak = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64u8(enc.k)), { name: 'AES-GCM' }, false, ['decrypt']);
-  const { list } = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct))));
-  const todo = list.filter((x) => !e.added.some((y) => y.s === x.s)), done = [];
+  const { list, hide = [] } = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(enc.iv) }, ak, b64u8(enc.ct))));
+  const todo = list.filter((x) => !e.added.some((y) => y.s === x.s)), done = [], per = Number(enc.per) || 4;
   let num = Math.max(e.last, ...d.list.map((x) => Number(x.n)), ...e.added.map((x) => Number(x.n)));
-  for (const x of todo.slice(0, 4)) {
+  for (const x of todo.slice(0, per)) {
     const r = await fetch(enc.base + x.f); if (!r.ok) throw new Error(x.f + ' ' + r.status);
     const raw = new Uint8Array(await r.arrayBuffer()), b = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, ak, raw.subarray(12)));
     const v = new DataView(b.buffer), a1 = v.getUint32(0), a2 = v.getUint32(4), n = String(++num).padStart(3, '0');
@@ -3183,7 +3184,7 @@ export async function mbImportTick(env, D, enc) {
     done.push({ n, c: x.c, w: x.w, h: x.h, p: x.p, a: x.a, s: x.s, at: new Date().toISOString() });
   }
   const last = e.last; e = await mbEdits(env); if (e.last !== last) return;   // автор добавил картинку, пока мы заливали — номера заняты, повторим через минуту
-  e.added.unshift(...done.reverse()); e.last = num; if (todo.length <= 4) e.imp = enc.iv;
+  e.added.unshift(...done.reverse()); e.last = num; if (todo.length <= per) { e.imp = enc.iv; e.removed = [...new Set([...e.removed, ...hide])]; }
   await mbSaveEdits(env, e);
 }
 // публично, без промптов: что скрыто и что добавлено
