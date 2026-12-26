@@ -2855,10 +2855,11 @@ function renderFilms(){
   const film = (id, name, len) => ({ id, name: tr(name), price: esc(t('films_c')), sec: len + ' ' + t('sec'), video: `../media/film/${id}.mp4`, img: `../media/film/${id}.jpg`, ratio: 16 / 9 });
   CoverFlow.mount(box, [
     part('part1', L3('Может ли ИИ когда-нибудь стать человеком?', 'ИИ качандыр бир күнү адам боло алабы?', 'Can AI ever become human?'), en ? 31 : 45, 'lida-interview', 'muse-interview-en'),
-    film('ohota1', L3('Охота 1. Пролог', 'Аңчылык 1. Пролог', 'The Hunt 1. Prologue'), 41),
+    film('madamg', L3('Мадам G', 'Мадам G', 'Madam G'), 26),
     part('part2', L3('Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'), 15, 'muse-1', 'muse-1-en', 'Muse Video 2'),
-    film('ohota2', L3('Охота 2. Охота начинается', 'Аңчылык 2. Аңчылык башталат', 'The Hunt 2. The Hunt Begins'), 59),
+    film('ohota1', L3('Охота 1. Пролог', 'Аңчылык 1. Пролог', 'The Hunt 1. Prologue'), 41),
     part('part3', L3('Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'), 15, 'muse-2', 'muse-2-en', 'Muse Video 2'),
+    film('ohota2', L3('Охота 2. Охота начинается', 'Аңчылык 2. Аңчылык башталат', 'The Hunt 2. The Hunt Begins'), 59),
     film('ohota3', L3('Охота 3. Под маской', 'Аңчылык 3. Маска астында', 'The Hunt 3. Beneath the Mask'), 16),
     film('ohota4', L3('Охота 4. Мать', 'Аңчылык 4. Эне', 'The Hunt 4. The Mother'), 61),
     film('les', L3('Пылающий лес', 'Өрттөнгөн токой', 'The Burning Forest'), 29)
