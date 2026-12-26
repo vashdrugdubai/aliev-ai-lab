@@ -274,7 +274,8 @@ function renderGrid(){
   if(manage){ const w=document.createElement('div'); w.className='cell'; w.append(b,manageBtn(d)); g.appendChild(w); } else g.appendChild(b);
   io?io.observe(b):b.classList.add('in');});
 }
-const imgUrl=(d,s)=>d.u?`${API}/m/moodboard/${d.n}${s?'-s':''}.jpg`:`img/${d.n}${s?'-s':''}.webp`;
+// 26.12: водяной знак только внизу. 101–120 перерисованы и лежат на сайте; v=2 — чтобы браузер не показал старые копии со знаком в центре
+const imgUrl=(d,s)=>d.u&&+d.n>120?`${API}/m/moodboard/${d.n}${s?'-s':''}.jpg`:`img/${d.n}${s?'-s':''}.webp?v=2`;
 const promptOf=d=>AUTH.prompts&&AUTH.prompts[d.n];
 function renderSide(){
  if(cur<0)return; const d=view[cur], pr=promptOf(d);
@@ -371,17 +372,16 @@ async function addPick(f){ $('adErr').textContent=''; if(!f)return;
  if(addUrl)URL.revokeObjectURL(addUrl); addUrl=url; addImg={f,im}; $('adPrev').src=url; $('adPrev').hidden=false; $('adHint').hidden=true; }
 $('adFile').onchange=e=>addPick(e.target.files[0]);
 ['dragover','drop'].forEach(v=>$('adDrop').addEventListener(v,e=>{e.preventDefault(); if(v==='drop')addPick(e.dataTransfer.files[0]);}));
-// уменьшенная копия с тем же водяным знаком, что у остальных картинок
-function shrink(im,max,mark){ const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)), W=Math.max(1,Math.round(im.naturalWidth*k)), H=Math.max(1,Math.round(im.naturalHeight*k)), c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+// уменьшенная копия с лёгким водяным знаком внизу, как у остальных картинок
+function shrink(im,max){ const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)), W=Math.max(1,Math.round(im.naturalWidth*k)), H=Math.max(1,Math.round(im.naturalHeight*k)), c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
  x.fillStyle='#000'; x.fillRect(0,0,W,H); x.imageSmoothingQuality='high'; x.drawImage(im,0,0,W,H);
- const S=Math.min(W,H), f1=S*.036, pad=S*.036, txt='ALIEV AI'; x.textBaseline='alphabetic'; x.fillStyle=x.strokeStyle='rgba(255,255,255,.6)'; x.font=`500 ${f1}px Inter,sans-serif`; const tw=x.measureText(txt).width, bx=W-pad-tw, by=H-pad;
+ const S=Math.min(W,H), f1=S*.036, pad=S*.036, txt='ALIEV AI'; x.textBaseline='alphabetic'; x.fillStyle=x.strokeStyle='rgba(255,255,255,.5)'; x.font=`500 ${f1}px Inter,sans-serif`; const tw=x.measureText(txt).width, bx=W-pad-tw, by=H-pad;
  x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=f1*.3; x.fillText(txt,bx,by); x.lineWidth=Math.max(1,f1*.08); const a=f1*.85, ax=bx-f1*.5-a; x.beginPath(); x.moveTo(ax+a/2,by-a*.86); x.lineTo(ax+a,by); x.lineTo(ax,by); x.closePath(); x.stroke();
- if(mark){ x.shadowBlur=0; x.textAlign='center'; x.fillStyle='rgba(255,255,255,.13)'; x.font=`600 ${S*.1}px Inter,sans-serif`; x.fillText(txt,W/2,H/2+S*.035); }
  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('canvas')),'image/jpeg',.84)); }
 const ADD_ERR={prompt:'Впишите промпт.',prompt_long:'Промпт слишком длинный, до 4000 знаков.',cat:'Выберите категорию.',image:'Сервер не принял картинку. Попробуйте PNG или JPG.',limit:'В мудборде закончились номера (999).',admin:'Нет доступа. Войдите под почтой администратора.'};
 $('adGo').onclick=async()=>{ const p=$('adPrompt').value.trim(), on=$('adCats').querySelector('.on'); $('adErr').textContent=!addImg?'Выберите картинку.':!p?ADD_ERR.prompt:!on?ADD_ERR.cat:''; if($('adErr').textContent)return;
  const b=$('adGo'); b.disabled=true; b.textContent='Добавляю…';
- try{ await document.fonts.load('500 20px Inter').catch(()=>{}); const [big,small]=await Promise.all([shrink(addImg.im,1200,1),shrink(addImg.im,560,0)]), f=new FormData();
+ try{ await document.fonts.load('500 20px Inter').catch(()=>{}); const [big,small]=await Promise.all([shrink(addImg.im,1200),shrink(addImg.im,560)]), f=new FormData();
   f.append('p',p); f.append('c',on.dataset.c); f.append('w',addImg.im.naturalWidth); f.append('h',addImg.im.naturalHeight); f.append('full',addImg.f); f.append('big',big,'b.jpg'); f.append('small',small,'s.jpg');
   const r=await adm('add',f); EDITS.added.unshift(r.item); AUTH.prompts=null; b.disabled=false; addClose(); cat='all'; redraw(); $('mbar').scrollIntoView({block:'start'}); toast('Картинка добавлена, она первая в мудборде'); }
  catch(e){ $('adErr').textContent=ADD_ERR[e.message]||'Не получилось добавить. Проверьте интернет и попробуйте ещё раз.'; }
