@@ -69,7 +69,7 @@
 @media (max-width:720px){
   .cf-panel{min-height:78px;padding:10px 12px 10px 18px;gap:4px 12px;margin-top:8px;border-radius:26px}
   .cf-name{font-size:17px}.cf-meta{gap:1px 10px;font-size:13px}.cf-go{padding:0 18px}
-  .cf{padding-top:0}.cf-hud{gap:8px;margin-top:10px}.cf-arr{width:44px;height:44px}.cf-nodes{height:44px}.cf-node{width:22px}
+  .cf{padding-top:0}.cf-hud{gap:8px;margin-top:10px;padding:0 8px}.cf-arr{width:44px;height:44px}.cf-nodes{height:44px;min-width:0}.cf-node{flex:0 1 22px;width:22px;min-width:0}.cf-node.on{flex:none;width:46px}
   /* Домовой не закрывает кнопку карусели, пока она на экране */
   html.cf-seen #dmv{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 }

@@ -652,7 +652,7 @@ footer::before{content:"";position:absolute;top:0;left:50%;width:min(1080px,92vw
  ]
 }
 </script>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=10"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><link rel="stylesheet" href="/js/glass/toons.css?v=3"><script src="/js/glass/light.js?v=7" defer></script><script src="/js/glass/showreel.js?v=4" defer></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=2"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light.css?v=10"><link rel="stylesheet" href="/js/glass/showreel.css?v=2"><link rel="stylesheet" href="/js/glass/films.css?v=1"><link rel="stylesheet" href="/js/glass/toons.css?v=3"><script src="/js/glass/light.js?v=7" defer></script><script src="/js/glass/showreel.js?v=4" defer></script>
 </head>
 <body>
 
@@ -1323,7 +1323,8 @@ const WORKS = [
   // en — своя версия для английского сайта (английские субтитры); cap — название [ru, ky, en], note — третья плашка
   { k: 'talk', s: 15, sub: true, video: '/media/muse-1.mp4', en: '/media/muse-1-en.mp4', cap: ['Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'] },
   // 26–27.12 (автор): новые фильмы — первыми после интервью
-  { k: 'film', s: 23, video: '/media/film/zver.mp4', cap: ['Снежный зверь', 'Кар жырткычы', 'Snow Beast'] },
+  { k: 'tall', s: 15, tall: true, ar: 9 / 16, video: '/media/film/obrazy.mp4', cap: ['Преображения', 'Кубулуулар', 'Transformations'] },
+  { k: 'film', s: 26, video: '/media/film/zver-titry.mp4', cap: ['Снежный зверь', 'Кар жырткычы', 'Snow Beast'] },
   { k: 'film', s: 26, sub: true, video: '/media/film/madamg.mp4', cap: ['Мадам G', 'Мадам G', 'Madam G'] },
   { k: 'film', s: 13, video: '/media/film/lisa.mp4', cap: ['Проклятая лиса', 'Каргышталган түлкү', 'The Cursed Fox'] },
   // 24.12 (автор): сразу после интервью и через один — «Охота» (4 части по титрам) и «Пылающий лес»
@@ -1357,6 +1358,7 @@ const WORKS = [
 // мультики: карусель дугой, js/glass/toons.js; k — разделы: family (папа и дочка), fun (смешные), mood (атмосферные); previews/ar — копии со звуком
 // 22.12 (автор): первым «Суд», вторым «Искусство»
 const TOONS = [
+  { n: 'domovoy', k: 'mood', cap: ['Домовой. Дом — это забота', 'Домовой. Үй — бул камкордук', 'Domovoy. Home is care'] },
   { n: 'sud', k: 'fun', cap: ['Суд', 'Сот', 'The court'] },
   { n: 'iskusstvo', k: 'mood', cap: ['Искусство', 'Искусство', 'Art'] },
   { n: 'ozhivshaya', k: 'mood', tall: false, card: 'ozhivshaya-k', full: 'previews/ar/ozhivshaya.mp4', cap: ['Ожившая картина', 'Жанданган сүрөт', 'The painting came alive'] },

@@ -1013,7 +1013,7 @@ html,body{max-width:100%}
 .noph>:not(#faceOk){display:none!important}
 @media(max-width:720px){.tplhead .pv .tsnd .sl{display:none}}
 </style>
-<link rel="stylesheet" href="/js/glass/glass.css?v=1"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=9"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=2"><script src="/js/glass/films.js?v=3"></script><script src="/js/glass/models.js?v=3"></script><link rel="stylesheet" href="/js/glass/trend.css?v=2"><script src="/js/glass/trend.js?v=2"></script><link rel="stylesheet" href="/js/glass/idea.css?v=1"><script src="/js/glass/idea.js?v=1"></script><link rel="stylesheet" href="/js/glass/story.css?v=2"><script src="/js/glass/story.js?v=2"></script>
+<link rel="stylesheet" href="/js/glass/glass.css?v=2"><script>document.documentElement.classList.add("glass");if(!/[?&]dark\b/.test(location.search))document.documentElement.classList.add("light")</script><link rel="stylesheet" href="/js/glass/light-studio.css?v=1"><link rel="stylesheet" href="/js/glass/light.css?v=9"><script src="/js/glass/light.js?v=5" defer></script><script src="/js/glass/coverflow.js?v=2"></script><link rel="stylesheet" href="/js/glass/models.css?v=2"><script src="/js/glass/films.js?v=3"></script><script src="/js/glass/models.js?v=3"></script><link rel="stylesheet" href="/js/glass/trend.css?v=2"><script src="/js/glass/trend.js?v=2"></script><link rel="stylesheet" href="/js/glass/idea.css?v=1"><script src="/js/glass/idea.js?v=1"></script><link rel="stylesheet" href="/js/glass/story.css?v=2"><script src="/js/glass/story.js?v=2"></script>
 </head>
 <body>
 <div class="space"><canvas id="stars"></canvas></div>
@@ -2902,13 +2902,15 @@ function renderFilms(){
   sec.classList.add('cf-films'); sec.querySelector('[data-i="films_s"]').textContent = t('films_s3');
   const part = (id, name, len, ru, eng, model) => ({ id, name: tr(name), price: model ? '' : esc(t('films_c')), model, sec: len + ' ' + t('sec'), video: `../media/${en ? eng : ru}.mp4`, img: `../media/${en ? eng : ru}.jpg`, ratio: 16 / 9 });
   // 24.12 (автор): фильмы идут после интервью и через один; «Охота» — 4 части
-  const film = (id, name, len) => ({ id, name: tr(name), price: esc(t('films_c')), sec: len + ' ' + t('sec'), video: `../media/film/${id}.mp4`, img: `../media/film/${id}.jpg`, ratio: 16 / 9 });
+  const film = (id, name, len, ratio = 16 / 9) => ({ id, name: tr(name), price: esc(t('films_c')), sec: len + ' ' + t('sec'), video: `../media/film/${id}.mp4`, img: `../media/film/${id}.jpg`, ratio });
   CoverFlow.mount(box, [
     part('part1', L3('Может ли ИИ когда-нибудь стать человеком?', 'ИИ качандыр бир күнү адам боло алабы?', 'Can AI ever become human?'), en ? 31 : 45, 'lida-interview', 'muse-interview-en'),
-    film('zver', L3('Снежный зверь', 'Кар жырткычы', 'Snow Beast'), 23),
+    film('obrazy', L3('Преображения', 'Кубулуулар', 'Transformations'), 15, 9 / 16),
     part('part2', L3('Насколько это реалистично?', 'Бул канчалык реалдуу көрүнөт?', 'How realistic is it?'), 15, 'muse-1', 'muse-1-en', 'Muse Video 2'),
-    film('lisa', L3('Проклятая лиса', 'Каргышталган түлкү', 'The Cursed Fox'), 13),
+    film('domovoy', L3('Домовой. Дом — это забота', 'Домовой. Үй — бул камкордук', 'Domovoy. Home is care'), 15, 9 / 16),
     part('part3', L3('Помнит ли ИИ тех, кого удалили?', 'ИИ өчүрүлгөндөрдү эстейби?', 'Does AI remember the ones you deleted?'), 15, 'muse-2', 'muse-2-en', 'Muse Video 2'),
+    film('zver-titry', L3('Снежный зверь', 'Кар жырткычы', 'Snow Beast'), 26),
+    film('lisa', L3('Проклятая лиса', 'Каргышталган түлкү', 'The Cursed Fox'), 13),
     film('madamg', L3('Мадам G', 'Мадам G', 'Madam G'), 26),
     film('ohota1', L3('Охота 1. Пролог', 'Аңчылык 1. Пролог', 'The Hunt 1. Prologue'), 41),
     film('ohota2', L3('Охота 2. Охота начинается', 'Аңчылык 2. Аңчылык башталат', 'The Hunt 2. The Hunt Begins'), 59),
