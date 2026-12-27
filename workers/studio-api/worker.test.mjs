@@ -569,7 +569,7 @@ await t('QR MBank: админ загружает, клиент видит тол
   eq((await W.fetch(req('/m/private/mbank-qr', null, null), env)).status, 404);
 });
 
-await t('лимиты: 20 роликов в сутки на человека, дневной расход студии, пауза при балансе BytePlus < $5; админу можно', async () => {
+await t('лимиты: DAY_JOBS роликов в сутки на человека (если задан), дневной расход студии, пауза при балансе BytePlus < $5; админу можно', async () => {
   reset({ DAY_JOBS: '2' }); put('studio_users/u1', { credits: 5000 });
   eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 200); eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 200);
   const r = await W.fetch(req('/jobs', JOB, 'user'), env); eq(r.status, 429); eq((await r.json()).error, 'day_limit'); eq(calls.ark.length, 2);
@@ -586,6 +586,27 @@ await t('лимиты: 20 роликов в сутки на человека, д
   eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 200);
   if (tg.filter((x) => /80 %/.test(x)).length !== 1) throw new Error('нет сообщения 80 %: ' + tg.join(' | '));
   const k2 = Object.keys(store).find((x) => x.startsWith('studio_meta/spend-')); eq(store[k2].data.warn80, true);
+});
+
+await t('27.12 лимита роликов на человека нет (DAY_JOBS 0 или не задан); лимит с одного IP остаётся', async () => {
+  const day = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+  for (const v of ['0', undefined]) {
+    reset({ DAY_JOBS: v }); put('studio_users/u1', { credits: 5000, dayKey: day, dayJobs: 25 });
+    eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 200, 'DAY_JOBS=' + v); eq(store['studio_users/u1'].data.dayJobs, 26);
+  }
+  reset({ DAY_JOBS: '0', JOBS_IP_DAY: '1' }); put('studio_users/u1', { credits: 5000 });
+  eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 200);
+  const r = await W.fetch(req('/jobs', JOB, 'user'), env); eq(r.status, 429); eq(await r.json(), { error: 'day_limit', limit: 1, used: 1 });
+});
+
+await t('27.12 без кредитов ролик не запускается; 5 запусков разом при балансе на один → один ролик, баланс не в минусе', async () => {
+  reset({ DAY_JOBS: '0' }); put('studio_users/u1', { credits: 0 });
+  eq((await W.fetch(req('/jobs', JOB, 'user'), env)).status, 402); eq(calls.ark.length, 0);
+  reset({ DAY_JOBS: '0' }); put('studio_users/u1', { credits: 5000 }); await W.fetch(req('/jobs', JOB, 'user'), env); const price = 5000 - cr('u1');
+  if (!(price > 0)) throw new Error('нет цены');
+  reset({ DAY_JOBS: '0' }); put('studio_users/u1', { credits: price });
+  const st = (await Promise.all(Array.from({ length: 5 }, () => W.fetch(req('/jobs', JOB, 'user'), env)))).map((r) => r.status);
+  eq(st.filter((x) => x === 200).length, 1, st.join()); eq(st.filter((x) => x === 402).length, 4, st.join()); eq(cr('u1'), 0); eq(calls.ark.length, 1);
 });
 
 await t('главная: просмотры и повторы шаблонов; витрина только с согласия автора ролика; админ может скрыть', async () => {

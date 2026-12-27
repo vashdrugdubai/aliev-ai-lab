@@ -22,7 +22,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 //   TG_CHAT_ID можно не задавать: напишите боту /start — cron сам найдёт чат через getUpdates (studio_meta/tg).
 // Переменные (wrangler.toml [vars]): OPEN = "0" — студия только для админов (и бета-тестеров); "students" — всем ученикам курса
 //   (есть в students/{uid}, не заблокирован); "1" — всем. SELFTEST = "1" — один раз прогнать тест 5 сек.
-//   Лимиты (по желанию): DAY_JOBS — роликов в сутки на человека (20), DAY_USD — расход моделей в сутки на всю студию ($40),
+//   Лимиты (по желанию): DAY_JOBS — роликов в сутки на человека (пусто или 0 — без лимита), DAY_USD — расход моделей в сутки на всю студию ($40),
 //   STOP_USD — пауза Seedance, когда от бюджета BytePlus в месяц осталось меньше ($5). Админа лимиты не касаются.
 // Хранилище роликов и голоса: R2 bucket (binding MEDIA). Данные: Firestore (кредиты studio_users/{uid}.credits — общие с aliev-studio-pay).
 //
@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-27.159';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-27.160';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -546,7 +546,7 @@ export const RL = {
   order: [5, 3600],       // заявок на курс с одного IP в час (плюс прежние 5 в сутки)
   pay: [5, 3600],         // заявок на пополнение студии с одного IP в час
   payu: [5, 3600],        // и с одного аккаунта в час
-  jobsip: [60, 86400],    // роликов в сутки с одного IP (на человека — DAY_JOBS, как было)
+  jobsip: [60, 86400],    // роликов в сутки с одного IP (защита от ботов; лимита на человека с 27.12 нет)
   dmvip: [60, 86400],     // сообщений Домовому в сутки с одного IP (на браузер — 20, как было)
   dmvu: [20, 86400],      // сообщений Домовому в сутки на вошедший аккаунт
 };
@@ -3975,10 +3975,10 @@ export default {
         let spend = null, uLim = null;
         if (!me.admin) {
           uLim = await D.get(`studio_users/${me.uid}`);
-          const dj = uLim?.data.dayKey === today ? Number(uLim.data.dayJobs || 0) : 0, maxJ = Number(env.DAY_JOBS || 20);
-          if (dj + parts > maxJ) return json(429, { error: 'day_limit', limit: maxJ, used: dj }, origin);
-          if ((await rlHit(D, 'jobsip', clientIp(req), [Number(env.JOBS_IP_DAY || RL.jobsip[0]), RL.jobsip[1]])).over) {   // 15.12: много аккаунтов с одного IP
-            await botAlert(env, D, 'jobsip', req, `больше ${env.JOBS_IP_DAY || RL.jobsip[0]} роликов за сутки с одного IP (${me.email || me.uid})`); return json(429, { error: 'day_limit', limit: maxJ, used: dj }, origin); }
+          const dj = uLim?.data.dayKey === today ? Number(uLim.data.dayJobs || 0) : 0, maxJ = Number(env.DAY_JOBS || 0), maxIp = Number(env.JOBS_IP_DAY || RL.jobsip[0]);   // 27.12 решение автора: 0 — без лимита на человека
+          if (maxJ > 0 && dj + parts > maxJ) return json(429, { error: 'day_limit', limit: maxJ, used: dj }, origin);
+          if ((await rlHit(D, 'jobsip', clientIp(req), [maxIp, RL.jobsip[1]])).over) {   // 15.12: много аккаунтов с одного IP
+            await botAlert(env, D, 'jobsip', req, `больше ${maxIp} роликов за сутки с одного IP (${me.email || me.uid})`); return json(429, { error: 'day_limit', limit: maxIp, used: maxIp }, origin); }
           if (CATALOG[m].prov === 'ark') { const b = budgetOf(await D.get('studio_meta/byteplus'));   // бюджет BytePlus в месяц
             if (b.left != null && b.left < Number(env.STOP_USD || 5)) return json(503, { error: 'paused' }, origin); }
           spend = await D.get(`studio_meta/spend-${today}`); const cap = Number(env.DAY_USD || 40);
