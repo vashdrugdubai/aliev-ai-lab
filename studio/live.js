@@ -95,8 +95,8 @@
     if (S.model === want) return false;
     S.model = want; S.res = enough ? '720p' : resOf(S.model, S.res); const c = cfgFor(model(S.model)); S.len = c.len; S.parts = c.parts; return true;
   }
-  const _lvRenderPhotos = renderPhotos; renderPhotos = function () { _lvRenderPhotos(); if (kPhotoModel()) { renderModels(); renderSummary(); } };
-  const _lvRenderSummary = renderSummary; renderSummary = function () { if (kPhotoModel()) renderModels(); _lvRenderSummary(); };
+  const _lvRenderPhotos = renderPhotos; renderPhotos = function () { _lvRenderPhotos(); if (kPhotoModel()) { renderSeg(); renderModels(); renderSummary(); } };
+  const _lvRenderSummary = renderSummary; renderSummary = function () { if (kPhotoModel()) { renderSeg(); renderModels(); } _lvRenderSummary(); };
   /* ── шаблоны с реальными лицами: «Скоро», пока BytePlus не принимает фото реальных людей (список с сервера /me.tplSoon) ── */
   const tplSoon = (id) => LIVE.on && ((LIVE.me && LIVE.me.tplSoon) || []).includes(id);
   const soonMsg = () => W('Скоро: шаблоны с реальными лицами временно недоступны. Мультяшные шаблоны работают.', 'Жакында: чыныгы жүздөр менен шаблондор убактылуу жеткиликсиз. Мультфильм шаблондору иштейт.', 'Soon: templates with real faces are temporarily unavailable. Cartoon templates work.');
