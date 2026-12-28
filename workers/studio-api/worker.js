@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-28.167';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-28.168';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -3137,7 +3137,10 @@ export const komprDoc = (id) => `studio_meta/kompr4-${id}`;
 export const KOMPR_CASES = {
   v: { title: 'сцена В (насос)', frames: { first_frame: 'genv_start' }, prompt: 'Photorealistic epic cinematic macro video, one continuous FPV shot, no people, no hands. The provided image is the exact first frame. The camera instantly dives down fast toward the orange vacuum pump, skims low over the wet autumn leaves at ground level, wide-angle lens, strong parallax, then the pump switches on with a violent jolt, vibrates, its blue display glows and the leaves blast away from it toward the lens. The camera whips upward and races along the thick yellow hose as if flying on it, spiraling half a turn around the hose, and slams to a stop in an extreme close-up of the orange digital gauge, with a small camera shake on impact. Dramatic contrast, shallow depth of field, motion blur during fast moves, moody overcast light. Sound: pump roar, whoosh, deep impact, no music. No new objects, no extra hoses, no text or number changes, no morphing, no warping.' },
   g: { title: 'сцена Г (баллон)', frames: { first_frame: 'geng_start' }, prompt: 'Photorealistic epic cinematic macro video, one continuous FPV shot, no people, no hands. The provided image is the exact first frame. The camera drops low to the cloth and looks up at the grey refrigerant tank so it towers like a giant, wide-angle lens, then races forward at high speed just above the yellow hose, the hose jerks and stiffens as refrigerant shoots through it, tools blur past on both sides with strong parallax. The camera orbits a quarter turn around the orange gauge and pushes into an extreme close-up of the brass fittings, where white frost spreads quickly and cold vapor bursts toward the lens. Dramatic contrast, shallow depth of field, motion blur during fast moves, cool moody light. Sound: whoosh, sharp gas hiss, deep impact, no music. No new objects, no extra hoses, no text or number changes, no morphing, no warping.' },
+  g2: { title: 'сцена Г (баллон), повтор: первый запуск отклонён из-за звука', mute: true, frames: { first_frame: 'geng2_start' }, prompt: 'Photorealistic epic cinematic macro video, one continuous FPV shot, no people, no hands. The provided image is the exact first frame. The camera drops low to the cloth and looks up at the grey refrigerant tank so it towers like a giant, wide-angle lens, then races forward at high speed just above the yellow hose, the hose jerks and stiffens as refrigerant shoots through it, tools blur past on both sides with strong parallax. The camera orbits a quarter turn around the orange gauge and pushes into an extreme close-up of the brass fittings, where white frost spreads quickly and cold vapor bursts toward the lens. Dramatic contrast, shallow depth of field, motion blur during fast moves, cool moody light. Sound: only realistic on-location sound effects: air whoosh, sharp gas hiss, one dull thud, absolutely no music, no melody, no score, no voice. No new objects, no extra hoses, no text or number changes, no morphing, no warping.' },
+  s4: { title: 'сцена 4 (установка компрессора)', final: true, frames: { first_frame: 'gen4_start', last_frame: 'gen4_end' }, prompt: 'Photorealistic epic cinematic video, one continuous FPV shot, no people, no hands. The first image is the exact first frame, the second image is the exact last frame. The large black cylinder on the left and all copper pipes are fixed in place during the whole video, they never disappear and never move, except the one curved copper pipe on the right. [0-1s] The camera drops fast to floor level and looks up from the empty white metal base past the bare mounting bolts, wide-angle lens, the copper pipes tower above like a skyscraper. [1-2.2s] The new black compressor with the small cylinder strapped by a silver band flies in from above the camera, huge and heavy, its shadow sweeps over the lens, and it slams down onto the bolts right in front of the camera in slow motion, dust jumps off the base, strong camera shake. [2.2-3s] The nuts spin down tight in extreme macro while the camera orbits a quarter turn around the compressor at bolt level. [3-4.2s] The camera races up along the silver band to the top, the curved copper pipe drops into the joint, bright orange brazing glow flares, sparks fly past the lens, warm light flickers on the metal. [4.2-5s] The camera pulls back smoothly to the final frame, grey insulation and a green zip tie snap around the joint. Dramatic contrast, shallow depth of field, motion blur during fast moves, real weight and scale. Sound: deep whoosh, massive metal slam, fast ratchet, torch burst, zip tie click, no music. No open flame on wires, no extra pipes, no duplicate compressor, no new objects, no morphing, no warping.' },
 };
+const komprBody = (c, urls, audio) => ({ model: CATALOG.seed25.id, content: [{ type: 'text', text: c.prompt }, ...['first_frame', 'last_frame'].filter((r) => urls[r]).map((role) => ({ type: 'image_url', role, image_url: { url: urls[role] } }))], resolution: c.final ? '720p' : '480p', ...(c.final ? {} : { draft: true }), ratio: 'adaptive', duration: 5, generate_audio: audio, watermark: false });
 const komprIds = (env) => String(env.KOMPR || '').split(',').map((x) => x.trim()).filter((id) => KOMPR_CASES[id]);
 export async function komprTick(env, D, src = PROBE_SRC) {
   const ids = komprIds(env); if (!ids.length) return;
@@ -3157,8 +3160,7 @@ export async function komprTick(env, D, src = PROBE_SRC) {
           await env.MEDIA.put(ref, await faceDecrypt(D, await r.json()), { httpMetadata: { contentType: 'image/jpeg' } });
           urls[role] = `${SELF_URL}/m/${ref}`;
         }
-        const task = await arkCreate(env, { model: CATALOG.draft25.id, content: [{ type: 'text', text: c.prompt }, ...Object.entries(urls).map(([role, url]) => ({ type: 'image_url', role, image_url: { url } }))], resolution: '480p', draft: true, ratio: 'adaptive', duration: 5, generate_audio: true, watermark: false });
-        k = { status: 'queued', task, refs };
+        k = { status: 'queued', task: await arkCreate(env, komprBody(c, urls, true)), refs, urls };
       } catch (e) {
         for (const ref of refs) { try { await env.MEDIA.delete(ref); } catch (x) {} }
         k = { status: 'rejected', error: e.message.slice(0, 300) }; left--; touched = true; await notify(env, `замена компрессора, ${c.title}: отказ — ${k.error}`);
@@ -3171,10 +3173,16 @@ export async function komprTick(env, D, src = PROBE_SRC) {
     if (t.status === 'succeeded' && url) {
       const vr = await fetch(url); if (!vr.ok) continue;
       k.key = `selftest/kompr-${id}-${rand(6)}.mp4`; await env.MEDIA.put(k.key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
-      k.tokens = Number(t.usage?.completion_tokens || 0); k.usd = Math.round(tokensUsd('draft25', k.tokens, '480p') * 100) / 100; await spendByteplus(env, D, k.usd);
+      k.tokens = Number(t.usage?.completion_tokens || 0); k.usd = Math.round(tokensUsd('seed25', k.tokens, c.final ? '720p' : '480p') * 100) / 100; await spendByteplus(env, D, k.usd);
       k.status = 'succeeded';
-    } else if (['failed', 'expired', 'cancelled'].includes(t.status)) { k.status = 'failed'; k.error = String(t.error?.message || t.status).slice(0, 300); }
-    else continue;
+    } else if (['failed', 'expired', 'cancelled'].includes(t.status)) {
+      k.error = String(t.error?.message || t.status).slice(0, 300);
+      if (c.mute && !k.muted && /output audio/i.test(k.error)) {   // отказ только из-за звука (ролика нет, денег нет) — один раз без звука
+        await D.commit([upd(komprDoc(id), { ...k, status: 'starting', muted: true })]);
+        try { k = { ...k, task: await arkCreate(env, komprBody(c, k.urls, false)), muted: true, status: 'queued' }; await D.commit([upd(komprDoc(id), k)]); continue; } catch (e) { k.error = e.message.slice(0, 300); }
+      }
+      k.status = 'failed';
+    } else continue;
     for (const ref of k.refs || []) { try { await env.MEDIA.delete(ref); } catch (e) {} }
     left--; touched = true;
     await D.commit([upd(komprDoc(id), k)]);
@@ -3805,7 +3813,7 @@ export default {
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
     }
     if (req.method === 'GET' && path === '/kompr/status') {   // 28.12: статус двух сцен автора; убрать после
-      const out = {}; try { const D0 = await getDb(); for (const id of komprIds(env)) { const k = (await D0.get(komprDoc(id)))?.data; out[id] = k ? { status: k.status, error: k.error || null, video: k.key ? '/m/' + k.key : null, usd: k.usd ?? null } : null; } } catch (e) {}
+      const out = {}; try { const D0 = await getDb(); for (const id of komprIds(env)) { const k = (await D0.get(komprDoc(id)))?.data; out[id] = k ? { status: k.status, error: k.error || null, video: k.key ? '/m/' + k.key : null, usd: k.usd ?? null, muted: !!k.muted } : null; } } catch (e) {}
       return json(200, out, origin);
     }
     if (req.method === 'GET' && path === '/muse/probe') {   // 21.12: статус проб автора Muse Video 2 (для склейки); убрать после проб
