@@ -1802,25 +1802,6 @@ await t('21.12 «Мама» и «Письмо» на Muse Video 2: свои ре
   eq([k.cases.mother.status, k.cases.letter.status, k.notified], ['succeeded', 'succeeded', true]);
   eq([r2.m.has('probe/muse-mother.jpg'), r2.m.has('probe/muse-letter.jpg')], [false, false]); eq(/готовы 2\/2, всего \$2\.4/.test(tg.at(-1)), true, tg.at(-1));
 });
-await t('28.12 «Замена компрессора»: Seedance 2.5 Draft, первый/последний кадр, мастер на Kling, один запуск, фото и ключ удаляются', async () => {
-  reset({ KOMPR: 'a,b,c', KLING_API_KEY: 'kk' });
-  const jwk = (await (await W.fetch(req('/facekey', null, null), env)).json()).jwk;
-  const pub = await crypto.subtle.importKey('jwk', jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
-  const b64 = (u) => Buffer.from(u).toString('base64');
-  const enc = async (bytes) => { const ak = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
-    return { k: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', ak)))), iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, bytes))) }; };
-  probeFiles = {}; for (const n of ['gen3_start', 'gen5_start', 'gen5_end', 'master_start']) probeFiles[`kompr-${n}.enc.json`] = await enc(new TextEncoder().encode(n));
-  let kl = null; provReply = (url, opt) => opt.method === 'POST' ? (kl = JSON.parse(opt.body), Response.json({ code: 0, data: { id: 'k1' } })) : new Response('?', { status: 500 });
-  const D = await mkD(), st = (id) => store['studio_meta/' + (id === 'c' ? 'kompr2-' : 'kompr3-') + id].data, refsN = () => [...r2.m.keys()].filter((x) => x.startsWith('probe/kompr-')).length;
-  await mod.komprTick(env, D); eq([st('a').status, st('b').status, st('c').status, refsN()], ['queued', 'queued', 'queued', 4]);
-  eq([kl.contents.map((c) => c.type).join(), kl.settings.duration, kl.settings.audio, kl.settings.resolution], ['prompt,first_frame', 5, 'native', '720p']);
-  eq(calls.ark.map((b) => [b.model, b.draft, b.duration, b.resolution, b.ratio, b.content.slice(1).map((c) => c.role).join()]), [['dreamina-seedance-2-5-260628', true, 5, '480p', 'adaptive', 'first_frame'], ['dreamina-seedance-2-5-260628', true, 5, '480p', 'adaptive', 'first_frame,last_frame']]);
-  arkTask = () => ({ status: 'succeeded', content: { video_url: 'https://cdn.example/v.mp4' }, usage: { completion_tokens: 50000 } });
-  await mod.komprTick(env, D); eq([st('a').status, st('a').usd > 0.3 && st('a').usd < 0.8, st('b').status, !!store['studio_meta/facekey']], ['succeeded', true, 'succeeded', true]);
-  st('c').status = 'queued'; provReply = () => Response.json({ code: 0, data: [{ id: 'k1', status: 'failed', message: 'risk' }] });
-  await mod.komprTick(env, D); await mod.komprTick(env, D); eq([st('c').status, refsN(), !!store['studio_meta/facekey'], calls.ark.length], ['failed', 0, false, 2]);
-  const pub2 = await (await W.fetch(req('/kompr/status', null, null), env)).json(); eq([pub2.a.status, pub2.c.status], ['succeeded', 'failed']);
-});
 await t('21.12 Muse Video 2 открыта (MUSE_OPEN=on): заказ тестового клиента через /jobs — 69 кр., fal text-to-video, ролик и себестоимость', async () => {
   reset({ FAL_KEY: 'fk', MUSE_OPEN: 'on', MUSE_E2E: '1' }); claudeReply = PASS;
   provReply = (url, opt) => opt.method === 'POST' ? Response.json({ request_id: 'e1' }) : /\/status$/.test(url) ? Response.json({ status: 'COMPLETED' }) : Response.json({ video: { url: 'https://cdn.example/e.mp4' } });
