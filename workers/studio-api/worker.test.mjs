@@ -1899,5 +1899,13 @@ await t('25.12: разовая арабская озвучка — один пр
   eq(calls.xi.filter((x) => x.method === 'DELETE').length, 1);
   const j = await (await W.fetch(req('/m/tts-once/ar-1.json', null), env)).json(); eq([j.error, j.files.length, j.chars], [undefined, 2, 90]);
 });
+await t('28.12: разовая музыка — 21 с по кускам, один прогон на номер', async () => {
+  reset({ MUSIC_ONCE: '1' }); const prev = globalThis.fetch, posts = [];
+  globalThis.fetch = async (url, opt = {}) => String(url).includes('/v1/user/subscription') ? Response.json({ character_count: 1000, character_limit: 100000 })
+    : String(url).includes('/v1/music') ? (posts.push(JSON.parse(opt.body)), new Response(new Uint8Array([1, 2]))) : prev(url, opt);
+  try { await W.scheduled({}, env, {}); await W.scheduled({}, env, {}); } finally { globalThis.fetch = prev; }
+  eq([posts.length, posts[0].model_id, posts[0].composition_plan.chunks.reduce((a, c) => a + c.duration_ms, 0), posts[0].composition_plan.chunks.every((c) => c.duration_ms >= 3000)], [1, 'music_v2_5', 21000, true]);
+  const j = await (await W.fetch(req('/m/tts-once/music-1.json', null), env)).json(); eq([j.error, j.file], [undefined, '/m/tts-once/music-1.mp3']);
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

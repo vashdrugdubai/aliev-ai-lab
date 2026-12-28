@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-28.165';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-28.166';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2016,6 +2016,32 @@ export async function tts(env, voiceId, text, lang, model = XI_MODEL) {
 /* Разовая озвучка двух арабских поздравлений мужским голосом (просьба автора 25.12), модель v3.
    Один прогон на каждый номер AR_TTS; итог — /m/tts-once/ar-<n>.json и ar-<n>-1.mp3, ar-<n>-2.mp3. */
 export const AR_LINES = ['كل عام وإنتوا بخير! عسى البحر يهدي الجميع الفرح… والخير والبركة!', 'مشكور! وكل عام وإنت بخير!'];
+/* ───────── 28.12 разовая музыка для ролика автора «Замена компрессора» (ElevenLabs Music v2.5, 21 сек, один вариант) ─────────
+   Промпт автора разложен по его же таймкодам на куски (кусок у ElevenLabs — минимум 3 сек, длительности кусков модель соблюдает).
+   Один прогон на каждый номер MUSIC_ONCE; итог — /m/tts-once/music-<n>.json и music-<n>.mp3. Меньше 20 000 символов на счёте — не запускаем. */
+const MUSIC_BASE = ['brutal industrial trap instrumental', '120 BPM', 'dark and aggressive', 'heavy distorted 808 bass', 'hard punchy kicks', 'metallic percussion made from wrench hits, hammer on steel and air ratchet sounds', 'gritty low brass stabs', 'scooped middle frequencies, space left for tool sound effects'];
+const MUSIC_NEG = ['vocals', 'melody', 'lead synth', 'busy midrange', 'soft', 'cheerful'];
+export const MUSIC_PLAN = { chunks: [
+  { text: '[Intro and Drop]\n{0-2s: dark intro with a rising metallic scrape} {2s: beat drops in} {4.5-5s: short complete silence}', duration_ms: 5000, positive_styles: [...MUSIC_BASE, 'dark intro with a rising metallic scrape for 2 seconds, then the beat drops in', 'complete silence for the last half second'] },
+  { text: '[Impact and Full Beat]\n{0s: massive impact} {0-3s: full heavy beat} {3-3.5s: short complete silence}', duration_ms: 3500, positive_styles: [...MUSIC_BASE, 'starts with a massive impact', 'full heavy beat', 'complete silence for the last half second'] },
+  { text: '[Bigger Impact, Full Energy]\n{0s: even bigger impact} {0-8.5s: full energy, driving and confident} {7.25s: extra accent hit}', duration_ms: 8500, positive_styles: [...MUSIC_BASE, 'starts with an even bigger massive impact', 'full energy, driving and confident', 'extra accent hit near the end'] },
+  { text: '[Tension and Final Hit]\n{0-1.5s: beat strips down to bass and tension} {1.5s: one final huge hit} {1.5-4s: dark bass tail fading out to silence}', duration_ms: 4000, positive_styles: ['dark industrial trap instrumental', '120 BPM', 'beat strips down to distorted 808 bass and tension', 'one final huge hit', 'dark bass tail fading out to silence', 'ending'] },
+].map((c) => ({ ...c, negative_styles: MUSIC_NEG })) };
+export async function musicOnceTick(env, D) {
+  const n = String(env.MUSIC_ONCE || '0'); if (n === '0' || !env.ELEVEN_API_KEY || !env.MEDIA) return;
+  if ((await D.get('studio_meta/music-once'))?.data.n === n) return;
+  await D.commit([upd('studio_meta/music-once', { n, at: new Date() })]);   // отметка до запуска: повторно кредиты не тратим
+  const out = {}, count = async () => { try { const r = await xi(env, '/v1/user/subscription'); if (!r.ok) return null; const j = await r.json(); return { used: j.character_count, limit: j.character_limit }; } catch (e) { return null; } };
+  try {
+    out.before = await count();
+    if (out.before && out.before.limit - out.before.used < 20000) throw new Error('мало кредитов ElevenLabs');
+    const r = await xi(env, '/v1/music?output_format=mp3_48000_192', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model_id: 'music_v2_5', composition_plan: MUSIC_PLAN }) });
+    if (!r.ok) throw new Error('xi music ' + r.status + ' ' + (await r.text()).slice(0, 400));
+    await env.MEDIA.put(`tts-once/music-${n}.mp3`, await r.arrayBuffer(), { httpMetadata: { contentType: 'audio/mpeg' } });
+    out.file = `/m/tts-once/music-${n}.mp3`; out.after = await count();
+  } catch (e) { out.error = e.message.slice(0, 500); }
+  await env.MEDIA.put(`tts-once/music-${n}.json`, JSON.stringify(out), { httpMetadata: { contentType: 'application/json' } });
+}
 export async function arTtsTick(env, D) {
   const n = String(env.AR_TTS || '0'); if (n === '0' || !env.ELEVEN_API_KEY || !env.MEDIA) return;
   if ((await D.get('studio_meta/ar-tts'))?.data.n === n) return;
@@ -3615,6 +3641,7 @@ export default {
     }
     try { await selftestTick(env, D); } catch (e) { console.log('selftest', e.message); }
     try { await voiceSamplesTick(env, D); } catch (e) { console.log('samples', e.message); }
+    try { await musicOnceTick(env, D); } catch (e) { console.log('music', e.message); }
     try { await arTtsTick(env, D); } catch (e) { console.log('artts', e.message); }
     try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
