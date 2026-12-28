@@ -28,6 +28,7 @@
       ask: 'payment on request via WhatsApp', wa: 'Message us on WhatsApp', todayAsk: 'Today’s rate, payment on request via WhatsApp', oldAsk: 'Rate of {d}, payment on request via WhatsApp', once: 'One-time payment, no subscription.', flow: 'Enrolment for the first cohort is open.', buy: 'Buy →',
       noteAsk: 'There are no payment details for this country on the site yet. Message us on WhatsApp and we will tell you how to pay.', noteReady: 'Press “Buy” and choose your country: the details and the amount appear in the payment window. After the transfer press “I have paid”. We check payments by hand, usually within an hour, 9:00–22:00.', plan: 'Plan: ', faq: 'Payment methods by country:', other: 'If your country is not listed, message us on WhatsApp and we will find a convenient way.', pay: 'Paying from your country: message us', from: { KG: 'Kyrgyzstan', KZ: 'Kazakhstan', UZ: 'Uzbekistan', RU: 'Russia', TJ: 'Tajikistan' }, msgPlan: 'Hello! I would like to buy the “{p}” plan, I am from {c}. How can I pay?', msg: 'Hello! I would like to pay for the ALIEV AI LAB course. Country: ', multi: 'You pay via MBank by QR or using the details for your country.' }
   };
+  var USD_MSG = 'Hello! I would like to buy the ALIEV AI LAB course. How can I pay?';
   var cur = 'KGS', fx = null, methods = {}, state = 'wait', req = null;
   function lang() { var l = ''; try { l = localStorage.getItem('lang') || ''; } catch (e) {} return T[l] ? l : 'ru'; }
   function t() { return T[lang()]; }
@@ -38,6 +39,8 @@
   function how(c) { return (methods[c] && methods[c].bank) || t().how[c]; }
   function waOnly() { return !!document.querySelector('[data-cur-switch="wa"]'); }
   function waUrl(c, plan) { var x = t(); return 'https://wa.me/971589300286?text=' + encodeURIComponent(plan && waOnly() ? x.msgPlan.replace('{p}', plan).replace('{c}', x.from[c]) : x.msg + x.land[c] + (plan ? '. ' + x.plan + plan : '')); }
+  // 28.12 (автор): на английском цены в долларах и оплата только через WhatsApp — валюты и реквизиты стран не показываем
+  function usd() { return lang() === 'en' && waOnly(); }
   function ask() { return cur !== 'KGS' && (waOnly() || !methods[CUR[cur].c]); }   // у выбранной страны ещё нет реквизитов в /dubai или страница работает только через WhatsApp
   // «сегодня» — курс вышел сегодня или вчера (источник обновляется раз в сутки), иначе честно показываем дату
   function note() { if (!fx) return ''; var age = Date.now() - Date.parse(fx.date + 'T00:00:00Z'); var x = t(), a = ask(); return age < 48 * 3600e3 ? (a ? x.todayAsk : x.today) : (a ? x.oldAsk : x.old).replace('{d}', fx.date.split('-').reverse().join('.')); }
@@ -97,24 +100,24 @@
     var line = function (c) { return x.land[c] + ': ' + how(c) + ', ' + x.pl[code[c]]; };
     document.querySelectorAll('[data-pay-badges]').forEach(function (b) {
       var c = CUR[cur].c;
-      b.innerHTML = cur === 'KGS' ? '' : ask() ? '<a class="pay-badge" href="' + esc(waUrl(c)) + '" target="_blank" rel="noopener"><span>' + esc(x.land[c] + ': ' + x.ask) + '</span></a>' : '<button type="button" class="pay-badge" data-pay-c="' + c + '"><span>' + esc(line(c)) + '</span><em>' + x.buy + '</em></button>';
+      b.innerHTML = usd() ? '<a class="pay-badge" href="https://wa.me/971589300286?text=' + encodeURIComponent(USD_MSG) + '" target="_blank" rel="noopener"><span>US dollars, on request via WhatsApp</span></a>' : cur === 'KGS' ? '' : ask() ? '<a class="pay-badge" href="' + esc(waUrl(c)) + '" target="_blank" rel="noopener"><span>' + esc(x.land[c] + ': ' + x.ask) + '</span></a>' : '<button type="button" class="pay-badge" data-pay-c="' + c + '"><span>' + esc(line(c)) + '</span><em>' + x.buy + '</em></button>';
     });
-    document.querySelectorAll('[data-pay-kg]').forEach(function (b) { b.textContent = line('KG'); b.parentNode.hidden = cur !== 'KGS'; });
+    document.querySelectorAll('[data-pay-kg]').forEach(function (b) { b.textContent = line('KG'); b.parentNode.hidden = cur !== 'KGS' || usd(); });
     swap('[data-pay-lead]', cur === 'KGS' ? '' : x.once + ' ' + where() + ' ' + x.flow);
     swap('[data-pay-note]', cur === 'KGS' ? '' : esc(ask() ? x.noteAsk : x.noteReady));
     document.querySelectorAll('.after-pay').forEach(function (e) { e.hidden = ask(); });
     document.querySelectorAll('[data-pay-faq]').forEach(function (b) {
-      b.innerHTML = '<span class="pf-t">' + x.faq + '</span>' + ['KG'].concat(ready).map(function (c) { return '<span class="pf-l">' + esc(line(c)) + '</span>'; }).join('') + '<span class="pf-o">' + x.other + '</span>';
+      b.innerHTML = usd() ? '' : '<span class="pf-t">' + x.faq + '</span>' + ['KG'].concat(ready).map(function (c) { return '<span class="pf-l">' + esc(line(c)) + '</span>'; }).join('') + '<span class="pf-o">' + x.other + '</span>';
     });
-    if (ready.length) document.querySelectorAll('[data-i18n="after_1"],[data-i="after_1"]').forEach(function (e) { e.textContent = x.multi; });
+    if (ready.length && !usd()) document.querySelectorAll('[data-i18n="after_1"],[data-i="after_1"]').forEach(function (e) { e.textContent = x.multi; });
   }
-  function draw() { prices(); drawSwitch(); drawPay(); if (window.AALBuy) window.AALBuy.wire(); }
+  function draw() { if (usd()) cur = 'KGS'; prices(); drawSwitch(); drawPay(); if (window.AALBuy) window.AALBuy.wire(); }
   function set(code) {
     if (!CUR[code]) return; cur = code; if (window.aalTrack) window.aalTrack('currency_switch', { currency: code });
     if (!fx && code !== 'KGS') state = 'wait'; draw();
     if (!fx && code !== 'KGS') load().then(draw);
   }
-  var css = '[data-cur-switch]{margin:28px auto 0;max-width:560px;text-align:center}'
+  var css = 'html[lang=en] [data-cur-switch="wa"]{display:none!important}[data-cur-switch]{margin:28px auto 0;max-width:560px;text-align:center}'
     + '[data-cur-switch]+.pricing-grid{margin-top:28px}'
     + '.cur-seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;border-radius:18px;background:rgba(14,20,28,.82);border:1px solid rgba(255,255,255,.12)}'
     + '.cur-seg button{min-height:48px;padding:6px 2px;border:0;border-radius:14px;background:none;color:#a1a1a6;font:inherit;cursor:pointer;line-height:1.2;transition:background .2s,color .2s}'

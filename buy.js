@@ -261,7 +261,7 @@
     if (!open) return;
     var cards = document.querySelectorAll('#plans .plan-card');
     cards.forEach(function (c, i) {
-      var id = c.getAttribute('data-plan') || IDS[i]; var a = c.querySelector('.btn-buy'); if (!a || !id || a.classList.contains('btn-wait')) return;   // набор закрыт — остаётся лист ожидания
+      var id = c.getAttribute('data-plan') || IDS[i]; var a = c.querySelector('.btn-buy'); if (!a || !id || a.classList.contains('btn-wait') || a.hasAttribute('data-wa')) return;   // data-wa — EN, покупка через WhatsApp; набор закрыт — остаётся лист ожидания
       // выбрана страна, для которой реквизиты ещё не вписаны в /dubai, — оплата по запросу в WhatsApp
       if (C() && C().ask && C().ask()) { a.href = C().waUrl(C().country(), NAMES[id][lang()]); a.target = '_blank'; a.rel = 'noopener'; a.innerHTML = '<span>' + C().waText() + '</span>'; a.onclick = null; return; }
       a.removeAttribute('target'); a.setAttribute('href', '#buy'); a.innerHTML = '<span>' + t('buy') + '</span>';

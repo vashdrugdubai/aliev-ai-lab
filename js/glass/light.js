@@ -39,7 +39,7 @@
     var b = document.createElement('button'), L0 = H.lang; b.type = 'button'; b.className = 'lh gl off'; b.innerHTML = '<i></i>';
     b.setAttribute('aria-label', L0 === 'en' ? 'Questions and WhatsApp' : L0 === 'ky' ? 'Суроолор жана WhatsApp' : 'Вопросы и WhatsApp'); document.body.appendChild(b);
     b.addEventListener('click', function () { if (window.DOMOVOY && DOMOVOY.chat) DOMOVOY.chat(); setTimeout(place, 60); });
-    var SEL = 'span,b,small,em,label,td,th,figure,.en-soon,.points,a,button,input,select,textarea,summary,h1,h2,h3,h4,p,li,img,video,iframe,.vt,.mcard,.feat,.plan-card,.cf-panel,.cf-hud,.cf-card,.cur-seg,.cur-sum,.films-v,.hero-media,.welv';
+    var SEL = 'span,b,small,em,label,td,th,figure,.points,a,button,input,select,textarea,summary,h1,h2,h3,h4,p,li,img,video,iframe,.vt,.mcard,.feat,.plan-card,.cf-panel,.cf-hud,.cf-card,.cur-seg,.cur-sum,.films-v,.hero-media,.welv';
     function place() {
       if (b.classList.contains('dock')) return b.classList.remove('off');
       var chat = document.getElementById('dmvChat'), busy = !!(chat && chat.classList.contains('on')) || (ph.matches && inPlans());   // в тарифах на телефоне Домового нет

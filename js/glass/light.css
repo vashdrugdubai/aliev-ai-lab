@@ -260,7 +260,7 @@ html.light.glass #plans .plan-card:not(.featured) .btn-buy:hover{background:var(
 html.light.glass #plans .cur-seg button.on{background:var(--l-ink);color:#fff}
 html.light #plans .cur-sum,html.light #plans .cur-sum b{color:var(--l-ink)}
 html.light.glass #plans .pay-badge{background:rgba(255,255,255,.8);border-color:transparent;color:var(--l-ink);box-shadow:0 0 0 .5px rgba(44,40,36,.14)}
-html.light .en-soon,html.light .en-notify input{border-color:var(--l-line);background:#fff}html.light .en-msg{color:var(--l-ink2)}
+
 
 /* ───────── Плеер урока: белое стекло, тёмные значки ───────── */
 html.light .gp{color:var(--l-ink)}
@@ -384,7 +384,7 @@ html.light .author-grid{margin-top:36px;gap:clamp(28px,4vw,56px);grid-template-c
 html.light .author-photo img{object-position:50% 20%;transform:none!important}   /* фото целиком: без увеличения и сдвига при прокрутке, чтобы не срезать голову */
 html.light .author .quote{font-size:clamp(18px,2vw,25px);margin-bottom:24px}html.light .points{gap:16px;margin-bottom:0}
 html.light .certs{margin-top:28px;gap:16px;max-width:820px;margin-left:auto;margin-right:auto}
-html.light .en-soon{margin-top:28px}html.light .pricing-grid{margin-top:40px}html.light .faq-list{margin-top:28px}
+html.light .pricing-grid{margin-top:40px}html.light .faq-list{margin-top:28px}
 html.light .club-in{margin-top:20px;padding:20px 24px;border-radius:20px;background:rgba(255,255,255,.8);box-shadow:0 0 0 .5px rgba(44,40,36,.14);text-align:center;scroll-margin-top:90px}
 html.light .club-in b{display:block;font-size:18px;margin-bottom:4px}html.light .club-in div>span{font-size:15px;color:var(--l-ink2)}html.light .club-in p{margin:14px 0 0}
 html.light .payment-section{margin-top:32px}

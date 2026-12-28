@@ -94,7 +94,7 @@
   function loadScript(src) { return new Promise(function (res, rej) { if (document.querySelector('script[src="' + src + '"]')) return res(); var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
   function ensureBuy() {
     if (window.AALBuy) return Promise.resolve();
-    return Promise.all([loadScript('/js/receipt.js?v=3').catch(function () {}), loadScript('/js/currency.js?v=2').catch(function () {}), loadScript('/buy.js?v=sales13')]).then(function () { if (!window.AALBuy) throw new Error('buy'); });
+    return Promise.all([loadScript('/js/receipt.js?v=3').catch(function () {}), loadScript('/js/currency.js?v=4').catch(function () {}), loadScript('/buy.js?v=sales14')]).then(function () { if (!window.AALBuy) throw new Error('buy'); });
   }
   function loadPlans() {
     if (window.__plans) return Promise.resolve(window.__plans);
@@ -106,13 +106,24 @@
   window.openTariffs = function () {
     close();
     var b = document.createElement('div'); b.id = 'tarBox';
-    // 19.12: английская версия курса ещё не продаётся (как на главной) — вместо русских тарифов в сомах «скоро» + лист ожидания
+    // 28.12 (автор): английский курс продаётся — цены в долларах (1 $ = 88 сом, как на главной), покупка через WhatsApp; почта в сообщении — чтобы открыть курс в этом же кабинете
     if (isEn()) {
-      b.innerHTML = '<div class="tb"><button class="tb-x" aria-label="Close" type="button">×</button><div class="fn-kick">Continue the course</div><h3>The English version is coming soon</h3>'
-        + '<div class="tb-sub">Prices in USD and card payment will appear soon. Leave your WhatsApp number and we will message you once, when the course opens. Lesson 1 stays in your account.</div>'
-        + '<a class="tb-buy" href="/?lang=en#plans">Notify me →</a></div>';
+      var EN = { basic: ['Start', ['Module 1: 8 lessons', 'Your first 15–30 sec cartoon', '1,000 studio credits']], mentor: ['Full course with reviews', ['All 14 lessons', 'A 1–2 minute film', 'Homework reviews in the club', '1,000 studio credits']], group: ['With a mentor', ['Everything in Full course with reviews', 'Zoom meetings in a group of up to 3', 'Personal project review', '3,000 studio credits']] };
+      b.innerHTML = '<div class="tb"><button class="tb-x" aria-label="Close" type="button">×</button><div class="fn-kick">Continue the course</div><h3>Choose a plan</h3>'
+        + '<div class="tb-sub">One-time payment. Message us on WhatsApp and we will tell you how to pay from your country. The course opens in this same account, with the same login and password.</div><div class="tb-list" id="tbList"><div class="tb-load">Loading the plans…</div></div>'
+        + '<a class="tb-site" href="/?lang=en#plans" target="_blank" rel="noopener">More about the plans on the site ↗</a></div>';
       document.body.appendChild(b);
       b.addEventListener('click', function (e) { if (e.target === b || e.target.classList.contains('tb-x')) close(); });
+      var fail = '<div class="tb-load">The plans did not load. <a href="/?lang=en#plans">Open them on the site</a></div>', mail = (window._currentUser && window._currentUser.email) || '';
+      loadPlans().then(function (P) {
+        var list = document.getElementById('tbList'); if (!list) return;
+        list.innerHTML = IDS.filter(function (id) { return P[id] && P[id].price > 0; }).map(function (id) {
+          var p = P[id], name = EN[id][0], usd = '$' + Math.round(p.price / 88), closed = id === 'group' && p.seatsLeft === 0;
+          var msg = (closed ? 'Hello! Please add me to the waiting list for the “' + name + '” plan.' : 'Hello! I would like to buy the “' + name + '” plan (' + usd + ') of the ALIEV AI LAB course. How can I pay?') + (mail ? ' My account: ' + mail : '');
+          return '<div class="tb-card' + (p.featured ? ' feat' : '') + '"><div class="tb-top"><div class="tb-name">' + name + '</div><div class="tb-price">' + usd + '</div></div><ul>' + EN[id][1].map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>'
+            + '<a class="tb-buy' + (closed ? ' wait' : '') + '" target="_blank" rel="noopener" href="https://wa.me/971589300286?text=' + encodeURIComponent(msg) + '">' + (closed ? 'Enrollment closed · waiting list' : 'Buy on WhatsApp') + '</a></div>';
+        }).join('') || fail;
+      }).catch(function () { var list = document.getElementById('tbList'); if (list) list.innerHTML = fail; });
       return;
     }
     b.innerHTML = '<div class="tb"><button class="tb-x" aria-label="Закрыть" type="button">×</button><div class="fn-kick">Продолжить курс</div><h3>Выберите тариф</h3>'
@@ -163,7 +174,7 @@
     + '.tb-card{border:1px solid #1f3a44;border-radius:14px;padding:14px;margin-bottom:10px;background:rgba(255,255,255,.02)}.tb-card.feat{border-color:#4ecdc4}'
     + '.tb-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.tb-name{font-weight:600;font-size:16px}.tb-price{font-weight:600;font-size:17px;white-space:nowrap}.tb-price s{color:#5a7a88;font-weight:400;font-size:13px}.tb-price span{font-size:12px;color:#8fb1bd}'
     + '.tb-desc{font-size:13px;color:#8fb1bd;margin-top:6px}.tb-card ul{margin:8px 0 0 18px;font-size:13px;color:#c9e3e8;line-height:1.5}'
-    + '.tb-buy{display:block;width:100%;text-align:center;font-family:inherit;cursor:pointer;border-radius:999px;border:0;background:#f5f5f7;color:#000;font-weight:600;font-size:15px;padding:11px;margin-top:12px;text-decoration:none}.tb-buy.wait{background:#25d366;color:#04210f}'
+    + '.tb-buy{display:block;box-sizing:border-box;width:100%;text-align:center;font-family:inherit;cursor:pointer;border-radius:999px;border:0;background:#f5f5f7;color:#000;font-weight:600;font-size:15px;padding:11px;margin-top:12px;text-decoration:none}.tb-buy.wait{background:#25d366;color:#04210f}'
     + '.tb-load{color:#8fb1bd;font-size:14px;padding:10px 0}.tb-load a,.tb-site{color:#4ecdc4}.tb-site{display:block;text-align:center;font-size:13px;margin-top:8px;text-decoration:none}';
   var st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 })();

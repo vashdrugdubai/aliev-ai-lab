@@ -371,7 +371,7 @@ button:disabled{opacity:.35;cursor:default}
       <div id="oPane-english" style="display:none">
       <div class="page-sub">Люди с английской версии сайта оставили номер WhatsApp, чтобы узнать об открытии английского курса. Когда курс откроется — нажмите «📲 Отправить» у каждого: откроется WhatsApp с готовым текстом, номер отметится «отправлено».</div>
       <div style="margin-bottom:12px"><div style="font-size:12px;color:var(--muted);margin-bottom:4px">Текст сообщения (можно поправить, сохраняется в этом браузере)</div>
-        <textarea id="enText" rows="3" oninput="localStorage.setItem('aal_en_text',this.value)" style="width:100%;background:rgba(78,205,196,0.06);border:1px solid var(--border);border-radius:8px;padding:.55rem .8rem;color:#fff;font-size:13px;outline:none;font-family:inherit"></textarea></div>
+        <textarea id="enText" rows="9" oninput="localStorage.setItem('aal_en_text',this.value)" style="width:100%;background:rgba(78,205,196,0.06);border:1px solid var(--border);border-radius:8px;padding:.55rem .8rem;color:#fff;font-size:13px;outline:none;font-family:inherit"></textarea></div>
       <div class="table-wrap"><table>
         <thead><tr><th>Дата</th><th>Номер</th><th>Откуда</th><th>Статус</th><th></th></tr></thead>
         <tbody id="enBody"><tr><td colspan="5" class="empty">—</td></tr></tbody>
@@ -472,11 +472,12 @@ button:disabled{opacity:.35;cursor:default}
     <button class="modal-close" onclick="closeDone()">✕</button>
     <h3 id="doneTitle">Готово ✓</h3>
     <div id="doneBody"></div>
-    <div class="form-group" style="margin-top:.8rem"><label>WhatsApp ученика</label><input id="donePhone" type="tel" inputmode="tel" placeholder="+996 555 123 456" oninput="phoneHint('donePhone','donePhoneHint');syncWaBtn('doneWa','donePhone')"><div id="donePhoneHint" style="font-size:11px;color:var(--muted);margin-top:4px"></div></div>
+    <div class="form-group" style="margin-top:.8rem"><label>WhatsApp ученика</label><input id="donePhone" type="tel" inputmode="tel" placeholder="+996 555 123 456" oninput="phoneHint('donePhone','donePhoneHint');syncWaBtn('doneWa','donePhone');syncWaBtn('doneWaEn','donePhone')"><div id="donePhoneHint" style="font-size:11px;color:var(--muted);margin-top:4px"></div></div>
     <details style="margin:.3rem 0 .8rem"><summary style="font-size:12px;color:var(--muted);cursor:pointer">Текст сообщения</summary><pre id="doneText" style="white-space:pre-wrap;font-size:12px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:6px;font-family:inherit"></pre></details>
     <div class="modal-actions" style="flex-wrap:wrap">
       <button class="btn" id="doneCopy" onclick="copyWaText(S.doneId, this, 'donePhone')">📋 Скопировать текст</button>
       <button class="btn btn-wa" id="doneWa" onclick="sendWa(S.doneId, 'donePhone')">📲 Отправить в WhatsApp</button>
+      <button class="btn btn-wa" id="doneWaEn" onclick="sendWa(S.doneId, 'donePhone', true)">📲 На английском</button>
     </div>
   </div>
 </div>
@@ -1222,7 +1223,7 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Логин</div><div class="dv"><span style="user-select:all">${esc(u.email) || '—'}</span> ${u.email ? `<button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(u.email))}, this)">Скопировать</button>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Пароль</div><div class="dv">${pwHtml}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">WhatsApp</div><div class="dv" style="flex:1">${normPhone(u.phone) ? `<span style="user-select:all">+${esc(normPhone(u.phone))}</span>` : '<span style="color:var(--muted)">номера нет</span>'}
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-wa" ${normPhone(u.phone) ? '' : 'disabled title="Добавьте номер"'} onclick="sendWa('${esc(u.id)}')">📲 Отправить в WhatsApp</button><button class="btn btn-sm" onclick="copyWaText('${esc(u.id)}', this)">📋 Скопировать текст</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-wa" ${normPhone(u.phone) ? '' : 'disabled title="Добавьте номер"'} onclick="sendWa('${esc(u.id)}')">📲 Отправить в WhatsApp</button><button class="btn btn-sm btn-wa" ${normPhone(u.phone) ? '' : 'disabled title="Добавьте номер"'} onclick="sendWa('${esc(u.id)}', '', true)">📲 На английском</button><button class="btn btn-sm" onclick="copyWaText('${esc(u.id)}', this)">📋 Скопировать текст</button></div>
       ${normPhone(u.phone) ? '' : '<div style="font-size:11px;color:var(--muted);margin-top:4px">Добавьте номер: «Редактировать» → «WhatsApp ученика».</div>'}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
     <div class="detail-row"><div class="dk">Оплата</div><div class="dv">${payBadge(u)}${u.paidAmount ? ` <span style="font-size:12px;color:var(--muted)">· ${money(u.paidAmount)} сом${u.paidAt ? ', ' + fmtDate(u.paidAt) : ''} · ${u.payLocal ? esc(payLocalText(u.payLocal) + ', ' + payHow(u.payLocal)) : 'MBank'}</span>` : ''}</div></div>
@@ -1388,7 +1389,7 @@ async function pollOrdersBadge() {
   pollTopupsBadge();
 }
 // 17.12: список ожидания английской версии
-const EN_TEXT_DEF = 'Hi! The English version of the ALIEV AI LAB course is now open. Plans and prices: https://alievai.com/?lang=en#plans';
+const EN_TEXT_DEF = 'Hi! This is Aibek Aliev, ALIEV AI LAB. You asked me to let you know when the English version of my AI video course opens. It is open now: 14 lessons in English, from your first 15–30 second cartoon to a 1–2 minute film.\n\nPlans: $57, $199 and $500, one-time payment.\nDetails: https://alievai.com/?lang=en#plans\n\nLesson 1 is free: https://alievai.com/?lang=en#free-lesson\n\nIf you have a question or want to join, just reply here.';
 window.loadEnWait = async function() {
   const ta = $('enText'); if (ta && !ta.value) ta.value = localStorage.getItem('aal_en_text') || EN_TEXT_DEF;
   $('enBody').innerHTML = '<tr><td colspan="5" class="empty"><span class="loader"></span></td></tr>';
@@ -1526,6 +1527,12 @@ function waText(u) {
   const c = S.creds[u.id] || {}, pw = c.password ? c.password : (c.selfChangedAt ? 'вы сменили его сами при первом входе' : '— (спросите у меня)');
   return `Здравствуйте, ${u.name || ''}! Добро пожаловать в ALIEV AI LAB 🎬\nТариф: ${planName(u.plan)}\nВход: https://alievai.com\nЛогин: ${shortLogin(u.email)}\nПароль: ${pw}\nПосле входа подпишите правила в кабинете и начинайте с Урока 1. Вопросы — пишите сюда.` + payText(u);
 }
+// 28.12: то же сообщение для покупателя английского курса (ссылка сразу открывает кабинет на английском)
+function waTextEn(u) {
+  const c = S.creds[u.id] || {}, pw = c.password ? c.password : (c.selfChangedAt ? 'the one you set at your first sign-in' : '— (please ask me)');
+  const nm = { basic: 'Start', mentor: 'Full course with reviews', group: 'With a mentor' }[u.plan];
+  return `Hello${u.name ? ', ' + u.name : ''}! Welcome to ALIEV AI LAB 🎬${nm ? `\nPlan: ${nm}` : ''}\nSign in: https://alievai.com/kabinet?lang=en\nLogin: ${shortLogin(u.email)}\nPassword: ${pw}\nAfter signing in, please sign the course rules in your account and start with Lesson 1. If you have any questions, just write here.`;
+}
 // 15.12: электронное подтверждение оплаты в том же сообщении: сумма, дата, код заявки; PDF — в кабинете
 function payText(u) {
   if (!u.paidAmount || !window.AALReceipt) return '';
@@ -1543,12 +1550,12 @@ async function phoneFor(uid, inputId) {
   if (n && normPhone(u.phone) !== n) { try { await updateDoc(doc(db, 'students', uid), { phone: '+' + n }); u.phone = '+' + n; logActivity(`WhatsApp ученика ${u.email}: +${n}`); } catch (e) { console.warn('phone', e.message); } }
   return n;
 }
-window.sendWa = async function(uid, inputId) {
+window.sendWa = async function(uid, inputId, en) {
   const u = S.students.find(s => s.id === uid); if (!u) return;
   const w = window.open('', '_blank');   // окно сразу по клику — иначе Safari его заблокирует
   const n = await phoneFor(uid, inputId);
   if (!n) { if (w) w.close(); alert('Добавьте номер WhatsApp ученика'); return; }
-  const url = 'https://wa.me/' + n + '?text=' + encodeURIComponent(waText(u));
+  const url = 'https://wa.me/' + n + '?text=' + encodeURIComponent(en ? waTextEn(u) : waText(u));
   if (w) w.location.href = url; else location.href = url;
   logActivity(`Доступы отправлены в WhatsApp: ${u.email} → +${n}`);
 };
@@ -1568,7 +1575,7 @@ window.openDone = function(uid, note) {
     <div class="detail-row"><div class="dk">Логин</div><div class="dv"><b style="user-select:all">${esc(shortLogin(u.email))}</b> <span style="font-size:11px;color:var(--muted)">(${esc(u.email)})</span></div></div>
     <div class="detail-row"><div class="dk">Пароль</div><div class="dv"><b style="font-family:ui-monospace,Menlo,monospace;user-select:all">${esc(pw || '—')}</b></div></div>`;
   $('donePhone').value = u.phone ? '+' + normPhone(u.phone) : '';
-  phoneHint('donePhone', 'donePhoneHint'); syncWaBtn('doneWa', 'donePhone');
+  phoneHint('donePhone', 'donePhoneHint'); syncWaBtn('doneWa', 'donePhone'); syncWaBtn('doneWaEn', 'donePhone');
   if (!u.phone) $('donePhoneHint').textContent = 'Номера нет — добавьте номер, и кнопка WhatsApp станет активной.';
   $('doneText').textContent = waText(u);
   openModal('modalDone');

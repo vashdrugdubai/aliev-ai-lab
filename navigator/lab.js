@@ -204,7 +204,7 @@ if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es =
 function setLang(l){
   lang = l; try { localStorage.setItem('lang', l); } catch (e) {} document.documentElement.lang = l; $('langC').textContent = l.toUpperCase();
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = tr(UI[e.dataset.t]); }); [...$('langs').children].forEach(b => b.classList.toggle('on', b.textContent.toLowerCase() === l));
-  $('freeB').href = l === 'en' ? '../#notify' : '../#free-lesson'; $('cClose').setAttribute('aria-label', tr(L3('Закрыть', 'Жабуу', 'Close')));
+  $('freeB').href = '../#free-lesson'; $('cClose').setAttribute('aria-label', tr(L3('Закрыть', 'Жабуу', 'Close')));
   document.title = tr(L3('Навигатор ИИ: нейросети для видео, фото и голоса — ALIEV AI LAB', 'ИИ навигатору: видео, сүрөт жана үн үчүн нейросеттер — ALIEV AI LAB', 'AI Multiverse: AI tools for video, images and voice — ALIEV AI LAB'));
   renderFilters(); renderCards(); renderStudio(); mapText(); mark(); if (card.classList.contains('open')) open(cur);
 }
