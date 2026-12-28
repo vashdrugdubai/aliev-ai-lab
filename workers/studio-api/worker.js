@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-28.161';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-28.162';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -3103,6 +3103,56 @@ export async function museProbe3Tick(env, D, src = PROBE_SRC) {
   }
   if (changed) await D.commit([upd(MUSE3DOC, k)]);
 }
+/* ───────── ролик автора 28.12 «Замена компрессора»: две сцены по 5 сек, 720p, со звуком, Seedance 2.6 Flash, по одному дублю ─────────
+   Фото — только шифротекстом (probe-media/kompr-*.enc.json, ключ /facekey), в R2 probe/ до ответа BytePlus, потом удаляются вместе с ключом.
+   В CATALOG 2.6 НЕ добавлена (решение автора 23.12). Документ пишем ДО запуска — сбой не даёт второй оплаты.
+   KOMPR="1", итог studio_meta/kompr, GET /kompr/status, Telegram. У 2.6 в режиме кадров ratio только adaptive (кадры 9:16). */
+export const KOMPRDOC = 'studio_meta/kompr', KOMPR_MODEL = 'dreamina-seedance-2-6-flash-261215', KOMPR_USDM = 4.72;
+export const KOMPR_CASES = {
+  a: { title: 'сцена А', frames: { first_frame: 'gen3_start' }, prompt: 'Photorealistic stop-motion style repair video, one continuous shot, no people, no hands. The provided image is the exact first frame. Two compressors stand on a dotted work cloth: the old one in front, the new one with a white label behind it on the left. The old front compressor, together with the small cylinder attached to it, slides by itself toward the camera and leaves the frame at the bottom in one solid piece. Then the new compressor slides forward to the center of the cloth and stops with a small heavy bump. Its two black rubber caps pop off the top and drop onto the cloth. The camera slowly pushes in on the new compressor. All tools stay still. Real weight, contact shadows, natural daylight. Sound: heavy metal sliding on cloth, solid thump, two soft pops, no music. No floating parts, no new objects, no morphing, label stays unchanged. The red gloves and the drill stay completely still.' },
+  b: { title: 'сцена Б', frames: { first_frame: 'gen5_start', last_frame: 'gen5_end' }, prompt: 'Photorealistic stop-motion style repair video, one continuous shot, no people, no hands. The first image is the exact first frame, the second image is the exact last frame. The big plastic sheet quickly gathers itself into a ball and slides out of the frame at the bottom left. The yellow, blue and red hoses with the orange gauge disconnect, coil up and slide out of the frame at the bottom right. The white service cover lifts from the ground and snaps onto the right side of the left air conditioner unit. The camera eases back to the clean final view. In the last second the fan inside the left unit starts spinning smoothly behind the grille. The house, stairs, door and second unit stay still. Real weight, natural daylight. Sound: plastic rustle, hoses dragging on gravel, cover click, fan start-up and steady quiet hum, no music. No floating parts, no logo changes, no new objects, no morphing, no warping.' },
+};
+export async function komprTick(env, D, src = PROBE_SRC) {
+  if (env.KOMPR !== '1' || !env.ARK_API_KEY) return;
+  const doc = await D.get(KOMPRDOC);
+  if (!doc) {
+    const k = { startedAt: new Date(), model: KOMPR_MODEL, refs: [], cases: Object.fromEntries(Object.keys(KOMPR_CASES).map((id) => [id, { status: 'starting' }])) };
+    await D.commit([upd(KOMPRDOC, k)]);
+    for (const [id, c] of Object.entries(KOMPR_CASES)) {
+      try {
+        const content = [{ type: 'text', text: c.prompt }];
+        for (const [role, n] of Object.entries(c.frames)) {
+          const r = await fetch(src + `kompr-${n}.enc.json`); if (!r.ok) throw new Error(`kompr-${n} ${r.status}`);
+          const ref = `probe/kompr-${n}-${rand(6)}.jpg`; k.refs.push(ref);
+          await env.MEDIA.put(ref, await faceDecrypt(D, await r.json()), { httpMetadata: { contentType: 'image/jpeg' } });
+          content.push({ type: 'image_url', role, image_url: { url: `${SELF_URL}/m/${ref}` } });
+        }
+        k.cases[id] = { status: 'queued', task: await arkCreate(env, { model: KOMPR_MODEL, content, resolution: '720p', ratio: 'adaptive', duration: 5, generate_audio: true, watermark: false }) };
+      } catch (e) { k.cases[id] = { status: 'rejected', error: e.message.slice(0, 300) }; }
+    }
+    await D.commit([upd(KOMPRDOC, k)]);
+    return;
+  }
+  const k = doc.data; if (k.notified) return;
+  let changed = false;
+  for (const [id, c] of Object.entries(k.cases)) {
+    if (c.status !== 'queued' && c.status !== 'running') continue;
+    let t; try { t = await arkGet(env, c.task); } catch (e) { continue; }
+    if (t.status === 'succeeded' && t.content?.video_url) {
+      const vr = await fetch(t.content.video_url); if (!vr.ok) continue;
+      c.key = `selftest/kompr-${id}-${rand(6)}.mp4`; await env.MEDIA.put(c.key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+      c.tokens = Number(t.usage?.completion_tokens || 0); c.usd = Math.round(c.tokens * KOMPR_USDM / 1e4) / 100; c.status = 'succeeded'; changed = true;
+      await spendByteplus(env, D, c.usd);
+    } else if (['failed', 'expired', 'cancelled'].includes(t.status)) { c.status = 'failed'; c.error = String(t.error?.message || t.status).slice(0, 300); changed = true; }
+  }
+  if (Object.values(k.cases).every((c) => ['succeeded', 'failed', 'rejected'].includes(c.status))) {
+    k.notified = true; changed = true;
+    for (const ref of k.refs || []) { try { await env.MEDIA.delete(ref); } catch (e) {} }
+    try { await D.commit([del('studio_meta/facekey')]); } catch (e) {}
+  }
+  if (changed) await D.commit([upd(KOMPRDOC, k)]);
+  if (k.notified) await notify(env, 'замена компрессора: ' + Object.entries(k.cases).map(([id, c]) => `${KOMPR_CASES[id].title} — ${c.key ? `$${c.usd} ${SELF_URL}/m/${c.key}` : c.error || c.status}`).join('; '));
+}
 function kling45Html(r, base, esc) {
   if (!r) return '';
   return `<h3>Kling 4.5 Preview — черновик 480p, 5 сек (image-to-video, ИИ-лицо «Бокс»)</h3><p>Статус: ${esc(r.status)}${r.error ? ' — ' + esc(r.error) : ''} · задача ${esc(r.task || '—')} · списано: ${r.units !== undefined ? esc(r.units) + ' units' : '—'} ${(r.billing || []).map((b) => esc(`[${b.charge_type} ${b.amount} ${b.currency || b.package_type || ''}; прайс ${b.list_price_original || ''}]`)).join(' ')} · длительность к оплате ${esc(r.usage?.output_duration || '—')} с · draft_id ${esc(r.draftId || '—')}</p><p style="opacity:.7">Промпт: ${esc(r.prompt)}</p>${r.key ? `<p><a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="260"></video></p>` : ''}`;
@@ -3629,6 +3679,7 @@ export default {
     try { await museProbe2Tick(env, D); } catch (e) { console.log('muse2', e.message); }
     try { await museSpliceTick(env, D); } catch (e) { console.log('musesplice', e.message); }
     try { await museProbe3Tick(env, D); } catch (e) { console.log('muse3', e.message); }
+    try { await komprTick(env, D); } catch (e) { console.log('kompr', e.message); }
     try { await museE2ETick(env, D, this); } catch (e) { console.log('musee2e', e.message); }
     try { await wdE2ETick(env, D, this); } catch (e) { console.log('wde2e', e.message); }
     try { await wdScanTick(env, D, await googleAccessToken(JSON.parse(env.FIREBASE_SA))); } catch (e) { console.log('wdscan', e.message); }
@@ -3722,6 +3773,10 @@ export default {
       const row = (src, title) => `<h3>${title}</h3><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">${ts.map((t) => `<div><video src="${src}#t=${t}" preload="auto" muted playsinline style="width:100%"></video><small>${t} с</small></div>`).join('')}</div>`;
       const html = `<!doctype html><meta charset="utf-8"><title>frames</title><body style="background:#111;color:#eee;font:13px sans-serif">${k ? row(`/m/${k}`, 'Ролик проверки: ' + k) : ''}${pv ? row(`https://alievai.com/${pv.includes('/') ? pv : 'studio/tpl/' + pv}`, 'Превью на сайте: ' + pv) : ''}</body>`;
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
+    }
+    if (req.method === 'GET' && path === '/kompr/status') {   // 28.12: статус двух сцен автора; убрать после
+      let r = null; try { r = (await (await getDb()).get(KOMPRDOC))?.data; } catch (e) {}
+      return json(200, r ? { started: true, done: !!r.notified, cases: Object.fromEntries(Object.entries(r.cases || {}).map(([id, c]) => [id, { status: c.status, error: c.error || null, video: c.key ? '/m/' + c.key : null, tokens: c.tokens || null, usd: c.usd ?? null }])) } : { started: false }, origin);
     }
     if (req.method === 'GET' && path === '/muse/probe') {   // 21.12: статус проб автора Muse Video 2 (для склейки); убрать после проб
       let r = null; try { r = (await (await getDb()).get(new URL(req.url).searchParams.get('b') === '3' ? MUSE3DOC : MUSE2DOC))?.data; } catch (e) {}
