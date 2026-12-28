@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-28.163';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-28.164';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -3104,12 +3104,13 @@ export async function museProbe3Tick(env, D, src = PROBE_SRC) {
   if (changed) await D.commit([upd(MUSE3DOC, k)]);
 }
 /* ───────── ролик автора 28.12 «Замена компрессора»: сцены по 5 сек, 720p, со звуком, по одному дублю ─────────
-   А и Б — Seedance 2.6 Flash (первый / первый и последний кадр); В (автор сам на фото, его слово 28.12) — Kling 3.0: 2.6 на аккаунте не активирована, запасной вариант по слову автора.
+   А и Б — Seedance 2.5 Draft (первый / первый и последний кадр); В (автор сам на фото, его слово 28.12) — Kling 3.0: 2.6 на аккаунте не активирована, запасной вариант по слову автора.
    Фото — только шифротекстом (probe-media/kompr-*.enc.json, ключ /facekey), в R2 probe/ до ответа модели; когда всё готово, ключ удаляется.
-   «not activated» — отказ до задачи, бесплатно: пробуем снова раз в 5 минут (автор активирует 2.6 в консоли). Любой другой отказ — без повтора.
+   Любой отказ — без повтора.
    2.6 в CATALOG НЕ добавлена (решение автора 23.12). Документ «starting» пишем ДО запуска — сбой не даёт второй оплаты.
-   KOMPR="a,b,c", итог studio_meta/kompr2-<id>, GET /kompr/status, Telegram. У 2.6 в режиме кадров ratio только adaptive (кадры 9:16). */
-export const KOMPR_MODEL = 'dreamina-seedance-2-6-flash-261215', KOMPR_USDM = 4.72, komprDoc = (id) => `studio_meta/kompr2-${id}`;
+   KOMPR="a,b,c", итог studio_meta/kompr3-<id> (В — kompr2-c), GET /kompr/status, Telegram. У 2.5 в режиме кадров ratio только adaptive (кадры 9:16). */
+// 28.12 21:40 слово автора: А и Б — черновик Seedance 2.5 (480p, draft). Финал из черновика (draft_task = k.task) — только по его слову.
+export const komprDoc = (id) => (KOMPR_CASES[id].kling ? `studio_meta/kompr2-${id}` : `studio_meta/kompr3-${id}`);
 export const KOMPR_CASES = {
   a: { title: 'сцена А', frames: { first_frame: 'gen3_start' }, prompt: 'Photorealistic stop-motion style repair video, one continuous shot, no people, no hands. The provided image is the exact first frame. Two compressors stand on a dotted work cloth: the old one in front, the new one with a white label behind it on the left. The old front compressor, together with the small cylinder attached to it, slides by itself toward the camera and leaves the frame at the bottom in one solid piece. Then the new compressor slides forward to the center of the cloth and stops with a small heavy bump. Its two black rubber caps pop off the top and drop onto the cloth. The camera slowly pushes in on the new compressor. All tools stay still. Real weight, contact shadows, natural daylight. Sound: heavy metal sliding on cloth, solid thump, two soft pops, no music. No floating parts, no new objects, no morphing, label stays unchanged. The red gloves and the drill stay completely still.' },
   b: { title: 'сцена Б', frames: { first_frame: 'gen5_start', last_frame: 'gen5_end' }, prompt: 'Photorealistic stop-motion style repair video, one continuous shot, no people, no hands. The first image is the exact first frame, the second image is the exact last frame. The big plastic sheet quickly gathers itself into a ball and slides out of the frame at the bottom left. The yellow, blue and red hoses with the orange gauge disconnect, coil up and slide out of the frame at the bottom right. The white service cover lifts from the ground and snaps onto the right side of the left air conditioner unit. The camera eases back to the clean final view. In the last second the fan inside the left unit starts spinning smoothly behind the grille. The house, stairs, door and second unit stay still. Real weight, natural daylight. Sound: plastic rustle, hoses dragging on gravel, cover click, fan start-up and steady quiet hum, no music. No floating parts, no logo changes, no new objects, no morphing, no warping.' },
@@ -3123,8 +3124,7 @@ export async function komprTick(env, D, src = PROBE_SRC) {
     const c = KOMPR_CASES[id], doc = await D.get(komprDoc(id)); let k = doc?.data || null;
     if (k && ['succeeded', 'failed', 'rejected', 'starting'].includes(k.status)) continue;
     left++;
-    if (!k || k.status === 'wait_activation') {
-      if (k && Date.now() - (Date.parse(k.at || 0) || 0) < 300e3) continue;
+    if (!k) {
       await D.commit([upd(komprDoc(id), { status: 'starting', at: new Date().toISOString() })]);
       const refs = [];
       try {
@@ -3136,12 +3136,11 @@ export async function komprTick(env, D, src = PROBE_SRC) {
           urls[role] = `${SELF_URL}/m/${ref}`;
         }
         const task = c.kling ? await provCreate(env, 'kling30', { prompt: c.prompt, duration: 5, ratio: '9:16', res: '720p', imageUrl: urls.first_frame, audio: true })
-          : await arkCreate(env, { model: KOMPR_MODEL, content: [{ type: 'text', text: c.prompt }, ...Object.entries(urls).map(([role, url]) => ({ type: 'image_url', role, image_url: { url } }))], resolution: '720p', ratio: 'adaptive', duration: 5, generate_audio: true, watermark: false });
+          : await arkCreate(env, { model: CATALOG.draft25.id, content: [{ type: 'text', text: c.prompt }, ...Object.entries(urls).map(([role, url]) => ({ type: 'image_url', role, image_url: { url } }))], resolution: '480p', draft: true, ratio: 'adaptive', duration: 5, generate_audio: true, watermark: false });
         k = { status: 'queued', task, refs };
       } catch (e) {
         for (const ref of refs) { try { await env.MEDIA.delete(ref); } catch (x) {} }
-        k = { status: e.status === 404 && /not activated/i.test(e.message) ? 'wait_activation' : 'rejected', error: e.message.slice(0, 300) };
-        if (k.status === 'rejected') { left--; touched = true; await notify(env, `замена компрессора, ${c.title}: отказ — ${k.error}`); }
+        k = { status: 'rejected', error: e.message.slice(0, 300) }; left--; touched = true; await notify(env, `замена компрессора, ${c.title}: отказ — ${k.error}`);
       }
       await D.commit([upd(komprDoc(id), { ...k, at: new Date().toISOString() })]);
       continue;
@@ -3152,7 +3151,7 @@ export async function komprTick(env, D, src = PROBE_SRC) {
       const vr = await fetch(url); if (!vr.ok) continue;
       k.key = `selftest/kompr-${id}-${rand(6)}.mp4`; await env.MEDIA.put(k.key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
       if (c.kling) k.units = KLING_UNITS_PER_SEC * 5;
-      else { k.tokens = Number(t.usage?.completion_tokens || 0); k.usd = Math.round(k.tokens * KOMPR_USDM / 1e4) / 100; await spendByteplus(env, D, k.usd); }
+      else { k.tokens = Number(t.usage?.completion_tokens || 0); k.usd = Math.round(tokensUsd('draft25', k.tokens, '480p') * 100) / 100; await spendByteplus(env, D, k.usd); }
       k.status = 'succeeded';
     } else if (['failed', 'expired', 'cancelled'].includes(t.status)) { k.status = 'failed'; k.error = String(t.error?.message || t.status).slice(0, 300); }
     else continue;
