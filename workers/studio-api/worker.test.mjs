@@ -1907,5 +1907,19 @@ await t('28.12: разовая музыка — 21 с по кускам, оди�
   eq([posts.length, posts[0].model_id, posts[0].composition_plan.chunks.reduce((a, c) => a + c.duration_ms, 0), posts[0].composition_plan.chunks.every((c) => c.duration_ms >= 3000)], [1, 'music_v2_5', 21000, true]);
   const j = await (await W.fetch(req('/m/tts-once/music-1.json', null), env)).json(); eq([j.error, j.file], [undefined, '/m/tts-once/music-1.mp3']);
 });
+await t('28.12 «Замена компрессора», В и Г: Seedance 2.5 Draft, первый кадр, один запуск, фото и ключ удаляются', async () => {
+  reset({ KOMPR: 'v,g' }); const jwk = (await (await W.fetch(req('/facekey', null, null), env)).json()).jwk;
+  const pub = await crypto.subtle.importKey('jwk', jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']), b64 = (u) => Buffer.from(u).toString('base64');
+  const enc = async (bytes) => { const ak = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+    return { k: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', ak)))), iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, bytes))) }; };
+  probeFiles = {}; for (const n of ['genv_start', 'geng_start']) probeFiles[`kompr-${n}.enc.json`] = await enc(new TextEncoder().encode(n));
+  const D = await mkD(), refsN = () => [...r2.m.keys()].filter((x) => x.startsWith('probe/kompr-')).length;
+  await mod.komprTick(env, D); eq(refsN(), 2);
+  eq(calls.ark.map((b) => [b.model, b.draft, b.duration, b.resolution, b.ratio, b.content.slice(1).map((c) => c.role).join()]), Array(2).fill(['dreamina-seedance-2-5-260628', true, 5, '480p', 'adaptive', 'first_frame']));
+  arkTask = () => ({ status: 'succeeded', content: { video_url: 'https://cdn.example/v.mp4' }, usage: { completion_tokens: 50000 } });
+  await mod.komprTick(env, D); await mod.komprTick(env, D);
+  eq([calls.ark.length, refsN(), !!store['studio_meta/facekey']], [2, 0, false]);
+  const s = await (await W.fetch(req('/kompr/status', null, null), env)).json(); eq([s.v.status, s.g.status, s.v.usd > 0.3 && s.v.usd < 0.8], ['succeeded', 'succeeded', true]);
+});
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

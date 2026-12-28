@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-28.166';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-28.167';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -3129,6 +3129,59 @@ export async function museProbe3Tick(env, D, src = PROBE_SRC) {
   }
   if (changed) await D.commit([upd(MUSE3DOC, k)]);
 }
+/* ───────── ролик автора 28.12 «Замена компрессора», сцены В и Г: черновик Seedance 2.5 (480p, draft), 5 сек, со звуком, первый кадр, по одному дублю ─────────
+   Фото — только шифротекстом (probe-media/kompr-*.enc.json, ключ /facekey), в R2 probe/ до ответа модели; когда всё готово, ключ удаляется.
+   Любой отказ — без повтора. Документ «starting» пишем ДО запуска — сбой не даёт второй оплаты. Финал из черновика (draft_task = k.task) — только по слову автора.
+   KOMPR="v,g", итог studio_meta/kompr4-<id>, GET /kompr/status, Telegram. У 2.5 в режиме кадров ratio только adaptive (кадры 9:16). */
+export const komprDoc = (id) => `studio_meta/kompr4-${id}`;
+export const KOMPR_CASES = {
+  v: { title: 'сцена В (насос)', frames: { first_frame: 'genv_start' }, prompt: 'Photorealistic epic cinematic macro video, one continuous FPV shot, no people, no hands. The provided image is the exact first frame. The camera instantly dives down fast toward the orange vacuum pump, skims low over the wet autumn leaves at ground level, wide-angle lens, strong parallax, then the pump switches on with a violent jolt, vibrates, its blue display glows and the leaves blast away from it toward the lens. The camera whips upward and races along the thick yellow hose as if flying on it, spiraling half a turn around the hose, and slams to a stop in an extreme close-up of the orange digital gauge, with a small camera shake on impact. Dramatic contrast, shallow depth of field, motion blur during fast moves, moody overcast light. Sound: pump roar, whoosh, deep impact, no music. No new objects, no extra hoses, no text or number changes, no morphing, no warping.' },
+  g: { title: 'сцена Г (баллон)', frames: { first_frame: 'geng_start' }, prompt: 'Photorealistic epic cinematic macro video, one continuous FPV shot, no people, no hands. The provided image is the exact first frame. The camera drops low to the cloth and looks up at the grey refrigerant tank so it towers like a giant, wide-angle lens, then races forward at high speed just above the yellow hose, the hose jerks and stiffens as refrigerant shoots through it, tools blur past on both sides with strong parallax. The camera orbits a quarter turn around the orange gauge and pushes into an extreme close-up of the brass fittings, where white frost spreads quickly and cold vapor bursts toward the lens. Dramatic contrast, shallow depth of field, motion blur during fast moves, cool moody light. Sound: whoosh, sharp gas hiss, deep impact, no music. No new objects, no extra hoses, no text or number changes, no morphing, no warping.' },
+};
+const komprIds = (env) => String(env.KOMPR || '').split(',').map((x) => x.trim()).filter((id) => KOMPR_CASES[id]);
+export async function komprTick(env, D, src = PROBE_SRC) {
+  const ids = komprIds(env); if (!ids.length) return;
+  let left = 0, touched = false;
+  for (const id of ids) {
+    const c = KOMPR_CASES[id], doc = await D.get(komprDoc(id)); let k = doc?.data || null;
+    if (k && ['succeeded', 'failed', 'rejected', 'starting'].includes(k.status)) continue;
+    left++;
+    if (!k) {
+      await D.commit([upd(komprDoc(id), { status: 'starting', at: new Date().toISOString() })]);
+      const refs = [];
+      try {
+        const urls = {};
+        for (const [role, n] of Object.entries(c.frames)) {
+          const r = await fetch(src + `kompr-${n}.enc.json`); if (!r.ok) throw new Error(`kompr-${n} ${r.status}`);
+          const ref = `probe/kompr-${n}-${rand(6)}.jpg`; refs.push(ref);
+          await env.MEDIA.put(ref, await faceDecrypt(D, await r.json()), { httpMetadata: { contentType: 'image/jpeg' } });
+          urls[role] = `${SELF_URL}/m/${ref}`;
+        }
+        const task = await arkCreate(env, { model: CATALOG.draft25.id, content: [{ type: 'text', text: c.prompt }, ...Object.entries(urls).map(([role, url]) => ({ type: 'image_url', role, image_url: { url } }))], resolution: '480p', draft: true, ratio: 'adaptive', duration: 5, generate_audio: true, watermark: false });
+        k = { status: 'queued', task, refs };
+      } catch (e) {
+        for (const ref of refs) { try { await env.MEDIA.delete(ref); } catch (x) {} }
+        k = { status: 'rejected', error: e.message.slice(0, 300) }; left--; touched = true; await notify(env, `замена компрессора, ${c.title}: отказ — ${k.error}`);
+      }
+      await D.commit([upd(komprDoc(id), { ...k, at: new Date().toISOString() })]);
+      continue;
+    }
+    let t; try { t = await arkGet(env, k.task); } catch (e) { continue; }
+    const url = t.content?.video_url;
+    if (t.status === 'succeeded' && url) {
+      const vr = await fetch(url); if (!vr.ok) continue;
+      k.key = `selftest/kompr-${id}-${rand(6)}.mp4`; await env.MEDIA.put(k.key, await vr.arrayBuffer(), { httpMetadata: { contentType: 'video/mp4' } });
+      k.tokens = Number(t.usage?.completion_tokens || 0); k.usd = Math.round(tokensUsd('draft25', k.tokens, '480p') * 100) / 100; await spendByteplus(env, D, k.usd);
+      k.status = 'succeeded';
+    } else if (['failed', 'expired', 'cancelled'].includes(t.status)) { k.status = 'failed'; k.error = String(t.error?.message || t.status).slice(0, 300); }
+    else continue;
+    for (const ref of k.refs || []) { try { await env.MEDIA.delete(ref); } catch (e) {} }
+    left--; touched = true;
+    await D.commit([upd(komprDoc(id), k)]);
+    await notify(env, `замена компрессора, ${c.title}: ${k.key ? `готово ($${k.usd}) ${SELF_URL}/m/${k.key}` : k.error}`);
+  }
+  if (!left && touched) { try { await D.commit([del('studio_meta/facekey')]); } catch (e) {} }
+}
 function kling45Html(r, base, esc) {
   if (!r) return '';
   return `<h3>Kling 4.5 Preview — черновик 480p, 5 сек (image-to-video, ИИ-лицо «Бокс»)</h3><p>Статус: ${esc(r.status)}${r.error ? ' — ' + esc(r.error) : ''} · задача ${esc(r.task || '—')} · списано: ${r.units !== undefined ? esc(r.units) + ' units' : '—'} ${(r.billing || []).map((b) => esc(`[${b.charge_type} ${b.amount} ${b.currency || b.package_type || ''}; прайс ${b.list_price_original || ''}]`)).join(' ')} · длительность к оплате ${esc(r.usage?.output_duration || '—')} с · draft_id ${esc(r.draftId || '—')}</p><p style="opacity:.7">Промпт: ${esc(r.prompt)}</p>${r.key ? `<p><a href="${base}/m/${r.key}">mp4</a><br><video src="${base}/m/${r.key}" controls playsinline width="260"></video></p>` : ''}`;
@@ -3656,6 +3709,7 @@ export default {
     try { await museProbe2Tick(env, D); } catch (e) { console.log('muse2', e.message); }
     try { await museSpliceTick(env, D); } catch (e) { console.log('musesplice', e.message); }
     try { await museProbe3Tick(env, D); } catch (e) { console.log('muse3', e.message); }
+    try { await komprTick(env, D); } catch (e) { console.log('kompr', e.message); }
     try { await museE2ETick(env, D, this); } catch (e) { console.log('musee2e', e.message); }
     try { await wdE2ETick(env, D, this); } catch (e) { console.log('wde2e', e.message); }
     try { await wdScanTick(env, D, await googleAccessToken(JSON.parse(env.FIREBASE_SA))); } catch (e) { console.log('wdscan', e.message); }
@@ -3749,6 +3803,10 @@ export default {
       const row = (src, title) => `<h3>${title}</h3><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">${ts.map((t) => `<div><video src="${src}#t=${t}" preload="auto" muted playsinline style="width:100%"></video><small>${t} с</small></div>`).join('')}</div>`;
       const html = `<!doctype html><meta charset="utf-8"><title>frames</title><body style="background:#111;color:#eee;font:13px sans-serif">${k ? row(`/m/${k}`, 'Ролик проверки: ' + k) : ''}${pv ? row(`https://alievai.com/${pv.includes('/') ? pv : 'studio/tpl/' + pv}`, 'Превью на сайте: ' + pv) : ''}</body>`;
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
+    }
+    if (req.method === 'GET' && path === '/kompr/status') {   // 28.12: статус двух сцен автора; убрать после
+      const out = {}; try { const D0 = await getDb(); for (const id of komprIds(env)) { const k = (await D0.get(komprDoc(id)))?.data; out[id] = k ? { status: k.status, error: k.error || null, video: k.key ? '/m/' + k.key : null, usd: k.usd ?? null } : null; } } catch (e) {}
+      return json(200, out, origin);
     }
     if (req.method === 'GET' && path === '/muse/probe') {   // 21.12: статус проб автора Muse Video 2 (для склейки); убрать после проб
       let r = null; try { r = (await (await getDb()).get(new URL(req.url).searchParams.get('b') === '3' ? MUSE3DOC : MUSE2DOC))?.data; } catch (e) {}
