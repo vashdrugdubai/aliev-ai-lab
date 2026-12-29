@@ -86,7 +86,10 @@
       var f = b.querySelector('iframe'); if (!f || !f.isConnected || !window.playerjs) return;
       pl = new window.playerjs.Player(f);
       pl.on('ready', function () {
-        pl.on('play', function () { clip.pause(); if (window.AALPixel) window.AALPixel.lesson1(); });
+        pl.on('play', function () { clip.pause(); });
+        // автозапуск стартует раньше, чем сюда приходит 'play', поэтому просмотр считаем по ходу видео (один раз)
+        var seen = false;
+        pl.on('timeupdate', function (d) { if (!seen && d && d.seconds > 0) { seen = true; if (window.AALPixel) window.AALPixel.lesson1(); } });
         pl.on('ended', function () { b.querySelector('.c1').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
       });
     }).catch(function () {});
