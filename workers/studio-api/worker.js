@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-29.169';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-30.170';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2071,6 +2071,40 @@ export async function arTtsTick(env, D) {
   await env.MEDIA.put(`tts-once/ar-${n}.json`, JSON.stringify(out), { httpMetadata: { contentType: 'application/json' } });
 }
 
+/* 30.12 разовая озвучка «доклад следователя» (просьба автора): русский текст, строгий мужской голос иностранца.
+   Голос Victor Hale (нуар, европейский акцент) из Voice Library, запасной — Brian. Один прогон на номер DOC_TTS;
+   итог — /m/tts-once/doc-<n>.json и doc-<n>.mp3. */
+export const DOC_TEXT = `[stern] [serious] Город поднялся за одну ночь.
+Но самое страшное началось потом.
+[pause] Весть дошла до юга.
+Ошские уже выехали в Нарын. Они хотят знать, кто убил их партнёра и друга. И главное — за что.
+[pause] А я должен найти убийцу раньше, чем они встретятся.
+Потому что если эти две стороны столкнутся…
+[pause] Это будет уже не разборка. [slowly] Это будет большая война.`;
+export async function docTtsTick(env, D) {
+  const n = String(env.DOC_TTS || '0'); if (n === '0' || !env.ELEVEN_API_KEY || !env.MEDIA) return;
+  if ((await D.get('studio_meta/doc-tts'))?.data.n === n) return;
+  await D.commit([upd('studio_meta/doc-tts', { n, at: new Date() })]);   // отметка до запуска: повторно символы не тратим
+  const out = {}, want = 'CVP7d0EDsPO8YR2fweYp'; let vid = 'nPczCjzI2devNBz1zQrb', added = false;
+  try {
+    out.voice = 'Brian';
+    try {
+      const v = ((await libSearch(env, { language: 'en', gender: 'male', search: 'Victor Hale' })).voices || []).find((x) => x.voice_id === want);
+      if (!v) throw new Error('voice not found');
+      const r = await xi(env, `/v1/voices/add/${encodeURIComponent(v.public_owner_id)}/${want}`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ new_name: 'Victor Hale' }) });
+      if (r.ok) { vid = (await r.json()).voice_id || want; added = true; }
+      else { const t = await r.text(); if (!/already/i.test(t)) throw new Error('xi add ' + r.status + ' ' + t.slice(0, 200)); vid = want; }
+      out.voice = 'Victor Hale';
+    } catch (e) { out.voiceErr = e.message.slice(0, 300); }
+    const a = await tts(env, vid, DOC_TEXT, 'ru', 'eleven_v4'), key = `tts-once/doc-${n}.mp3`;
+    await env.MEDIA.put(key, a.audio, { httpMetadata: { contentType: 'audio/mpeg' } });
+    out.file = '/m/' + key; out.chars = a.chars;
+  } catch (e) { out.error = e.message.slice(0, 300); }
+  if (added) { try { await xi(env, `/v1/voices/${encodeURIComponent(vid)}`, { method: 'DELETE' }); } catch (e) {} }
+  await env.MEDIA.put(`tts-once/doc-${n}.json`, JSON.stringify(out), { httpMetadata: { contentType: 'application/json' } });
+}
+
 /* ───────── медиа из R2 (Range для Safari) ───────── */
 async function serveMedia(env, key, req, origin) {
   const range = req.headers.get('Range');
@@ -3704,6 +3738,7 @@ export default {
     try { await voiceSamplesTick(env, D); } catch (e) { console.log('samples', e.message); }
     try { await musicOnceTick(env, D); } catch (e) { console.log('music', e.message); }
     try { await arTtsTick(env, D); } catch (e) { console.log('artts', e.message); }
+    try { await docTtsTick(env, D); } catch (e) { console.log('doctts', e.message); }
     try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
     try { await imgProbeTick(env, D); } catch (e) { console.log('imgprobe', e.message); }

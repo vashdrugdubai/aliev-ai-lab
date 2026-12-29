@@ -1899,6 +1899,20 @@ await t('25.12: разовая арабская озвучка — один пр
   eq(calls.xi.filter((x) => x.method === 'DELETE').length, 1);
   const j = await (await W.fetch(req('/m/tts-once/ar-1.json', null), env)).json(); eq([j.error, j.files.length, j.chars], [undefined, 2, 90]);
 });
+await t('30.12: доклад следователя — один прогон, голос из библиотеки убран, без него Brian', async () => {
+  for (const found of [true, false]) {
+    reset({ DOC_TTS: '1' }); const prev = globalThis.fetch, urls = [];
+    globalThis.fetch = async (url, opt = {}) => {
+      if (String(url).includes('/v1/shared-voices')) return Response.json({ voices: found ? [{ voice_id: 'CVP7d0EDsPO8YR2fweYp', public_owner_id: 'o1', name: 'Victor Hale' }] : [] });
+      if (String(url).includes('/v1/text-to-speech/')) urls.push([String(url), JSON.parse(opt.body)]);
+      return prev(url, opt);
+    };
+    try { await W.scheduled({}, env, {}); await W.scheduled({}, env, {}); } finally { globalThis.fetch = prev; }
+    eq([urls.length, urls[0][1].model_id, urls[0][1].language_code, urls[0][0].includes('nPczCjzI2devNBz1zQrb')], [1, 'eleven_v4', 'ru', !found]);
+    eq(calls.xi.filter((x) => x.method === 'DELETE').length, found ? 1 : 0);
+    const j = await (await W.fetch(req('/m/tts-once/doc-1.json', null), env)).json(); eq([j.error, j.voice, j.file], [undefined, found ? 'Victor Hale' : 'Brian', '/m/tts-once/doc-1.mp3']);
+  }
+});
 await t('28.12: разовая музыка — 21 с по кускам, один прогон на номер', async () => {
   reset({ MUSIC_ONCE: '1' }); const prev = globalThis.fetch, posts = [];
   globalThis.fetch = async (url, opt = {}) => String(url).includes('/v1/user/subscription') ? Response.json({ character_count: 1000, character_limit: 100000 })
