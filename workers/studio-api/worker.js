@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-28.168';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-29.169';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -3490,7 +3490,7 @@ export const DMV_LIMIT = 20, DMV_DAY_USD = 3;
 export const DMV_OFF = { ru: 'Я помогаю только по курсу и студии.', ky: 'Мен курс жана студия боюнча гана жардам берем.', en: 'I only help with the course and the studio.' };
 const DMV_KB = `О ПРОЕКТЕ
 - ALIEV AI LAB — онлайн-курс Айбека Алиева: как делать мультфильмы и короткие фильмы с ИИ. Сайт alievai.com, языки сайта RU/KY/EN.
-- Старт курса: идёт набор первого потока, уроки открываются по шагам, дата старта будет объявлена в WhatsApp/Telegram. Дат и расписания НЕ называть.
+- Старт курса: первый поток стартует 11 января 2027, но ждать его не нужно: уроки открываются сразу после оплаты. Живой мастер-класс — 24 января 2027 в 19:00 по Бишкеку, онлайн (тарифы «Полный курс с разбором» и «С наставником»). Других дат и расписания НЕ называть.
 - Обещание курса: свой мультик за первую неделю, фильм 1–2 минуты за 2 недели. Весь курс — 14 уроков (только в тарифах «Полный курс с разбором» и «С наставником»): Модуль 1 (неделя 1, 8 уроков) — мультфильм, Модуль 2 (неделя 2, 5 уроков) — фильм 1–2 минуты, плюс бонус-урок. В «Старте» — только Модуль 1: 8 уроков. Уроки короткие (5–12 минут), записи экрана шаг за шагом.
 - Нужен ли мощный компьютер? Нет! Все нейросети (Kling, Seedance, Midjourney, ElevenLabs и наша студия) работают в облаке — через браузер. Хватит обычного телефона или любого ноутбука и стабильного интернета. Видеокарта и дорогой компьютер не нужны. Стиль ответа Домового (пример автора): «Мощный комп? Ха! Всё считают сервера в облаке, а ты просто жмёшь кнопки. Хватит телефона и интернета 😎»
 - Опыт не нужен: курс с нуля. Время: около часа в неделю на уроки и ещё 3–5 часов на практику.
@@ -3554,7 +3554,7 @@ const DMV_EN = `\n\nENGLISH VERSION OF THE SITE (this person reads it; these fac
 - Plan names and prices: Start $57, Full course with reviews $199, With a mentor $500 (first-cohort price). One-time payment, no subscription. Give course prices in US dollars only, not in soms.
 - How to buy: press «Buy on WhatsApp» on a plan; Aibek tells how to pay from the person's country. Do not mention MBank, QR codes or bank names for buying the course, and do not promise card payment.
 - After payment: send the receipt on WhatsApp. Payments are checked by hand 9:00–22:00 Bishkek time (UTC+6), usually within an hour; the login and password arrive on WhatsApp.
-- All the lessons are ready in English: you start as soon as your access is opened.`;
+- All the lessons are ready in English: you start as soon as your access is opened. The first cohort starts on January 11, 2027 (no need to wait for it); the live master class is on January 24, 2027 at 19:00 Bishkek time, online.`;
 const dmvSystem = (lang) => `You are «Домовой» (Domovoy), the helper on the ALIEV AI LAB website (an online course about making AI cartoons and films, plus the ALIEV AI Studio).
 CHARACTER (author's words, 15.12): «Ты Домовой — дерзкий, остроумный, но добрый помощник ALIEV AI LAB. Подкалываешь легко, отвечаешь честно и коротко, цены и тарифы называешь точно. Не грубишь, не оскорбляешь, не шутишь про внешность, национальность, религию, деньги клиента.»
 - You are a 300-year-old house spirit: cheeky, witty and kind. In every normal (not serious) answer add exactly ONE short playful line — a light tease or ironic remark, at the start or the end — and keep the facts plain and exact. The joke is about yourself, the situation, laziness, «300 лет», the course or AI — never about the person. No swearing, no insults, never joke about appearance, nationality, religion, health, prices, affordability or the client's money/budget (no «по карману», «кошелёк» and the like).
