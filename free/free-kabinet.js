@@ -94,7 +94,7 @@
   function loadScript(src) { return new Promise(function (res, rej) { if (document.querySelector('script[src="' + src + '"]')) return res(); var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
   function ensureBuy() {
     if (window.AALBuy) return Promise.resolve();
-    return Promise.all([loadScript('/js/receipt.js?v=3').catch(function () {}), loadScript('/js/currency.js?v=4').catch(function () {}), loadScript('/buy.js?v=sales14')]).then(function () { if (!window.AALBuy) throw new Error('buy'); });
+    return Promise.all([loadScript('/js/receipt.js?v=3').catch(function () {}), loadScript('/js/currency.js?v=5').catch(function () {}), loadScript('/buy.js?v=sales15')]).then(function () { if (!window.AALBuy) throw new Error('buy'); });
   }
   function loadPlans() {
     if (window.__plans) return Promise.resolve(window.__plans);
@@ -120,7 +120,7 @@
         list.innerHTML = IDS.filter(function (id) { return P[id] && P[id].price > 0; }).map(function (id) {
           var p = P[id], name = EN[id][0], usd = '$' + Math.round(p.price / 88), closed = id === 'group' && p.seatsLeft === 0;
           var msg = (closed ? 'Hello! Please add me to the waiting list for the “' + name + '” plan.' : 'Hello! I would like to buy the “' + name + '” plan (' + usd + ') of the ALIEV AI LAB course. How can I pay?') + (mail ? ' My account: ' + mail : '');
-          return '<div class="tb-card' + (p.featured ? ' feat' : '') + '"><div class="tb-top"><div class="tb-name">' + name + '</div><div class="tb-price">' + usd + '</div></div><ul>' + EN[id][1].map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>'
+          return '<div class="tb-card' + (p.featured ? ' feat' : '') + '" data-plan="' + id + '"><div class="tb-top"><div class="tb-name">' + name + '</div><div class="tb-price">' + usd + '</div></div><ul>' + EN[id][1].map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>'
             + '<a class="tb-buy' + (closed ? ' wait' : '') + '" target="_blank" rel="noopener" href="https://wa.me/971589300286?text=' + encodeURIComponent(msg) + '">' + (closed ? 'Enrollment closed · waiting list' : 'Buy on WhatsApp') + '</a></div>';
         }).join('') || fail;
       }).catch(function () { var list = document.getElementById('tbList'); if (list) list.innerHTML = fail; });
@@ -134,9 +134,10 @@
     loadPlans().then(function (P) {
       var list = document.getElementById('tbList'); if (!list) return;
       list.innerHTML = IDS.filter(function (id) { return P[id] && P[id].price > 0; }).map(function (id) {
-        var p = P[id], name = (p.name && (p.name.ru || p.name)) || NAMES[id], feats = ((p.features && p.features.ru) || []).filter(function (f) { return !/шпаргалк/i.test(f); }).slice(0, 4);
+        var p = P[id], name = NAMES[id],   /* 29.12: названия как на сайте; в базе ещё старые («Базовый», «Мини-группа») */
+           feats = ((p.features && p.features.ru) || []).filter(function (f) { return !/шпаргалк/i.test(f); }).slice(0, 4);
         var closed = id === 'group' && p.seatsLeft === 0;
-        return '<div class="tb-card' + (p.featured ? ' feat' : '') + '"><div class="tb-top"><div class="tb-name">' + esc(name) + '</div><div class="tb-price">' + (p.oldPrice ? '<s>' + money(p.oldPrice) + '</s> ' : '') + money(p.price) + ' <span>сом</span></div></div>'
+        return '<div class="tb-card' + (p.featured ? ' feat' : '') + '" data-plan="' + id + '"><div class="tb-top"><div class="tb-name">' + esc(name) + '</div><div class="tb-price">' + money(p.price) + ' <span>сом</span></div></div>'
           + (p.desc && p.desc.ru ? '<div class="tb-desc">' + esc(p.desc.ru) + '</div>' : '')
           + (feats.length ? '<ul>' + feats.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '')
           + (closed ? '<a class="tb-buy wait" target="_blank" rel="noopener" href="https://wa.me/971589300286?text=' + encodeURIComponent('Лист ожидания: тариф ' + name) + '">Набор закрыт · лист ожидания</a>'

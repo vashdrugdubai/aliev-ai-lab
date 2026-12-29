@@ -138,7 +138,7 @@
       var btn = this; btn.disabled = true;
       api('/course/paid', { order: o.order, key: o.key }).then(function (j) {
         if (j._status !== 200) { btn.disabled = false; b.querySelector('#bErr').textContent = t('errNet'); return; }
-        o.status = j.status; save(o); wait(o);
+        o.status = j.status; save(o); if (window.AALPixel) window.AALPixel.paid(o.plan, o.code); wait(o);
       }).catch(function () { btn.disabled = false; b.querySelector('#bErr').textContent = t('errNet'); });
     };
     var c = b.querySelector('#bOther'); if (c) c.onclick = function () { form(o.plan); };
@@ -169,6 +169,31 @@
       paidBtn(b, o);
     }).catch(function () { box('<div class="step">' + t('errNet') + '</div><button class="bb bsec" data-a="close">' + t('close') + '</button>'); });
   }
+  /* 29.12: покупатель с телефона не может отсканировать QR со своего же экрана. На телефоне под QR две кнопки:
+     открыть ссылку, зашитую в этот QR (то же, что навести на него камеру другого телефона), и сохранить картинку.
+     Ссылку читаем из самой картинки, чтобы при замене QR в /dubai она не осталась старой; кнопки нет, если прочитать не вышло. */
+  var PHONE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+  var P1 = {
+    ru: ['Платите с этого же телефона? Нажмите кнопку: откроется ссылка из QR для оплаты в банке.', 'Открыть оплату на этом телефоне', 'Сохранить QR в телефон', 'Или отсканируйте QR с другого экрана: MBank → «Платежи» → сканер.'],
+    ky: ['Ушул эле телефондон төлөйсүзбү? Баскычты басыңыз: QR ичиндеги төлөм шилтемеси ачылат.', 'Төлөмдү ушул телефондо ачуу', 'QR’ды телефонго сактоо', 'Же QR’ды башка экрандан сканерлеңиз: MBank → «Төлөмдөр» → сканер.'],
+    en: ['Paying from this same phone? Tap the button: it opens the payment link inside the QR.', 'Open the payment on this phone', 'Save the QR to my phone', 'Or scan the QR from another screen: MBank → “Payments” → scanner.'] };
+  function samePhone(b) {
+    var blob = null;
+    fetch(API + '/course/qr').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (x) {
+      blob = x; return new Promise(function (ok, no) { if (window.jsQR) return ok(); var s = document.createElement('script'); s.src = '/js/jsqr.js?v=1'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    }).then(function () { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = URL.createObjectURL(blob); }); }).then(function (i) {
+      var c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; var g = c.getContext('2d'); g.drawImage(i, 0, 0);
+      var q = window.jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height), a = b.querySelector('#bOpenQr');
+      if (a && q && /^https:\/\/([a-z0-9-]+\.)*(payqr|mbank)\.kg\//i.test(q.data)) { a.href = q.data; a.style.display = ''; } else hide();
+    }).catch(hide);
+    function hide() { var s = b.querySelector('#bSelf'); if (s) s.style.display = 'none'; }
+    var sv = b.querySelector('#bSaveQr'); if (sv) sv.onclick = function () {
+      if (!blob) { window.open(API + '/course/qr', '_blank', 'noopener'); return; }
+      var f = null; try { f = new File([blob], 'mbank-qr.' + (/png/.test(blob.type) ? 'png' : 'jpg'), { type: blob.type || 'image/jpeg' }); } catch (e) {}
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function () {}); return; }   // iPhone: «Сохранить изображение» в Фото
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f ? f.name : 'mbank-qr.jpg'; document.body.appendChild(a); a.click(); a.remove();
+    };
+  }
   // шаг 2: QR, сумма, код
   function pay(o) {
     if (o.pay) return payForeign(o);
@@ -176,7 +201,7 @@
       var mb = (c && c.mbank) || {};
       var b = box('<h3>' + t('payT') + '</h3><div class="sub">' + esc(NAMES[o.plan][lang()]) + '</div>'
         + (mb.qr !== false ? '<img class="qr" id="bQr" alt="MBank QR" src="' + API + '/course/qr">' : '') + '<div class="err" id="bQrErr" style="display:none">' + t('noQr') + '</div>'
-        + '<div class="step">' + t('s1') + '</div>'
+        + (PHONE && mb.qr !== false ? '<div class="step" id="bSelf">' + P1[lang()][0] + '</div><a class="bb" id="bOpenQr" target="_blank" rel="noopener" style="display:none">' + P1[lang()][1] + '</a><button class="bb bsec" id="bSaveQr">' + P1[lang()][2] + '</button><div class="step" style="margin-top:14px">' + P1[lang()][3] + '</div>' : '<div class="step">' + t('s1') + '</div>')
         + '<div class="row"><span>' + t('s2') + '</span><b>' + money(o.amount) + ' ' + t('cur') + '</b></div>'
         + '<div class="row"><span>' + t('to') + '</span><span><b>' + esc(RECIPIENT[lang()] || mb.to) + '</b>' + (mb.acc ? '<br><small style="color:#a1a1a6">' + esc(mb.acc) + '</small>' : '') + '</span></div>'
         + '<div class="step" style="font-size:12px;color:#a1a1a6;margin-top:4px">' + t('toHint') + '</div>'
@@ -184,7 +209,7 @@
         + '<div class="step" style="font-size:13px">🧾 ' + t('chk') + ' ' + t('rcpNote') + '</div>'
         + '<div class="err" id="bErr"></div><button class="bb" id="bPaid">' + t('paid') + '</button>' + linksHtml() + otherBtn() + '<button class="bb bsec" data-a="close">' + t('back') + '</button>');
       var q = b.querySelector('#bQr'); if (q) q.onerror = function () { q.style.display = 'none'; b.querySelector('#bQrErr').style.display = ''; };
-      paidBtn(b, o);
+      paidBtn(b, o); if (PHONE && mb.qr !== false) samePhone(b);
     });
   }
   // шаг 3: ждём подтверждения

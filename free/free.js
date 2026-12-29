@@ -1,4 +1,8 @@
-/* Бесплатный урок 1 (решение автора 15.12).
+/* 29.12 (просьба автора перед рекламой): урок 1 открывается СРАЗУ, без регистрации и оплаты, — окно с плеером Bunny на языке сайта.
+   Регистрация осталась по желанию, кнопкой под видео («Открыть бесплатный кабинет»). Прямая ссылка для рекламы: https://alievai.com/?free-lesson
+   ВАЖНО: L1 — номера видео урока 1 в Bunny. Заменили видео урока 1 в кабинете — поменять и здесь.
+
+   Бесплатный урок 1 (решение автора 15.12).
    Кнопка «Смотреть первый урок бесплатно» → окно: имя, WhatsApp, почта, пароль → аккаунт Firebase (почта + пароль) →
    сервер aliev-studio POST /free/register создаёт карточку ученика с тарифом «Бесплатный урок» (открыт только урок 1)
    и пишет автору в Telegram «🆓 Бесплатная регистрация» → переход в кабинет (/kabinet?free=1).
@@ -39,6 +43,54 @@
     + '#freeBox .bb{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:50px;border-radius:999px;border:0;background:#f5f5f7;color:#000;font-weight:600;font-size:16px;margin-top:16px;cursor:pointer;text-decoration:none}'
     + '#freeBox .bb[disabled]{opacity:.5}#freeBox .lnk{display:block;text-align:center;color:#a1a1a6;font-size:14px;margin-top:14px;text-decoration:none}'
     + '#freeBox .x{position:absolute;top:6px;right:6px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:none;border:0;color:#a1a1a6;font-size:26px;cursor:pointer}#freeBox .err{color:#ff6b6b;font-size:14px;min-height:18px;margin-top:10px;line-height:1.4}';
+
+  var L1 = { lib: '__LIB__', ru: '__RU__', en: '__EN__' };
+  var W = {
+    ru: { kick: 'Бесплатно · урок 1 из 14', title: 'Как устроен курс', next: 'Дальше в курсе', nt: 'Ваш герой оживает в студии', ns: 'Отрывок из урока 5: загружаете картинку героя, и через пару минут он двигается.', plans: 'Выбрать тариф', reg: 'Открыть бесплатный кабинет', rs: 'По желанию: урок 1 сохранится в вашем кабинете. Без оплаты.', slow: 'Видео не загружается? Обновите страницу или', wa: 'напишите нам в WhatsApp', x: 'Закрыть' },
+    ky: { kick: 'Акысыз · 14 сабактын 1-си', title: 'Курс кандай түзүлгөн', next: 'Курста андан ары', nt: 'Каарманыңыз студияда жанданат', ns: '5-сабактан үзүндү: каармандын сүрөтүн жүктөйсүз, бир нече мүнөттөн кийин ал кыймылдайт.', plans: 'Тариф тандоо', reg: 'Акысыз кабинет ачуу', rs: 'Каалооңузча: 1-сабак кабинетиңизде сакталат. Төлөмсүз. Видео орус тилинде.', slow: 'Видео жүктөлбөй жатабы? Баракты жаңыртыңыз же', wa: 'WhatsApp’ка жазыңыз', x: 'Жабуу' },
+    en: { kick: 'Free · lesson 1 of 14', title: 'How the course works', next: 'Next in the course', nt: 'Your hero comes to life in the studio', ns: 'A clip from Lesson 5: upload a picture of your hero, and a couple of minutes later it moves.', plans: 'Choose a plan', reg: 'Open a free account', rs: 'Optional: lesson 1 stays in your account. No payment.', slow: 'Video not loading? Refresh the page or', wa: 'message us on WhatsApp', x: 'Close' } };
+  var css1 = '#l1Box{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:16px;font-family:inherit}'
+    + '#l1Box .lb1{margin:auto;width:100%;max-width:860px;background:#111113;border:1px solid #2a2a2e;border-radius:22px;color:#f5f5f7;overflow:hidden;position:relative}'
+    + '#l1Box .hd1{display:flex;align-items:center;gap:12px;padding:14px 8px 12px 20px}#l1Box .hd1>div{flex:1;min-width:0}#l1Box .k1{font-size:12px;color:#2dd4bf}#l1Box h3{margin:2px 0 0;font-size:20px;line-height:1.2;color:#fff}'
+    + '#l1Box .x1{width:44px;height:44px;flex:none;border:0;background:none;color:#a1a1a6;font-size:28px;line-height:1;cursor:pointer}'
+    + '#l1Box .v1{position:relative;aspect-ratio:16/9;background:#000}#l1Box .v1 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
+    + '#l1Box .f1{padding:16px 20px 20px}#l1Box .r1{display:flex;gap:10px;flex-wrap:wrap}#l1Box .r1 a,#l1Box .r1 button{flex:1 1 230px;display:flex;align-items:center;justify-content:center;min-height:50px;box-sizing:border-box;padding:0 16px;border-radius:999px;font:600 16px/1.2 inherit;font-family:inherit;cursor:pointer;text-decoration:none}'
+    + '#l1Box .p1{background:#f5f5f7;color:#000;border:0}#l1Box .s1{background:none;color:#f5f5f7;border:1px solid #55555c}#l1Box .n1{font-size:13px;line-height:1.45;color:#a1a1a6;margin:10px 0 0}#l1Box .n1 a{color:#2dd4bf}'
+    + '#l1Box .c1{display:flex;gap:14px;align-items:center;margin-top:18px;padding-top:18px;border-top:1px solid #2a2a2e}#l1Box .c1 video{width:44%;max-width:300px;flex:none;border-radius:12px;background:#000;display:block}#l1Box .c1 b{display:block;font-size:16px;margin:2px 0 4px}'
+    + '@media(max-width:560px){#l1Box{padding:0}#l1Box .lb1{border-radius:0;border:0;min-height:100%;margin:0;padding-top:env(safe-area-inset-top)}#l1Box .c1{display:block}#l1Box .c1 video{width:100%;max-width:none;margin-bottom:12px}}';
+  function closeL1() { var b = document.getElementById('l1Box'); if (b) { b.remove(); document.documentElement.style.overflow = ''; } }
+  function pjs() { if (window.playerjs) return Promise.resolve(); return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  // auto — открыли нажатием (браузер разрешает сразу играть со звуком); по прямой ссылке видео ждёт нажатия ▶
+  function lesson(auto) {
+    if (!document.getElementById('l1Css')) { var st = document.createElement('style'); st.id = 'l1Css'; st.textContent = css1; document.head.appendChild(st); }
+    close(); closeL1();
+    var l = lang(), w = W[l], en = l === 'en', back = document.activeElement;
+    var b = document.createElement('div'); b.id = 'l1Box';
+    b.innerHTML = '<div class="lb1" role="dialog" aria-modal="true" aria-label="' + w.title + '"><div class="hd1"><div><div class="k1">' + w.kick + '</div><h3>' + w.title + '</h3></div><button class="x1" type="button" aria-label="' + w.x + '" data-x1>×</button></div>'
+      + '<div class="v1"><iframe title="' + w.title + '" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://iframe.mediadelivery.net/embed/' + L1.lib + '/' + (en ? L1.en : L1.ru) + '?autoplay=' + (auto ? 'true' : 'false') + '&preload=true&responsive=true&playsinline=true&rememberPosition=false"></iframe></div>'
+      + '<div class="f1"><div class="r1"><a class="p1" href="/#plans" data-p1>' + w.plans + '</a><button class="s1" type="button" data-r1>' + w.reg + '</button></div><p class="n1">' + w.rs + '</p>'
+      + '<div class="c1"><video src="' + (en ? '/free/urok5-hero-en.mp4?v=1912' : '/free/urok5-geroy.mp4') + '" poster="' + (en ? '/free/urok5-hero-en.jpg?v=1912' : '/free/urok5-geroy.jpg') + '" controls playsinline preload="none"></video><div><span class="k1">' + w.next + '</span><b>' + w.nt + '</b><span class="n1">' + w.ns + '</span></div></div>'
+      + '<p class="n1">' + w.slow + ' <a href="https://wa.me/971589300286" target="_blank" rel="noopener">' + w.wa + '</a>.</p></div></div>';
+    document.body.appendChild(b); document.documentElement.style.overflow = 'hidden';
+    b.querySelector('[data-x1]').focus({ preventScroll: true });
+    function bye() { closeL1(); if (back && back.focus) try { back.focus({ preventScroll: true }); } catch (e) {} }
+    b.addEventListener('click', function (e) {
+      if (e.target === b || e.target.closest('[data-x1]')) return bye();
+      if (e.target.closest('[data-r1]')) { closeL1(); open(); return; }
+      if (e.target.closest('[data-p1]')) { var p = document.getElementById('plans'); closeL1(); if (p) { e.preventDefault(); p.scrollIntoView({ behavior: 'smooth' }); } }
+    });
+    b.addEventListener('keydown', function (e) { if (e.key === 'Escape') bye(); });
+    var clip = b.querySelector('.c1 video'), pl = null;
+    clip.addEventListener('play', function () { try { if (pl) pl.pause(); } catch (e) {} });
+    pjs().then(function () {
+      var f = b.querySelector('iframe'); if (!f || !f.isConnected || !window.playerjs) return;
+      pl = new window.playerjs.Player(f);
+      pl.on('ready', function () {
+        pl.on('play', function () { clip.pause(); if (window.AALPixel) window.AALPixel.lesson1(); });
+        pl.on('ended', function () { b.querySelector('.c1').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+      });
+    }).catch(function () {});
+  }
 
   function close() { var b = document.getElementById('freeBox'); if (b) b.remove(); }
   function open() {
@@ -133,10 +185,10 @@
     });
   }
 
-  window.AALFree = { open: open };
+  window.AALFree = { open: open, lesson: lesson };
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-free-lesson]'); if (!a) return;
-    e.preventDefault(); open();
+    e.preventDefault(); lesson(true);
   });
-  if (/[?&#]free-lesson\b/.test(location.search + location.hash)) document.addEventListener('DOMContentLoaded', open);
+  if (/[?&#]free-lesson\b/.test(location.search + location.hash)) document.addEventListener('DOMContentLoaded', function () { lesson(false); });
 })();

@@ -1073,7 +1073,7 @@ html,body{max-width:100%}
 <div id="app" class="hidden">
   <header class="top">
     <div class="top-in">
-      <a class="logo" href="#" onclick="go('home');return false">
+      <a class="logo" href="/studio/" onclick="go('home');return false">
         <svg viewBox="0 0 32 32" fill="none"><polygon points="16,2 30,28 2,28" stroke="rgba(200,220,230,.7)" stroke-width="1.2"/><line x1="8" y1="21" x2="24" y2="21" stroke="rgba(200,220,230,.5)"/></svg>
         <span class="logo-t dk">Aliev&nbsp;&nbsp;AI&nbsp;&nbsp;Lab</span><b class="logo-l lt">ALIEV AI</b><span class="logo-s">Studio</span>
       </a>
@@ -3454,12 +3454,12 @@ if (!(LOCAL && (new URLSearchParams(location.search).has('preview') || location.
 })();
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8a106f5738ae4de8b22f9b6c9cff95d6"}'></script><!-- End Cloudflare Web Analytics -->
-<script src="/domovoy/domovoy.js?v=15" defer></script>
+<script src="/domovoy/domovoy.js?v=16" defer></script>
 <script>/* 19.12 (автор): Домовой не на кнопке «С нуля» — первый экран главной студии на телефоне */
 (function(){ var de = document.documentElement, hv = document.getElementById('v-home');
   function upd(){ var onHome = hv && hv.offsetParent !== null && getComputedStyle(hv).display !== 'none'; de.classList.toggle('dmv-away', !!(onHome && innerWidth <= 720 && scrollY < Math.max(260, innerHeight * .55))); }
   addEventListener('scroll', upd, {passive:true}); addEventListener('resize', upd); addEventListener('hashchange', function(){ setTimeout(upd, 60); }); setInterval(upd, 1500); upd(); })();</script>
-<script src="/js/site-config.js?v=2"></script>
+<script src="/js/site-config.js?v=3"></script>
 <script src="/js/analytics.js?v=2"></script>
 </body>
 </html>
