@@ -5,16 +5,16 @@ jobs:
   chrome:
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    strategy: { fail-fast: false, matrix: { part: [frame-android] } }
+    strategy: { fail-fast: false, matrix: { part: [frame-android, pixel] } }
     steps:
       - uses: actions/checkout@v5
       - run: npm install --no-audit --no-fund --prefix .github/ads playwright@1.66.0
       - run: node .github/ads/t.mjs ${{ matrix.part }}
   iphone:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     timeout-minutes: 8
-    container: { image: 'mcr.microsoft.com/playwright:v1.66.0-noble', options: '--user 1001' }
     steps:
       - uses: actions/checkout@v5
       - run: npm install --no-audit --no-fund --prefix .github/ads playwright@1.66.0
+      - run: node .github/ads/node_modules/playwright/cli.js install webkit
       - run: node .github/ads/t.mjs frame-iphone
