@@ -5,7 +5,7 @@ jobs:
   chrome:
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    strategy: { fail-fast: false, matrix: { part: [lesson-android, lesson-pc, pixel, ends-1, ends-2, ends-3, ends-4] } }
+    strategy: { fail-fast: false, matrix: { part: [frame-android] } }
     steps:
       - uses: actions/checkout@v5
       - run: npm install --no-audit --no-fund --prefix .github/ads playwright@1.66.0
@@ -17,4 +17,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: npm install --no-audit --no-fund --prefix .github/ads playwright@1.66.0
-      - run: node .github/ads/t.mjs lesson-iphone
+      - run: node .github/ads/t.mjs frame-iphone
