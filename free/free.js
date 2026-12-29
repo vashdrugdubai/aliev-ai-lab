@@ -44,7 +44,7 @@
     + '#freeBox .bb[disabled]{opacity:.5}#freeBox .lnk{display:block;text-align:center;color:#a1a1a6;font-size:14px;margin-top:14px;text-decoration:none}'
     + '#freeBox .x{position:absolute;top:6px;right:6px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:none;border:0;color:#a1a1a6;font-size:26px;cursor:pointer}#freeBox .err{color:#ff6b6b;font-size:14px;min-height:18px;margin-top:10px;line-height:1.4}';
 
-  var L1 = { lib: '__LIB__', ru: '__RU__', en: '__EN__' };
+  var L1 = { lib: '834528', ru: '4b1e07af-16cb-4aba-8e5c-4cde4c53686b', en: 'e3cd54ad-4816-4f47-acb9-65d027a0d7a0' };
   var W = {
     ru: { kick: 'Бесплатно · урок 1 из 14', title: 'Как устроен курс', next: 'Дальше в курсе', nt: 'Ваш герой оживает в студии', ns: 'Отрывок из урока 5: загружаете картинку героя, и через пару минут он двигается.', plans: 'Выбрать тариф', reg: 'Открыть бесплатный кабинет', rs: 'По желанию: урок 1 сохранится в вашем кабинете. Без оплаты.', slow: 'Видео не загружается? Обновите страницу или', wa: 'напишите нам в WhatsApp', x: 'Закрыть' },
     ky: { kick: 'Акысыз · 14 сабактын 1-си', title: 'Курс кандай түзүлгөн', next: 'Курста андан ары', nt: 'Каарманыңыз студияда жанданат', ns: '5-сабактан үзүндү: каармандын сүрөтүн жүктөйсүз, бир нече мүнөттөн кийин ал кыймылдайт.', plans: 'Тариф тандоо', reg: 'Акысыз кабинет ачуу', rs: 'Каалооңузча: 1-сабак кабинетиңизде сакталат. Төлөмсүз. Видео орус тилинде.', slow: 'Видео жүктөлбөй жатабы? Баракты жаңыртыңыз же', wa: 'WhatsApp’ка жазыңыз', x: 'Жабуу' },
