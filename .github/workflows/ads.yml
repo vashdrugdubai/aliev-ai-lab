@@ -1,0 +1,23 @@
+name: Проверка перед рекламой
+on: { push: { branches: ['claude/project-thread-yf6qfc'], paths: ['.github/ads/**', '.github/workflows/ads.yml'] } }
+permissions: { contents: read }
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container: { image: 'mcr.microsoft.com/playwright:v1.66.0-noble', options: '--user 1001' }
+    strategy: { fail-fast: false, matrix: { part: [lesson-iphone, lesson-android, lesson-pc, pixel, perf, ends-1, ends-2, ends-3, ends-4] } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm install --no-audit --no-fund --prefix .github/ads playwright@1.66.0
+      - run: node .github/ads/t.mjs ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'shots-${{ matrix.part }}', path: shots, retention-days: 3, if-no-files-found: ignore }
+  silence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+      - run: python3 .github/ads/silence.py
