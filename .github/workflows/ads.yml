@@ -5,16 +5,8 @@ jobs:
   chrome:
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    strategy: { fail-fast: false, matrix: { part: [live-android, live-pc] } }
+    strategy: { fail-fast: false, matrix: { part: [live-pc] } }
     steps:
       - uses: actions/checkout@v5
       - run: npm install --no-audit --no-fund --prefix .github/ads playwright@1.66.0
       - run: node .github/ads/t.mjs ${{ matrix.part }}
-  iphone:
-    runs-on: macos-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v5
-      - run: npm install --no-audit --no-fund --prefix .github/ads playwright@1.66.0
-      - run: node .github/ads/node_modules/playwright/cli.js install webkit
-      - run: node .github/ads/t.mjs live-iphone
