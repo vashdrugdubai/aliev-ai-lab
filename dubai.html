@@ -1116,7 +1116,8 @@ window.saveStudent = async function() {
       logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модули: ${modsText(unlockedModules)}, ${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'}`);
       closeModal('modalStudent'); toast('✓ Ученик сохранён');
       // 18.12: смена тарифа вручную → кредиты студии по тарифу (сервер начисляет ОДИН раз на тариф; при заявке начислит «Подтвердить оплату»)
-      if (!S.pendingOrder && plan !== prevPlan && COURSE_CREDITS[plan]) {
+      // 30.12 (автор): «бесплатно (друг)» — без кредитов; payType — то, что выбрано в этом же окне. Вручную: кнопка «Кредиты по тарифу» в карточке
+      if (!S.pendingOrder && payType === 'paid' && plan !== prevPlan && COURSE_CREDITS[plan]) {
         const uid = S.editStudentId, email = $('sLogin').value;
         try {
           const j = await studioApi('/admin/plan-credits', { uid, plan });
