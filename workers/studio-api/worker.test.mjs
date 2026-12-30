@@ -1401,6 +1401,19 @@ await t('20.12 вход DDF закрыт до согласия HR: новый с
   eq(store['students/do'].data.status, 'active', 'данные не тронуты');
   const r3 = await W.fetch(req('/ddf/link', { email: 'new@ddf.ae', ts: 'err:x' }, null), env); eq(r3.status, 403); eq((await r3.json()).error, 'closed');
 });
+await t('30.12 личное приглашение DDF: при закрытом входе проходит только приглашённый адрес', async () => {
+  reset({ DDF_OPEN: '0', RESEND_API_KEY: 're', DDF_INVITE: 'cd7294ab1fdc86ee4a43c372dea5cf1bffc5c9c266e860560642fc9646d66aad' });
+  TOKENS.ddfInv = { localId: 'di', email: 'Invited@ddf.ae', emailVerified: true };
+  TOKENS.ddfInvPw = { localId: 'dj', email: 'invited@ddf.ae', emailVerified: false };
+  TOKENS.ddfNot = { localId: 'dk', email: 'other@ddf.ae', emailVerified: true };
+  eq((await W.fetch(req('/ddf/link', { email: 'invited@ddf.ae', ts: 'err:x' }, null), env)).status, 200, 'ссылка уходит');
+  eq((await W.fetch(req('/ddf/link', { email: 'other@ddf.ae', ts: 'err:x' }, null), env)).status, 403, 'другим — нет');
+  eq((await W.fetch(req('/ddf/register', { name: 'In Vited' }, 'ddfInvPw'), env)).status, 403, 'почта не подтверждена');
+  eq((await W.fetch(req('/ddf/register', { name: 'Ot Her' }, 'ddfNot'), env)).status, 403, 'другим — нет');
+  eq((await W.fetch(req('/ddf/register', { name: 'In Vited' }, 'ddfInv'), env)).status, 200);
+  eq([store['students/di'].data.plan, store['students/di'].data.unlockedModules, store['students/dk']], ['ddf', 3, undefined]);
+});
+
 await t('18.12/19.12 DDF Staff: только подтверждённая почта @ddf.ae или @dubaidutyfree.com → тариф ddf, все модули, без кредитов (19.12), TG со счётчиком; без города/IP/GPS', async () => {
   reset();
   TOKENS.ddf1 = { localId: 'd1', email: 'Anna.Smith@dubaidutyfree.com', emailVerified: true };
