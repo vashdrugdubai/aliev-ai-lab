@@ -111,6 +111,8 @@ input.bad{border-color:var(--bad)}
         <!-- 20.12 (автор): вход DDF закрыт до согласия HR — показываем «Coming soon», форма спрятана (элементы оставлены для скрипта). Открыть: убрать #ddfSoon и hidden у #ddfFormWrap, DDF_OPEN на сервере. -->
         <div id="ddfSoon" class="sent"><div class="ic">🛍</div><h2>Coming soon</h2><p style="color:var(--dim);font-size:15px">Free access for Dubai Duty Free staff opens soon.</p></div>
         <div id="ddfFormWrap" hidden>
+        <script>/* 30.12 (автор): личное приглашение /ddf?invite=1 — показываем форму; кого пускать, решает сервер (DDF_INVITED) */
+        if(/[?&](invite=1|oobCode=)/.test(location.search)){document.getElementById('ddfSoon').hidden=true;document.getElementById('ddfFormWrap').hidden=false}</script>
         <h2>Get free access</h2>
         <div class="sub">Sign in with your work email. No password: we email you a secure login link.</div>
         <div id="dNameWrap"><label for="dName">Full name <small style="color:var(--dim);font-weight:400">(first time only)</small></label>
@@ -184,6 +186,7 @@ const MSG = {
   busy: 'Email service busy, try again later.', manyReg: 'Too many attempts. Please wait a few minutes and try again.', off: 'Email sign-in is not switched on yet. Please message us on WhatsApp.',
   expired: 'This link has expired or was already used. Enter your email to get a new one.', wrong: 'This email does not match the link. Use the same work email.',
   student: 'This email already has course access. Please sign in at alievai.com/kabinet.', disabled: 'Access for this email is switched off. Please message us on WhatsApp.',
+  closed: 'Access for Dubai Duty Free staff is not open yet. If you were invited, use the exact email address from your invitation.',
   quota: 'Sign-in emails are temporarily unavailable. Please try again in an hour or message us on WhatsApp.',
   bot: 'Could not confirm you are not a robot. Refresh the page and try again.', server: 'Something went wrong. Please try again in a minute.'
 };
@@ -223,7 +226,7 @@ async function sendLink(name, mail, errEl, btn, label) {
       if (r.status === 403 && j.error === 'bot') [r, j] = await ask(true);   // токен не принят — ещё раз со свежим (тут ждём капчу дольше)
     } catch (e) { errEl.textContent = MSG.net; busy(btn, false, label); return; }
     if (r.status !== 200) {
-      errEl.textContent = j.error === 'not_ddf' ? MSG.domain + ' (' + mail + ')' : j.error === 'too_many' ? (j.wait > 10 ? MSG.many.replace('10 minutes', 'until tomorrow') : MSG.many) : j.error === 'bot' ? MSG.bot : r.status >= 500 ? MSG.busy : MSG.server;
+      errEl.textContent = j.error === 'not_ddf' ? MSG.domain + ' (' + mail + ')' : j.error === 'too_many' ? (j.wait > 10 ? MSG.many.replace('10 minutes', 'until tomorrow') : MSG.many) : j.error === 'bot' ? MSG.bot : j.error === 'closed' ? MSG.closed : r.status >= 500 ? MSG.busy : MSG.server;
       busy(btn, false, label); return;
     }
     ls.set('ddfEmail', mail); ls.set('ddfName', name); lastSent = Date.now();
@@ -308,7 +311,7 @@ async function register(user, name) {
     window._loginInProgress = false;
     await signOut(auth).catch(() => {});
     show('stForm');
-    $('dErr').textContent = j.error === 'not_ddf' ? MSG.domain : j.error === 'student' ? MSG.student : j.error === 'disabled' ? MSG.disabled : j.error === 'too_many' ? MSG.manyReg : j.error === 'bot' ? MSG.bot : MSG.server;
+    $('dErr').textContent = j.error === 'not_ddf' ? MSG.domain : j.error === 'student' ? MSG.student : j.error === 'disabled' ? MSG.disabled : j.error === 'too_many' ? MSG.manyReg : j.error === 'bot' ? MSG.bot : j.error === 'closed' ? MSG.closed : MSG.server;
   } catch (e) {
     window._loginInProgress = false; show('stForm'); $('dErr').textContent = MSG.net;
   }
