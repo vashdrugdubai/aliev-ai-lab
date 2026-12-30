@@ -207,6 +207,16 @@ tr:hover td{background:rgba(78,205,196,0.03)}
   .mob-add{display:block;background:var(--cyan);color:#05121a;border:none;border-radius:8px;padding:.5rem .85rem;font-size:14px;font-weight:600;margin-right:.5rem;white-space:nowrap}
 }
 .page-sub{margin-bottom:1.2rem}
+.use-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin-bottom:1rem}
+.use-sum div{background:rgba(78,205,196,.05);border:1px solid var(--border);border-radius:10px;padding:.6rem .75rem;font-size:11px;color:var(--muted)}
+.use-sum b{display:block;font-size:17px;font-weight:500;color:#fff;margin-bottom:2px}
+.use-h{font-size:12px;color:#fff;margin:1.1rem 0 .4rem}
+.use-row{display:flex;justify-content:space-between;gap:.8rem;padding:.5rem 0;border-bottom:1px solid rgba(78,205,196,.08);font-size:13px}
+.use-row small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;line-height:1.4;overflow-wrap:anywhere}
+.use-row > :last-child{text-align:right;white-space:nowrap}
+@media(max-width:1024px){#page-usage .table-wrap td:last-child{justify-content:space-between}#page-usage .table-wrap td:last-child::before{content:attr(data-label)}#page-usage .table-wrap td:first-child::before{content:none}
+  #page-usage .table-wrap td.use-mods{display:block;text-align:left}#page-usage td.use-mods::before{display:block;margin-bottom:.25rem}}
+.use-mods{font-size:12px;line-height:1.55;color:var(--muted)}.use-mods b{color:var(--text);font-weight:500}
 button:disabled{opacity:.35;cursor:default}
   .en-box { border: 1px solid rgba(78,205,196,.25); border-radius: 10px; padding: .7rem .8rem .6rem; margin-bottom: 1rem; background: rgba(78,205,196,.04); }
   .en-prog { display: flex; align-items: center; gap: .6rem; font-size: 12px; color: var(--muted); margin-top: .2rem; }
@@ -241,6 +251,7 @@ button:disabled{opacity:.35;cursor:default}
       <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard"><span class="icon">📊</span> Статистика</div>
       <div class="nav-item" onclick="showPage('orders')" data-page="orders"><span class="icon">💰</span> Заявки <span id="ordersBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('students')" data-page="students"><span class="icon">👥</span> Ученики</div>
+      <div class="nav-item" onclick="showPage('usage')" data-page="usage"><span class="icon">🪙</span> Кредиты</div>
       <div class="nav-item" onclick="showPage('lessons')" data-page="lessons"><span class="icon">🎬</span> Уроки</div>
       <div class="nav-item" onclick="showPage('homework')" data-page="homework"><span class="icon">📝</span> Домашки <span id="hwBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
       <div class="nav-item" onclick="showPage('reviews')" data-page="reviews"><span class="icon">💬</span> Отзывы <span id="rvBadge" class="badge badge-red" style="display:none;margin-left:4px"></span></div>
@@ -294,6 +305,35 @@ button:disabled{opacity:.35;cursor:default}
         <table>
           <thead><tr><th>Имя</th><th>Логин</th><th>Тариф</th><th>Модули</th><th>Последний вход</th><th>Просмотрено</th><th>Статус</th><th></th></tr></thead>
           <tbody id="studentsTable"><tr class="loading-row"><td colspan="8"><span class="loader"></span></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 30.12 КРЕДИТЫ: балансы, расходы и модели по людям (сервер GET /admin/usage, только чтение) -->
+    <div id="page-usage" class="page">
+      <div class="page-title">Кредиты студии</div>
+      <div class="page-sub">У кого сколько осталось, сколько потрачено и на какие модели. «Возвраты» — неудачные ролики: кредиты за них вернулись сами. Нажмите на человека, чтобы увидеть каждый ролик.</div>
+      <div class="table-header">
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <input class="search-box" type="text" id="useSearch" placeholder="Поиск по имени или логину..." oninput="renderUsage()">
+          <select class="search-box" id="useType" onchange="renderUsage()"><option value="student">Ученики курса</option><option value="client">Остальные клиенты студии</option><option value="all">Все вместе</option></select>
+          <select class="search-box" id="useSort" onchange="renderUsage()"><option value="spent">Сначала больше потратили</option><option value="balance">Сначала больше остаток</option><option value="refunded">Сначала больше возвратов</option><option value="last">Сначала последние ролики</option></select>
+        </div>
+        <button class="btn btn-cyan" id="useReload" onclick="loadUsage()">Обновить</button>
+      </div>
+      <div class="stats-grid" id="useStats"></div>
+      <div id="useNote" class="page-sub"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Кто</th><th>Остаток</th><th>Начислено</th><th>Потрачено</th><th>Возвраты</th><th>На какие модели</th><th>Себестоимость</th></tr></thead>
+          <tbody id="useTable"><tr class="loading-row"><td colspan="7"><span class="loader"></span></td></tr></tbody>
+        </table>
+      </div>
+      <div class="page-title" style="font-size:.85rem;margin:1.6rem 0 1rem">По моделям</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Модель</th><th>Готово</th><th>Не вышло</th><th>Потрачено</th><th>Возвращено</th><th>Себестоимость</th></tr></thead>
+          <tbody id="useModels"></tbody>
         </table>
       </div>
     </div>
@@ -479,6 +519,15 @@ button:disabled{opacity:.35;cursor:default}
       <button class="btn btn-wa" id="doneWa" onclick="sendWa(S.doneId, 'donePhone')">📲 Отправить в WhatsApp</button>
       <button class="btn btn-wa" id="doneWaEn" onclick="sendWa(S.doneId, 'donePhone', true)">📲 WhatsApp на английском</button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL: КРЕДИТЫ ОДНОГО ЧЕЛОВЕКА -->
+<div class="modal-overlay" id="modalUsage" style="z-index:1100">
+  <div class="modal" style="max-width:640px">
+    <button class="modal-close" onclick="closeModal('modalUsage')" aria-label="Закрыть">✕</button>
+    <h3 id="useName">—</h3>
+    <div id="useBody"></div>
   </div>
 </div>
 
@@ -743,6 +792,7 @@ window.showPage = function(name) {
   if (nav.scrollIntoView && window.innerWidth <= 1024) nav.scrollIntoView({ block: 'nearest', inline: 'center' });
   window.scrollTo(0, 0);
   if (name === 'activity') loadActivity();
+  if (name === 'usage') loadUsage();
   if (name === 'orders') { ordTab(S.ordTab || 'course'); pollTopupsBadge(); }
   if (name === 'plans') { loadClub(); loadPayCountries(); }
   if (name === 'homework') loadHomework();
@@ -1250,6 +1300,7 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Добавлен</div><div class="dv">${fmtDate(u.createdAt)}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Студия</div><div class="dv" style="flex:1">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:12px;color:var(--muted)">Открыта всем ученикам · кредиты: <b id="studioCredits" style="color:var(--text)">…</b></span>
+        <button class="btn btn-sm btn-cyan" onclick="openUsage('${esc(u.id)}')">Куда ушли кредиты</button>
         <button class="btn btn-sm btn-cyan" onclick="openCredits('${esc(u.id)}')">Начислить кредиты</button>${COURSE_CREDITS[u.plan] ? ` <button class="btn btn-sm" id="planCrBtn" disabled onclick="planCredits('${esc(u.id)}')" title="Один раз на тариф">Кредиты по тарифу: проверяю…</button>` : ''}</div>
       <div id="studioMsg" style="font-size:11px;color:var(--muted);margin-top:4px"></div></div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">Просмотрено ${viewedText(u)}</div><div class="dv" style="flex:1">${lessonsHtml}</div></div>`;
@@ -1642,6 +1693,58 @@ async function loadStudioCredits(uid) {
   try { const j = await studioApi('/admin/credits?uid=' + encodeURIComponent(uid)); if (S.detailId === uid) $('studioCredits').textContent = j.credits ?? 0; }
   catch (e) { if (S.detailId === uid) { $('studioCredits').textContent = '—'; $('studioMsg').textContent = 'Сервер студии не ответил: ' + e.message; } }
 }
+// ── 30.12 «Кредиты»: балансы, расходы, возвраты, модели ──
+const usd = (n) => '$' + (Number(n) || 0).toFixed(2);
+const useSom = (n) => money(Math.round((Number(n) || 0) * (S.useRate || 87.5))) + ' сом';
+const useWho = (x) => x.type === 'admin' ? 'Вы (админ)' : (x.name || x.email || 'Без имени');
+const useMods = (x) => x.models.map(m => `<div><b>${esc(m.name)}</b> · ${x.type === 'admin' ? usd(m.usd) : money(m.spent) + ' кр.'} · ${m.ok} шт.${m.failed ? ` · не вышло ${m.failed}` : ''}${m.active ? ` · в работе ${m.active}` : ''}</div>`).join('');
+async function loadUsage() {
+  busy('useReload', true, 'Загружаю…');
+  try { const j = await studioApi('/admin/usage'); S.usage = j.list; S.useRate = j.rate; S.useCut = j.cut; renderUsage(); }
+  catch (e) { $('useTable').innerHTML = `<tr><td colspan="7" class="empty">Не загрузилось: ${esc(e.message)}. Нажмите «Обновить».</td></tr>`; }
+  busy('useReload', false, 'Обновить');
+}
+window.loadUsage = loadUsage;
+window.renderUsage = function() {
+  if (!S.usage) return;
+  const q = $('useSearch').value.toLowerCase().trim(), t = $('useType').value, k = $('useSort').value;
+  const all = S.usage.filter(x => x.type === t || (t === 'all' && x.type !== 'admin')), mine = S.usage.find(x => x.type === 'admin');
+  const list = all.filter(x => !q || (x.name + ' ' + x.email).toLowerCase().includes(q))
+    .sort((a, b) => k === 'last' ? String(b.last || '').localeCompare(String(a.last || '')) : (b[k] - a[k]) || (b.balance - a.balance));
+  const sum = (f) => all.reduce((a, x) => a + Number(x[f] || 0), 0);
+  $('useStats').innerHTML = [[money(sum('balance')), 'Осталось у всех, кр.'], [money(sum('spent')), 'Потрачено, кр.'], [money(sum('refunded')), `Возвращено, кр. (${sum('failed')} шт.)`],
+    [money(sum('paidSom')), 'Купили кредитов, сом'], [usd(sum('usd')), 'Себестоимость, ≈ ' + useSom(sum('usd'))]].map(([v, l]) => `<div class="stat-card"><div class="val" style="font-size:1.45rem">${v}</div><div class="lbl">${l}</div></div>`).join('');
+  $('useNote').innerHTML = (mine && mine.usd ? `Ваши ролики под админом кредиты не списывают, но сервисам за них заплачено ${usd(mine.usd)} ≈ ${useSom(mine.usd)}. <a href="#" style="color:var(--cyan)" onclick="openUsage('${esc(mine.uid)}');return false">Подробно</a>` : '')
+    + (S.useCut ? '<div style="color:var(--yellow)">Роликов очень много, показаны не все. Напишите Claude, чтобы расширить сводку.</div>' : '');
+  $('useTable').innerHTML = list.length ? list.map(x => `<tr class="row-open" onclick="openUsage('${esc(x.uid)}')">
+    <td><div><span style="color:var(--cyan)">${esc(useWho(x))}</span><div style="font-size:11.5px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere">${x.name ? esc(x.email) : ''}</div></div>${x.plan ? planBadge(x.plan) : ''}</td>
+    <td data-label="Остаток"><b style="color:#fff">${money(x.balance)} кр.</b></td>
+    <td data-label="Начислено">${money(x.gifted + x.bought - x.removed)} кр.</td>
+    <td data-label="Потрачено">${money(x.spent)} кр.${x.hold ? `<span style="color:var(--muted);font-size:12px"> + ${money(x.hold)} в работе</span>` : ''}</td>
+    <td data-label="Возвраты">${x.failed ? `${money(x.refunded)} кр. · ${x.failed} шт.` : '—'}</td>
+    <td data-label="Модели" class="use-mods">${x.models.length ? `<div>${useMods(x)}</div>` : 'ещё ничего не делал(а)'}</td>
+    <td data-label="Себестоимость">${x.usd ? `${usd(x.usd)}` : '—'}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">Никого не найдено</td></tr>';
+  const M = {}; all.forEach(x => x.models.forEach(m => { const o = (M[m.key] ||= { name: m.name, ok: 0, failed: 0, spent: 0, refunded: 0, usd: 0 }); ['ok', 'failed', 'spent', 'refunded', 'usd'].forEach(f => { o[f] += m[f]; }); }));
+  const ms = Object.values(M).sort((a, b) => b.spent - a.spent);
+  $('useModels').innerHTML = ms.length ? ms.map(m => `<tr><td>${esc(m.name)}</td><td data-label="Готово">${m.ok}</td><td data-label="Не вышло">${m.failed || '—'}</td><td data-label="Потрачено">${money(m.spent)} кр.</td><td data-label="Возвращено">${m.refunded ? money(m.refunded) + ' кр.' : '—'}</td><td data-label="Себестоимость">${usd(m.usd)}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">Роликов пока нет</td></tr>';
+};
+const CV_MODE = { pdf: 'PDF', parse: 'разбор', improve: 'улучшение', letter: 'письмо', tailor: 'под вакансию' };
+window.openUsage = async function(uid) {
+  const x = (S.usage || []).find(v => v.uid === uid), st = S.students.find(v => v.id === uid);
+  S.useUid = uid; $('useName').textContent = x ? useWho(x) : (st?.name || st?.email || '—');
+  $('useBody').innerHTML = '<div class="empty"><span class="loader"></span></div>'; openModal('modalUsage');
+  let d; try { d = await studioApi('/admin/usage?uid=' + encodeURIComponent(uid)); }
+  catch (e) { if (S.useUid === uid) $('useBody').innerHTML = `<div class="empty">Не загрузилось: ${esc(e.message)}</div>`; return; }
+  if (S.useUid !== uid) return;
+  S.useRate = d.rate; const s = d.sum, adm = x?.type === 'admin', tile = (v, l) => `<div><b>${v}</b>${l}</div>`;
+  const when = (t) => fmtDate(t);
+  $('useBody').innerHTML = `<div class="use-sum">${tile(money(s.balance) + ' кр.', 'Остаток')}${tile(money(s.gifted + s.bought - s.removed) + ' кр.', 'Начислено всего')}${tile(money(s.spent) + ' кр.', 'Потрачено')}${tile(money(s.refunded) + ' кр.', 'Вернулось, роликов: ' + s.failed)}${s.hold ? tile(money(s.hold) + ' кр.', 'В работе сейчас') : ''}${tile(money(s.paidSom) + ' сом', 'Купил(а) кредитов')}${tile(usd(s.usd), 'Себестоимость ≈ ' + useSom(s.usd))}</div>`
+    + (s.diff ? `<div style="font-size:12px;color:var(--yellow);margin-bottom:.6rem">Баланс отличается от журнала на ${money(s.diff)} кр.: часть движений была до появления журнала или сделана вручную в базе.</div>` : '')
+    + `<div class="use-h">На какие модели</div>` + (s.models.length ? s.models.map(m => `<div class="use-row"><div>${esc(m.name)}<small>готово ${m.ok}${m.sec ? ` (${m.sec} сек)` : ''}${m.failed ? ` · не вышло ${m.failed}` : ''}${m.active ? ` · в работе ${m.active}` : ''}</small></div><div>${adm ? usd(m.usd) : money(m.spent) + ' кр.'}<small>${adm ? '' : usd(m.usd)}${m.refunded ? ` · вернулось ${money(m.refunded)}` : ''}</small></div></div>`).join('') : '<div style="font-size:12px;color:var(--muted)">Ещё ничего не делал(а)</div>')
+    + `<div class="use-h">Начисления</div>` + (d.grants.length ? d.grants.map(g => `<div class="use-row"><div>${g.kind === 'topup' ? `Покупка за ${money(g.som)} сом` : g.credits < 0 ? 'Списано вручную' : 'Начислено'}<small>${when(g.at)}${g.note ? ' · ' + esc(g.note) : ''}</small></div><div style="color:${g.credits < 0 ? 'var(--red)' : 'var(--green)'}">${g.credits < 0 ? '−' : '+'}${money(Math.abs(g.credits))} кр.</div></div>`).join('') : '<div style="font-size:12px;color:var(--muted)">Не было</div>')
+    + (d.jobs.length ? `<div class="use-h">Каждый ролик${d.jobs.length === 500 ? ' (последние 500)' : ''}</div>` + d.jobs.map(j => `<div class="use-row"><div>${esc(j.model)}${j.res ? ' ' + esc(j.res) : ''}${j.sec ? `, ${j.sec} сек` : ''}${j.chars ? `, ${j.chars} симв.` : ''}${j.mode ? ', ' + esc(CV_MODE[j.mode] || j.mode) : ''}<small>${when(j.at)}${j.title || j.tpl ? ' · ' + esc(j.title || j.tpl) : ''}${j.part ? ' · часть ' + esc(j.part) : ''}</small>${j.status === 'failed' ? `<small style="color:var(--yellow)">Не вышло${j.error ? ': ' + esc(j.error) : ''}</small>` : ''}</div>
+      <div>${j.free ? 'без списания' : j.status === 'failed' ? `${j.refunded === j.credits ? 'вернулось' : 'вернулось из ' + money(j.credits)} ${money(j.refunded)} кр.` : '−' + money(j.credits) + ' кр.'}<small>${j.status === 'active' ? 'в работе' : j.usd ? usd(j.usd) : ''}</small></div></div>`).join('') : '');
+};
 window.toggleStudioBeta = async function(uid, chk) {
   const on = chk.checked; chk.disabled = true; $('studioMsg').textContent = 'Сохраняю…';
   try {
