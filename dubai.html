@@ -477,7 +477,7 @@ button:disabled{opacity:.35;cursor:default}
     <div class="modal-actions" style="flex-wrap:wrap">
       <button class="btn" id="doneCopy" onclick="copyWaText(S.doneId, this, 'donePhone')">📋 Скопировать текст</button>
       <button class="btn btn-wa" id="doneWa" onclick="sendWa(S.doneId, 'donePhone')">📲 Отправить в WhatsApp</button>
-      <button class="btn btn-wa" id="doneWaEn" onclick="sendWa(S.doneId, 'donePhone', true)">📲 На английском</button>
+      <button class="btn btn-wa" id="doneWaEn" onclick="sendWa(S.doneId, 'donePhone', true)">📲 WhatsApp на английском</button>
     </div>
   </div>
 </div>
@@ -1182,6 +1182,12 @@ window.copyText = async function(text, btn) {
   try { await navigator.clipboard.writeText(text); if (btn) { btn.textContent = 'Скопировано ✓'; setTimeout(() => btn.textContent = 'Скопировать', 1500); } } catch(e) { prompt('Скопируйте:', text); }
 };
 
+// 30.12: после действия карточка обновляется на месте — не закрывается и не всплывает снова; закрыли её за это время — не открываем
+async function refreshDetail(id) {
+  await loadStudents();
+  if (S.detailId === id && $('modalStudentDetail').classList.contains('open')) openStudentDetail(id);
+}
+
 window.openStudentDetail = function(id) {
   const u = S.students.find(s => s.id === id); if (!u) return;
   S.detailId = id;
@@ -1197,7 +1203,7 @@ window.openStudentDetail = function(id) {
     ? `<span style="color:var(--muted)">ученик сменил пароль сам ${fmtDate(S.creds[id].selfChangedAt)} — новый знает только он. Сбросить: «Сменить пароль»</span>`
     : pw
     ? `<span style="font-family:ui-monospace,Menlo,monospace;user-select:all">${esc(pw)}</span> <button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(pw))}, this)">Скопировать</button>`
-    : '<span style="color:var(--muted)">не задан в админке — нажмите «Сменить пароль»</span>';
+    : '<span style="color:var(--muted)">не задан в админке — новый создастся сам при отправке в WhatsApp</span>';
   // Один активный вход (14.12): последний вход и устройства пишет сервер студии
   const place = (x) => [[x?.city, x?.country].filter(Boolean).join(', '), x?.isp].filter(Boolean).map(esc).join(' · ');
   const ll = u.lastLogin;
@@ -1223,7 +1229,7 @@ window.openStudentDetail = function(id) {
     <div class="detail-row"><div class="dk">Логин</div><div class="dv"><span style="user-select:all">${esc(u.email) || '—'}</span> ${u.email ? `<button class="btn btn-sm" onclick="copyText(${esc(JSON.stringify(u.email))}, this)">Скопировать</button>` : ''}</div></div>
     <div class="detail-row"><div class="dk">Пароль</div><div class="dv">${pwHtml}</div></div>
     <div class="detail-row" style="align-items:flex-start"><div class="dk">WhatsApp</div><div class="dv" style="flex:1">${normPhone(u.phone) ? `<span style="user-select:all">+${esc(normPhone(u.phone))}</span>` : '<span style="color:var(--muted)">номера нет</span>'}
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-wa" ${normPhone(u.phone) ? '' : 'disabled title="Добавьте номер"'} onclick="sendWa('${esc(u.id)}')">📲 Отправить в WhatsApp</button><button class="btn btn-sm btn-wa" ${normPhone(u.phone) ? '' : 'disabled title="Добавьте номер"'} onclick="sendWa('${esc(u.id)}', '', true)">📲 На английском</button><button class="btn btn-sm" onclick="copyWaText('${esc(u.id)}', this)">📋 Скопировать текст</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-wa" ${normPhone(u.phone) ? '' : 'disabled title="Добавьте номер"'} onclick="sendWa('${esc(u.id)}')">📲 Отправить в WhatsApp</button><button class="btn btn-sm btn-wa" ${normPhone(u.phone) ? '' : 'disabled title="Добавьте номер"'} onclick="sendWa('${esc(u.id)}', '', true)">📲 WhatsApp на английском</button><button class="btn btn-sm" onclick="copyWaText('${esc(u.id)}', this)">📋 Скопировать текст</button></div>
       ${normPhone(u.phone) ? '' : '<div style="font-size:11px;color:var(--muted);margin-top:4px">Добавьте номер: «Редактировать» → «WhatsApp ученика».</div>'}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
     <div class="detail-row"><div class="dk">Оплата</div><div class="dv">${payBadge(u)}${u.paidAmount ? ` <span style="font-size:12px;color:var(--muted)">· ${money(u.paidAmount)} сом${u.paidAt ? ', ' + fmtDate(u.paidAt) : ''} · ${u.payLocal ? esc(payLocalText(u.payLocal) + ', ' + payHow(u.payLocal)) : 'MBank'}</span>` : ''}</div></div>
@@ -1524,12 +1530,12 @@ window.phoneHint = function(inputId, hintId) {
   h.style.color = n ? 'var(--green)' : 'var(--red)'; h.textContent = n ? 'Номер для WhatsApp: +' + n : 'Не похоже на номер. Пример: +996 555 123 456';
 };
 function waText(u) {
-  const c = S.creds[u.id] || {}, pw = c.password ? c.password : (c.selfChangedAt ? 'вы сменили его сами при первом входе' : '— (спросите у меня)');
+  const c = S.creds[u.id] || {}, pw = c.password ? c.password : (c.selfChangedAt ? 'вы сменили его сами при первом входе' : (u.plan === 'ddf' ? 'не нужен, вход по ссылке на рабочую почту' : '— (создастся при отправке)'));
   return `Здравствуйте, ${u.name || ''}! Добро пожаловать в ALIEV AI LAB 🎬\nТариф: ${planName(u.plan)}\nВход: https://alievai.com\nЛогин: ${shortLogin(u.email)}\nПароль: ${pw}\nПосле входа подпишите правила в кабинете и начинайте с Урока 1. Вопросы — пишите сюда.` + payText(u);
 }
 // 28.12: то же сообщение для покупателя английского курса (ссылка сразу открывает кабинет на английском)
 function waTextEn(u) {
-  const c = S.creds[u.id] || {}, pw = c.password ? c.password : (c.selfChangedAt ? 'the one you set at your first sign-in' : '— (please ask me)');
+  const c = S.creds[u.id] || {}, pw = c.password ? c.password : (c.selfChangedAt ? 'the one you set at your first sign-in' : (u.plan === 'ddf' ? 'not needed, sign in with the link sent to your work email' : '— (created when you send)'));
   const nm = { basic: 'Start', mentor: 'Full course with reviews', group: 'With a mentor' }[u.plan];
   return `Hello${u.name ? ', ' + u.name : ''}! Welcome to ALIEV AI LAB 🎬${nm ? `\nPlan: ${nm}` : ''}\nSign in: https://alievai.com/kabinet?lang=en\nLogin: ${shortLogin(u.email)}\nPassword: ${pw}\nAfter signing in, please sign the course rules in your account and start with Lesson 1. If you have any questions, just write here.`;
 }
@@ -1555,6 +1561,8 @@ window.sendWa = async function(uid, inputId, en) {
   const w = window.open('', '_blank');   // окно сразу по клику — иначе Safari его заблокирует
   const n = await phoneFor(uid, inputId);
   if (!n) { if (w) w.close(); alert('Добавьте номер WhatsApp ученика'); return; }
+  try { await ensurePassword(u); }
+  catch (e) { if (w) w.close(); alert('Пароль не создан, сообщение не открыто: ' + e.message); return; }
   const url = 'https://wa.me/' + n + '?text=' + encodeURIComponent(en ? waTextEn(u) : waText(u));
   if (w) w.location.href = url; else location.href = url;
   logActivity(`Доступы отправлены в WhatsApp: ${u.email} → +${n}`);
@@ -1562,8 +1570,10 @@ window.sendWa = async function(uid, inputId, en) {
 window.copyWaText = async function(uid, btn, inputId) {
   const u = S.students.find(s => s.id === uid); if (!u) return;
   if (inputId) await phoneFor(uid, inputId);
+  const fresh = needsPw(u);
+  try { await ensurePassword(u); } catch (e) { alert('Пароль не создан, текст не скопирован: ' + e.message); return; }
   const t = waText(u);
-  try { await navigator.clipboard.writeText(t); if (btn) { const o = btn.textContent; btn.textContent = 'Скопировано ✓'; setTimeout(() => btn.textContent = o, 1500); } } catch (e) { prompt('Скопируйте:', t); }
+  try { await navigator.clipboard.writeText(t); if (fresh) toast('✓ Текст с новым паролем скопирован'); if (btn) { const o = btn.textContent; btn.textContent = 'Скопировано ✓'; setTimeout(() => btn.textContent = o, 1500); } } catch (e) { prompt('Скопируйте:', t); }
 };
 window.openDone = function(uid, note) {
   const u = S.students.find(s => s.id === uid); if (!u) return;
@@ -1573,7 +1583,7 @@ window.openDone = function(uid, note) {
     <div class="detail-row"><div class="dk">Имя</div><div class="dv">${esc(u.name || '—')}</div></div>
     <div class="detail-row"><div class="dk">Тариф</div><div class="dv">${planBadge(u.plan)}</div></div>
     <div class="detail-row"><div class="dk">Логин</div><div class="dv"><b style="user-select:all">${esc(shortLogin(u.email))}</b> <span style="font-size:11px;color:var(--muted)">(${esc(u.email)})</span></div></div>
-    <div class="detail-row"><div class="dk">Пароль</div><div class="dv"><b style="font-family:ui-monospace,Menlo,monospace;user-select:all">${esc(pw || '—')}</b></div></div>`;
+    <div class="detail-row"><div class="dk">Пароль</div><div class="dv"><b style="font-family:ui-monospace,Menlo,monospace;user-select:all" id="donePw">${esc(pw || '—')}</b></div></div>`;
   $('donePhone').value = u.phone ? '+' + normPhone(u.phone) : '';
   phoneHint('donePhone', 'donePhoneHint'); syncWaBtn('doneWa', 'donePhone'); syncWaBtn('doneWaEn', 'donePhone');
   if (!u.phone) $('donePhoneHint').textContent = 'Номера нет — добавьте номер, и кнопка WhatsApp станет активной.';
@@ -1674,6 +1684,41 @@ window.openChangePassword = function(id) {
   openModal('modalPassword');
 };
 
+async function setStudentPassword(id, password) {
+  const token = await auth.currentUser.getIdToken();
+  const r = await fetch(WORKER_URL.replace(/\/$/, '') + '/set-password', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ uid: id, password }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) {
+    const msgs = { not_admin: 'Сервер не признал вас админом. Перезайдите в админку.', user_not_found: 'Аккаунт ученика не найден в Firebase.', target_is_admin: 'Пароль админа здесь менять нельзя.', bad_password: 'Пароль — от 8 до 64 символов.' };
+    throw new Error(msgs[j.error] || ('ошибка сервера ' + r.status + (j.detail ? ': ' + j.detail : '')));
+  }
+  try { await savePassword(id, password); }
+  catch(e) { S.creds[id] = { password }; alert('Пароль сменён, но не сохранился в карточке: ' + e.message + '. Запишите его: ' + password); }
+  // Выкидываем ученика со старой сессии
+  try { await updateDoc(doc(db, 'students', id), { sessionId: deleteField() }); } catch(e) {}
+}
+// 30.12: в сообщении WhatsApp пароль стоит сразу. Нет в админке (сам зарегистрировался) → создаём новый и ставим.
+// Не трогаем: сотрудников DDF (вход по ссылке) и тех, кто сменил пароль сам. Перед созданием перечитываем базу, чтобы не сбросить уже заданный.
+const needsPw = (u) => { const c = S.creds[u.id] || {}; return u.plan !== 'ddf' && !c.password && !c.selfChangedAt; };
+const pwMaking = {};
+function ensurePassword(u) {
+  if (!needsPw(u)) return Promise.resolve();
+  return pwMaking[u.id] ||= (async () => {
+    const d = await getDoc(doc(db, 'credentials', u.id));
+    if (d.exists()) S.creds[u.id] = d.data();
+    if (needsPw(u)) {
+      await setStudentPassword(u.id, generatePassword(10));
+      logActivity(`Создан пароль для сообщения WhatsApp: ${u.email}`);
+      toast('✓ Создан новый пароль, он уже в сообщении');
+    }
+    if (S.detailId === u.id && $('modalStudentDetail').classList.contains('open')) openStudentDetail(u.id);
+    if (S.doneId === u.id && $('modalDone').classList.contains('open')) { $('doneText').textContent = waText(u); $('donePw').textContent = S.creds[u.id]?.password || '—'; }
+  })().finally(() => { delete pwMaking[u.id]; });
+}
+
 window.changePassword = async function() {
   const id = S.pwId, u = S.students.find(s => s.id === id); if (!u) return;
   const password = $('pwNew').value.trim();
@@ -1682,20 +1727,7 @@ window.changePassword = async function() {
   if (!WORKER_URL.startsWith('https://')) { $('pwErr').textContent = 'Сервер смены пароля ещё не подключён (Cloudflare Worker).'; return; }
   busy('pwSave', true, 'Меняю…'); $('pwErr').textContent = '';
   try {
-    const token = await auth.currentUser.getIdToken();
-    const r = await fetch(WORKER_URL.replace(/\/$/, '') + '/set-password', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ uid: id, password }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.ok) {
-      const msgs = { not_admin: 'Сервер не признал вас админом. Перезайдите в админку.', user_not_found: 'Аккаунт ученика не найден в Firebase.', target_is_admin: 'Пароль админа здесь менять нельзя.', bad_password: 'Пароль — от 8 до 64 символов.' };
-      throw new Error(msgs[j.error] || ('ошибка сервера ' + r.status + (j.detail ? ': ' + j.detail : '')));
-    }
-    try { await savePassword(id, password); }
-    catch(e) { alert('Пароль сменён, но не сохранился в карточке: ' + e.message + '. Запишите его: ' + password); }
-    // Выкидываем ученика со старой сессии
-    try { await updateDoc(doc(db, 'students', id), { sessionId: deleteField() }); } catch(e) {}
+    await setStudentPassword(id, password);
     logActivity(`Сменён пароль: ${u.email}`);
     closeModal('modalPassword'); toast('✓ Пароль сменён');
     openStudentDetail(id);
@@ -1709,7 +1741,7 @@ window.devPlusSet = async function(id, on) {
   try {
     await studioApi('/devplus/admin', { uid: id, on });
     logActivity(`${on ? 'Включён' : 'Выключен'} «Безлимит устройств»: ${u.email}`);
-    closeModal('modalStudentDetail'); await loadStudents(); openStudentDetail(id);
+    toast(on ? '✓ Безлимит устройств включён' : '✓ Безлимит устройств выключен'); await refreshDetail(id);
   } catch (e) { alert('Ошибка: ' + e.message); }
 };
 window.resetDevice = async function(id) {
@@ -1718,7 +1750,7 @@ window.resetDevice = async function(id) {
   try {
     await updateDoc(doc(db, 'students', id), { slots: deleteField(), sessions: deleteField(), sessionId: 'out', sessionDev: deleteField(), limitLog: deleteField(), limitTgAt: deleteField(), deviceId: deleteField(), deviceInfo: deleteField(), deviceBoundAt: deleteField(), deviceSelfChangedAt: deleteField(), loginLog: deleteField() });
     logActivity(`Сброшены устройства: ${u.email}`);
-    closeModal('modalStudentDetail'); await loadStudents(); openStudentDetail(id);
+    toast('✓ Устройства сброшены'); await refreshDetail(id);
   } catch(e) { alert('Ошибка: ' + e.message); }
 };
 
@@ -1736,7 +1768,7 @@ window.blockOrUnblock = async function(id) {
         ? { status: 'blocked', blockReason: 'Your Dubai Duty Free staff access has been switched off.', blockedAt: serverTimestamp(), blockAuto: deleteField(), sessionId: deleteField(), ddfOffAt: serverTimestamp() }
         : { status: 'active', blockReason: deleteField(), blockedAt: deleteField(), blockAuto: deleteField(), loginLog: deleteField(), ddfOffAt: deleteField() });
       logActivity(`${off ? 'Отключён' : 'Включён снова'} сотрудник DDF: ${u.email}`);
-      closeModal('modalStudentDetail'); await loadStudents(); renderDashboard(); openStudentDetail(id);
+      toast('✓ Готово'); await refreshDetail(id); renderDashboard();
     } catch(e) { alert('Ошибка: ' + e.message); }
     return;
   }
@@ -1745,7 +1777,7 @@ window.blockOrUnblock = async function(id) {
     try {
       await updateDoc(doc(db, 'students', id), { status: 'active', blockReason: deleteField(), blockedAt: deleteField(), blockAuto: deleteField(), loginLog: deleteField() });
       logActivity(`Разблокирован: ${u.email}`);
-      closeModal('modalStudentDetail'); await loadStudents(); renderDashboard(); openStudentDetail(id);
+      toast('✓ Готово'); await refreshDetail(id); renderDashboard();
     } catch(e) { alert('Ошибка: ' + e.message); }
     return;
   }
