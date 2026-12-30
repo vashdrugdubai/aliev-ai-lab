@@ -445,7 +445,7 @@ button:disabled{opacity:.35;cursor:default}
     <div class="form-group" id="sPassGroup"><label>Пароль (от 8 символов, постоянный)</label>
       <div style="display:flex;gap:6px"><input id="sPass" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace"><button class="btn btn-sm" type="button" onclick="$('sPass').value=generatePassword(10)">Сгенерировать</button></div>
     </div>
-    <div class="form-group"><label>Тариф</label><select id="sPlan" onchange="syncCreditField();setMods(COURSE_MODULES[this.value] ?? 1)"></select></div>
+    <div class="form-group"><label>Тариф</label><select id="sPlan" onchange="syncCreditField();setMods(COURSE_MODULES[this.value] ?? 1);syncFriend()"></select></div>
     <div class="form-group"><label>Открытые модули</label>
       <input id="sUnlocked" type="hidden" value="1">
       <div class="mods" id="sMods">
@@ -634,13 +634,13 @@ function fmtDate(ts) {
   const ms = toMs(ts); if (!ms) return '—';
   return new Date(ms).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit' });
 }
-function planName(id) { if (id === 'free') return '🆓 Бесплатный урок'; if (id === 'ddf') return '🛍 DDF Staff'; return S.plans[id]?.name?.ru || PLAN_SEED[id]?.name?.ru || '—'; }
+function planName(id) { if (id === 'free') return '🆓 Бесплатный урок'; if (id === 'ddf') return '🛍 DDF Staff'; if (id === 'friend') return '🤝 Бесплатный друг'; return S.plans[id]?.name?.ru || PLAN_SEED[id]?.name?.ru || '—'; }
 // 18.12 «Безлимит устройств» (с 20.12 — без лимита при входе, все входы одновременно): «С наставником»/«Полный курс с разбором» — сами, «Старт» — купил за 990 сом или включил админ.
 // devPlusOff (кнопка «Выключить») главнее тарифа. Как на сервере (devPlusOn).
 const devPlusOn = (u) => !!u && !u.devPlusOff && u.devPlus === true;   // 21.12: авто-безлимита в тарифах нет, только включённый вручную или купленный до 21.12
 const devPlusBadge = (u) => devPlusOn(u) ? ' <span class="badge" title="Безлимит устройств: без лимита при входе (20.12)" style="background:rgba(78,205,196,.14);color:var(--cyan)">📲 безлимит</span>' : '';
 function planBadge(id) {
-  const cls = { basic:'badge-muted', mentor:'badge-cyan', group:'badge-yellow', free:'badge-green', ddf:'badge-cyan' }[id] || 'badge-muted';
+  const cls = { basic:'badge-muted', mentor:'badge-cyan', group:'badge-yellow', free:'badge-green', ddf:'badge-cyan', friend:'badge-green' }[id] || 'badge-muted';
   return `<span class="badge ${cls}">${esc(id ? planName(id) : '—')}</span>`;
 }
 function statusBadge(u) {
@@ -928,10 +928,10 @@ async function loadPlans() {
   renderPlans();
   // выпадающие списки тарифов
   $('sPlan').innerHTML = PLAN_IDS.map(id => `<option value="${id}">${esc(planName(id))} — ${money(S.plans[id]?.price)} сом</option>`).join('')
-    + '<option value="free">🆓 Бесплатный урок (только урок 1)</option><option value="ddf">🛍 DDF Staff (все уроки, бесплатно)</option>';   // 15.12: регистрация с главной «Смотреть первый урок бесплатно»
+    + '<option value="friend">🤝 Бесплатный друг (все модули и бонус, без кредитов)</option><option value="free">🆓 Бесплатный урок (только урок 1)</option><option value="ddf">🛍 DDF Staff (все уроки, бесплатно)</option>';   // 15.12: регистрация с главной «Смотреть первый урок бесплатно»
   $('planFilter').innerHTML = '<option value="">Все тарифы</option>' +
     PLAN_IDS.map(id => `<option value="${id}">${esc(planName(id))}</option>`).join('') +
-    '<option value="free">🆓 Бесплатный урок</option><option value="ddf">🛍 DDF Staff</option><option value="_none">Без модулей</option><option value="_blocked">Заблокированы</option><option value="_deleted">Удалённые</option>';
+    '<option value="friend">🤝 Бесплатный друг</option><option value="free">🆓 Бесплатный урок</option><option value="ddf">🛍 DDF Staff</option><option value="_none">Без модулей</option><option value="_blocked">Заблокированы</option><option value="_deleted">Удалённые</option>';
 }
 
 function renderPlans() {
@@ -994,7 +994,8 @@ async function loadStudents() {
   try {
     const snap = await getDocs(collection(db, 'students'));
     S.students = [];
-    snap.forEach(d => { if (!d.data().selftest) S.students.push({ id: d.id, ...d.data() }); });   // 15.12: тестовый ученик автопроверки кабинета (ktest) скрыт
+    // 30.12 «Бесплатный друг»: в базе это plan 'basic' + friend:true + бесплатно (сервер, правила и кабинет работают как с обычным учеником), в админке — отдельный вариант
+    snap.forEach(d => { const x = d.data(); if (!x.selftest) S.students.push({ id: d.id, ...x, ...(x.friend === true && x.plan === 'basic' ? { plan: 'friend' } : {}) }); });   // 15.12: тестовый ученик автопроверки кабинета (ktest) скрыт
     S.creds = {};
     try { (await getDocs(collection(db, 'credentials'))).forEach(d => S.creds[d.id] = d.data()); } catch(e) { console.warn('credentials', e.message); }
     S.students.sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
@@ -1012,7 +1013,7 @@ window.renderStudents = function() {
     else if (u.status === 'deleted') return false;
     if (f === '_none' && (u.unlockedModules > 0)) return false;
     if (f === '_blocked' && u.status !== 'blocked') return false;
-    if ((PLAN_IDS.includes(f) || f === 'free' || f === 'ddf') && u.plan !== f) return false;
+    if ((PLAN_IDS.includes(f) || f === 'friend' || f === 'free' || f === 'ddf') && u.plan !== f) return false;
     return !q || (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
   });
   const body = $('studentsTable');
@@ -1075,9 +1076,9 @@ window.openEditStudent = function(id) {
   $('sName').value = u.name || ''; $('sPhone').value = u.phone || ''; phoneHint('sPhone','sPhoneHint');
   $('sLogin').value = u.email || ''; $('sLogin').disabled = true; $('sDomain').style.display = 'none';
   $('sPassGroup').style.display = 'none';
-  $('sPlan').value = PLAN_IDS.includes(u.plan) || u.plan === 'free' || u.plan === 'ddf' ? u.plan : 'basic';
+  $('sPlan').value = PLAN_IDS.includes(u.plan) || ['friend', 'free', 'ddf'].includes(u.plan) ? u.plan : 'basic';
   setMods(u.unlockedModules ?? 0); $('sOrderBox').style.display = 'none';
-  $('sPay').value = payTypeOf(u); $('sPayGroup').style.display = ''; $('sCreditGroup').style.display = 'none';
+  $('sPay').value = payTypeOf(u); $('sPayGroup').style.display = ''; $('sCreditGroup').style.display = 'none'; syncFriend();
   closeModal('modalStudentDetail');
   openModal('modalStudent');
 };
@@ -1103,7 +1104,9 @@ window.saveStudent = async function() {
   const phoneRaw = $('sPhone').value.trim(), phoneN = normPhone(phoneRaw);
   const plan = $('sPlan').value;
   const unlockedModules = Math.max(0, Math.min(MOD_NAMES.length, parseInt($('sUnlocked').value, 10) || 0));
-  const payType = S.pendingOrder ? 'paid' : $('sPay').value;
+  const friend = plan === 'friend', dbPlan = friend ? 'basic' : plan;
+  if (friend && S.pendingOrder) { alert('Это оплаченная заявка: выберите тариф, который оплатил покупатель.'); return; }
+  const payType = S.pendingOrder ? 'paid' : friend ? 'free' : $('sPay').value;
   const addCredits = !S.editStudentId && !S.pendingOrder && $('sCreditOn').checked ? Math.max(0, parseInt($('sCreditAmt').value, 10) || 0) : 0;
   if (!name) { alert('Введите имя'); return; }
   if (phoneRaw && !phoneN) { alert('Номер WhatsApp не похож на номер. Пример: +996 555 123 456. Или оставьте поле пустым.'); return; }
@@ -1112,7 +1115,7 @@ window.saveStudent = async function() {
   try {
     if (S.editStudentId) {
       const prevPlan = S.students.find(s => s.id === S.editStudentId)?.plan;
-      await updateDoc(doc(db, 'students', S.editStudentId), { name, plan, unlockedModules, payType, phone: phoneN ? '+' + phoneN : deleteField() });
+      await updateDoc(doc(db, 'students', S.editStudentId), { name, plan: dbPlan, friend: friend ? true : deleteField(), unlockedModules, payType, phone: phoneN ? '+' + phoneN : deleteField() });
       logActivity(`Изменён ученик ${$('sLogin').value}: ${planName(plan)}, модули: ${modsText(unlockedModules)}, ${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'}`);
       closeModal('modalStudent'); toast('✓ Ученик сохранён');
       // 18.12: смена тарифа вручную → кредиты студии по тарифу (сервер начисляет ОДИН раз на тариф; при заявке начислит «Подтвердить оплату»)
@@ -1142,7 +1145,7 @@ window.saveStudent = async function() {
       if (!old && loginTaken(login)) { alert('Такой логин уже есть (на старом домене @alievacademy.com). Добавьте цифру, например ' + login + '2'); busy('sSave', false, 'Сохранить'); return; }
       if (old) {
         if (old.status !== 'deleted') { alert('Такой логин уже занят'); busy('sSave', false, 'Сохранить'); return; }
-        await updateDoc(doc(db, 'students', old.id), { name, plan, status: 'active', unlockedModules, payType, deletedAt: deleteField(), ...(phoneN ? { phone: '+' + phoneN } : {}) });
+        await updateDoc(doc(db, 'students', old.id), { name, plan: dbPlan, friend: friend ? true : deleteField(), status: 'active', unlockedModules, payType, deletedAt: deleteField(), ...(phoneN ? { phone: '+' + phoneN } : {}) });
         logActivity(`Восстановлен ученик ${email}`);
         closeModal('modalStudent'); toast('✓ Ученик восстановлен');
         alert('Этот ученик был удалён, карточка восстановлена с прежним паролем. Новый можно задать кнопкой «Сменить пароль».');
@@ -1151,7 +1154,7 @@ window.saveStudent = async function() {
         const cred = await createUserWithEmailAndPassword(studentAuth, email, password);
         const uid = cred.user.uid;
         await signOut(studentAuth);
-        await setDoc(doc(db, 'students', uid), { name, email, plan, status: 'active', unlockedModules, payType, createdAt: serverTimestamp(), ...(phoneN ? { phone: '+' + phoneN } : {}) });
+        await setDoc(doc(db, 'students', uid), { name, email, plan: dbPlan, ...(friend ? { friend: true } : {}), status: 'active', unlockedModules, payType, createdAt: serverTimestamp(), ...(phoneN ? { phone: '+' + phoneN } : {}) });
         await savePassword(uid, password);
         logActivity(`Добавлен ученик ${email} (${payType === 'paid' ? 'оплатил' : 'бесплатно (друг)'})`);
         if (addCredits) {
@@ -1341,7 +1344,7 @@ async function loadConsent(id) {
 
 // ── ЗАЯВКИ НА КУРС (MBank QR, сервер студии /admin/course-*) ──
 // Тариф → модули: Старт — модуль 1; Полный курс с разбором (mentor) — модули 1+2 и бонус (3); С наставником (group) — всё (3) + кредиты студии (даёт сервер)
-const COURSE_MODULES = { basic: 1, mentor: 3, group: 3, free: 0, ddf: 3 };
+const COURSE_MODULES = { basic: 1, mentor: 3, group: 3, free: 0, ddf: 3, friend: 3 };
 window.COURSE_MODULES = COURSE_MODULES;   // для onchange в окне ученика (тариф → модули)
 const COURSE_CREDITS = { basic: 1000, mentor: 1000, group: 3000 };   // как на сервере: при подтверждении оплаты MBank и при смене тарифа (18.12), один раз на тариф
 const payTypeOf = u => u.payType || (u.paidAt || u.courseOrder ? 'paid' : 'free');
@@ -1351,6 +1354,13 @@ const payBadge = u => u.plan === 'ddf' ? '<span class="badge" style="background:
   : payTypeOf(u) === 'paid'
   ? '<span class="badge" style="background:rgba(52,199,89,.15);color:var(--green)">оплатил</span>'
   : '<span class="badge" style="background:rgba(255,255,255,.08);color:var(--muted)">бесплатно (друг)</span>';
+// «Бесплатный друг»: оплата и кредиты не спрашиваются (бесплатно, без кредитов)
+window.syncFriend = function() {
+  if (S.pendingOrder) return;
+  const fr = $('sPlan').value === 'friend';
+  if (fr) { $('sPay').value = 'free'; $('sCreditOn').checked = false; syncCreditField(); }
+  $('sPayGroup').style.display = fr ? 'none' : ''; $('sCreditGroup').style.display = fr || S.editStudentId ? 'none' : '';
+};
 window.syncCreditField = function() {
   const on = $('sCreditOn').checked, f = $('sCreditAmt');
   f.disabled = !on;
@@ -1539,7 +1549,7 @@ function waText(u) {
 // 28.12: то же сообщение для покупателя английского курса (ссылка сразу открывает кабинет на английском)
 function waTextEn(u) {
   const c = S.creds[u.id] || {}, pw = c.password ? c.password : (c.selfChangedAt ? 'the one you set at your first sign-in' : (byLink(u) ? 'not needed, sign in with the link sent to your work email' : '— (created when you send)'));
-  const nm = { basic: 'Start', mentor: 'Full course with reviews', group: 'With a mentor' }[u.plan];
+  const nm = { basic: 'Start', mentor: 'Full course with reviews', group: 'With a mentor', friend: 'Free access to all lessons' }[u.plan];
   return `Hello${u.name ? ', ' + u.name : ''}! Welcome to ALIEV AI LAB 🎬${nm ? `\nPlan: ${nm}` : ''}\nSign in: https://alievai.com/kabinet?lang=en\nLogin: ${shortLogin(u.email)}\nPassword: ${pw}\nAfter signing in, please sign the course rules in your account and start with Lesson 1. If you have any questions, just write here.`;
 }
 // 15.12: электронное подтверждение оплаты в том же сообщении: сумма, дата, код заявки; PDF — в кабинете
@@ -2053,9 +2063,10 @@ function renderDashboard() {
   $('st-blocked').textContent = list.filter(u => u.status === 'blocked').length;
   $('st-lessons').textContent = S.lessons.filter(l => !l.hidden).length;
   $('planStats').innerHTML = PLAN_IDS.map(id => `<div class="stat-card"><div class="val">${list.filter(u => u.plan === id).length}</div><div class="lbl">${esc(planName(id))}</div></div>`).join('') +
+    `<div class="stat-card"><div class="val">${list.filter(u => u.plan === 'friend').length}</div><div class="lbl">🤝 Бесплатный друг</div></div>` +
     `<div class="stat-card"><div class="val">${list.filter(u => u.plan === 'free').length}</div><div class="lbl">🆓 Бесплатный урок<br><span style="font-size:11px">посмотрели: ${list.filter(u => u.plan === 'free' && u.freeViewedAt).length}</span></div></div>` +
     `<div class="stat-card" style="cursor:pointer" onclick="showDdf()" title="Показать список сотрудников DDF"><div class="val" id="st-ddf">${list.filter(u => u.plan === 'ddf').length}</div><div class="lbl">🛍 DDF Staff: зарегистрировались<br><span style="font-size:11px">${(() => { const d = list.filter(u => u.plan === 'ddf'), w = d.filter(u => toMs(u.createdAt) > Date.now() - 7 * 864e5).length, off = d.filter(u => u.status === 'blocked').length; return `за 7 дней: ${w}${off ? ' · отключены: ' + off : ''}`; })()}</span></div></div>` +
-    `<div class="stat-card"><div class="val">${list.filter(u => !PLAN_IDS.includes(u.plan) && u.plan !== 'free' && u.plan !== 'ddf').length}</div><div class="lbl">Без тарифа</div></div>`;
+    `<div class="stat-card"><div class="val">${list.filter(u => !PLAN_IDS.includes(u.plan) && !['friend', 'free', 'ddf'].includes(u.plan)).length}</div><div class="lbl">Без тарифа</div></div>`;
   const recent = [...list].filter(u => toMs(u.lastLoginAt)).sort((a, b) => toMs(b.lastLoginAt) - toMs(a.lastLoginAt)).slice(0, 10);
   $('recentTable').innerHTML = recent.length ? recent.map(u => `<tr class="row-open" onclick="rowOpen(event,'${esc(u.id)}')">
     <td><span style="cursor:pointer;color:var(--cyan)" onclick="openStudentDetail('${esc(u.id)}')">${esc(u.name) || '—'}</span></td>
