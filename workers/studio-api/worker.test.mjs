@@ -43,6 +43,12 @@ function fsFetch(url, opt) {
     }
     return Response.json({ writeResults: [] });
   }
+  if (opt.method === 'POST' && u.pathname.endsWith(':runQuery')) {   // группа коллекций: порядок по имени, startAt, limit
+    const q = JSON.parse(opt.body).structuredQuery, c = q.from[0].collectionId; (calls.rq ||= []).push(q);
+    let ks = Object.keys(store).filter((k) => { const a = k.split('/'); return a.at(-2) === c; }).sort();
+    const from = q.startAt?.values?.[0]?.referenceValue; if (from) ks = ks.filter((k) => P + k > from);
+    return Response.json([...ks.slice(0, q.limit).map((k) => ({ document: docOut(k, store[k]) })), { readTime: 'x' }]);
+  }
   const key = rest.replace(/^\//, '');
   if (store[key]) return Response.json(docOut(key, store[key]));
   const kids = Object.keys(store).filter((k) => k.startsWith(key + '/') && !k.slice(key.length + 1).includes('/'));
@@ -1950,6 +1956,39 @@ await t('28.12 «Замена компрессора», повтор Г (отк�
   await mod.komprTick(env, D); await mod.komprTick(env, D);
   eq([calls.ark.length, refsN(), !!store['studio_meta/facekey']], [3, 0, false]);
   const s = await (await W.fetch(req('/kompr/status', null, null), env)).json(); eq([s.g2.status, s.g2.muted, s.s4.status], ['succeeded', true, 'failed']);
+});
+await t('30.12 «Кредиты» в /dubai: баланс, потрачено, возвраты, модели, себестоимость; подробно по одному; только админ', async () => {
+  reset();
+  put('students/ak', { name: 'Акуша', email: 'ak@alievai.com', plan: 'group', status: 'active' }); put('studio_users/ak', { credits: 3181 });
+  put('students/no', { name: 'Пусто', email: 'no@alievai.com', plan: 'basic', status: 'active' });
+  put('students/fr', { name: 'Free', email: 'fr@x.com', plan: 'free' }); put('studio_users/e2e-kling', { credits: 5 });
+  put('studio_users/ak/history/course-group', { kind: 'admin_credit', credits: 3000, note: 'тариф', at: '2026-12-18T00:00:00Z' });
+  put('studio_users/ak/history/p1', { kind: 'topup', credits: 500, amount: 500, at: '2026-12-19T00:00:00Z' });
+  put('studio_users/ak/history/p2', { kind: 'topup', credits: 100, amount: 100, at: '2026-12-19T01:00:00Z' });
+  put('studio_users/ak/history/c9', { kind: 'admin_credit', credits: -100, note: 'возврат оплаты p2', at: '2026-12-19T02:00:00Z' });
+  const J = (id, d) => put('studio_users/ak/jobs/' + id, { status: 'succeeded', createdAt: '2026-12-20T00:00:0' + id.at(-1) + 'Z', ...d });
+  J('j1', { model: 'mini', duration: 15, res: '720p', credits: 139, costUsd: 1.14, title: 'Змей' });
+  J('j2', { model: 'mini', duration: 5, credits: 59, status: 'failed', refunded: 59, errorText: 'failed: x' });
+  J('j3', { model: 'kling30', duration: 5, credits: 69, costUsd: 0.441 });
+  J('j4', { kind: 'tts', credits: 9, chars: 40, costUsd: 0.0032 });
+  J('j5', { model: 'seed25', duration: 5, credits: 102, status: 'running' });
+  for (const [id, c] of [['g1', -139], ['g2', -59], ['g3', -69], ['g4', -9], ['g5', -102]]) put('studio_users/ak/history/' + id, { kind: 'generation', credits: c });
+  put('studio_users/ak/history/j2-refund', { kind: 'refund', credits: 59, job: 'j2' });
+  put('studio_users/admin1/jobs/a1', { model: 'mini', duration: 5, credits: 69, free: true, status: 'succeeded', costUsd: 0.38 });
+  put('studio_users/cl/history/p9', { kind: 'topup', credits: 1575, amount: 1500 }); put('studio_users/cl', { credits: 1575, email: 'c@x.com' });
+  const r = await (await W.fetch(req('/admin/usage', null, 'admin'), env)).json(), by = Object.fromEntries(r.list.map((x) => [x.uid, x])), a = by.ak;
+  eq(Object.keys(by).sort(), ['admin1', 'ak', 'cl', 'no'], 'без e2e и без «бесплатных» без действий');
+  eq([a.type, a.balance, a.gifted, a.bought, a.removed, a.paidSom, a.spent, a.refunded, a.hold, a.ok, a.failed, a.active, a.diff], ['student', 3181, 3000, 600, 100, 500, 217, 59, 102, 3, 1, 1, 0]);
+  eq(a.gifted + a.bought - a.removed - a.spent - a.hold, a.balance, 'баланс сходится');
+  eq(a.models.map((m) => [m.name, m.ok, m.failed, m.spent, m.refunded, m.usd]), [['Seedance 2.0 Mini', 1, 1, 139, 59, 1.14], ['Kling 3.0', 1, 0, 69, 0, 0.441], ['Озвучка ElevenLabs', 1, 0, 9, 0, 0.0032], ['Seedance 2.5', 0, 0, 0, 0, 0]]);
+  eq([by.admin1.type, by.admin1.spent, by.admin1.freeOk, by.admin1.usd], ['admin', 0, 1, 0.38], 'ролики админа без списания, но стоят денег');
+  eq([by.cl.type, by.cl.paidSom, by.no.balance], ['client', 1500, 0]);
+  eq(calls.rq.every((q) => !q.select.fields.some((f) => f.fieldPath === 'prompt')), true, 'тексты промптов не читаем');
+  const d = await (await W.fetch(req('/admin/usage?uid=ak', null, 'admin'), env)).json();
+  eq([d.jobs.length, d.jobs[0].status, d.jobs.at(-1).title, d.jobs.find((x) => x.id === 'j2').refunded, d.grants.length, d.sum.spent], [5, 'active', 'Змей', 59, 4, 217]);
+  eq((await W.fetch(req('/admin/usage', null, 'stu'), env)).status, 403); eq((await W.fetch(req('/admin/usage?uid=ak', null, 'stu'), env)).status, 403);
+  const pg = await mod.groupDocs('AT', 'jobs', ['model'], 2); eq([pg.docs.length, pg.cut], [6, false], 'страницы без потерь и повторов');
+  eq((await mod.groupDocs('AT', 'jobs', ['model'], 2, 1)).cut, true);
 });
 console.log(`\n${pass} прошло, ${fail} упало`);
 process.exit(fail ? 1 : 0);

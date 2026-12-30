@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-30.171';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2026-12-30.172';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2663,6 +2663,81 @@ export function wdPaths(v, pre = '', out = []) {
   else if (v && typeof v === 'object' && !(v instanceof Date)) for (const [k, x] of Object.entries(v)) wdPaths(x, pre ? pre + '.' + k : k, out);
   return out;
 }
+/* ── 30.12 «Кредиты» в /dubai: у кого сколько кредитов, сколько потрачено, возвращено и на какие модели (только админ, только чтение).
+   Сводка — двумя запросами по группам коллекций jobs/history (не по запросу на ученика). Прямой отмены ролика в студии нет:
+   «возвраты» = неудачные ролики, за которые сервер сам вернул кредиты. Себестоимость — costUsd готовых роликов. */
+const USE_JOB_F = ['model', 'kind', 'mode', 'style', 'status', 'credits', 'refunded', 'free', 'costUsd', 'duration', 'res', 'quality', 'title', 'tpl', 'chars', 'errorText', 'createdAt', 'part', 'parts', 'audio'];
+const USE_HIST_F = ['kind', 'credits', 'amount', 'note', 'by', 'at', 'job', 'group'];
+export async function groupDocs(token, col, fields, page = 3000, maxPages = 10) {   // → {docs:[{uid,id,data}], cut}
+  const docs = []; let last = null;
+  for (let i = 0; i < maxPages; i++) {
+    const q = { from: [{ collectionId: col, allDescendants: true }], select: { fields: fields.map((f) => ({ fieldPath: f })) }, orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
+      ...(last ? { startAt: { values: [{ referenceValue: last }], before: false } } : {}), limit: page };
+    const r = await fetch(`${FS}:runQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ structuredQuery: q }) });
+    if (!r.ok) throw new Error('runQuery ' + r.status);
+    const got = ((await r.json()) || []).filter((x) => x.document);
+    for (const x of got) { const m = x.document.name.match(/\/studio_users\/([^/]+)\/[^/]+\/([^/]+)$/); if (m) docs.push({ uid: m[1], id: m[2], data: fromFields(x.document.fields) }); }
+    if (got.length < page) return { docs, cut: false };
+    last = got.at(-1).document.name;
+  }
+  return { docs, cut: true };
+}
+export const useModel = (j) => (j.kind === 'tts' ? 'tts' : j.kind === 'cv' ? 'cv' : j.kind === 'image' ? 'image' : String(j.model || 'other'));
+export const useModelName = (k) => ({ tts: 'Озвучка ElevenLabs', cv: 'Резюме', image: 'GPT Image 2.6', other: 'Другое' }[k] || CATALOG[k]?.name || k);
+const r4 = (n) => Math.round(n * 10000) / 10000;
+// Сводка одного человека. spent — за готовое, refunded — вернули за неудачные, hold — списано за ролики в работе; free — без списания (админ)
+export function usageOf(jobs, hist, balance) {
+  const s = { balance, gifted: 0, bought: 0, paidSom: 0, removed: 0, spent: 0, refunded: 0, hold: 0, ok: 0, failed: 0, active: 0, usd: 0, freeOk: 0, freeUsd: 0, last: null, models: [] }, M = {};
+  let sum = 0; const top = Object.fromEntries(hist.filter((h) => h.data.kind === 'topup').map((h) => [h.id, h.data]));
+  for (const { data: h } of hist) {
+    const c = Number(h.credits || 0); sum += c;
+    if (h.kind === 'topup') { s.bought += c; s.paidSom += Number(h.amount || 0); }
+    else if (h.kind === 'admin_credit') { if (c >= 0) s.gifted += c; else s.removed -= c;
+      const back = c < 0 && String(h.note || '').match(/^возврат оплаты (\S+)/); if (back && top[back[1]]) s.paidSom -= Number(top[back[1]].amount || 0); }
+  }
+  for (const { data: j } of jobs) {
+    const k = useModel(j), m = (M[k] ||= { key: k, name: useModelName(k), ok: 0, failed: 0, active: 0, sec: 0, spent: 0, refunded: 0, usd: 0 });
+    const c = j.free ? 0 : Number(j.credits || 0), usd = Number(j.costUsd || 0);
+    if (ACTIVE.includes(j.status)) { s.active++; m.active++; s.hold += c; }
+    else if (j.status === 'failed') { const back = j.free ? 0 : Number(j.refunded || 0); s.failed++; m.failed++; s.refunded += back; m.refunded += back; s.spent += c - back; m.spent += c - back; }
+    else { s.ok++; m.ok++; m.sec += Number(j.duration || 0); s.spent += c; m.spent += c; if (j.free) { s.freeOk++; s.freeUsd += usd; } }
+    s.usd += usd; m.usd += usd;
+    if (j.createdAt && (!s.last || String(j.createdAt) > s.last)) s.last = String(j.createdAt);
+  }
+  s.usd = r4(s.usd); s.freeUsd = r4(s.freeUsd); s.diff = balance - sum;   // diff ≠ 0 — баланс не сходится с журналом
+  s.models = Object.values(M).map((m) => ({ ...m, usd: r4(m.usd) })).sort((a, b) => b.spent - a.spent || b.usd - a.usd);
+  return s;
+}
+async function adminUsage(env, D, token, me, uid) {
+  if (uid) {
+    const mask = (f) => '?pageSize=300&' + f.map((x) => 'mask.fieldPaths=' + x).join('&');
+    const [u, jobs, hist] = await Promise.all([D.get(`studio_users/${uid}`), D.listAll(`studio_users/${uid}/jobs`, mask(USE_JOB_F)), D.listAll(`studio_users/${uid}/history`, mask(USE_HIST_F))]);
+    const by = (k) => (a, b) => String(b[k] || '').localeCompare(String(a[k] || ''));
+    return { uid, rate: USD_RATE, sum: usageOf(jobs, hist, Number(u?.data.credits || 0)),
+      jobs: jobs.map(({ id, data: j }) => ({ id, at: j.createdAt || null, model: useModelName(useModel(j)), res: j.res || j.quality || '', sec: j.duration || null, chars: j.chars || null, title: j.title || '', tpl: j.tpl || '', mode: j.mode || '',
+        part: j.parts > 1 ? `${j.part}/${j.parts}` : '', status: ACTIVE.includes(j.status) ? 'active' : j.status === 'failed' ? 'failed' : 'ok', free: !!j.free, credits: j.free ? 0 : Number(j.credits || 0), refunded: j.free ? 0 : Number(j.refunded || 0),
+        usd: Number(j.costUsd || 0), error: j.status === 'failed' ? String(j.errorText || '').slice(0, 200) : '' })).sort(by('at')).slice(0, 500),
+      grants: hist.filter((h) => h.data.kind === 'topup' || h.data.kind === 'admin_credit').map(({ id, data: h }) => ({ id, kind: h.kind, credits: Number(h.credits || 0), som: h.amount || null, note: h.note || '', at: h.at || null })).sort(by('at')) };
+  }
+  const [sts, us, J, H] = await Promise.all([D.listAll('students'), D.listAll('studio_users'), groupDocs(token, 'jobs', USE_JOB_F.filter((f) => f !== 'title' && f !== 'errorText')), groupDocs(token, 'history', USE_HIST_F)]);
+  const g = (docs) => { const o = {}; for (const d of docs) (o[d.uid] ||= []).push(d); return o; };
+  const jb = g(J.docs), hb = g(H.docs), st = Object.fromEntries(sts.map((x) => [x.id, x.data])), bal = Object.fromEntries(us.map((x) => [x.id, Number(x.data.credits || 0)])), mail = Object.fromEntries(us.map((x) => [x.id, x.data.email || '']));
+  const list = [];
+  for (const id of new Set([...Object.keys(st), ...Object.keys(bal), ...Object.keys(jb), ...Object.keys(hb)])) {
+    const s = st[id]; if (/^e2e-/.test(id) || s?.selftest || id === KT_UID) continue;   // тестовые клиенты
+    const student = !!s && s.plan !== 'free', r = usageOf(jb[id] || [], hb[id] || [], bal[id] || 0);
+    if (!student && id !== me.uid && !r.balance && !(jb[id] || hb[id])) continue;   // зашёл и ничего не делал
+    if (s?.status === 'deleted' && !r.balance && !(jb[id] || hb[id])) continue;
+    list.push({ uid: id, type: id === me.uid ? 'admin' : student ? 'student' : 'client', name: s?.name || '', email: s?.email || mail[id] || (id === me.uid ? me.email : ''), plan: s?.friend === true && s.plan === 'basic' ? 'friend' : s?.plan || '', status: s?.status || '', ...r });
+  }
+  const noMail = list.filter((x) => !x.email).slice(0, 100);   // клиенты студии без записи ученика: почта — из Firebase Auth
+  if (noMail.length) { try {
+    const r = await fetch(`${IDT}/projects/${PROJECT_ID}/accounts:lookup`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await idtToken(env) }, body: JSON.stringify({ localId: noMail.map((x) => x.uid) }) });
+    if (r.ok) for (const a of (await r.json()).users || []) { const x = noMail.find((y) => y.uid === a.localId); if (x) { x.email = a.email || ''; x.name ||= a.displayName || ''; } }
+  } catch (e) { console.log('usage mail', e.message); } }
+  return { rate: USD_RATE, cut: J.cut || H.cut, list };
+}
+
 export async function wdScanTick(env, D, token) {
   if (env.WD_SCAN !== '1') return;
   const d = (await D.get(WDSCAN))?.data || {};
@@ -4570,6 +4645,10 @@ export default {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
         const uid = String(url.searchParams.get('uid') || '').replace(/[^\w-]/g, '');
         const u = await D.get(`studio_users/${uid}`); return json(200, { uid, credits: Number(u?.data.credits || 0) }, origin);
+      }
+      if (req.method === 'GET' && path === '/admin/usage') {   // 30.12: балансы и расходы по людям и моделям; ?uid= — подробно по одному
+        if (!me.admin) return json(403, { error: 'admin_only' }, origin);
+        return json(200, await adminUsage(env, D, await googleAccessToken(JSON.parse(env.FIREBASE_SA)), me, String(url.searchParams.get('uid') || '').replace(/[^\w-]/g, '')), origin);
       }
       if (req.method === 'POST' && path === '/admin/credits') {
         if (!me.admin) return json(403, { error: 'admin_only' }, origin);
