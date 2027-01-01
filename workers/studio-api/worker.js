@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2027-01-01.180';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2027-01-01.181';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2120,7 +2120,7 @@ export const FILM_LINES = [
   { f: 'bandit_komanduet', v: 'Mishka Yaponcik - Odessa Rogue Charm', lib: 1, n: 1, tags: '[mocking] [cocky]', t: 'А чё он командует?' },   // 01.01, вторая просьба автора: смешно, от имени бандита, один вариант
   { f: 'bandit_shepot', v: 'Mishka Yaponcik - Odessa Rogue Charm', lib: 1, n: 1, tags: '[whispers] [mocking] [amused]', t: 'А чё он командует?' },   // правка автора: тихо, шёпотом друзьям, насмехаясь
   { f: 'ona_ne_zdes', v: 'Emmanuelle - Sensual Femme Fatale', lib: 1, n: 1, tags: '[whisper, sensual, sexy]', t: 'Дава́й не здесь... Пойдём к тебе́.' },   // 01.01 сцена вдвоём: женщина (теги и ударения автора)
-  { f: 'on_ladno', v: 'Nick - Russian male', lib: 1, n: 1, tags: '[whispers]', t: 'Ла́дно.' },   // мужчина
+  { f: 'on_ladno', v: 'Nick - Russian male', lib: 1, tags: '[whispering quietly]', t: 'Ла́дно.' },   // мужчина
 ];
 const filmNorm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
 // имя голоса: латиница и казахская Қ = то же имя («Akmaral 2» = «Акмарал 2»), иначе не совпадает
@@ -2132,9 +2132,9 @@ export async function filmTtsTick(env, D) {
   await D.commit([upd('studio_meta/film-tts', { n, at: new Date() })]);   // отметка до запуска: повторно символы не тратим
   const lines = FILM_LINES.filter((l) => !only || only.split(',').includes(l.f)), out = { files: [], chars: 0 }, added = [], ids = {};
   const count = async () => { const r = await xi(env, '/v1/user/subscription'); if (!r.ok) throw new Error('xi subscription ' + r.status); const j = await r.json(); return { used: j.character_count, limit: j.character_limit }; };
-  const hear = async (audio) => {
+  const hear = async (audio, lang) => {
     try {
-      const fd = new FormData(); fd.append('model_id', 'scribe_v2'); fd.append('file', new Blob([audio], { type: 'audio/mpeg' }), 'a.mp3');
+      const fd = new FormData(); fd.append('model_id', 'scribe_v2'); if (lang) fd.append('language_code', lang); fd.append('file', new Blob([audio], { type: 'audio/mpeg' }), 'a.mp3');
       const r = await xi(env, '/v1/speech-to-text', { method: 'POST', body: fd });
       if (!r.ok) return { err: 'xi stt ' + r.status + ' ' + (await r.text()).slice(0, 150) };
       const j = await r.json(); return { text: j.text, lang: j.language_code, p: j.language_probability };
@@ -2180,7 +2180,8 @@ export async function filmTtsTick(env, D) {
             const a = await tts(env, ids[l.v], text, 'ru', 'eleven_v4'), plain = text === l.t, key = `tts-once/film-${n}-${l.f}_${k}${plain ? '_bez-tegov' : ''}.mp3`;
             out.chars += a.chars;
             await env.MEDIA.put(key, a.audio, { httpMetadata: { contentType: 'audio/mpeg' } });
-            const h = await hear(a.audio), ok = filmWords(h.text) === filmWords(l.t);
+            const h = await hear(a.audio); if (filmWords(h.text) !== filmWords(l.t)) h.ru = (await hear(a.audio, 'rus')).text;   // шёпот из одного слова без подсказки языка распознаётся плохо
+            const ok = filmWords(h.text) === filmWords(l.t);
             rec.tries.push({ url: '/m/' + key, tags: !plain, ok, ...h });
             if (ok || h.err) break;
           }
