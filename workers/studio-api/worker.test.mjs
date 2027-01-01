@@ -1937,7 +1937,7 @@ await t('01.01: реплики фильма — точные голоса, 2 д�
   globalThis.fetch = async (url, opt = {}) => {
     url = String(url);
     if (url.includes('/v1/user/subscription')) return Response.json({ character_count: 1000, character_limit: 100000 });
-    if (url.endsWith('/v1/voices')) return Response.json({ voices: [{ voice_id: 'a1', name: 'Акмарал' }, { voice_id: 'a2', name: 'Акмарал 2' }] });
+    if (url.endsWith('/v1/voices')) return Response.json({ voices: [{ voice_id: 'a1', name: 'Акмарал' }, { voice_id: 'a2', name: 'Akmaral 2' }] });
     if (url.includes('/v1/shared-voices')) return Response.json({ voices: [{ voice_id: 'x', public_owner_id: 'o', name: 'Yu Bi - Soft' }] });
     if (url.includes('/v1/speech-to-text')) return Response.json(stt++ === 0 ? { text: 'You saw nothing', language_code: 'eng' } : { text: says.at(-1)[1].text.replace(/\[.*?\]/g, ''), language_code: 'rus' });
     if (url.includes('/v1/text-to-speech/')) says.push([url, JSON.parse(opt.body)]);

@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2027-01-01.173';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2027-01-01.174';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2119,6 +2119,8 @@ export const FILM_LINES = [
   { f: '318_blya', v: 'Акмарал', tags: '[tired] [muttering] [bitter]', t: 'Бля-я-я... и тут это...' },
 ];
 const filmNorm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
+// имя голоса: латиница и казахская Қ = то же имя («Akmaral 2» = «Акмарал 2»), иначе не совпадает
+const filmName = (s) => filmNorm(s).replace(/a[kq]maral/g, 'акмарал').replace(/қ/g, 'к').replace(/^голос\s+/, '').replace(/[^a-zа-я0-9]+/g, ' ').trim();
 const filmWords = (s) => filmNorm(s).replace(/[^а-яa-z0-9]+/g, '').replace(/(.)\1+/g, '$1');   // «Бля-я-я» = «бля»
 export async function filmTtsTick(env, D) {
   const cfg = String(env.FILM_TTS || '0'), [n, only] = cfg.split(':'); if (n === '0' || !env.ELEVEN_API_KEY || !env.MEDIA) return;
@@ -2140,10 +2142,10 @@ export async function filmTtsTick(env, D) {
     const r = await xi(env, '/v1/voices'); if (!r.ok) throw new Error('xi voices ' + r.status);
     const acc = (await r.json()).voices || [];
     for (const name of new Set(lines.map((l) => l.v))) {
-      const hit = acc.filter((x) => filmNorm(x.name) === filmNorm(name));
+      const exact = acc.filter((x) => filmNorm(x.name) === filmNorm(name)), hit = exact.length ? exact : acc.filter((x) => filmName(x.name) === filmName(name));
       if (hit.length === 1) { ids[name] = hit[0].voice_id; continue; }
-      const key = filmNorm(name).split(' ')[0];
-      const near = acc.filter((x) => filmNorm(x.name).startsWith(key)).map((x) => x.name);
+      const key = filmName(name).split(' ')[0];
+      const near = acc.filter((x) => filmName(x.name).includes(key) || /акм|akm|aqm|марал|maral/i.test(x.name)).map((x) => x.name);
       let lib = [];
       if (!hit.length && name === 'Yu Bi - Deep') {
         try {
@@ -2156,7 +2158,7 @@ export async function filmTtsTick(env, D) {
           }
         } catch (e) { lib.push('ошибка: ' + e.message.slice(0, 200)); }
       }
-      (out.missing ||= []).push({ name, same: hit.length, near, lib });
+      (out.missing ||= []).push({ name, same: hit.length, near, lib, own: acc.filter((x) => x.category !== 'premade').map((x) => x.category + ':' + String(x.name).slice(0, 4)) });
     }
     for (const l of lines) {
       if (!ids[l.v]) continue;
