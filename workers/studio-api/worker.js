@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2027-01-01.179';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2027-01-01.180';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2119,6 +2119,8 @@ export const FILM_LINES = [
   { f: '318_blya', v: 'Акмарал', tags: '[tired] [muttering] [bitter]', t: 'Бля-я-я... и тут это...' },
   { f: 'bandit_komanduet', v: 'Mishka Yaponcik - Odessa Rogue Charm', lib: 1, n: 1, tags: '[mocking] [cocky]', t: 'А чё он командует?' },   // 01.01, вторая просьба автора: смешно, от имени бандита, один вариант
   { f: 'bandit_shepot', v: 'Mishka Yaponcik - Odessa Rogue Charm', lib: 1, n: 1, tags: '[whispers] [mocking] [amused]', t: 'А чё он командует?' },   // правка автора: тихо, шёпотом друзьям, насмехаясь
+  { f: 'ona_ne_zdes', v: 'Emmanuelle - Sensual Femme Fatale', lib: 1, n: 1, tags: '[whisper, sensual, sexy]', t: 'Дава́й не здесь... Пойдём к тебе́.' },   // 01.01 сцена вдвоём: женщина (теги и ударения автора)
+  { f: 'on_ladno', v: 'Nick - Russian male', lib: 1, n: 1, tags: '[whispers]', t: 'Ла́дно.' },   // мужчина
 ];
 const filmNorm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
 // имя голоса: латиница и казахская Қ = то же имя («Akmaral 2» = «Акмарал 2»), иначе не совпадает
@@ -2158,7 +2160,7 @@ export async function filmTtsTick(env, D) {
       let lib = [];
       if (!hit.length && (name === 'Yu Bi - Deep' || lines.some((l) => l.lib && l.v === name))) {
         try {
-          const all = (await libSearch(env, { search: name.split(' - ')[0] })).voices || []; lib = all.map((x) => x.name);
+          const all = (await libSearch(env, { search: name.split(' - ')[0], ...(name === 'Yu Bi - Deep' ? {} : { language: 'ru' }) })).voices || []; lib = all.map((x) => x.name);
           const v = all.filter((x) => filmNorm(x.name) === filmNorm(name));
           if (v.length === 1) {
             const a = await xi(env, `/v1/voices/add/${encodeURIComponent(v[0].public_owner_id)}/${encodeURIComponent(v[0].voice_id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ new_name: name }) });
