@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2027-01-01.175';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2027-01-01.176';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2136,6 +2136,13 @@ export async function filmTtsTick(env, D) {
       const j = await r.json(); return { text: j.text, lang: j.language_code, p: j.language_probability };
     } catch (e) { return { err: e.message.slice(0, 150) }; }
   };
+  if (only === '?') {   // только подбор голоса (бесплатно): публичные карточки Voice Library, русские мужские
+    const c = {};
+    await Promise.all(['', 'gangster', 'raspy', 'funny', 'villain', 'criminal', 'бандит', 'хриплый'].map(async (q) => {
+      try { for (const v of (await libSearch(env, { language: 'ru', gender: 'male', page_size: '20', ...(q ? { search: q } : { use_cases: 'characters_animation' }) })).voices || []) c[v.voice_id] = { name: v.name, age: v.age, accent: v.accent, d: v.descriptive, use: v.use_case, desc: String(v.description || '').slice(0, 220), uses: v.usage_character_count_1y, q: [...(c[v.voice_id]?.q || []), q || 'characters'] }; } catch (e) { (out.errs ||= []).push(e.message.slice(0, 100)); }
+    }));
+    out.cands = c; await env.MEDIA.put(`tts-once/film-${n}.json`, JSON.stringify(out), { httpMetadata: { contentType: 'application/json' } }); return;
+  }
   try {
     out.before = await count();
     if (out.before.limit - out.before.used < 1000) throw new Error('мало кредитов ElevenLabs');
