@@ -1933,7 +1933,7 @@ await t('30.12: доклад следователя — один прогон, �
   }
 });
 await t('01.01: реплики фильма — точные голоса, 2 дубля, повтор без тегов при чужом языке, один прогон', async () => {
-  reset({ FILM_TTS: '1' }); const prev = globalThis.fetch, says = []; let stt = 0;
+  reset({ FILM_TTS: '1:polkovnik_kenty,polkovnik_molodec,204_ne_videla,318_blya' }); const prev = globalThis.fetch, says = []; let stt = 0;
   globalThis.fetch = async (url, opt = {}) => {
     url = String(url);
     if (url.includes('/v1/user/subscription')) return Response.json({ character_count: 1000, character_limit: 100000 });
