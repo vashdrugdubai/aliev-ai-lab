@@ -1932,6 +1932,23 @@ await t('30.12: доклад следователя — один прогон, �
     const j = await (await W.fetch(req('/m/tts-once/doc-1.json', null), env)).json(); eq([j.error, j.voice, j.file], [undefined, found ? 'Victor Hale' : 'Brian', '/m/tts-once/doc-1.mp3']);
   }
 });
+await t('01.01: реплики фильма — точные голоса, 2 дубля, повтор без тегов при чужом языке, один прогон', async () => {
+  reset({ FILM_TTS: '1' }); const prev = globalThis.fetch, says = []; let stt = 0;
+  globalThis.fetch = async (url, opt = {}) => {
+    url = String(url);
+    if (url.includes('/v1/user/subscription')) return Response.json({ character_count: 1000, character_limit: 100000 });
+    if (url.endsWith('/v1/voices')) return Response.json({ voices: [{ voice_id: 'a1', name: 'Акмарал' }, { voice_id: 'a2', name: 'Акмарал 2' }] });
+    if (url.includes('/v1/shared-voices')) return Response.json({ voices: [{ voice_id: 'x', public_owner_id: 'o', name: 'Yu Bi - Soft' }] });
+    if (url.includes('/v1/speech-to-text')) return Response.json(stt++ === 0 ? { text: 'You saw nothing', language_code: 'eng' } : { text: says.at(-1)[1].text.replace(/\[.*?\]/g, ''), language_code: 'rus' });
+    if (url.includes('/v1/text-to-speech/')) says.push([url, JSON.parse(opt.body)]);
+    return prev(url, opt);
+  };
+  try { await W.scheduled({}, env, {}); await W.scheduled({}, env, {}); } finally { globalThis.fetch = prev; }
+  const j = await (await W.fetch(req('/m/tts-once/film-1.json', null), env)).json();
+  eq([j.error, j.files.length, says.length, j.missing.map((m) => [m.name, m.lib])], [undefined, 4, 5, [['Yu Bi - Deep', ['Yu Bi - Soft']]]]);
+  eq(says.every(([u, b]) => b.model_id === 'eleven_v4' && b.language_code === 'ru' && u.includes(/Бля/.test(b.text) ? '/a1?' : '/a2?')), true);
+  eq(says.filter(([, b]) => !b.text.includes('[')).length, 1);
+});
 await t('28.12: разовая музыка — 21 с по кускам, один прогон на номер', async () => {
   reset({ MUSIC_ONCE: '1' }); const prev = globalThis.fetch, posts = [];
   globalThis.fetch = async (url, opt = {}) => String(url).includes('/v1/user/subscription') ? Response.json({ character_count: 1000, character_limit: 100000 })

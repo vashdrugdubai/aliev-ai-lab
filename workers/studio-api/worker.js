@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2026-12-30.172';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2027-01-01.173';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2109,6 +2109,78 @@ export async function docTtsTick(env, D) {
   await env.MEDIA.put(`tts-once/doc-${n}.json`, JSON.stringify(out), { httpMetadata: { contentType: 'application/json' } });
 }
 
+/* ───────── 01.01 разовая озвучка четырёх реплик фильма автора (просьба автора), по 2 дубля, Eleven v4 ─────────
+   Голоса только по точному имени из аккаунта, другим не заменяем. Дубль, где распознавание услышало не тот текст или не русский, один раз повторяем без тегов.
+   Один прогон на каждый номер FILM_TTS («2:204_ne_videla,318_blya» — только эти реплики); итог — /m/tts-once/film-<n>.json и film-<n>-<имя>_<дубль>.mp3. */
+export const FILM_LINES = [
+  { f: 'polkovnik_kenty', v: 'Yu Bi - Deep', tags: '[stern] [contemptuous]', t: 'Что с его кентами?' },
+  { f: 'polkovnik_molodec', v: 'Yu Bi - Deep', tags: '[cold] [smirking]', t: 'Молодец.' },
+  { f: '204_ne_videla', v: 'Акмарал 2', tags: '[low voice] [whispers] [calm]', t: 'Ты ничего не видела.' },
+  { f: '318_blya', v: 'Акмарал', tags: '[tired] [muttering] [bitter]', t: 'Бля-я-я... и тут это...' },
+];
+const filmNorm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
+const filmWords = (s) => filmNorm(s).replace(/[^а-яa-z0-9]+/g, '').replace(/(.)\1+/g, '$1');   // «Бля-я-я» = «бля»
+export async function filmTtsTick(env, D) {
+  const cfg = String(env.FILM_TTS || '0'), [n, only] = cfg.split(':'); if (n === '0' || !env.ELEVEN_API_KEY || !env.MEDIA) return;
+  if ((await D.get('studio_meta/film-tts'))?.data.n === n) return;
+  await D.commit([upd('studio_meta/film-tts', { n, at: new Date() })]);   // отметка до запуска: повторно символы не тратим
+  const lines = FILM_LINES.filter((l) => !only || only.split(',').includes(l.f)), out = { files: [], chars: 0 }, added = [], ids = {};
+  const count = async () => { const r = await xi(env, '/v1/user/subscription'); if (!r.ok) throw new Error('xi subscription ' + r.status); const j = await r.json(); return { used: j.character_count, limit: j.character_limit }; };
+  const hear = async (audio) => {
+    try {
+      const fd = new FormData(); fd.append('model_id', 'scribe_v2'); fd.append('file', new Blob([audio], { type: 'audio/mpeg' }), 'a.mp3');
+      const r = await xi(env, '/v1/speech-to-text', { method: 'POST', body: fd });
+      if (!r.ok) return { err: 'xi stt ' + r.status + ' ' + (await r.text()).slice(0, 150) };
+      const j = await r.json(); return { text: j.text, lang: j.language_code, p: j.language_probability };
+    } catch (e) { return { err: e.message.slice(0, 150) }; }
+  };
+  try {
+    out.before = await count();
+    if (out.before.limit - out.before.used < 1000) throw new Error('мало кредитов ElevenLabs');
+    const r = await xi(env, '/v1/voices'); if (!r.ok) throw new Error('xi voices ' + r.status);
+    const acc = (await r.json()).voices || [];
+    for (const name of new Set(lines.map((l) => l.v))) {
+      const hit = acc.filter((x) => filmNorm(x.name) === filmNorm(name));
+      if (hit.length === 1) { ids[name] = hit[0].voice_id; continue; }
+      const key = filmNorm(name).split(' ')[0];
+      const near = acc.filter((x) => filmNorm(x.name).startsWith(key)).map((x) => x.name);
+      let lib = [];
+      if (!hit.length && name === 'Yu Bi - Deep') {
+        try {
+          const all = (await libSearch(env, { search: 'Yu Bi' })).voices || []; lib = all.map((x) => x.name);
+          const v = all.filter((x) => filmNorm(x.name) === filmNorm(name));
+          if (v.length === 1) {
+            const a = await xi(env, `/v1/voices/add/${encodeURIComponent(v[0].public_owner_id)}/${encodeURIComponent(v[0].voice_id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ new_name: name }) });
+            if (!a.ok) throw new Error('xi add ' + a.status + ' ' + (await a.text()).slice(0, 150));
+            ids[name] = (await a.json()).voice_id || v[0].voice_id; added.push(ids[name]); continue;
+          }
+        } catch (e) { lib.push('ошибка: ' + e.message.slice(0, 200)); }
+      }
+      (out.missing ||= []).push({ name, same: hit.length, near, lib });
+    }
+    for (const l of lines) {
+      if (!ids[l.v]) continue;
+      await Promise.all([1, 2].map(async (k) => {
+        const rec = { file: `${l.f}_${k}`, tries: [] };
+        try {
+          for (const text of [`${l.tags} ${l.t}`, l.t]) {
+            const a = await tts(env, ids[l.v], text, 'ru', 'eleven_v4'), plain = text === l.t, key = `tts-once/film-${n}-${l.f}_${k}${plain ? '_bez-tegov' : ''}.mp3`;
+            out.chars += a.chars;
+            await env.MEDIA.put(key, a.audio, { httpMetadata: { contentType: 'audio/mpeg' } });
+            const h = await hear(a.audio), ok = filmWords(h.text) === filmWords(l.t);
+            rec.tries.push({ url: '/m/' + key, tags: !plain, ok, ...h });
+            if (ok || h.err) break;
+          }
+        } catch (e) { rec.error = e.message.slice(0, 300); }
+        out.files.push(rec);
+      }));
+    }
+    out.after = await count();
+  } catch (e) { out.error = e.message.slice(0, 300); }
+  for (const id of added) { try { await xi(env, `/v1/voices/${encodeURIComponent(id)}`, { method: 'DELETE' }); } catch (e) {} }
+  await env.MEDIA.put(`tts-once/film-${n}.json`, JSON.stringify(out), { httpMetadata: { contentType: 'application/json' } });
+}
+
 /* ───────── медиа из R2 (Range для Safari) ───────── */
 async function serveMedia(env, key, req, origin) {
   const range = req.headers.get('Range');
@@ -3818,6 +3890,7 @@ export default {
     try { await musicOnceTick(env, D); } catch (e) { console.log('music', e.message); }
     try { await arTtsTick(env, D); } catch (e) { console.log('artts', e.message); }
     try { await docTtsTick(env, D); } catch (e) { console.log('doctts', e.message); }
+    try { await filmTtsTick(env, D); } catch (e) { console.log('filmtts', e.message); }
     try { await faceTestTick(env, D); } catch (e) { console.log('facetest', e.message); }
     try { await klingTestTick(env, D); } catch (e) { console.log('klingtest', e.message); }
     try { await imgProbeTick(env, D); } catch (e) { console.log('imgprobe', e.message); }
