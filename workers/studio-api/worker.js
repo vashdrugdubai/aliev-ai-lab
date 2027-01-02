@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2027-01-02.182';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2027-01-02.183';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2121,6 +2121,8 @@ export const FILM_LINES = [
   { f: 'bandit_shepot', v: 'Mishka Yaponcik - Odessa Rogue Charm', lib: 1, n: 1, tags: '[whispers] [mocking] [amused]', t: 'А чё он командует?' },   // правка автора: тихо, шёпотом друзьям, насмехаясь
   { f: 'ona_ne_zdes', v: 'Emmanuelle - Sensual Femme Fatale', lib: 1, n: 1, tags: '[whisper, sensual, sexy]', t: 'Дава́й не здесь... Пойдём к тебе́.' },   // 01.01 сцена вдвоём: женщина (теги и ударения автора)
   { f: 'on_ladno', v: 'Nick - Russian male', lib: 1, tags: '[whispering quietly]', t: 'Ла́дно.' },   // мужчина
+  { f: 'ey_ty', v: 'Yu Bi - Deep', n: 1, tags: '[stern] [contemptuous]', t: 'Эй, ты!' },   // 02.01: прежний голос автора не найден, проба голосом полковника
+  { f: 'tovarish', v: 'Viktor Sever - Deep,Powerful & Cinematic', lib: 1, n: 1, tags: '[deep, sorrowful, broken voice]', t: 'Эх… мой товарищ… [long pause] Каких бы высот ты добился… [voice trembling slightly] Жаль… [pause] Жаль, что ты выбрал… не ту дорогу…' },   // 02.01, эхо и реверберация накладываются потом
 ];
 const filmNorm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
 // имя голоса: латиница и казахская Қ = то же имя («Akmaral 2» = «Акмарал 2»), иначе не совпадает
@@ -2189,7 +2191,7 @@ export async function filmTtsTick(env, D) {
       await Promise.all((l.n === 1 ? [1] : [1, 2]).map(async (k) => {
         const rec = { file: `${l.f}_${k}`, tries: [] };
         try {
-          for (const text of [`${l.tags} ${l.t}`, l.t]) {
+          for (const text of l.f === 'tovarish' ? [`${l.tags} ${l.t}`] : [`${l.tags} ${l.t}`, l.t]) {
             const a = await tts(env, ids[l.v], text, 'ru', 'eleven_v4'), plain = text === l.t, key = `tts-once/film-${n}-${l.f}_${k}${plain ? '_bez-tegov' : ''}.mp3`;
             out.chars += a.chars;
             await env.MEDIA.put(key, a.audio, { httpMetadata: { contentType: 'audio/mpeg' } });
