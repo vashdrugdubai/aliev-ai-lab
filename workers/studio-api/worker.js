@@ -53,7 +53,7 @@ import { TPL_ENC4 } from './tplprompts4.enc.js';   // 16.12: «Лезгинка�
 // кадры героев удалены из репо после теста (просьба автора 12.12); тест уже прошёл, результат в studio_meta/cartoontest
 const CARTOON_IMGS = {};
 const REAL_PHOTO = '';   // фото удалено из репо после теста (просьба автора 12.12)
-const CODE_VER = '2027-01-01.181';   // видно на /health — так проверяем, что задеплоена свежая версия
+const CODE_VER = '2027-01-02.182';   // видно на /health — так проверяем, что задеплоена свежая версия
 const ADMIN_TOPUPS_URL = 'https://alievai.com/dubai#topups';   // ссылка в Telegram на заявки пополнения
 const PROJECT_ID = 'aliev-ai-lab';
 const WEB_API_KEY = 'AIzaSyCbKOt6zzRbrxgNTqBlFzD1eN4ZFv7rODs'; // публичный web-ключ Firebase (он и так есть на сайте)
@@ -2140,6 +2140,19 @@ export async function filmTtsTick(env, D) {
       const j = await r.json(); return { text: j.text, lang: j.language_code, p: j.language_probability };
     } catch (e) { return { err: e.message.slice(0, 150) }; }
   };
+  if (only === '?h') {   // каким голосом раньше записана фраза: история ElevenLabs (бесплатно), наружу только совпавшие записи
+    try {
+      let after = '', seen = 0; out.found = [];
+      for (let i = 0; i < 12; i++) {
+        const r = await xi(env, '/v1/history?page_size=1000' + (after ? '&start_after_history_item_id=' + encodeURIComponent(after) : '')); if (!r.ok) throw new Error('xi history ' + r.status + ' ' + (await r.text()).slice(0, 150));
+        const j = await r.json(); seen += (j.history || []).length;
+        for (const h of j.history || []) if (/кто\s+(ты\s+)?такой/i.test(String(h.text || '').replace(/\u0301/g, ''))) out.found.push({ id: h.history_item_id, at: h.date_unix, voice: h.voice_name, vid: h.voice_id, model: h.model_id, text: String(h.text).slice(0, 200), set: h.settings, src: h.source });
+        if (!j.has_more || !j.last_history_item_id) break; after = j.last_history_item_id;
+      }
+      out.seen = seen;
+    } catch (e) { out.error = e.message.slice(0, 300); }
+    await env.MEDIA.put(`tts-once/film-${n}.json`, JSON.stringify(out), { httpMetadata: { contentType: 'application/json' } }); return;
+  }
   if (only === '?' || only === '?f') {   // только подбор голоса (бесплатно): публичные карточки Voice Library, русские мужские
     const c = {};
     await Promise.all((only === '?f' ? ['', 'sensual', 'seductive', 'whisper', 'intimate', 'soft', 'breathy'] : ['', 'gangster', 'raspy', 'funny', 'villain', 'criminal', 'бандит', 'хриплый']).map(async (q) => {
